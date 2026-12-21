@@ -44,12 +44,13 @@ The card and the head are two layers of the same take, aligned pixel by pixel, e
 ```js
 // every section: the take and its cutout move together and only vertically, the eyebrows on the edge
 tl.set(['#a-roll','#cut-01'],{x:0,y:1115 - eyebrowsY * scale,scale:scale},sectionStart);   // scale 1: the take 1080 wide
-// full camera: the card grows to the frame, the head layer goes
+// full camera: the card grows to the frame and the head layer goes once the card covers it; back, the head layer
+// returns as the card starts to shrink, with the take back at its section scale
 tl.to('#card',{clipPath:'inset(0px 0px 0px 0px round 0px 0px 0px 0px)',duration:.3,ease:'power2.out'},t);
-tl.to(['#head','#shadow'],{opacity:0,duration:.15},t);
-// graphic only: the head goes first, then the card drops and leaves; back in the reverse order
-tl.to('#head',{opacity:0,duration:.12},t);
-tl.to(['#card','#shadow'],{y:900,duration:.35,ease:'power2.in'},t);
+tl.to('#shadow',{opacity:0,duration:.15},t);
+tl.set('#head',{opacity:0},t + .3);
+// graphic only: the card and the head drop together, far enough for the top of the head to leave; back the same way
+tl.to(['#card','#head','#shadow'],{y:1920,duration:.35,ease:'power2.in'},t);
 ```
 The `clip-path` animates only between the same form: write both ends with `round` and four radii, as above. A section whose take is zoomed in also moves left by half of what the zoom adds to the width, so it stays centered and covers both sides. `eyebrowsY` is the height of the eyebrows in the take, which the space map checks against the edge.
 

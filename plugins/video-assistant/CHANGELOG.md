@@ -2,6 +2,14 @@
 
 All notable changes to the video-assistant plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.1] - 2026-12-21
+
+### Changed
+
+- No camera before the first word: the hook graphic covers the 0.4 s of silence at the start and the creator enters on the word. The layout gate checks every frame before the first word of `cut.json`.
+- Split view: in every change of mode the cut-out head leaves and enters whole with its card. In graphic only the card and the head drop and come back together; in full camera the head layer stays until the card covers it. The recipe in `references/hyperframes/cutout.md` does it.
+- The layout gate checks every frame of each change of mode into or out of split view, from 0.4 s before the boundary to 0.4 s after it, and fails a frame where a straight edge cuts the head, a head is left behind, or the eyebrows show at a card edge without the whole head above them.
+
 ## [1.6.0] - 2026-12-21
 
 ### Added
