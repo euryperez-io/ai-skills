@@ -26,7 +26,6 @@ without a section is a stretch nobody checked. With --cut (the master's cut.json
 at each cut of the master, so every take, which has its own cutout, gets its frame; a video with the creator on screen
 needs it, or --cut none when it has no cut (the stand-in of visuals built before the recording). A cut closer than 0.4 s
 to a section's ends falls inside its change of mode and gets no frame of its own. Each part is checked at its middle.
-With --cut, every frame before the first word of cut.json is checked too, and a section with the creator only after it.
 Every change of mode into or out of "split" is checked on every frame from 0.4 s before the start of the next section
 to 0.4 s after it, where the card leaves, enters or grows.
 
@@ -43,7 +42,6 @@ edge of the frame, at least 350 px wide. A frame fails if:
   hair comes closer than 40 px to the declared subtitle box;
 - graphic-only: the body is still on screen (the card or the take did not leave), or a head cut flat at the card edge
   floats over the graphic (the cut-out head did not leave with the card);
-- a frame before the first word: the creator is on screen (only the hook graphic shows until it, with no camera);
 - a frame of a change of mode: the body starts with a straight cut, a head cut flat at the card edge floats with nothing
   below it, or the eyebrows show at a card edge without the forehead of the split frame at the window's end above them,
   only the background next to it (the cut-out head did not leave or enter whole with its card, or faded).
@@ -54,8 +52,8 @@ References: images whose name starts with the layout (split-view.jpg for "split"
 piece's approved frames, edit/tests/layouts/approved/) and then from the plugin's assets/layout-references/. With
 --references, a missing folder or a layout without its approved frame there is not a pass (exit code 2).
 Writes in out_dir: f_<t>.png (every frame at full size, c_<t>.png those of a change of mode), layouts.png (one row per
-layout, wrapped every six frames: its references, then its frames; and rows of the frames before the first word and of
-the changes of mode, with every failing frame and three of each group that passes; with the safe zone in gray, the button column, the y 1400 subtitle floor
+layout, wrapped every six frames: its references, then its frames; and a row of changes of mode, with every failing frame
+and three frames of each change that passes; with the safe zone in gray, the button column, the y 1400 subtitle floor
 in yellow, the card edge in orange and the top of the silhouette in cyan) and layouts.md (every frame with its measurements and result, and the checklist of the review).
 Exit code 0 if every frame passes, 1 if one fails, 2 if something could not be read or measured.
 """
@@ -143,16 +141,14 @@ if a.video:
     for i in range(0, len(edges), 2):
         if abs(edges[i + 1] - edges[i]) > tol:
             stop(f"the sections leave {edges[i]:.2f} to {edges[i + 1]:.2f} s uncovered or overlap there: every stretch needs its section")
-    cuts, first = [], 0.0
+    cuts = []
     if not a.cut and any(s["layout"] in WITH_CREATOR for s in sections):
         stop("a video with the creator needs --cut <cut.json>, so every take gets its frame (--cut none when it has no cut)")
     if a.cut and a.cut != "none":
         try:
-            segs = json.load(open(a.cut))["segments"]
-            cuts = sorted(float(seg["cut"]) for seg in segs)
-            first = float(segs[0]["words"][0]["t0"] if segs[0].get("words") else segs[0]["voice_start"])
-        except (OSError, ValueError, KeyError, IndexError) as e:
-            stop(f"cannot read the cuts and the first word of {a.cut}: {e}")
+            cuts = sorted(float(seg["cut"]) for seg in json.load(open(a.cut))["segments"])
+        except (OSError, ValueError, KeyError) as e:
+            stop(f"cannot read the cuts of {a.cut}: {e}")
     r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=r_frame_rate",
                         "-of", "csv=p=0", a.video], capture_output=True, text=True)
     try:
@@ -160,18 +156,11 @@ if a.video:
         fps = float(num) / float(den)
     except ValueError:
         stop(f"cannot read the frame rate of {a.video}")
-    # every frame that ends before the first word, where only the hook graphic shows
-    before_word = {"layout": "opening", "first": first}
-    n_open = int(np.floor(first / a.speed * fps + 1e-6))
-    for k in range(n_open):
-        # a quarter of a frame early, so the seek lands on frame k itself
-        samples.append((before_word, max(round((k - 0.25) / fps * a.speed, 3), 0.0), None))
     for s in order:
-        lo = max(s["start"], first) if s["layout"] in WITH_CREATOR else s["start"]
         # a cut closer than CHANGE to the section's ends falls inside its mode change, which the frames below judge
-        marks = [lo] + [c for c in cuts if lo + CHANGE < c < s["end"] - CHANGE and s["layout"] in WITH_CREATOR] + [s["end"]]
+        marks = [s["start"]] + [c for c in cuts if s["start"] + CHANGE < c < s["end"] - CHANGE and s["layout"] in WITH_CREATOR] + [s["end"]]
         for x0, x1 in zip(marks, marks[1:]):
-            n = int(np.ceil((x1 - x0) / 4))          # a frame at least every 4 s; none for a section before the first word
+            n = int(np.ceil((x1 - x0) / 4))          # a frame at least every 4 s
             for k in range(n):
                 samples.append((s, round(x0 + (x1 - x0) * (k + 0.5) / n, 3), None))
     # every frame of a change of mode into or out of split, where the card leaves, enters or grows with the head on it
@@ -180,9 +169,10 @@ if a.video:
             split = s0 if s0["layout"] == "split" else s1
             change = {"layout": "change", "change": f"{s0['layout']} to {s1['layout']}", "at": s1["start"],
                       "edge": split.get("edge") or spec.get("edge"), "split_first": split is s0}
-            k0 = max(int(np.ceil((s1["start"] - CHANGE) / a.speed * fps)), n_open)
+            k0 = max(int(np.ceil((s1["start"] - CHANGE) / a.speed * fps)), 0)
             k1 = int(np.floor(min(s1["start"] + CHANGE, duration) / a.speed * fps))
             for k in range(k0, k1):
+                # a quarter of a frame early, so the seek lands on frame k itself
                 samples.append((change, max(round((k - 0.25) / fps * a.speed, 3), 0.0), None))
 else:
     for s in sections:
@@ -407,9 +397,6 @@ for i, (s, t, image) in enumerate(samples):
             fails.append(f"the creator is still on screen ({area:.1%} of the frame): the card or the take did not leave")
         elif edge and floating_head(m, edge):
             fails.append(f"a head cut flat at y {edge} floats over the graphic: the cut-out head did not leave with the card")
-    if layout == "opening" and (b is not None or (edge and floating_head(m, edge))):
-        fails.append(f"the creator is on screen before the first word at {s['first']:.2f} s: until it only the hook "
-                     "graphic shows, with no camera")
     if layout == "change":
         if b is not None and flat:
             fails.append(f"during {s['change']} the silhouette starts with a straight cut at y {top}: the head leaves and "
@@ -488,11 +475,6 @@ def add_rows(title, cells, shots):
         rows.append(row)
 
 
-opening = [r for r in results if r["layout"] == "opening"]
-if opening:
-    add_rows(f"before the first word: {len(opening)} frames, {sum(1 for r in opening if r['fails'])} failing", [],
-             [cell(frames[results.index(r)], r)
-              for r in ([r for r in opening if r["fails"]] or [opening[0], opening[len(opening) // 2], opening[-1]])])
 for layout in [l for l in ("split", "full-camera", "graphic-only", "around", "cutout", "scene") if any(r["layout"] == l for r in results)]:
     mine = sorted([r for r in results if r["layout"] == layout], key=lambda r: (not r["fails"], r["t"] or 0))
     refs = references(layout)
@@ -530,9 +512,7 @@ with open(os.path.join(a.out, workspace.name("layouts.md")), "w") as f:
     if unreferenced:
         f.write(f"\nNo approved frame of the piece for: {', '.join(unreferenced)}. The gate does not pass without it.\n")
     f.write("\n## Review, by eye on layouts.png and the full-size frames\n\n")
-    if opening:
-        f.write("- [ ] before the first word: only the hook graphic, no camera\n")
-    for layout in sorted({r["layout"] for r in results} - {"change", "opening"}):
+    for layout in sorted({r["layout"] for r in results} - {"change"}):
         f.write(f"- [ ] {layout}: same structure as its reference (positions, spacing, what sticks out and what is "
                 "hidden); the creator whole, not cut by a box; safe zone, button column and subtitle floor clear; "
                 "nothing replaced by a substitute\n")

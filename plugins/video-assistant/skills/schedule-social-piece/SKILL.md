@@ -159,10 +159,7 @@ Caption:
    `--thumb-offset 0`): local time with its zone, UTC and the optional
    secondary zone, the channel's scheduled posts (against
    `BUFFER_QUEUE_LIMIT` when it is set), daily limit, text, problems and
-   warnings. A video whose first sound arrives before 0.4 s gets a warning:
-   the Instagram app brings the sound in a moment after the image and
-   loses a syllable that early, so the video goes back to the edit to open
-   with more silence.
+   warnings.
 5. With `run --yes` it uploads the media once (a file `--check` already
    uploaded is reused, and channels that share video and cover share it),
    schedules, and writes in the section

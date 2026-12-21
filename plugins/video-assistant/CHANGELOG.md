@@ -2,6 +2,16 @@
 
 All notable changes to the video-assistant plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.2] - 2026-12-21
+
+### Changed
+
+- The video starts on the voice: its first frame is the first word's, with the first segment at its in point like the others.
+
+### Removed
+
+- The 0.4 s before the first word, with the hook graphic that covered them and everything that kept them: the start silence check of the render review, the layout gate's frames before the first word, `build-cut.py --hold-start` and its warning, the held first frame `verify-cut.py` accepted and the `hold` field of `cut.json`, and the `schedule-social-piece` warning for a sound before 0.4 s.
+
 ## [1.6.1] - 2026-12-21
 
 ### Changed
