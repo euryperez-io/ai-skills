@@ -2,7 +2,7 @@
 
 1. **Recording.** One audio file (or a video whose image is ignored) in `source/recording/`, read in one go from the script. When a sentence goes wrong the creator repeats it and keeps going; a second of silence before each repetition makes the cut easy to find. A takes flow that measures the face does not apply to a voice recording.
 2. **Analysis.** A word-level transcript of the recording, `words.json` (the time of every word; `SKILL.md`, "Prerequisites", gives its format). The `analyze-video` skill writes it when it is installed.
-3. **Cut.** Write the cut list as for a single take ("Cut" in `SKILL.md`): the best reading of each sentence, without long silences, filler or false starts, the first word at least 0.4 s in, and the last segment ending 0.5 s after the last word. Then:
+3. **Cut.** Write the cut list as for a single take ("Cut" in `SKILL.md`): the best reading of each sentence, without long silences, filler or false starts, the first word on the first frame, and the last segment ending 0.5 s after the last word. Then:
 
    ```bash
    python3 <skill-dir>/scripts/build-cut.py single social/<piece> social/<piece>/edit/cuts.json \

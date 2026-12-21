@@ -73,9 +73,6 @@ const CHANNELS = {
 };
 const COVER_FRAMES = 2;
 const AAC_PRIMING = 1024; // samples ffmpeg's native AAC encoder adds at the start
-// The Instagram app brings the sound in a moment after the image when a Reel starts or loops: a syllable in the
-// first tenths of a second is lost. The video has to stay silent at least this long before the first sound.
-const MIN_LEAD_IN = 0.4;
 const BT709 = 'setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709';
 
 function pieceDir(arg) {
@@ -175,16 +172,6 @@ function carouselSlides(dir) {
     if (!newer(out, f)) toJpeg(f, out);
     return out;
   });
-}
-
-// Seconds before the first sound of a video (null without an audio stream), read in its first 2 seconds.
-function firstSound(file) {
-  if (!probe(file).audio) return null;
-  const sd = spawnSync('ffmpeg', ['-v', 'info', '-t', '2', '-i', file, '-af', 'silencedetect=n=-40dB:d=0.05', '-f', 'null', '-'], { encoding: 'utf8' }).stderr || '';
-  const start = /silence_start: (-?[\d.]+)/.exec(sd); // the first silence, if the file opens with one
-  if (!start || Number(start[1]) >= 0.01) return 0;
-  const end = /silence_end: ([\d.]+)/.exec(sd);
-  return end ? Number(end[1]) : 2;
 }
 
 // The compressed-audio listening of an export (edit-short-video's compressed-audio test, when that skill is
@@ -302,7 +289,7 @@ async function cmdPlan(dir, flags, execute) {
   if (!items.length) { console.log(JSON.stringify({ piece: f.title, skipped }, null, 2)); die('no channels ready to schedule', 2); }
   const blocked = items.filter(i => i.problems.length);
   if (blocked.length) { console.log(JSON.stringify({ piece: f.title, problems: blocked.map(i => ({ channel: i.key, problems: i.problems })), skipped }, null, 2)); die('fix what is missing before continuing', 2); }
-  const results = []; const made = new Map(); const leadIn = new Map();
+  const results = []; const made = new Map();
   for (const it of items) {
     let cv = null;
     if (it.cover) {
@@ -311,11 +298,6 @@ async function cmdPlan(dir, flags, execute) {
       const shared = items.filter(x => x.cover && `${x.video}|${x.cover}` === k).length > 1;
       cv = made.get(k) || coverVideo(dir, f.slug, shared ? 'social' : it.key, it.video, it.cover);
       made.set(k, cv); it.video = cv.file;
-    }
-    if (it.video) {
-      if (!leadIn.has(it.video)) leadIn.set(it.video, firstSound(it.video));
-      const s0 = leadIn.get(it.video);
-      if (s0 !== null && s0 < MIN_LEAD_IN) it.warnings.push(`the first sound comes at ${s0.toFixed(2)} s: the Instagram app can swallow the first syllable; the video should open with at least ${MIN_LEAD_IN} s of silence (back to the edit)`);
     }
     const { args, capFile } = channelArgs(dir, f, it.ch, { video: it.video, images: it.images }, flags);
     const mode = execute ? ['--yes'] : flags.check ? ['--check'] : [];
