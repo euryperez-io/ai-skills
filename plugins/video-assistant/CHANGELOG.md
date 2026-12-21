@@ -2,6 +2,23 @@
 
 All notable changes to the video-assistant plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.0] - 2026-12-21
+
+### Added
+
+- Layout gate in `edit-short-video`: `check-layouts.py` takes a frame of every section of a visual test or a render, checks on the creator's real silhouette that the head is whole and, in split view, sticks out of a full-width card, and that no creator is left in graphic-only sections, and sets every frame next to the approved reference of its layout (`assets/layout-references/`). `check-render.sh` runs it with `layouts.json`, and nothing reaches the user before it passes.
+- Recipe for the split view card and the cut-out head above its edge.
+
+### Changed
+
+- When an approved element cannot be built (a cutout that fails, a graphic that does not fit), the agent stops and tells the user; a degraded substitute (the card without the head sticking out, the take in a box, a floating screenshot instead of the brand background) goes in only with the user's yes.
+- Split view: the take as wide as the frame and moved only vertically, the head sticking out about 150 to 250 px, leaning sections moved to full camera or graphic only, the head hidden before the card leaves, the context pill on the window's corner, a single card radius of 80.
+- Editing rules brought back: the credential pill under the chin, the headline band from y 240 to 460, four text sizes per piece at most, the main color asked first and the light variant stated in the proposal, the mixed format, the provisional framing of visuals built before the recording, and space around the title in a 3:4 copy.
+
+### Fixed
+
+- `cutout.py` and `space-map.py` read the masks of a matte command numbered from `m_00000.png`: the cutout no longer runs one frame ahead of the take, and the space map no longer falls back to the local model. `cutout.py` checks that the cutout has exactly the frames of its source.
+
 ## [1.5.1] - 2026-12-21
 
 ### Changed

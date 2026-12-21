@@ -6,7 +6,7 @@
 python3 <skill-dir>/scripts/build-cut.py video cut.json assets/sections --vf "scale=1296:2304:flags=lanczos" --clips 01,04
 python3 <skill-dir>/scripts/cutout.py assets/sections/seg-01.mp4 assets/cutout-01.webm [--engine auto|portrait|fast|command]
 ```
-The cutout is made per section (the segments `build-cut.py video` extracts from the master, frame-aligned with it), never on the whole clip. Output: WebM VP9 with alpha, with exactly the frames of the source; each section's cutout enters the composition at its `cut` time. It runs on this computer. Engines (`--help` has the detail):
+The cutout is made per section (the segments `build-cut.py video` extracts from the master, frame-aligned with it), never on the whole clip. Output: WebM VP9 with alpha, with exactly the frames of the source, mask k on frame k: the script refuses masks with gaps or more or fewer than the frames, reads them numbered from `m_00000.png` or from `m_00001.png`, and checks the frame count of what it writes, because a cutout shifted by one frame trembles against the take. Each section's cutout enters the composition at its `cut` time. If no engine gives a clean cutout, the piece does not go on with a substitute: "When the cutout fails" in `references/visual-system/split-view.md`. It runs on this computer. Engines (`--help` has the detail):
 
 - `fast`: `$HF remove-background --quality best`, about 22 s per 120 frames on Apple Silicon (on the CPU elsewhere); it downloads a 168 MB model the first time. A soft edge with a faint light rim; it keeps what touches the silhouette.
 - `portrait`: the portrait model (BiRefNet-portrait) on the CPU, about 4 s per frame. It separates the person from whatever touches the silhouette (a chair next to the arms, a shelf behind the head); its binary mask is softened by about 1 px so the edge shows no stair steps. Never with onnxruntime's CoreML provider: compiling this model writes temporary files of several GB and can fill the disk.
@@ -28,9 +28,34 @@ tl.to('#cam',{opacity:1,duration:0.4,ease:'power2.inOut'},3.4);      // the real
 ```
 The cutout always goes above the camera and in sync with it (the example shows one cutout for the whole master; with one per section, each `<video>` starts at its section's `cut`). To put context b-roll behind, replace `#brand` with the b-roll `<video>` on track 0. `#logobig` is optional: the brand's logo, large and at 7 % opacity, the only logo a video carries; leave it out if the brand has none or its guide keeps the logo out of video. `#texture` is the brand texture copied from `brand-guide/assets/textures/` (the soft blur hides the pixels of a small raster; a sharp vector texture goes without it); if the brand has no texture, leave `#texture` out and the dark background stays alone.
 
+## Split view card and head
+
+The card and the head are two layers of the same take, aligned pixel by pixel, each one an untimed wrapper with a `clip-path` around a timed `<video>`: the card shows the take from the edge down with its top corners rounded, the head shows the section's cutout only above the edge (3 px below it, so no seam shows). The shadow is a layer behind the card. With the edge at y 1115:
+
+```html
+<div id="shadow" style="position:absolute;left:0;right:0;top:1115px;height:300px;border-radius:80px 80px 0 0;box-shadow:0 -18px 56px rgba(0,0,0,.6);z-index:1"></div>
+<div id="card" style="position:absolute;inset:0;clip-path:inset(1115px 0px 0px 0px round 80px 80px 0px 0px);z-index:2">
+  <video id="a-roll" class="clip" src="clip.mp4" playsinline data-start="0" data-duration="45" data-track-index="1" data-has-audio="true" style="position:absolute;left:0;top:0;width:1080px;transform-origin:0 0"></video>
+</div>
+<div id="head" style="position:absolute;inset:0;clip-path:inset(0px 0px 802px 0px);z-index:3">
+  <video id="cut-01" class="clip" src="assets/cutout-01.webm" playsinline data-start="0" data-duration="4.2" data-track-index="2" data-has-audio="false" style="position:absolute;left:0;top:0;width:1080px;transform-origin:0 0"></video>
+</div>
+```
+```js
+// every section: the take and its cutout move together and only vertically, the eyebrows on the edge
+tl.set(['#a-roll','#cut-01'],{x:0,y:1115 - eyebrowsY * scale,scale:scale},sectionStart);   // scale 1: the take 1080 wide
+// full camera: the card grows to the frame, the head layer goes
+tl.to('#card',{clipPath:'inset(0px 0px 0px 0px round 0px 0px 0px 0px)',duration:.3,ease:'power2.out'},t);
+tl.to(['#head','#shadow'],{opacity:0,duration:.15},t);
+// graphic only: the head goes first, then the card drops and leaves; back in the reverse order
+tl.to('#head',{opacity:0,duration:.12},t);
+tl.to(['#card','#shadow'],{y:900,duration:.35,ease:'power2.in'},t);
+```
+The `clip-path` animates only between the same form: write both ends with `round` and four radii, as above. A section whose take is zoomed in also moves left by half of what the zoom adds to the width, so it stays centered and covers both sides. `eyebrowsY` is the height of the eyebrows in the take, which the space map checks against the edge.
+
 ## Split view with the b-roll filling the top
 
-The b-roll (video or photo, prepared at 1080x1260) fills the whole top of the frame, from y 0 to behind the card edge, with no brand background around it; the card and the cut-out head go over it and the subtitle sits at the seam in its dark box. Each layer is one timed `<video>` or `<img>`: the camera card and the head are untimed wrappers with `overflow: hidden` (`.card-cam` from the card edge down, with radius 140; `.head` from y 0 to 3 px below the edge) around a timed `<video>` of the master and of the cutout, both with `top` set so the eyebrows land on the edge. A timed `<video>` inside a timed wrapper is a lint error (the renderer resolves the two windows differently). Paint order is set with `z-index` per class (b-roll 1, card shadow 2, card 3, head 5, texts 20, subtitles 25): without it, DOM order decides and a b-roll written later covers the card.
+The b-roll (video or photo, prepared at 1080x1260) fills the whole top of the frame, from y 0 to behind the card edge, with no brand background around it; the card and the cut-out head go over it and the subtitle sits at the seam in its dark box. Each layer is one timed `<video>` or `<img>`: the camera card and the head are untimed wrappers with `overflow: hidden` (`.card-cam` from the card edge down, with radius 80; `.head` from y 0 to 3 px below the edge) around a timed `<video>` of the master and of the cutout, both with `top` set so the eyebrows land on the edge. A timed `<video>` inside a timed wrapper is a lint error (the renderer resolves the two windows differently). Paint order is set with `z-index` per class (b-roll 1, card shadow 2, card 3, head 5, texts 20, subtitles 25): without it, DOM order decides and a b-roll written later covers the card.
 
 ## Graphics behind the creator in their own room
 

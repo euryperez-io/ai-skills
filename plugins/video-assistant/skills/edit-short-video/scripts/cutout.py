@@ -11,8 +11,8 @@ have a constant frame rate. Engines:
   temporary files of several GB and can fill the disk.
 - command: an optional override, the matte command set in the environment variable PORTRAIT_MATTE_CMD (for example the
   same portrait model run on a GPU, which is several times faster). The script runs it as
-  `$PORTRAIT_MATTE_CMD <video> <masks_dir>` and expects one 8-bit grayscale PNG mask per frame, m_00001.png,
-  m_00002.png and so on (white is the person), and exit code 0.
+  `$PORTRAIT_MATTE_CMD <video> <masks_dir>` and expects one 8-bit grayscale PNG mask per frame, numbered without gaps
+  from m_00000.png or from m_00001.png (white is the person), and exit code 0.
 - fast: `hyperframes remove-background --quality best` (the CLI of HYPERFRAMES_CLI, by default
   `npx --yes hyperframes@<version in assets/hyperframes-verified.txt>`): under a minute per clip on Apple Silicon, on the
   CPU elsewhere; the first run downloads a 168 MB model. A soft edge with a faint light rim; it keeps what touches the
@@ -26,6 +26,7 @@ opening a halo.
 import argparse, json, os, platform, shlex, shutil, subprocess, sys, tempfile
 
 from edit_workspace import workspace
+from portrait_masks import first_mask_number, mask_files
 
 SKILL = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MAC = platform.system() == "Darwin"
@@ -48,19 +49,19 @@ def frames(video):
     return int(s["nb_read_frames"]), s["r_frame_rate"]
 
 
-def mux(video, masks_dir, out, fps):
-    """The source's pixels with the masks as alpha, the mask edge softened by about 1 px."""
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", video, "-framerate", fps, "-start_number", "1",
-                    "-i", os.path.join(masks_dir, "m_%05d.png"),
+def mux(video, masks_dir, out, fps, n):
+    """The source's pixels with its n masks as alpha, mask k on frame k, the mask edge softened by about 1 px. A cutout
+    with more or fewer frames than the source, or masks that are not one per frame, is an error: shifted by one frame,
+    the head trembles against the card."""
+    mask_files(masks_dir, n)
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", video, "-framerate", fps,
+                    "-start_number", str(first_mask_number(masks_dir)), "-i", os.path.join(masks_dir, "m_%05d.png"),
                     "-filter_complex", "[1:v]format=gray,gblur=sigma=0.9[m];[0:v][m]alphamerge", "-an",
                     "-c:v", "libvpx-vp9", "-pix_fmt", "yuva420p", "-b:v", "0", "-crf", "18", "-row-mt", "1",
                     "-auto-alt-ref", "0", out], check=True)
-
-
-def count_masks(d, n):
-    got = len([f for f in os.listdir(d) if f.startswith("m_") and f.endswith(".png")])
+    got = frames(out)[0]
     if got != n:
-        raise RuntimeError(f"{got} masks for {n} frames")
+        raise RuntimeError(f"the cutout has {got} frames and the source {n}")
 
 
 def by_command(video, out):
@@ -68,8 +69,7 @@ def by_command(video, out):
     d = tempfile.mkdtemp()
     try:
         subprocess.run(workspace.matte_args(video, d), check=True)
-        count_masks(d, n)
-        mux(video, d, out, fps)
+        mux(video, d, out, fps, n)
         print(f"portrait cutout with PORTRAIT_MATTE_CMD: {n} frames")
     finally:
         shutil.rmtree(d, ignore_errors=True)
@@ -96,8 +96,7 @@ while True:
     try:
         subprocess.run(["uv", "run", "-q", "--python", "3.11", "--with", "numpy", "--with", "rembg[cpu]", "--with", "pillow",
                         "python", "-I", "-c", code, video, d], check=True)
-        count_masks(d, n)
-        mux(video, d, out, fps)
+        mux(video, d, out, fps, n)
         print(f"portrait cutout on this computer's CPU: {n} frames")
     finally:
         shutil.rmtree(d, ignore_errors=True)

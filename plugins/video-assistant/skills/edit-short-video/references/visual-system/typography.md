@@ -10,6 +10,8 @@
 | Pill and label | Text font 700 (kicker and label) or 600 (button) | 36 px minimum (56 px if it is the only piece of text); no on-screen text below 36 px | The on-accent color on the accent, or white with a white border |
 | Lines of code or data (optional, in a window) | Monospace | 36 to 40 px, line height 1.5 | Light neutral on the window background; active line with accent background at 18 % and accent left bar; the rest at 45 % |
 
+A piece uses at most four text sizes, one value per role it uses: more sizes read as noise.
+
 ## Legibility and composition
 
 The same rules as static social graphics. In video the text is read in motion and for a few seconds, so the scale already starts larger.
