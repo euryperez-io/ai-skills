@@ -30,7 +30,7 @@ social/
 
 - The folder's date marks when the piece was begun, not when it goes out; each channel's publication date is kept in `piece.md`.
 - The slug says what the piece is about in two to four words (`soda-vs-powder`, `flat-cookies`), never the channel.
-- Every file name is lowercase and hyphenated, with no spaces and no accented letters. A single camera take can be renamed `<slug>.<ext>` when it moves into `source/recording/`; clips from a sentence-by-sentence recording keep their camera names, lowercased, so their order survives.
+- Every file name is lowercase and hyphenated, with no spaces and no accented letters. The agent does all the naming and the creator never names, sorts or explains files. A single camera take can be renamed `<slug>.<ext>` when it moves into `source/recording/`; the files of a sentence-by-sentence recording keep their camera names, lowercased, whatever their number or gaps in their numbering, and the agent maps each one to its script rows by what is said in it.
 - Create `source/recording/` and `source/broll/` as soon as the piece folder exists, so the creator can drop footage in right after filming. Other folders appear when a skill first needs them.
 - Files in `source/` are never edited. Every render starts from them.
 

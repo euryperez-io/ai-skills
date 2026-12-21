@@ -2,6 +2,14 @@
 
 All notable changes to the video-assistant plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.5.0] - 2026-12-21
+
+### Changed
+
+- A sentence-by-sentence recording is taken as the camera wrote it: any file names, any number of files, retakes in later files and gaps in the numbering. The agent maps the takes to the script's rows by what they say and reports that map; it never asks the user to rename, sort or explain files, only about a row that no take says.
+- `choose-takes.py` drafts `sentences.json` from what each take says, matched to the "For recording" table of `script.md` when there is one, and prints the map from files to rows, the rows nobody said and the takes that match no row.
+- `takes.sh` numbers takes across the whole recording, so the takes of one sentence can come from any file. Run it again before drafting a piece transcribed with an earlier version.
+
 ## [1.4.1] - 2026-12-19
 
 ### Added
