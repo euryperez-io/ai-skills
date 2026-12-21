@@ -13,7 +13,7 @@ The builder times reading at 30 fps. Override a scene with `seconds`. Use `empha
 
 Add optional `kicker`, `pill`, `support`, `note` and `payoff` strings. Mark caption emphasis with `*word*`. Choose a scene `kind` of `window` (image and label), `video` (silent video path in `video`), `icon` (mask path in `icon`), `lock`, `calendar` (month and day) or `count` (from and to). Set `act` in seconds from scene start. Supply footage long enough for the overlap.
 
-Music repeats to length at -17 LUFS; under narration, at -31 LUFS and from the second scene, so the hook has none. Override `lufs` or set `loop: true` for a longer fade. Sound cues at scene boundaries default to cut hits (`s-cut-*`). Set `cut` explicitly for early hits or unrelated effects.
+Music repeats to length at -17 LUFS; under narration, at -31 LUFS from the first word after the hook (the word after the hook's `times`, or the second scene's word), so the hook has none; a one-scene narrated piece needs the hook's `times`. Override `lufs` or set `loop: true` for a longer fade. Sound cues at scene boundaries default to cut hits (`s-cut-*`). Set `cut` explicitly for early hits or unrelated effects.
 
 ## See also
 

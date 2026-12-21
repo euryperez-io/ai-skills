@@ -3,26 +3,29 @@
 reference of that layout, before anything is shown to the user.
 
 Usage: uv run -q --python 3.11 --with numpy --with pillow --with "rembg[cpu]" --with "mediapipe<0.10.22" python check-layouts.py <layouts.json> <out_dir>
-         [--video <render.mp4>] [--speed S] [--cut <cut.json>] [--bg "#081833"] [--references <dir>]...
+         [--video <render.mp4>] [--speed S] [--cut <cut.json>|none] [--bg "#081833"] [--references <dir>]...
 
 layouts.json, with times in seconds of the composition (the master's time); --speed S when final-encode.sh sped the video
 up by S, so a time t is read at t / S:
 {"edge": 1115,                                   # y of the camera card edge; required when a section is "split"
  "sections": [
-   {"layout": "split", "start": 0.0, "end": 3.4},
+   {"layout": "split", "start": 0.0, "end": 3.4, "subtitle": false},     # false: the subtitle goes below the face
    {"layout": "scene", "start": 3.4, "end": 8.8},
    {"layout": "full-camera", "start": 17.9, "end": 19.0},
-   {"layout": "split", "start": 19.0, "end": 21.5, "subtitle": [270, 758, 540, 96]},   # optional: the subtitle box at the seam
+   {"layout": "split", "start": 19.0, "end": 21.5, "subtitle": [270, 758, 540, 96]},   # the subtitle box at the seam
    {"layout": "graphic-only", "start": 48.4, "end": 58.4}]}
 Layouts: "split" (graphic on top, the camera card below with the cut-out head over its edge), "full-camera", "graphic-only"
 (the creator off screen), "around" (the creator on camera with the visuals around them), "cutout" (the creator cut out over
 the brand background or a b-roll) and "scene" (a full-frame scene without the creator: a visual video, an intro, a b-roll
-at full screen). A section may give "edge" (its own card edge) and, without --video, "image": a 1080x1920 frame of it
+at full screen). A split section declares "subtitle": the box [x, y, w, h] of the subtitle at the seam, or false when the subtitle goes
+below the face. A section may give "edge" (its own card edge) and, without --video, "image": a 1080x1920 frame of it
 taken with `snapshot` (the visual test), which is checked instead of the video.
 
 With --video the sections must cover the video from 0 to its end with no gap or overlap (a frame of tolerance): a stretch
 without a section is a stretch nobody checked. With --cut (the master's cut.json) every section with the creator is split
-at each cut of the master, so every take, which has its own cutout, gets its frame. Each part is checked at its middle.
+at each cut of the master, so every take, which has its own cutout, gets its frame; a video with the creator on screen
+needs it, or --cut none when it has no cut (the stand-in of visuals built before the recording). A cut closer than 0.4 s
+to a section's ends falls inside its change of mode and gets no frame of its own. Each part is checked at its middle.
 
 Automatic checks, on the creator's real silhouette (portrait_masks.py: the workspace's matte command, or the portrait
 model on this computer), kept only where a person is (MediaPipe's selfie segmentation), since the portrait model also
@@ -41,8 +44,9 @@ edge of the frame, at least 350 px wide. A frame fails if:
 eye with their references. If the silhouettes cannot be measured, nothing passes.
 
 References: images whose name starts with the layout (split-view.jpg for "split"), from every --references folder (the
-piece's approved frames, edit/tests/layouts/approved/) and then from the plugin's assets/layout-references/.
-Writes in out_dir: f_<t>.png (every frame at full size), layouts.png (one row per layout: its references, then its frames
+piece's approved frames, edit/tests/layouts/approved/) and then from the plugin's assets/layout-references/. With
+--references, a missing folder or a layout without its approved frame there is not a pass (exit code 2).
+Writes in out_dir: f_<t>.png (every frame at full size), layouts.png (one row per layout, wrapped every six frames: its references, then its frames
 with the safe zone in gray, the button column, the y 1400 subtitle floor in yellow, the card edge in orange and the top of
 the silhouette in cyan) and layouts.md (every frame with its measurements and result, and the checklist of the review).
 Exit code 0 if every frame passes, 1 if one fails, 2 if something could not be read or measured.
@@ -70,7 +74,7 @@ ap.add_argument("layouts")
 ap.add_argument("out")
 ap.add_argument("--video")
 ap.add_argument("--speed", type=float, default=1.0)
-ap.add_argument("--cut")
+ap.add_argument("--cut", help="the master's cut.json, or none for a video without a cut")
 ap.add_argument("--bg", help="the brand's dark background color, #RRGGBB")
 ap.add_argument("--references", action="append", default=[], help="folder of the piece's approved frames (repeatable)")
 a = ap.parse_args()
@@ -93,10 +97,15 @@ for s in sections:
         stop(f"unknown layout {s.get('layout')!r} (one of {', '.join(sorted(LAYOUTS))})")
     if s["layout"] == "split" and not (s.get("edge") or spec.get("edge")):
         stop("a split section needs the card edge (\"edge\")")
+    if s["layout"] == "split" and not (s.get("subtitle") is False or (isinstance(s.get("subtitle"), list) and len(s["subtitle"]) == 4)):
+        stop(f"a split section declares \"subtitle\": its box [x, y, w, h] at the seam, or false when it goes below the face: {s}")
     if not a.video and not s.get("image"):
         stop("without --video every section needs its \"image\"")
     if a.video and not (isinstance(s.get("start"), (int, float)) and isinstance(s.get("end"), (int, float)) and s["end"] > s["start"]):
         stop(f"a section needs \"start\" and \"end\" in seconds, with end after start: {s}")
+for folder in a.references:
+    if not os.path.isdir(folder):
+        stop(f"--references {folder} is not a folder: the piece's approved frames are missing")
 bg = None
 if a.bg:
     h = a.bg.lstrip("#")
@@ -123,7 +132,9 @@ if a.video:
         if abs(edges[i + 1] - edges[i]) > tol:
             stop(f"the sections leave {edges[i]:.2f} to {edges[i + 1]:.2f} s uncovered or overlap there: every stretch needs its section")
     cuts = []
-    if a.cut:
+    if not a.cut and any(s["layout"] in WITH_CREATOR for s in sections):
+        stop("a video with the creator needs --cut <cut.json>, so every take gets its frame (--cut none when it has no cut)")
+    if a.cut and a.cut != "none":
         try:
             cuts = sorted(float(seg["cut"]) for seg in json.load(open(a.cut))["segments"])
         except (OSError, ValueError, KeyError) as e:
@@ -145,7 +156,12 @@ for s, t, image in samples:
         path = image
     else:
         path = os.path.join(a.out, f"f_{t:07.3f}.png")
-        subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-ss", f"{t / a.speed:.3f}", "-i", a.video, "-frames:v", "1", path])
+        if os.path.exists(path):
+            os.remove(path)          # never judge a frame left by an earlier run
+        r = subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-ss", f"{t / a.speed:.3f}", "-i", a.video, "-frames:v", "1", path],
+                           capture_output=True, text=True)
+        if r.returncode or not os.path.exists(path):
+            stop(f"cannot extract the frame at {t} s: {r.stderr.strip()[-300:]}")
     try:
         img = np.asarray(Image.open(path).convert("RGB"))
     except OSError:
@@ -323,22 +339,28 @@ def references(layout):
     return found
 
 
-rows = []
+rows, unreferenced = [], []
 for layout in [l for l in ("split", "full-camera", "graphic-only", "around", "cutout", "scene") if any(r["layout"] == l for r in results)]:
     mine = sorted([r for r in results if r["layout"] == layout], key=lambda r: (not r["fails"], r["t"] or 0))
     refs = references(layout)
     cells = [cell(np.asarray(Image.open(p).convert("RGB").resize((W, H))), title=f"{src} reference: {os.path.basename(p)}")
              for src, p in refs]
+    if a.references and not any(src == "piece" for src, _ in refs):
+        unreferenced.append(layout)
     if not refs:
         blank = np.full((H, W, 3), 40, np.uint8)
         cells.append(cell(blank, title="no approved reference"))
-    cells += [cell(frames[results.index(r)], r) for r in mine[:PER_ROW]]
-    row = Image.new("RGB", (CELL_W * len(cells), CELL_H + 34), (20, 20, 20))
-    ImageDraw.Draw(row).text((6, 6), f"{layout}: {len(mine)} frames, {sum(1 for r in mine if r['fails'])} failing",
-                             fill=(255, 255, 255), font=font(20))
-    for k, c in enumerate(cells):
-        row.paste(c, (k * CELL_W, 34))
-    rows.append(row)
+    shots = [cell(frames[results.index(r)], r) for r in mine]
+    for k in range(0, len(shots), PER_ROW):          # every frame, its references at the start of every line
+        line = cells + shots[k:k + PER_ROW]
+        row = Image.new("RGB", (CELL_W * len(line), CELL_H + 34), (20, 20, 20))
+        title = f"{layout}: {len(mine)} frames, {sum(1 for r in mine if r['fails'])} failing"
+        if len(shots) > PER_ROW:
+            title += f" ({k + 1} to {min(k + PER_ROW, len(shots))})"
+        ImageDraw.Draw(row).text((6, 6), title, fill=(255, 255, 255), font=font(20))
+        for j, c in enumerate(line):
+            row.paste(c, (j * CELL_W, 34))
+        rows.append(row)
 sheet = Image.new("RGB", (max(r.width for r in rows), sum(r.height for r in rows)), (20, 20, 20))
 y = 0
 for r in rows:
@@ -352,6 +374,8 @@ with open(os.path.join(a.out, workspace.name("layouts.md")), "w") as f:
             f"{len(failing)} failing\n\n| t (s) | Layout | Result | Measured |\n|---|---|---|---|\n")
     for r in results:
         f.write(f"| {r['t']} | {r['layout']} | {'FAIL: ' + '; '.join(r['fails']) if r['fails'] else 'pass'} | {', '.join(r['notes'])} |\n")
+    if unreferenced:
+        f.write(f"\nNo approved frame of the piece for: {', '.join(unreferenced)}. The gate does not pass without it.\n")
     f.write("\n## Review, by eye on layouts.png and the full-size frames\n\n")
     for layout in sorted({r["layout"] for r in results}):
         f.write(f"- [ ] {layout}: same structure as its reference (positions, spacing, what sticks out and what is "
@@ -361,4 +385,8 @@ with open(os.path.join(a.out, workspace.name("layouts.md")), "w") as f:
 for r in failing:
     print(f"FAIL {r['layout']} at {r['t']} s: " + "; ".join(r["fails"]))
 print(f"{len(results)} frames checked ({engine}), {len(failing)} failing; sheet: {os.path.join(a.out, workspace.name('layouts.png'))}")
-sys.exit(1 if failing else 0)
+if failing:
+    sys.exit(1)
+if unreferenced:
+    stop(f"no approved frame of the piece in {', '.join(a.references)} for: {', '.join(unreferenced)}")
+sys.exit(0)

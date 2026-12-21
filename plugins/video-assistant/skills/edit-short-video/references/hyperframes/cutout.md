@@ -19,14 +19,14 @@ The cutout is made per section (the segments `build-cut.py video` extracts from 
   <img id="logobig" src="assets/logo.png" style="position:absolute;left:50%;top:46%;width:980px;transform:translate(-50%,-50%);opacity:.07">
 </div>
 <div id="cam"><video id="a-roll" class="clip" src="clip.mp4" playsinline data-start="0" data-duration="45" data-track-index="1" data-has-audio="true" data-volume="1"></video></div>
-<video id="cutout" class="clip" src="assets/cut.webm" playsinline data-start="0" data-duration="45" data-track-index="2" data-has-audio="false" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"></video>
+<video id="cutout-01" class="clip" src="assets/cutout-01.webm" playsinline data-start="0" data-duration="6.2" data-track-index="2" data-has-audio="false" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"></video>
 ```
 ```js
 tl.fromTo('#texture',{x:-80},{x:0,duration:4,ease:'none'},0);        // slow drift
 tl.to('#cam',{opacity:0,duration:0.4,ease:'power2.inOut'},0.8);      // the real background goes away, the cut-out creator remains
 tl.to('#cam',{opacity:1,duration:0.4,ease:'power2.inOut'},3.4);      // the real background returns
 ```
-The cutout always goes above the camera and in sync with it (the example shows one cutout for the whole master; with one per section, each `<video>` starts at its section's `cut`). To put context b-roll behind, replace `#brand` with the b-roll `<video>` on track 0. `#logobig` is optional: the brand's logo, large and at 7 % opacity, the only logo a video carries; leave it out if the brand has none or its guide keeps the logo out of video. `#texture` is the brand texture copied from `brand-guide/assets/textures/` (the soft blur hides the pixels of a small raster; a sharp vector texture goes without it); if the brand has no texture, leave `#texture` out and the dark background stays alone.
+The cutout always goes above the camera and in sync with it: one `<video>` per section, each starting at its section's `cut` (the example shows the first). To put context b-roll behind, replace `#brand` with the b-roll `<video>` on track 0. `#logobig` is optional: the brand's logo, large and at 7 % opacity, the only logo a video carries; leave it out if the brand has none or its guide keeps the logo out of video. `#texture` is the brand texture copied from `brand-guide/assets/textures/` (the soft blur hides the pixels of a small raster; a sharp vector texture goes without it); if the brand has no texture, leave `#texture` out and the dark background stays alone.
 
 ## Split view card and head
 

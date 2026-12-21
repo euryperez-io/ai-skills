@@ -153,7 +153,7 @@ def loudness(path, start=0.0, seconds=None):
 
 def over_voice(track):
     """The candidate under the fragment after the hook, at the level of the mix; its path relative to cdir."""
-    rel = f"music/over-voice/{Path(track).stem}.m4a"
+    rel = "music/over-voice/" + track.removeprefix("music/").replace("/", "__") + ".m4a"   # one mix per candidate file
     out = os.path.join(cdir, rel)
     os.makedirs(os.path.dirname(out), exist_ok=True)
     gain = VOICE_LUFS - args.under - loudness(os.path.join(cdir, track), 0, args.seconds)
