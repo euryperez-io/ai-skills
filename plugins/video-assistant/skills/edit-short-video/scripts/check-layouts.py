@@ -3,7 +3,7 @@
 reference of that layout, before anything is shown to the user.
 
 Usage: uv run -q --python 3.11 --with numpy --with pillow --with "rembg[cpu]" --with "mediapipe<0.10.22" python check-layouts.py <layouts.json> <out_dir>
-         [--video <render.mp4>] [--speed S] [--cut <cut.json>] [--bg "#081833"] [--references <dir>]
+         [--video <render.mp4>] [--speed S] [--cut <cut.json>] [--bg "#081833"] [--references <dir>]...
 
 layouts.json, with times in seconds of the composition (the master's time); --speed S when final-encode.sh sped the video
 up by S, so a time t is read at t / S:
@@ -40,7 +40,9 @@ edge of the frame, at least 350 px wide. A frame fails if:
 "scene" gets no automatic check. These checks catch the usual failures, not every one: the frames are still compared by
 eye with their references. If the silhouettes cannot be measured, nothing passes.
 
-Writes in out_dir: f_<t>.png (every frame at full size), layouts.png (one row per layout: its reference, then its frames
+References: images whose name starts with the layout (split-view.jpg for "split"), from every --references folder (the
+piece's approved frames, edit/tests/layouts/approved/) and then from the plugin's assets/layout-references/.
+Writes in out_dir: f_<t>.png (every frame at full size), layouts.png (one row per layout: its references, then its frames
 with the safe zone in gray, the button column, the y 1400 subtitle floor in yellow, the card edge in orange and the top of
 the silhouette in cyan) and layouts.md (every frame with its measurements and result, and the checklist of the review).
 Exit code 0 if every frame passes, 1 if one fails, 2 if something could not be read or measured.
@@ -70,7 +72,7 @@ ap.add_argument("--video")
 ap.add_argument("--speed", type=float, default=1.0)
 ap.add_argument("--cut")
 ap.add_argument("--bg", help="the brand's dark background color, #RRGGBB")
-ap.add_argument("--references", default=os.path.join(SKILL, "assets", "layout-references"))
+ap.add_argument("--references", action="append", default=[], help="folder of the piece's approved frames (repeatable)")
 a = ap.parse_args()
 
 
@@ -307,21 +309,29 @@ def cell(img, r=None, title=None):
     return im
 
 
+PLUGIN_REFERENCES = os.path.join(SKILL, "assets", "layout-references")
+
+
 def references(layout):
-    if not os.path.isdir(a.references):
-        return []
-    return [os.path.join(a.references, f) for f in sorted(os.listdir(a.references), key=lambda f: (len(f), f))
-            if f.startswith(layout) and f.lower().endswith((".jpg", ".jpeg", ".png"))]
+    """(source, path) of every reference of the layout: the piece's approved frames first, then the plugin's."""
+    found = []
+    for folder in a.references + [PLUGIN_REFERENCES]:
+        if os.path.isdir(folder):
+            found += [("plugin" if folder == PLUGIN_REFERENCES else "piece", os.path.join(folder, f))
+                      for f in sorted(os.listdir(folder), key=lambda f: (len(f), f))
+                      if f.startswith(layout) and f.lower().endswith((".jpg", ".jpeg", ".png"))]
+    return found
 
 
 rows = []
 for layout in [l for l in ("split", "full-camera", "graphic-only", "around", "cutout", "scene") if any(r["layout"] == l for r in results)]:
     mine = sorted([r for r in results if r["layout"] == layout], key=lambda r: (not r["fails"], r["t"] or 0))
     refs = references(layout)
-    cells = [cell(np.asarray(Image.open(p).convert("RGB").resize((W, H))), title=f"reference: {os.path.basename(p)}") for p in refs]
+    cells = [cell(np.asarray(Image.open(p).convert("RGB").resize((W, H))), title=f"{src} reference: {os.path.basename(p)}")
+             for src, p in refs]
     if not refs:
         blank = np.full((H, W, 3), 40, np.uint8)
-        cells.append(cell(blank, title="no reference in the plugin"))
+        cells.append(cell(blank, title="no approved reference"))
     cells += [cell(frames[results.index(r)], r) for r in mine[:PER_ROW]]
     row = Image.new("RGB", (CELL_W * len(cells), CELL_H + 34), (20, 20, 20))
     ImageDraw.Draw(row).text((6, 6), f"{layout}: {len(mine)} frames, {sum(1 for r in mine if r['fails'])} failing",

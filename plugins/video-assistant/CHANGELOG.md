@@ -6,7 +6,7 @@ All notable changes to the video-assistant plugin. The format follows [Keep a Ch
 
 ### Added
 
-- Layout gate in `edit-short-video`: `check-layouts.py` takes a frame of every section of a visual test or a render, checks on the creator's real silhouette that the head is whole and, in split view, sticks out of a full-width card, and that no creator is left in graphic-only sections, and sets every frame next to the approved reference of its layout (`assets/layout-references/`). `check-render.sh` runs it with `layouts.json`, and nothing reaches the user before it passes.
+- Layout gate in `edit-short-video`: `check-layouts.py` takes a frame of every section of a visual test or a render, checks on the creator's real silhouette that the head is whole and, in split view, sticks out of a full-width card, and that no creator is left in graphic-only sections, and sets every frame next to the piece's approved frame of its layout (`edit/tests/layouts/approved/`, passed with `--references`) and the plugin's reference (`assets/layout-references/`). `check-render.sh` runs it with `layouts.json`, and nothing reaches the user before it passes.
 - Recipe for the split view card and the cut-out head above its edge.
 - The music choice page plays every candidate alone first and then over the voice, in the stretch after the hook and at the level of the mix; `choose-sounds.py` mixes those fragments (`--voice`, `--from`) and stops when there is music and no voice to hear it over.
 
