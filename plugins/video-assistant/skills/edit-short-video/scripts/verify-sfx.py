@@ -3,7 +3,7 @@
 
 Usage: uv run -q --python 3.11 --with numpy python verify-sfx.py <project_dir> [--margin 6] [--cut-margin 10] [--exclude id1,id2]
 Reads index.html (every <audio> with its src, data-start, data-duration and data-volume, except the voice and the music
-in assets/music/, which has its own rule of about 20 dB under the voice), the voice (the master cut.json names: clip.mp4
+in assets/music/, which has its own rule of about 17 dB under the voice), the voice (the master cut.json names: clip.mp4
 in <video id="a-roll">, or voice.wav in <audio id="voice"> for a visual video with voice-over, placed at the data-start
 of that element) and the words of cut.json, shifted by that same data-start. Exit code 1 if an effect fails, if an
 <audio> lacks its timing or its file, or if there is no voice, no effect or no word to check: a check that saw nothing is

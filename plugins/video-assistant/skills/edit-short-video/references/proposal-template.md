@@ -10,6 +10,7 @@ File: `social/<piece>/edit/proposal.md`. It is what the user reads before any re
 - Platforms and target duration: <IG, TikTok, Shorts, LinkedIn>; <N> s
 - Format: educational | demo | opinion | progress update | sketch | community or event | visual video (with voice-over | without voice) | other (describe)
 - Screen layout: visuals around the creator | split view 2a (subtitle at the seam) | split view 2b (subtitle below the face) | full-frame scenes (visual video); split view sections inside the to-camera video (which); why
+- Color: <the piece's main color or background, when the brand guide sets one per piece; dark or light variant, when it defines both>
 - Script: `script.md` (yes or no); Hook: <type and line>
 - Speed: <normal | 110 %, or the speed the brand guide sets>
 
@@ -26,8 +27,8 @@ Resulting duration: <N> s. Removed: <silences, filler words, false starts, repet
 
 | Time | Beat | On screen | On-screen text | B-roll and function | Transition and sound |
 |---|---|---|---|---|---|
-| 0.0 to 2.8 | Hook | Creator shot A cut out, slow push-in; behind, the piece's world in drifting layers | Hook word at double size in the accent with a scale hit; the rest on dark background pills; no subtitles | none | zoom hit on the hook word; the objects exit toward the next shot |
-| 2.8 to 6.0 | Promise | Creator shot B | "Fact" pill | none | shot cut with a cut hit |
+| 0.0 to 2.8 | Hook | Creator shot A cut out, slow push-in; behind, the piece's world in drifting layers | Hook word at double size in the accent with a scale hit; the rest on dark background pills; no subtitles | none | zoom hit with the main emphasis hit on the hook word; the objects exit toward the next shot in a whip transition with its whoosh; no music |
+| 2.8 to 6.0 | Promise | Creator shot B | "Fact" pill | none | shot cut with a cut hit; the music enters under the voice |
 | ... | ... | ... | ... | ... | ... |
 
 ## Space map

@@ -11,8 +11,8 @@ ffmpeg -ss <a> -to <e> -i track.mp3 -ss <l> -to <e> -i track.mp3 -ss <l> -to <e>
   volume='if(lt(t,<t1>),0.28,if(lt(t,<t2>),0.18,0.05))':eval=frame,aresample=48000[o]" -map "[o]" -ac 2 assets/music/bed.wav
 ```
 
-3. Place it with `<audio id="music" src="assets/music/bed.wav" data-start="<entry>" data-duration="<length>" data-track-index="12" data-volume="1">`.
-4. Check in the render that it plays throughout the video (lows against the clip without music, in `references/quality-control.md`) and that it sits about 20 dB below the voice.
+3. Place it, entering where the hook ends (`references/visual-system/sound.md`), with `<audio id="music" src="assets/music/bed.wav" data-start="<entry>" data-duration="<length>" data-track-index="12" data-volume="1">`.
+4. Check in the render that it plays throughout the video (lows against the clip without music, in `references/quality-control.md`) and that it sits about 17 dB below the voice.
 
 `data-automation` works for simple ramps, with one condition: its times (`t`) are composition times, not from the start of the `<audio>`. Written as relative on a track that starts late, all the points fall in the past and the last value keeps playing.
 

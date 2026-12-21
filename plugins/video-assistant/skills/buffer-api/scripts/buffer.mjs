@@ -21,7 +21,8 @@
 //                             plan and doctor warn when a queue reaches it; without it, no limit is assumed.
 //   BUFFER_YOUTUBE_CATEGORY   optional: YouTube category id used when --category is not given (no built-in default).
 //   BUFFER_STATE_DIR          folder of the uploaded-media registry (default: <workspace>/.buffer-state).
-//   WORKSPACE_ROOT            the user's workspace (default: current directory).
+//   WORKSPACE_ROOT            the user's workspace (default: the nearest folder with video-assistant.json up to the
+//                             repository root, otherwise the current directory).
 //   BUFFER_API_URL            API endpoint override (default: https://api.buffer.com).
 //   BUFFER_ORGANIZATION       optional: id or name of the Buffer organization to work on (default: the account's first).
 //
@@ -35,7 +36,15 @@ import { fileURLToPath } from 'node:url';
 
 if (process.env.HTTPS_PROXY || process.env.https_proxy) http.setGlobalProxyFromEnv?.();
 
-export const WORKSPACE = path.resolve(process.env.WORKSPACE_ROOT || process.cwd());
+function workspaceRoot() {
+  if (process.env.WORKSPACE_ROOT) return path.resolve(process.env.WORKSPACE_ROOT);
+  const here = path.resolve(process.cwd());
+  for (let dir = here; ; dir = path.dirname(dir)) {
+    if (fs.existsSync(path.join(dir, 'video-assistant.json'))) return dir;
+    if (fs.existsSync(path.join(dir, '.git')) || path.dirname(dir) === dir) return here;
+  }
+}
+export const WORKSPACE = workspaceRoot();
 export const configFile = path.join(WORKSPACE, 'video-assistant.json');
 export const config = fs.existsSync(configFile) ? JSON.parse(fs.readFileSync(configFile, 'utf8')) : {};
 const REGISTRY = process.env.BUFFER_STATE_DIR
@@ -621,7 +630,7 @@ Environment: BUFFER_API_KEY (required for API calls); to upload local media, BUF
   BUFFER_TIMEZONE (zone of --at when --tz is absent), BUFFER_SECONDARY_TIMEZONE (optional),
   BUFFER_QUEUE_LIMIT (optional: scheduled posts per channel the plan allows, for warnings),
   BUFFER_YOUTUBE_CATEGORY (YouTube category id when --category is absent),
-  BUFFER_STATE_DIR (default <workspace>/.buffer-state), WORKSPACE_ROOT (default: current directory),
+  BUFFER_STATE_DIR (default <workspace>/.buffer-state), WORKSPACE_ROOT (default: the folder with video-assistant.json),
   BUFFER_API_URL (default https://api.buffer.com), BUFFER_ORGANIZATION (id or name; default: the account's first).`;
 
 async function main() {

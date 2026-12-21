@@ -41,6 +41,21 @@ def timing(scenes, cut):
     return frames
 
 
+def music_entry(scenes, cut):
+    """Under narration the bed enters on the first word after the hook: the word after the last of the hook's `times`,
+    or, without them, the second scene's word."""
+    words = [w for segment in cut["segments"] for w in segment["words"]]
+    times = [float(t) for t in scenes[0].get("times", [])]
+    if times:
+        last = min(range(len(words)), key=lambda k: abs(words[k]["t0"] - max(times)))
+        if last + 1 >= len(words):
+            raise ValueError("The hook takes the whole narration: there is no line after it for the music")
+        return words[last + 1]["t0"]
+    if len(scenes) > 1:
+        return words[scenes[1]["word"]]["t0"]
+    raise ValueError("A narrated piece of one scene needs the hook's `times`, so the music enters after the hook")
+
+
 def build(spec, out):
     scenes = spec["scenes"]
     if not scenes:
@@ -130,13 +145,16 @@ def build(spec, out):
     if spec.get("music"):
         src = "assets/music/bed.wav"
         (assets / "music").mkdir(exist_ok=True)
-        fade = min(float(total) / 2, 3 if spec.get("loop") else 1.2)
-        target = float(spec.get("lufs", -34 if cut else -17))
-        subprocess.run(["ffmpeg", "-v", "error", "-y", "-stream_loop", "-1", "-t", total,
+        # under narration the bed enters after the hook, 17 dB under the voice at -14 LUFS (visual-system/sound.md)
+        entry = round(music_entry(scenes, cut), 3) if cut else 0
+        length = f"{float(total) - entry:.3f}"
+        fade = min(float(length) / 2, 3 if spec.get("loop") else 1.2)
+        target = float(spec.get("lufs", -31 if cut else -17))
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-stream_loop", "-1", "-t", length,
                         "-i", str(workspace.ROOT / spec["music"]), "-af",
-                        f"loudnorm=I={target}:TP=-3:LRA=11,afade=in:d=0.3,afade=out:st={float(total)-fade}:d={fade}",
+                        f"loudnorm=I={target}:TP=-3:LRA=11,afade=in:d=0.3,afade=out:st={float(length)-fade}:d={fade}",
                         "-ar", "48000", "-ac", "2", str(out / src)], check=True)
-        parts.append(f'<audio id="music" src="{src}" data-start="0" data-duration="{total}" data-track-index="10" data-volume="{float(spec.get("volume", 1))}"></audio>')
+        parts.append(f'<audio id="music" src="{src}" data-start="{entry:g}" data-duration="{length}" data-track-index="10" data-volume="{float(spec.get("volume", 1))}"></audio>')
     for i, cue in enumerate(spec.get("sounds", [])):
         if not 1 <= cue["scene"] <= len(scenes):
             raise ValueError("Sound scene numbers start at 1 and must exist")

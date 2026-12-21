@@ -47,7 +47,7 @@ def speech_prob(y, t):
 
 project = sys.argv[1]
 if not os.path.exists(os.path.join(project, workspace.name("cut.json"))):
-    sys.exit(f"verify-cut: cut.json not found in {project}")
+    sys.exit(f"verify-cut: {workspace.name('cut.json')} not found in {project} (workspace: {workspace.ROOT})")
 cut = json.load(open(os.path.join(project, workspace.name("cut.json"))))
 name = cut.get("master", "clip.mp4")
 if name not in ("clip.mp4", "voice.wav"):

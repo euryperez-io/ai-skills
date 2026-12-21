@@ -10,7 +10,7 @@ if (shared / "video_context.py").is_file():
     import video_context as workspace
 else:
     class Defaults:
-        ROOT = Path(os.getenv("WORKSPACE_ROOT") or ".").resolve()
+        ROOT = Path(os.getenv("WORKSPACE_ROOT") or ".").resolve()  # without analyze-video there are no overrides to find
 
         def name(self, key):
             return key

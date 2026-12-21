@@ -2,8 +2,8 @@
 # Checks what the skills of the video-assistant plugin need on this computer: ffmpeg and its encoders, Python and the
 # packages some scripts import, uv, Chrome, Node.js, HyperFrames, the Codex CLI, the keys the skills read from
 # environment variables (only whether they are set: values are never printed) and the Openverse application the
-# workspace names, if any (it asks Openverse for a token and says whether the application is verified). Run it from the
-# workspace root or set WORKSPACE_ROOT. Prints one line per item, with the command that installs what is missing, and
+# workspace names, if any (it asks Openverse for a token and says whether the application is verified). Run it inside the
+# workspace (it finds video-assistant.json up to the repository root) or set WORKSPACE_ROOT. Prints one line per item, with the command that installs what is missing, and
 # then, per installed skill, whether it is ready.
 #
 # Usage: check-setup.sh [--hyperframes]

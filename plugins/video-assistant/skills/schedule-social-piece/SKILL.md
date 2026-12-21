@@ -39,7 +39,7 @@ Check these when the skill is invoked, before doing anything else. Check that en
 | `cover-<channel>.png` or `.jpg` in the piece folder | No | The cover stuck on as the first frames of a video; without it the thumbnail is the video's first frame | Any approved cover image at the video's aspect ratio (the `design-reel-cover` skill makes one when it is installed) |
 | The compressed-audio test of the `edit-short-video` skill (`scripts/compressed-audio-test.py`), installed beside this one | No | With it, a video is scheduled only once the user listened to that exact export as the platforms serve it at a low bitrate (`edit/compressed-audio.json`). Without it, the plan warns and the user listens to the export at a low bitrate before approving | Install `edit-short-video` of the video-assistant plugin in the same skills folder |
 | `social/index.md` | No | Checking after publishing that the piece has its row | Write it following `CONVENTIONS.md` |
-| `BUFFER_QUEUE_LIMIT`, `BUFFER_SECONDARY_TIMEZONE`, `BUFFER_STATE_DIR`, `WORKSPACE_ROOT`, `BUFFER_API_URL`, `BUFFER_ORGANIZATION`, `BUFFER_MEDIA`, `BUFFER_R2_PREFIX` | No | As in `buffer-api`; `WORKSPACE_ROOT` (default: the current directory) must contain `social/` | Prerequisites of the `buffer-api` skill |
+| `BUFFER_QUEUE_LIMIT`, `BUFFER_SECONDARY_TIMEZONE`, `BUFFER_STATE_DIR`, `WORKSPACE_ROOT`, `BUFFER_API_URL`, `BUFFER_ORGANIZATION`, `BUFFER_MEDIA`, `BUFFER_R2_PREFIX` | No | As in `buffer-api`; `WORKSPACE_ROOT` (default as in `buffer-api`) must contain `social/` | Prerequisites of the `buffer-api` skill |
 
 ## Rules
 

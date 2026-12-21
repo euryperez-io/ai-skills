@@ -52,6 +52,18 @@ assert page['find_brand_fonts']('.') == sys.argv[2]
         curl.chmod(0o700)
         self.env["PATH"] = str(self.root) + os.pathsep + self.env["PATH"]
 
+    def test_found_from_a_subfolder(self):
+        self.config(names={"cut.json": "corte.json"})
+        (self.root / ".git").mkdir()
+        inner = self.root / "social/piece/edit"
+        inner.mkdir(parents=True)
+        env = {k: v for k, v in self.env.items() if k != "WORKSPACE_ROOT"}
+        run = lambda *args: subprocess.run(args, cwd=inner, env=env, capture_output=True, text=True, check=True).stdout.strip()
+        self.assertEqual(run(sys.executable, SKILLS / "analyze-video/scripts/video_context.py", "name", "cut.json"), "corte.json")
+        found = run("node", "--input-type=module", "-e",
+                    f"import {{ WORKSPACE }} from {json.dumps((SKILLS / 'buffer-api/scripts/buffer.mjs').as_uri())}; console.log(WORKSPACE)")
+        self.assertEqual(Path(found).resolve(), self.root.resolve())
+
     def test_public_upload(self):
         self.env.update(BUFFER_R2_BUCKET="test", BUFFER_R2_PUBLIC_URL="https://media.example/",
                         CLOUDFLARE_ACCOUNT_ID="account", CLOUDFLARE_API_TOKEN="test-secret", BUFFER_MEDIA="r2")

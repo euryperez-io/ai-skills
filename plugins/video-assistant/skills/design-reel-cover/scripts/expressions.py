@@ -2,6 +2,7 @@
 import argparse
 import json
 import os
+import sys
 from pathlib import Path
 
 import cv2
@@ -51,8 +52,13 @@ def main():
     parser.add_argument("video")
     parser.add_argument("folder", type=Path)
     args = parser.parse_args()
-    file = Path(os.getenv("WORKSPACE_ROOT") or ".") / "video-assistant.json"
-    options = json.loads(file.read_text()).get("cover", {}) if file.exists() else {}
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "analyze-video/scripts"))
+    try:
+        from video_context import CONFIG  # the workspace, found as every script finds it
+        options = CONFIG.get("cover", {})
+    except ImportError:
+        file = Path(os.getenv("WORKSPACE_ROOT") or ".") / "video-assistant.json"
+        options = json.loads(file.read_text()).get("cover", {}) if file.exists() else {}
     video = cv2.VideoCapture(args.video)
     fps = video.get(cv2.CAP_PROP_FPS)
     if not fps:

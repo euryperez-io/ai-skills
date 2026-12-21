@@ -66,8 +66,8 @@ Typical preparation:
 ```bash
 # SFX: trim leading and trailing silence and normalize the sample peak to -3 dBFS (prepare-sfx.sh measures the peak with volumedetect; alimiter does not work because it renormalizes the level by default)
 scripts/prepare-sfx.sh in.mp3 out.wav
-# Music: starting level -34 LUFS (20 dB under a voice at -14) for the mix
-ffmpeg -y -i in.mp3 -af "loudnorm=I=-34:TP=-6:LRA=11" -ar 48000 -b:a 256k out.mp3
+# Music: starting level -31 LUFS (17 dB under a voice at -14) for the mix
+ffmpeg -y -i in.mp3 -af "loudnorm=I=-31:TP=-6:LRA=11" -ar 48000 -b:a 256k out.mp3
 # Multi-hit sound: the instant of each hit, written to out.hits.json
 scripts/hit-times.sh out.wav
 ```
@@ -86,7 +86,7 @@ uv run -q --with librosa --with soundfile python -I scripts/music-loop.py <track
 
 ### Levels by time
 
-The bed enters the mix at a fixed volume, with its levels by time already applied: louder in the gaps without voice, about 20 dB under the voice while it talks. With `edit-short-video` installed, its "Music bed" recipe does this inside the composition. Otherwise, one ffmpeg volume expression on the bed, in seconds from when the music enters (here 28 % until `<t1>`, 18 % until `<t2>` and 5 % under the voice from then on):
+The bed enters the mix after the hook, at a fixed volume, with its levels by time already applied: louder in the gaps without voice, about 17 dB under the voice while it talks. With `edit-short-video` installed, its "Music bed" recipe does this inside the composition. Otherwise, one ffmpeg volume expression on the bed, in seconds from when the music enters (here 28 % until `<t1>`, 18 % until `<t2>` and 5 % under the voice from then on):
 
 ```bash
 ffmpeg -y -i bed.wav -af "volume='if(lt(t,<t1>),0.28,if(lt(t,<t2>),0.18,0.05))':eval=frame,aresample=48000" -ac 2 bed-levels.wav

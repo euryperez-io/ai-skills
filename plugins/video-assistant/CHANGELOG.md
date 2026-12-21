@@ -2,6 +2,28 @@
 
 All notable changes to the video-assistant plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.0] - 2026-12-21
+
+### Added
+
+- Layout gate in `edit-short-video`: `check-layouts.py` takes a frame of every section of a visual test or a render, checks on the creator's real silhouette that the head is whole and, in split view, sticks out of a full-width card, and that no creator is left in graphic-only sections, and sets every frame next to the piece's approved frame of its layout (`edit/tests/layouts/approved/`, passed with `--references`) and the plugin's reference (`assets/layout-references/`), every frame on the sheet. A split section declares where its subtitle goes, a video with the creator needs its cut (`--cut`, or `--cut none` for a stand-in) so every take gets its frame, and a layout without the piece's approved frame is not a pass. `check-render.sh` runs it with `layouts.json`, and nothing reaches the user before it passes.
+- Recipe for the split view card and the cut-out head above its edge.
+- The music choice page plays every candidate alone first and then over the voice, in the stretch after the hook and at the level of the mix; `choose-sounds.py` mixes those fragments (`--voice`, `--from`), one per candidate file, and stops when there is music and no voice to hear it over.
+
+### Changed
+
+- When an approved element cannot be built (a cutout that fails, a graphic that does not fit), the agent stops and tells the user; a degraded substitute (the card without the head sticking out, the take in a box, a floating screenshot instead of the brand background) goes in only with the user's yes.
+- Split view: the take as wide as the frame and moved only vertically, the head sticking out about 150 to 250 px, leaning sections moved to full camera or graphic only, the head hidden before the card leaves, the context pill on the window's corner, a single card radius of 80.
+- The hook is spectacular: animations and effect transitions on the camera shots as well as the b-roll, with the strongest sounds of the piece; words that stack and a punchline with an underline that draws itself come back among its typography.
+- The music bed is silent during the hook and enters on the first word after it, under the voice (`build-visual.py` places it there), and sits 17 dB under the voice instead of 20 (-31 LUFS instead of -34 under a voice at -14), with the format levels of the sound catalog raised by the same 3 dB.
+- The scripts that assemble a piece get no code review: they are judged by the checks of their render.
+- Editing rules brought back: the credential pill under the chin, the headline band from y 240 to 460, four text sizes per piece at most, the main color asked first and the light variant stated in the proposal, the mixed format, the provisional framing of visuals built before the recording, and space around the title in a 3:4 copy.
+
+### Fixed
+
+- Scripts find `video-assistant.json` from any folder inside the workspace, looking up to the repository root, so a script run in a piece's edit folder uses the workspace's file names (`verify-cut.py` and `verify-sfx.py` looked for `cut.json` where the workspace names it otherwise).
+- `cutout.py` and `space-map.py` read the masks of a matte command numbered from `m_00000.png`: the cutout no longer runs one frame ahead of the take, and the space map no longer falls back to the local model. `cutout.py` checks that the cutout has exactly the frames of its source.
+
 ## [1.5.1] - 2026-12-21
 
 ### Changed

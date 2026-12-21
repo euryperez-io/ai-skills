@@ -75,7 +75,7 @@ Report missing tools and any steps you could not verify.
 
 ## Workspace configuration (video-assistant.json)
 
-Put optional `video-assistant.json` at the workspace root. Run scripts there or set `WORKSPACE_ROOT`. Missing keys keep their defaults. This example uses all six fields.
+Put optional `video-assistant.json` at the workspace root. Scripts find it from any folder inside the workspace, looking up to the repository root; outside it, set `WORKSPACE_ROOT`. Missing keys keep their defaults. This example uses all six fields.
 
 ```json
 {
@@ -159,7 +159,7 @@ macOS or Linux. `check-setup` checks all of this for you.
 | Python 3 with Pillow | generate-ai-images |
 | cwebp (optional) | design-reel-cover, edit-short-video |
 | Google Chrome or Chromium (found at the macOS path or in the `PATH`, or `CHROME_BIN`) | analyze-video, design-reel-cover (rendering pages to images) |
-| Python 3.11+ and [uv](https://docs.astral.sh/uv/) | video scripts with dependencies: transcription (mlx-whisper on Apple Silicon, faster-whisper elsewhere), Silero VAD, OpenCV, rembg, Pillow, librosa and soundfile (find-video-audio, optional); schedule-social-piece (carousel slides to JPEG outside macOS) |
+| Python 3.11+ and [uv](https://docs.astral.sh/uv/) | video scripts with dependencies: transcription (mlx-whisper on Apple Silicon, faster-whisper elsewhere), Silero VAD, OpenCV, rembg, MediaPipe, Pillow, librosa and soundfile (find-video-audio, optional); schedule-social-piece (carousel slides to JPEG outside macOS) |
 | Node.js 18+ (22+ for HyperFrames) | buffer-api, schedule-social-piece, HyperFrames |
 | [HyperFrames](https://github.com/heygen-com/hyperframes) | edit-short-video (composition and rendering, through `npx` at the version in `skills/edit-short-video/assets/hyperframes-verified.txt`) |
 | [Codex CLI](https://github.com/openai/codex) | generate-ai-images |

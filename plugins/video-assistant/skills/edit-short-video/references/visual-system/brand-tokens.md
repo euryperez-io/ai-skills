@@ -19,7 +19,7 @@ The rules of the editing system name colors and fonts by role. Map each role to 
 
 No color outside the palette of `visual-identity.md`.
 
-For a light variant, map the surface and its text together. Recheck captions over footage, outlines, shadows and the contrast of accent words on both backgrounds. Use the same motion and spacing unless the brand guide specifies otherwise.
+When the brand guide defines a light variant besides the dark one, each piece is one or the other: the user chooses and the proposal states it. The light variant keeps layouts, sizes, spacing and motion and changes only color: map the surface and its text together (background and texture, text and secondary text, the headline with its accent word, windows and cards, the subtitle box), with the values the brand guide gives. Recheck captions over footage, outlines, shadows and the contrast of accent words on both backgrounds.
 
 ## See also
 

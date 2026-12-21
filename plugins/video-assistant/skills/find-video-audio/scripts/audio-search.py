@@ -10,9 +10,13 @@ import time
 from urllib.parse import urlencode, urlsplit
 from uuid import UUID
 
-ROOT = Path(os.getenv("WORKSPACE_ROOT") or ".").resolve()
-FILE = ROOT / "video-assistant.json"
-CONFIG = json.loads(FILE.read_text()) if FILE.exists() else {}
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "analyze-video/scripts"))
+try:
+    from video_context import CONFIG, FILE, ROOT  # the workspace, found as every script finds it
+except ImportError:
+    ROOT = Path(os.getenv("WORKSPACE_ROOT") or ".").resolve()
+    FILE = ROOT / "video-assistant.json"
+    CONFIG = json.loads(FILE.read_text()) if FILE.exists() else {}
 API = "https://api.openverse.org/v1/"
 SOURCES = {"sfx": ("freesound", ("cc0", "by")), "music": ("jamendo", ("by",))}
 

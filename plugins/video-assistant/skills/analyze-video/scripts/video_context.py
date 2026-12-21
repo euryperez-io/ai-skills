@@ -1,4 +1,9 @@
-"""Workspace overrides. Run from the workspace root or set WORKSPACE_ROOT."""
+"""Workspace overrides from video-assistant.json.
+
+The workspace is WORKSPACE_ROOT when it is set; otherwise the nearest folder with video-assistant.json from the current
+one up to the root of its repository (the first folder with .git), so a script run inside a piece's folder reads the
+same names as one run at the root; without the file, the current folder.
+"""
 import json
 import os
 import re
@@ -6,7 +11,19 @@ import shlex
 from pathlib import Path
 import sys
 
-ROOT = Path(os.environ.get("WORKSPACE_ROOT") or ".").resolve()
+def _root():
+    if os.environ.get("WORKSPACE_ROOT"):
+        return Path(os.environ["WORKSPACE_ROOT"]).resolve()
+    here = Path.cwd().resolve()
+    for folder in (here, *here.parents):
+        if (folder / "video-assistant.json").is_file():
+            return folder
+        if (folder / ".git").exists():
+            break
+    return here
+
+
+ROOT = _root()
 FILE = ROOT / "video-assistant.json"
 CONFIG = json.loads(FILE.read_text(encoding="utf-8")) if FILE.exists() else {}
 

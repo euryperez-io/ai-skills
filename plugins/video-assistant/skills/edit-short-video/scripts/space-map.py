@@ -29,18 +29,20 @@ blue, safe zone in gray. A beat fails if:
   1080x1920, a beat with both "image" and "video" or with neither, and an "image" beat without "face": false or with
   no graphic and no subtitle declared (nothing to check) fail the same way.
 With "card", the top of the hair is measured with the creator's real silhouette (the birefnet-portrait model, the same
-cutout that sticks out in the video), computed for every card beat in one run with rembg on this computer's CPU, which takes about
-12 GB of memory, or with the optional PORTRAIT_MATTE_CMD of cutout.py when it is set. The frame is drawn as it will come out: above the edge only the background
-(--card-bg, the brand's dark background color) and the cut-out head. It also fails if a graphic goes below the edge (the
-card would end up behind the b-roll) or if the edge does not pass at eyebrow height (30 px tolerance). The subtitle sits at
+cutout that sticks out in the video), computed for every card beat in one run with the workspace's matte command or the
+PORTRAIT_MATTE_CMD of cutout.py when there is one, otherwise with rembg on this computer's CPU, which takes about 12 GB of
+memory (portrait_masks.py). The frame is drawn as it will come out: above the edge only the background (--card-bg, the
+brand's dark background color) and the cut-out head. It also fails if a graphic goes below the edge (the card would end
+up behind the b-roll) or if the edge does not pass at eyebrow height (30 px tolerance). The subtitle sits at
 the seam by default: it fails if it goes below the edge, if there are fewer than 40 px between it and the hair or if it
 is not centered between the graphic and the hair (more than 24 px difference). With "card": {"edge": N, "subtitle":
 "below-face"} (variant 2b) the subtitle sits on the card under the chin and only the general subtitle checks apply.
 Leaves space-map.png (one column per beat) and space-map.md with the result of each check. Exit code 1 if a beat fails.
 """
-import argparse, json, os, re, subprocess, sys, tempfile
+import argparse, json, os, re, subprocess, sys
 
 from edit_workspace import workspace
+import portrait_masks
 
 ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 ap.add_argument("spec", help="space.json")
@@ -64,40 +66,9 @@ base = os.path.dirname(os.path.abspath(spec))
 beats = json.load(open(spec)).get("beats") or sys.exit("space-map: space.json has no beats")
 cas = cv2.CascadeClassifier(cv2.data.haarcascades + "haarcascade_frontalface_default.xml")   # OpenCV 4
 
-def silhouettes_by_command(imgs):
-    """The frames' silhouettes in one PORTRAIT_MATTE_CMD run: the frames become a 1 fps clip and mask n is frame n."""
-    with tempfile.TemporaryDirectory(dir=out) as d:
-        for i, img in enumerate(imgs, 1):
-            cv2.imwrite(os.path.join(d, f"f_{i:05d}.png"), img)
-        clip = os.path.join(d, "frames.mp4")
-        subprocess.run(["ffmpeg", "-v", "error", "-y", "-framerate", "1", "-i", os.path.join(d, "f_%05d.png"), "-c:v", "libx264",
-                        "-crf", "4", "-pix_fmt", "yuv420p", clip], check=True)
-        masks = os.path.join(d, "m")
-        os.makedirs(masks)
-        if subprocess.run(workspace.matte_args(clip, masks)).returncode:
-            return None
-        alphas = [cv2.imread(os.path.join(masks, f"m_{i:05d}.png"), cv2.IMREAD_GRAYSCALE) for i in range(1, len(imgs) + 1)]
-        return alphas if all(a is not None and a.shape == (1920, 1080) for a in alphas) else None
-
-def silhouettes_local(imgs):
-    from PIL import Image
-    from rembg import new_session, remove
-    session = new_session("birefnet-portrait")
-    return [np.array(remove(Image.fromarray(img[:, :, ::-1]), session=session, post_process_mask=True))[:, :, 3] for img in imgs]
-
 def silhouettes(imgs):
-    """Alpha of the creator's silhouette in each frame (0 to 255)."""
-    if not imgs:
-        return []
-    if (os.getenv("PORTRAIT_MATTE_CMD") or workspace.command("matte")):
-        try:
-            alphas = silhouettes_by_command(imgs)
-        except OSError:
-            alphas = None
-        if alphas is not None:
-            return alphas
-        print("space-map: PORTRAIT_MATTE_CMD failed; measuring the silhouettes with rembg on this computer", file=sys.stderr)
-    return silhouettes_local(imgs)
+    """Alpha of the creator's silhouette in each BGR frame (0 to 255), with the masks of portrait_masks.py."""
+    return portrait_masks.silhouettes([img[:, :, ::-1] for img in imgs], out)[0]
 
 def overlaps(a, b):
     ax, ay, aw, ah = a; bx, by, bw, bh = b

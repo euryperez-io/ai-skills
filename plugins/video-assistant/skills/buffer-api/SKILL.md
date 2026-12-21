@@ -33,7 +33,7 @@ Check these when the skill is invoked, before doing anything else. Check that en
 | `BUFFER_QUEUE_LIMIT` | No | How many scheduled posts per channel the account's Buffer plan allows. With it, the plan and `doctor` warn when a queue reaches it; without it, no limit is assumed and Buffer itself rejects a post over the plan's limit | `export BUFFER_QUEUE_LIMIT=<number>`, with the figure of the account's plan (see "Plan limits" in [api.md](references/api.md)) |
 | `BUFFER_SECONDARY_TIMEZONE` | No | A second IANA zone shown next to the local time in plans | `export BUFFER_SECONDARY_TIMEZONE=<IANA zone>` |
 | `BUFFER_STATE_DIR` | No | Folder of the uploaded-media registry (`media.json`). Default `<workspace>/.buffer-state` | Export it to use another folder; either way, add the folder to the workspace's `.gitignore` |
-| `WORKSPACE_ROOT` | No | The user's workspace. Default: the current directory | `export WORKSPACE_ROOT=<path to the workspace>` |
+| `WORKSPACE_ROOT` | No | The user's workspace. Default: the nearest folder with `video-assistant.json` from the current one up to the repository root, otherwise the current directory | `export WORKSPACE_ROOT=<path to the workspace>` |
 | `BUFFER_API_URL` | No | API endpoint override. Default `https://api.buffer.com` | Leave it unset except to test against another endpoint |
 | `BUFFER_ORGANIZATION` | No | The Buffer organization the CLI works on, by id or name, when the account has several. Default: the account's first | `export BUFFER_ORGANIZATION=<id or name>`; `buffer whoami` lists them |
 

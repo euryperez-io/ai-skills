@@ -1,6 +1,15 @@
 # Quality control and export
 
-The agent reviews every render before showing it: first the review below, then the binary criteria. Both are written for a talking-head piece; "What applies to each format" says which checks and criteria a visual video runs, replaces or leaves out. Whatever does not pass is fixed all together and rendered again once. The list is reported (in the user's language) to the user along with the deliverable; it is not their job to find these failures. Brand values (fonts, palette) are those of the workspace's `brand-guide/visual-identity.md`, mapped to roles in `references/visual-system/brand-tokens.md`.
+The agent reviews everything before showing it: first the layout gate, then, on a render, the review below and the binary criteria. Both are written for a talking-head piece; "What applies to each format" says which checks and criteria a visual video runs, replaces or leaves out. Whatever does not pass is fixed all together and rendered again once. The list is reported (in the user's language) to the user along with the deliverable; it is not their job to find these failures. Brand values (fonts, palette) are those of the workspace's `brand-guide/visual-identity.md`, mapped to roles in `references/visual-system/brand-tokens.md`.
+
+## Layout gate
+
+No frame, preview, render or deliverable reaches the user before this gate passes on it: the frames of the visual test, the renders of the b-roll page, the review render and the deliverable. If something does not pass, it is not shown: it is fixed, or the agent stops and tells the user what failed and the options. A degraded substitute (the split view card without the head sticking out, the take in a box, one layout swapped for another, an effect replaced by a simpler one) is never shown in silence: it is proposed, and it goes in only with the user's yes.
+
+- **The sections.** `edit/layouts.json` lists every section of the piece with its layout (`split`, `full-camera`, `graphic-only`, `around`, `cutout` or `scene`) and its times in the composition, written from the approved layer map; a split section also declares where its subtitle goes (its box at the seam, or `false` below the face); at the visual test each section names its `snapshot` frame in `image` instead. The format is in `scripts/check-layouts.py --help`.
+- **The run.** On a render, `scripts/check-render.sh <render> edit/layouts.json edit/tests/layouts --cut edit/project/cut.json [--speed S] [--bg "<dark background>"] --references edit/tests/layouts/approved` checks the strips and the layouts together, with a frame of every take of every section (at least one every 4 s); `--speed` is the speed `final-encode.sh` applied, for the deliverable, and `--cut none` is for a video without a cut (the stand-in of visuals built before the recording). At the visual test, `uv run -q --python 3.11 --with numpy --with pillow --with "rembg[cpu]" --with "mediapipe<0.10.22" python <skill-dir>/scripts/check-layouts.py edit/layouts.json edit/tests/layouts --bg "<dark background>"`. Exit code 0 passes; 1 is a failing frame; 2 means something could not be measured or compared (a layout without its approved frame in `--references`), which is not a pass either.
+- **What it measures.** On the creator's real silhouette: present where a layout has them and absent in graphic only; the head never cut by a straight line (a box or a card edge); in split view, the head sticking out at least 100 px above the edge (the floor of the check; the design's 150 to 250 px is checked by eye against the reference), the card reaching both sides of the frame and the hair 40 px or more from the subtitle at the seam. These checks catch the usual failures, not every one.
+- **What the eye checks.** `edit/tests/layouts/layouts.png` sets each layout's frames next to its approved references: the piece's own, which are the frames of each layout the user approved at the visual test, saved as `edit/tests/layouts/approved/<layout>.jpg` (`split.jpg`, `full-camera.jpg`…) and passed with `--references edit/tests/layouts/approved` on every later run, and the plugin's in `assets/layout-references/` for split view, full camera and graphic only. Each frame has the structure of its reference (positions, spacing, what sticks out of the card and what hides, the subtitle centered in the seam, the pill on the window's corner), the creator whole, and the safe zone, the button column and the subtitle floor clear (drawn on every frame). `layouts.md` holds the measurements and this checklist, ticked before showing.
 
 ## Render review
 
@@ -28,7 +37,7 @@ Audio, measured on the render:
 
 System
 1. No font outside the brand's display and text fonts (plus the monospace, in pieces with windows of code or data). The fonts loaded in the render (check a frame with text at full size).
-2. Text sizes only from the scale in `references/visual-system/typography.md`, one value per role. Animated key phrases: at most one every 20 to 25 seconds (two or three in a one-minute Reel), never with their subtitle at the same time and never a headline per beat.
+2. Text sizes only from the scale in `references/visual-system/typography.md`, one value per role and at most four in the piece. Animated key phrases: at most one every 20 to 25 seconds (two or three in a one-minute Reel), never with their subtitle at the same time and never a headline per beat.
 3. No color outside the brand palette.
 4. Same margins and alignments throughout the piece.
 
@@ -59,7 +68,7 @@ Legibility and composition
 Sound
 21. Voice and final mix between -16 and -14 LUFS integrated, with the true peak at -1 dBTP or lower: `scripts/loudness.sh` exits with 0 on `clip.mp4` and on the deliverable.
 22. Every punch-in, shot cut, zoom and card entry carries a sound; no sound on a cut without a change; never two identical sounds in a row; no SFX masks a syllable (`verify-sfx.py` clean; cut hits attack on the cut frame).
-23. Music about 20 dB below the voice, without lyrics, present with no gaps or restarts from when it enters; license recorded in `piece.md`.
+23. Music silent during the hook and entering right after it, about 17 dB below the voice, without lyrics, present with no gaps or restarts from when it enters; license recorded in `piece.md`.
 
 Color
 24. All clips in Rec. 709; no HDR clip without `--sdr`.
@@ -71,7 +80,7 @@ Cuts and framing
 28. Between takes, only the gap of the exact cut and the pauses of the script with real image: `scripts/verify-cut.py` clean on the master (no frozen frame, no click at a join, no speech inside a pause, frames and audio equal to `cut.json`).
 
 Delivery
-29. The hook is live: slow push-in, one or two zoom hits with sound (never one per word), the piece's world or darkened b-roll moving from frame 0, the hook word at double size in the accent and the rest on dark background pills without covering the gesture, and an exit that leads to the next shot (or a still hook declared as the sketch's joke). Unless the brand guide defines them: no logo or card before the hook, no logo as a signature and no closing card. If the piece belongs to a series with a defined intro, the intro goes right after the hook and matches the one in the series plan. The piece ends on the payoff and the call to action the script closes with, and the cut is hard.
+29. The hook is spectacular: slow push-in, one or two zoom hits (never one per word), its shot changes as effect transitions on the camera shots too, all with impactful sounds that stay under the voice, the piece's world or darkened b-roll moving from frame 0, the hook word at double size in the accent and the rest on dark background pills without covering the gesture, and an exit that leads to the next shot (or a still hook declared as the sketch's joke). Unless the brand guide defines them: no logo or card before the hook, no logo as a signature and no closing card. If the piece belongs to a series with a defined intro, the intro goes right after the hook and matches the one in the series plan. The piece ends on the payoff and the call to action the script closes with, and the cut is hard.
 30. Duration within what is recommended for the platform.
 31. Correct export preset (below) and file in `social/<piece>/export/`.
 
@@ -81,6 +90,9 @@ Visual video
 34. Every scene has one lead visual that acts once and then stays still, after its words focused in and before its accent lit up; only the closing scene may be text only. Scene changes are camera or depth moves (from behind, to the side, or one object becoming the next, at most once), each with its sound, never a fade.
 35. A fact that rests on a source shows the source in the brand window, with its key sentence marked and its origin and date legible on the phone.
 36. The piece closes on the payoff and the call to action, held for its reading time, then the hard cut; nothing after it. When the brand guide defines a closing screen, it is that screen, and its character or mascot, if it has one, appears only there, without distortion and still after its entry.
+
+Layouts
+37. The layout gate passes on the deliverable: every section in its approved layout and like its reference, the creator's head whole and, in split view, sticking out of a full-width card; no section on a substitute the user did not approve.
 
 ## What applies to each format
 
@@ -97,6 +109,7 @@ A check that does not apply to a format is not run on it: every script below exi
 | `scripts/verify-sfx.py` | Effects against the voice of `clip.mp4` | Effects against the voice of `voice.wav` | Not run: there is no voice to mask |
 | `scripts/check-clips.sh` | Prepared b-roll | Prepared b-roll, if any | Prepared b-roll, if any |
 | `check`, `snapshot`, frame sheets, `scripts/check-render.sh` | Yes | Yes | Yes |
+| Layout gate (`scripts/check-layouts.py`) | Every frame and render shown, and the deliverable | Not run: its scenes have no camera layout; each one is checked at the visual test | Not run, the same way |
 | `scripts/final-encode.sh` and its `loudness.sh` measurement | Yes, at the speed of the piece | Yes, at the speed of the piece | Yes, without `--speed` |
 | Start silence of 0.4 s | Yes | Yes | Not applicable |
 | First syllable of each line | Yes | Yes, against `voice.wav` | Not applicable |
@@ -115,6 +128,7 @@ A check that does not apply to a format is not run on it: every script below exi
 | 28 | Applies | Applies to `voice.wav`, without the image clauses | Not applicable |
 | 29 | Applies | Replaced by 32 | Replaced by 32 |
 | 32 to 36 | Not applicable | Apply | Apply |
+| 37 | Applies | Not applicable | Not applicable |
 
 ## Export preset (one file for the four platforms)
 
@@ -124,7 +138,7 @@ A check that does not apply to a format is not run on it: every script below exi
 - Render: `$HF render -q delivery --fps 30` (`$HF` is the HyperFrames CLI, as `references/hyperframes/cli.md` defines it); then `scripts/final-encode.sh` applies speed, loudness (-14 LUFS, true peak target -1.5 dBTP) and this preset in a single encode and measures the result ("Speed and final encode" in the recipes).
 - Light version, only if the piece goes by email or a messaging app and the master does not fit: `<slug>-light.mp4` in `export/`, at 720x1280 capped at 1.9 Mbps, about 11 MB per minute even if the piece has a lot of animation, and sharp on the phone: `ffmpeg -i final.mp4 -vf "scale=720:1280:flags=lanczos" -c:v libx264 -preset slow -crf 23 -maxrate 1900k -bufsize 3800k -pix_fmt yuv420p -color_primaries bt709 -color_trc bt709 -colorspace bt709 -c:a aac -b:a 128k -movflags +faststart final-light.mp4`. Without `-bufsize`, x264 ignores the `-maxrate` cap. When done, check that it lasts the same as the master (an interrupted encode leaves a short file that looks valid).
 
-For a requested 3:4 copy, inspect a centered 1080×1440 crop of the 1080×1920 master first (`crop=1080:1440:0:240,scale=720:960:flags=lanczos` in the light preset). Check the first and last frame, face, captions, logos and every layout change. Recompose when anything essential falls outside. Keep the vertical master.
+For a requested 3:4 copy, inspect a centered 1080×1440 crop of the 1080×1920 master first (`crop=1080:1440:0:240,scale=720:960:flags=lanczos` in the light preset). Check the first and last frame (the title and the object fit with space above and below), face, captions, logos and every layout change. Recompose when anything essential falls outside. Keep the vertical master.
 
 ## Platform limits (verified on 2026-10-27)
 
