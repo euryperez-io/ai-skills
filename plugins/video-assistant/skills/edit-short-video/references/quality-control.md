@@ -1,6 +1,6 @@
 # Quality control and export
 
-The agent reviews every render before showing it: first the review below, then the binary criteria. Both are written for a talking-head piece; "What applies to each format" says which checks and criteria a visual video runs, replaces or leaves out. Whatever does not pass is fixed all together and rendered again once. The list is reported (in the user's language) to the user along with the deliverable; it is not their job to find these failures. Brand values (fonts, palette) are those of the workspace's `brand-guide/visual-identity.md`, mapped to roles in `visual-system.md`.
+The agent reviews every render before showing it: first the review below, then the binary criteria. Both are written for a talking-head piece; "What applies to each format" says which checks and criteria a visual video runs, replaces or leaves out. Whatever does not pass is fixed all together and rendered again once. The list is reported (in the user's language) to the user along with the deliverable; it is not their job to find these failures. Brand values (fonts, palette) are those of the workspace's `brand-guide/visual-identity.md`, mapped to roles in `references/visual-system/brand-tokens.md`.
 
 ## Render review
 
@@ -28,7 +28,7 @@ Audio, measured on the render:
 
 System
 1. No font outside the brand's display and text fonts (plus the monospace, in pieces with windows of code or data). The fonts loaded in the render (check a frame with text at full size).
-2. Text sizes only from the scale in `visual-system.md`, one value per role. Animated key phrases: at most one every 20 to 25 seconds (two or three in a one-minute Reel), never with their subtitle at the same time and never a headline per beat.
+2. Text sizes only from the scale in `references/visual-system/typography.md`, one value per role. Animated key phrases: at most one every 20 to 25 seconds (two or three in a one-minute Reel), never with their subtitle at the same time and never a headline per beat.
 3. No color outside the brand palette.
 4. Same margins and alignments throughout the piece.
 
@@ -38,7 +38,7 @@ Zones
 
 Motion
 7. No linear animation except continuous drifts.
-8. Entries of 300 to 500 ms (up to 800 full screen); exits of 150 to 250 ms and shorter than their entry. Subtitles (100 to 150 ms in, 100 ms out) and the emphasis zoom (120 ms) have their own numbers in `visual-system.md`.
+8. Entries of 300 to 500 ms (up to 800 full screen); exits of 150 to 250 ms and shorter than their entry. Subtitles (100 to 150 ms in, 100 ms out) and the emphasis zoom (120 ms) have their own numbers in `references/visual-system/subtitles.md` and `references/visual-system/punch-ins-and-sounds.md`.
 9. Bounce on only one element per scene and never on subtitles.
 10. No zoom or shot change without a change of idea, and none without sound.
 11. Continuous motion in parallax and drifts: no speed jumps.
@@ -108,7 +108,7 @@ A check that does not apply to a format is not run on it: every script below exi
 |---|---|---|---|
 | 1 to 9, 11 to 13, 17 to 19, 21, 23, 24, 30, 31 | Apply | Apply | Apply (21 on the deliverable only; 23 with the music as the lead, not under a voice) |
 | 10, 22 | Apply | Apply, reading "scene change" for "shot change" and "cut" | Apply the same way; nothing can mask a syllable |
-| 14 | Apply | Applies | Replaced by the screen text limits of `visual-video.md` |
+| 14 | Apply | Applies | Replaced by the screen text limits of `references/visual-video/scenes.md` |
 | 15 | Apply | Applies, in the default subtitle position | Not applicable: no subtitles |
 | 16, 25, 26, 27 | Apply | Not applicable: no camera take | Not applicable |
 | 20 | Applies | Applies, without the face clause | Applies, without the face clause |
@@ -121,7 +121,7 @@ A check that does not apply to a format is not run on it: every script below exi
 - MP4, H.264 High, 1080x1920, 30 fps, 8-bit 4:2:0, BT.709 tagged, VBR at about 11 Mbps (peak 20), a keyframe every second, moov at the front.
 - AAC-LC 48 kHz stereo 256 kbps.
 - Duration of 3 minutes or less (Instagram does not recommend longer Reels to non-followers; Shorts up to 3 minutes).
-- Render: `$HF render -q delivery --fps 30` (`$HF` is the HyperFrames CLI, as the first paragraph of `hyperframes-recipes.md` defines it); then `scripts/final-encode.sh` applies speed, loudness (-14 LUFS, true peak target -1.5 dBTP) and this preset in a single encode and measures the result ("Speed and final encode" in the recipes).
+- Render: `$HF render -q delivery --fps 30` (`$HF` is the HyperFrames CLI, as `references/hyperframes/cli.md` defines it); then `scripts/final-encode.sh` applies speed, loudness (-14 LUFS, true peak target -1.5 dBTP) and this preset in a single encode and measures the result ("Speed and final encode" in the recipes).
 - Light version, only if the piece goes by email or a messaging app and the master does not fit: `<slug>-light.mp4` in `export/`, at 720x1280 capped at 1.9 Mbps, about 11 MB per minute even if the piece has a lot of animation, and sharp on the phone: `ffmpeg -i final.mp4 -vf "scale=720:1280:flags=lanczos" -c:v libx264 -preset slow -crf 23 -maxrate 1900k -bufsize 3800k -pix_fmt yuv420p -color_primaries bt709 -color_trc bt709 -colorspace bt709 -c:a aac -b:a 128k -movflags +faststart final-light.mp4`. Without `-bufsize`, x264 ignores the `-maxrate` cap. When done, check that it lasts the same as the master (an interrupted encode leaves a short file that looks valid).
 
 For a requested 3:4 copy, inspect a centered 1080×1440 crop of the 1080×1920 master first (`crop=1080:1440:0:240,scale=720:960:flags=lanczos` in the light preset). Check the first and last frame, face, captions, logos and every layout change. Recompose when anything essential falls outside. Keep the vertical master.
@@ -133,7 +133,7 @@ For a requested 3:4 copy, inspect a centered 1080×1440 crop of the 1080×1920 m
 | Resolution and fps | 1080x1920, 30 to 60 fps (minimum 30 in app) | 1080x1920, 23 to 60 fps | 1080x1920, upload at the recording rate | 1080x1920, 10 to 60 fps |
 | Size and bitrate | 300 MB via API, 25 Mbps maximum | 4 GB | 8 Mbps at 30 fps, 12 Mbps at 60 fps (recommended) | 5 GB, 192 kbps to 30 Mbps |
 | Duration | up to 3 min recommended to non-followers | up to 10 min | up to 3 min since October 2024 | up to 15 min, 15 s to 2 min recommended |
-| Safe zone | 14 % top, 35 % bottom, 6 % sides (official for ads); organic, measured: full width, y 210 to 1680 (`visual-system.md`) | official template, depends on the caption | Google template: x 48 to 887, y 288 to 1247 | not documented |
+| Safe zone | 14 % top, 35 % bottom, 6 % sides (official for ads); organic, measured: full width, y 210 to 1680 (`references/visual-system/zones.md`) | official template, depends on the caption | Google template: x 48 to 887, y 288 to 1247 | not documented |
 | Subtitles | burned-in and automatic | burned-in and automatic | burned-in and automatic | burned-in; SRT only from desktop |
 | Audio | no official LUFS | no official LUFS | normalizes down toward -14 LUFS (observed) | no official LUFS |
 | HDR | preserves Dolby Vision only on iOS; HDR uploads have come out overexposed | not documented | converts to SDR automatically and imperfectly | not documented |

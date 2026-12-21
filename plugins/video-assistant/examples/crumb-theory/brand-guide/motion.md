@@ -1,6 +1,6 @@
 # Motion
 
-How things move in Crumb Theory videos, animated graphics and covers with motion. Read by `edit-short-video`, which takes its default numbers from its own `references/visual-system.md` and lets this file override them, and by `visual-ideation.md` when filtering directions.
+How things move in Crumb Theory videos, animated graphics and covers with motion. Read by `edit-short-video`, which takes its default numbers from its own `references/visual-system/motion.md` and lets this file override them, and by `visual-ideation.md` when filtering directions.
 
 This file sets the character and the brand's numbers. Where it is silent, the skill's defaults apply.
 
