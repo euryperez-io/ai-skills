@@ -16,7 +16,7 @@ Consulted on 2026-10-26 (Instagram for Creators, Adam Mosseri, TikTok Community 
 
 ## Safe zone for on-screen text
 
-On the 1080x1920 canvas, essential content goes between y 210 and y 1680, with a 60 px margin on each side (x 60 to 1020). Nothing essential in the button column on the right (x 945 to 1080 between y 1095 and 1850), and no subtitle or other text that must be read while the video plays below y 1400, which is how high the viewer's caption block rises. These are the figures of `edit-short-video/references/visual-system.md`, which explains how they were measured and is the source to follow if it differs.
+On the 1080x1920 canvas, essential content goes between y 210 and y 1680, with a 60 px margin on each side (x 60 to 1020). Nothing essential in the button column on the right (x 945 to 1080 between y 1095 and 1850), and no subtitle or other text that must be read while the video plays below y 1400, which is how high the viewer's caption block rises. These are the figures of `edit-short-video/references/visual-system/zones.md`, which explains how they were measured and is the source to follow if it differs.
 
 ## Implications for the script
 

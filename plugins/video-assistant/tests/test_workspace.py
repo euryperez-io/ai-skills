@@ -142,7 +142,7 @@ else:
         self.assertTrue((self.root / f"tracks/{uid}.mp3").exists())
 
     def test_examples(self):
-        for doc in ["CONVENTIONS.md", "skills/edit-short-video/references/visual-video.md"]:
+        for doc in ["CONVENTIONS.md", "skills/edit-short-video/references/visual-video/json-builder.md"]:
             text = (PLUGIN / doc).read_text()
             json.loads(text.split("```json\n", 1)[1].split("```")[0])
 

@@ -1,0 +1,48 @@
+# Cutout recipes
+
+## Brand background behind the creator cut out
+
+```bash
+python3 <skill-dir>/scripts/build-cut.py video cut.json assets/sections --vf "scale=1296:2304:flags=lanczos" --clips 01,04
+python3 <skill-dir>/scripts/cutout.py assets/sections/seg-01.mp4 assets/cutout-01.webm [--engine auto|portrait|fast|command]
+```
+The cutout is made per section (the segments `build-cut.py video` extracts from the master, frame-aligned with it), never on the whole clip. Output: WebM VP9 with alpha, with exactly the frames of the source; each section's cutout enters the composition at its `cut` time. It runs on this computer. Engines (`--help` has the detail):
+
+- `fast`: `$HF remove-background --quality best`, about 22 s per 120 frames on Apple Silicon (on the CPU elsewhere); it downloads a 168 MB model the first time. A soft edge with a faint light rim; it keeps what touches the silhouette.
+- `portrait`: the portrait model (BiRefNet-portrait) on the CPU, about 4 s per frame. It separates the person from whatever touches the silhouette (a chair next to the arms, a shelf behind the head); its binary mask is softened by about 1 px so the edge shows no stair steps. Never with onnxruntime's CoreML provider: compiling this model writes temporary files of several GB and can fill the disk.
+- `command`: an optional override for the portrait masks, the command in `PORTRAIT_MATTE_CMD` (for example the same model on a GPU).
+- `auto` (default): `fast` on macOS and `portrait` elsewhere, or `command` when `PORTRAIT_MATTE_CMD` is set, falling back to the local engine. When the take has a chair or furniture touching the creator, use `portrait` instead of accepting `fast`.
+
+```html
+<div id="brand" class="clip" data-start="0" data-duration="45" data-track-index="0">
+  <div id="texture" style="position:absolute;left:-200px;top:0;width:1480px;height:1920px;background:url(assets/textures/<texture>.png) center/cover;opacity:.5;filter:blur(3px)"></div>
+  <img id="logobig" src="assets/logo.png" style="position:absolute;left:50%;top:46%;width:980px;transform:translate(-50%,-50%);opacity:.07">
+</div>
+<div id="cam"><video id="a-roll" class="clip" src="clip.mp4" playsinline data-start="0" data-duration="45" data-track-index="1" data-has-audio="true" data-volume="1"></video></div>
+<video id="cutout" class="clip" src="assets/cut.webm" playsinline data-start="0" data-duration="45" data-track-index="2" data-has-audio="false" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"></video>
+```
+```js
+tl.fromTo('#texture',{x:-80},{x:0,duration:4,ease:'none'},0);        // slow drift
+tl.to('#cam',{opacity:0,duration:0.4,ease:'power2.inOut'},0.8);      // the real background goes away, the cut-out creator remains
+tl.to('#cam',{opacity:1,duration:0.4,ease:'power2.inOut'},3.4);      // the real background returns
+```
+The cutout always goes above the camera and in sync with it (the example shows one cutout for the whole master; with one per section, each `<video>` starts at its section's `cut`). To put context b-roll behind, replace `#brand` with the b-roll `<video>` on track 0. `#logobig` is optional: the brand's logo, large and at 7 % opacity, the only logo a video carries; leave it out if the brand has none or its guide keeps the logo out of video. `#texture` is the brand texture copied from `brand-guide/assets/textures/` (the soft blur hides the pixels of a small raster; a sharp vector texture goes without it); if the brand has no texture, leave `#texture` out and the dark background stays alone.
+
+## Split view with the b-roll filling the top
+
+The b-roll (video or photo, prepared at 1080x1260) fills the whole top of the frame, from y 0 to behind the card edge, with no brand background around it; the card and the cut-out head go over it and the subtitle sits at the seam in its dark box. Each layer is one timed `<video>` or `<img>`: the camera card and the head are untimed wrappers with `overflow: hidden` (`.card-cam` from the card edge down, with radius 140; `.head` from y 0 to 3 px below the edge) around a timed `<video>` of the master and of the cutout, both with `top` set so the eyebrows land on the edge. A timed `<video>` inside a timed wrapper is a lint error (the renderer resolves the two windows differently). Paint order is set with `z-index` per class (b-roll 1, card shadow 2, card 3, head 5, texts 20, subtitles 25): without it, DOM order decides and a b-roll written later covers the card.
+
+## Graphics behind the creator in their own room
+
+For close, natural pieces where the room stays the background and a graphic has to pass behind the creator (posters crossing behind the head in a hook). The background is the camera frame itself, and the creator's cutout goes on top only during the sections where something passes behind: the cutout's edge then only shows against the graphic, and everywhere else the frame is the plain take. Both layers live in the same wrapper, so a push-in or a punch-in moves them together. Do not blur the room behind a cutout, not even by 4 or 5 px: the matte's edge changes slightly from frame to frame, and against a different background it trembles visibly (light stripes on clothes, chair arms the matte catches in some frames and not in others).
+
+`remove-background` leaves objects held in front of the body half transparent (a passport, a phone). Rebuild the cutout with the colors of `clip.mp4` and a matte without holes: decode the alpha with `-c:v libvpx-vp9` (the default decoder drops it), close the mask, fill every hole the silhouette encloses (flood from the top and side borders), soften the edge by about 1 px and encode again as VP9 `yuva420p`.
+
+`remove-background` also keeps what touches the silhouette: figures on a shelf right next to the head, the back of the chair. Either cut out with `--engine portrait`, or multiply its alpha by the person mask of MediaPipe's selfie segmentation (`mediapipe==0.10.14`, `selfie_segmentation`, mask over 0.5, dilated about 25 px and blurred about 6 px): the hair edge of the first cutout stays and everything that is not the person goes. Run it only on the region that will be seen (the head above a split view card is a crop of about 620 x 500 of the master, placed back at its spot in the composition); about 40 s for 2,000 frames.
+
+## See also
+
+- `references/visual-system/showpiece-effects.md`: when the brand background is used
+- `references/visual-system/split-view.md`: the card and the head above its edge
+- `references/hyperframes/traps.md`: two layers of the same take clipped at the same edge
+- `references/hyperframes/special-effects.md`: other effects built on a cutout

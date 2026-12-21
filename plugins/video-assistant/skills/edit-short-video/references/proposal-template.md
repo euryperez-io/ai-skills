@@ -66,7 +66,7 @@ In a visual video:
   | 1 Hook | "..." | 8 | label struck out, 0.6 | (frame 0) | 3.1 |
   | 2 | "..." | 13 | the label becomes the source window, line marked, 0.6 | as an object | 4.8 |
 
-  The duration of a scene follows "Without voice" in `visual-video.md`, and `scripts/verify-scenes.py` checks it once the project is built.
+  The duration of a scene follows `references/visual-video/without-voice.md`, and `scripts/verify-scenes.py` checks it once the project is built.
 - **Layer map.** One row per scene: its lead visual and what it does, its text, how it arrives (from behind, from the side or as an object) and its sounds.
 - **Space map.** Not part of the proposal: it runs at the visual test, on frames of the built composition.
 - **Subtitles.** With voice-over, the same section without the face: default position, sections where a key phrase replaces the subtitle. Without voice: "none".

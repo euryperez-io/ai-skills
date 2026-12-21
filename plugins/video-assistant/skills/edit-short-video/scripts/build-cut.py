@@ -42,7 +42,7 @@ cut.json records it as "hold", so verify-cut.py does not count it as a frozen im
 video rebuilds, video only, the segments listed in cut.json with another framing (the split view sections, the intro),
 each with exactly the frames of the master, so they match it frame by frame. One file per segment: <out_dir>/seg-<clip>.mp4.
 
-Rules (edit-short-video/references/hyperframes-recipes.md, "Cut master"):
+Rules (edit-short-video/references/hyperframes/cut-master.md):
 - Between sentences, only the gap each exact cut leaves. No added gap and never a frozen frame.
 - A pause asked for by the script runs on the same take after its out point, only while the creator stays still and looking
   at the camera (the "still_pause" that cuts.py measured for that take) and never reaching the next attempt of the same

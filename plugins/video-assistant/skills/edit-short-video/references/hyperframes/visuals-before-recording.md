@@ -1,0 +1,12 @@
+# Visuals before the recording
+
+When the user wants the visuals advanced before recording (the script is approved and the take does not exist yet), first decide the screen layout and the mode of each section with the criteria of `references/visual-system/layouts.md` (a graphic every 3 to 5 s calls for split view with the brand background on top, even without b-roll), then build them on a stand-in: a frame of the creator from an earlier piece, cut out and scaled from the bottom so the head lands where the framing the script asks for puts it, over a clean plate of that room. Each element is a sub-composition in `edit/project/compositions/`, with its provisional times as constants at the top of its script, and a preview `index.html` places them in sequence over those frames (a label per element), with a review render. They are sized for the layout the piece will use; once the take exists, positions and times are redone with the space map and the word times of `cut.json` before the proposal. Write the frames from one script, with one module per element, so a change reaches every frame.
+
+The renders of the beats, clean and with the camera guide (the stand-in), are shown on the b-roll page, never as a folder listing: `python3 <skill-dir>/scripts/preview-broll.py <dir> "<title>"` pairs the two versions of each beat by the name's last word (`-clean`, `-guide`) or by subfolder (`clean/`, `guide/`), one piece per subfolder otherwise, and writes `<dir>/preview-broll.html`, where the user watches either version, both side by side (the guide muted) or one enlarged. An optional `<dir>/broll.json` sets the order and the context of each beat: `{"title", "subtitle", "beats": [{"id", "part", "title", "time", "sentence", "note", "renders": {"clean": "<file>", "guide": "<file>"}}]}`, or `{"title", "pieces": [{"id", "title", "subtitle", "beats"}]}` for several pieces, with paths inside `<dir>`; the script's docstring has the rest, and a `<dir>/labels.json` translates the page as in `find-video-audio`. Serve it read only with `python3 <skills>/analyze-video/scripts/serve-choice-page.py <dir> 8768 - preview-broll.html` and give the user `http://localhost:8768/`, or give them the HTML file to open.
+
+## See also
+
+- `references/visual-system/layouts.md`: the screen layouts
+- `references/visual-system/split-view.md`: the card in split view
+- `references/hyperframes/cutout.md`: cutting out the stand-in
+- `references/hyperframes/composition.md`: the base composition

@@ -2,6 +2,12 @@
 
 All notable changes to the video-assistant plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.5.1] - 2026-12-21
+
+### Changed
+
+- The long references of `edit-short-video` (HyperFrames recipes, editing system, visual video) and of `analyze-video` (recording by sentences) are split into short topic files, moved word for word. Each skill reads its `references/map.md` at the start, every step names the exact files it needs, and every file ends with the files used with it.
+
 ## [1.5.0] - 2026-12-21
 
 ### Changed

@@ -1,4 +1,4 @@
-"""Build a visual video from JSON. See references/visual-video.md."""
+"""Build a visual video from JSON. See references/visual-video/json-builder.md."""
 import argparse
 from html import escape
 import json
