@@ -167,6 +167,38 @@ else:
             self.assertIn("state.json" if custom else "script-state.json", html)
             script.unlink()
 
+    def test_takes_draft_from_camera_files(self):
+        piece = self.root / "social/piece"
+        rec, analysis, takes = piece / "source/recording", piece / "edit/analysis", piece / "edit/takes"
+        for folder in (rec, analysis):
+            folder.mkdir(parents=True)
+        (piece / "script.md").write_text("# T\n\n## For recording\n\n| Clip | Part | Sentence | How to say it |\n"
+                                         "|---|---|---|---|\n| 01 | Hook | The cookie spreads in the oven. | closes |\n"
+                                         "| 02 | B1 | Cold butter keeps it thick. | open |\n"
+                                         "| 03 | CTA | Follow for more baking tests. | closes |\n"
+                                         "| 04 | B2 | Chill the dough for an hour, then bake it hot. | closes |\n")
+        files = ["DJI_0001_D.MP4", "DJI_0003_D.MP4", "DJI_0004_D.MP4"]
+        for name in files:
+            subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=s=64x64:d=2", "-f", "lavfi",
+                            "-i", "anullsrc", "-t", "2", "-shortest", str(rec / name)], check=True)
+        said = [(files[0], "Cold butter keeps it thick."), (files[0], "The cookie spreads in the oven."),
+                (files[1], "Cold butter keeps it thick"), (files[1], "Oops, let me start again"),
+                (files[2], "Chill the dough for an hour."), (files[2], "Chill the dough for an hour,"),
+                (files[1], "Then bake it hot."), (files[2], "then bake it hot")]
+        (analysis / "takes.json").write_text(json.dumps(
+            [dict(file=f, take=n, start=0.2, end=1.5, text=t, words=[]) for n, (f, t) in enumerate(said, 1)]))
+        out = self.command(sys.executable, SKILLS / "analyze-video/scripts/choose-takes.py", rec, analysis, takes)
+        rows = json.loads((takes / "sentences.json").read_text())
+        self.assertEqual([(r["clip"], r["takes"]) for r in rows],
+                         [("01", [2]), ("02", [1, 3]), ("04a", [5, 6]), ("04b", [7, 8])])
+        self.assertEqual(rows[1]["take_file"], {"3": files[1]})
+        self.assertEqual(rows[1]["intonation"], "open")
+        self.assertEqual([r["sentence"] for r in rows[2:]], ["Chill the dough for an hour,", "then bake it hot."])
+        self.assertEqual(rows[2]["intonation"], "open")
+        self.assertNotIn("intonation", rows[3])
+        self.assertIn("No take says row 03", out)
+        self.assertIn("Matches no row: DJI_0003_D.MP4 take 4", out)
+
     def test_analysis_and_launchers(self):
         self.config(names={"takes.json": "attempts.json", "sentences.json": "lines.json",
                            "choose-takes.html": "pick.html", "sounds.json": "audio.json",

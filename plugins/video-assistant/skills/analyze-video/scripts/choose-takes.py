@@ -3,9 +3,14 @@
 
 Usage: choose-takes.py <recording_dir> <analysis_dir> <output_dir> [title]
 - Reads <analysis_dir>/takes.json (from takes.sh).
-- If <output_dir>/sentences.json does not exist, writes a draft (one row per file, all takes with voice) and uses it.
-  Edit it to assign each row to its script clip, set the decided sentence and remove discarded takes;
-  a list [4, 5] in "takes" joins consecutive takes (a sentence split in two with its pause). Run again.
+- If <output_dir>/sentences.json does not exist, writes a draft from what each take says, never from file names, how
+  many files there are or their order: with the piece's script.md (two folders above <recording_dir>), one row per row
+  of its "For recording" table that some take says, each take in the row whose sentence it matches best, from
+  whatever file, and a row recorded in pieces split into 07a, 07b...; without it, one row per sentence said, grouping
+  the takes that say the same. It prints the map file -> rows, the rows no take says or says only in part, the pieces
+  of rows that also have whole takes and the takes that match no row. Review it: split takes that hold two
+  sentences, set the decided sentence and remove discarded takes; a list [4, 5] in "takes" joins consecutive takes
+  (a sentence split in two with its pause). Run again.
 - Leaves a light proxy per take (<clip>-t<n>.mp4, with its index at the start: +faststart), its first frame as a WebP
   poster (<clip>-t<n>.webp) and choose-takes.html in <output_dir>. The page loads each poster when its card comes into
   view and a video only when it is played, unloading the previous one: with a hundred takes, loading every video at
@@ -22,7 +27,7 @@ Usage: choose-takes.py <recording_dir> <analysis_dir> <output_dir> [title]
   sentences.json and is shown with the template's word for "Take". The page inlines ../assets/preview-base.css, the
   styles it shares with the sounds and b-roll pages.
 """
-import html, json, os, re, subprocess, sys
+import difflib, html, json, os, re, subprocess, sys, unicodedata
 import video_context as workspace
 
 if len(sys.argv) < 4: sys.exit(__doc__)
@@ -42,14 +47,127 @@ def take_file(row, k):
 def plural(name, n):
     """Label <name>-one or <name>-many with {count} filled in."""
     return label(f"{name}-{'one' if n == 1 else 'many'}", count=n)
+MATCH, SHARE, WHOLE = 0.5, 0.6, 0.75   # least similarity of a take to its sentence, or least share of the take's words
+                                       # found in it; least share of a row a take covers to say it whole
+def words(s):
+    s = unicodedata.normalize("NFKD", s.lower())
+    return re.findall(r"\w+", "".join(c for c in s if not unicodedata.combining(c)))
+def similarity(a, b):
+    return difflib.SequenceMatcher(None, words(a), words(b), autojunk=False).ratio()
+def placement(text, sentence):
+    """How a take sits in a sentence: (words found, similarity, share of the take's words found, (first, end) word of
+    the sentence they cover)."""
+    a, b = words(text), words(sentence)
+    m = difflib.SequenceMatcher(None, a, b, autojunk=False)
+    blocks = [x for x in m.get_matching_blocks() if x.size]
+    n = sum(x.size for x in blocks)
+    # a single word found far away ("de", "la") does not widen what the take covers
+    runs = [x for x in blocks if x.size >= 2] or sorted(blocks, key=lambda x: -x.size)[:1]
+    return n, m.ratio(), n / max(len(a), 1), (runs[0].b, runs[-1].b + runs[-1].size) if runs else (0, 0)
+def span_text(sentence, span):
+    """Words first..end-1 of the sentence as the script writes them, with the punctuation around them."""
+    ws = list(re.finditer(r"\w+", sentence))
+    if len(ws) != len(words(sentence)): return sentence
+    a, b = ws[span[0]].start(), ws[span[1] - 1].end()
+    return (re.search(r"[^\w\s]*$", sentence[:a]).group(0) + sentence[a:b] + re.match(r"[^\w\s]*", sentence[b:]).group(0))
+def overlap(a, b):
+    inter = min(a[1], b[1]) - max(a[0], b[0])
+    return inter > 0 and inter >= 0.5 * min(a[1] - a[0], b[1] - b[0])
+def split_by_parts(g, notes):
+    """A row said in parts (the creator recorded it in pieces): one row per part, 07a, 07b..., in script order."""
+    def cluster(parts):
+        clusters = []
+        for t in sorted(parts, key=lambda t: t["span"]):
+            c = next((c for c in clusters if overlap(c["span"], t["span"])), None)
+            if c: c["takes"].append(t); c["span"] = (min(c["span"][0], t["span"][0]), max(c["span"][1], t["span"][1]))
+            else: clusters.append({"span": t["span"], "takes": [t]})
+        return clusters
+    size = len(words(g["sentence"]))
+    whole = [t for t in g["takes"] if t["span"][1] - t["span"][0] >= WHOLE * size]
+    parts = [t for t in g["takes"] if t not in whole]
+    # a take that leaves out a part said on its own at least twice is a part too, not the whole row
+    said = [c["span"] for c in cluster(parts) if len(c["takes"]) >= 2]
+    whole, parts = ([t for t in whole if all(overlap(s, t["span"]) for s in said)],
+                    parts + [t for t in whole if not all(overlap(s, t["span"]) for s in said)])
+    if whole or not parts:
+        notes += [f"Part of row {g['clip']}, which has whole takes: {t['file']} take {t['take']}: {t['text']}" for t in parts]
+        return [dict(g, takes=whole)]
+    clusters = cluster(parts)
+    if len(clusters) == 1:
+        notes.append(f"Row {g['clip']} is only said in part: {span_text(g['sentence'], clusters[0]['span'])}")
+        return [dict(g, takes=clusters[0]["takes"], sentence=span_text(g["sentence"], clusters[0]["span"]))]
+    # the parts share the row out: each one runs from where the previous one ends, so words Whisper got wrong stay in
+    ends = [0]
+    for c in clusters[:-1]:
+        ends.append(min(max(c["span"][1], ends[-1] + 1), size - 1))
+    ends.append(size)
+    shares = list(zip(ends, ends[1:]))
+    if any(b <= a for a, b in shares):                 # more pieces than words to share: keep what each one covers
+        shares = [c["span"] for c in clusters]
+    last, rows = len(clusters) - 1, []
+    for i, c in enumerate(clusters):
+        text = span_text(g["sentence"], shares[i])
+        rows.append(dict(g, clip=g["clip"] + "abcdefghijklmnopqrstuvwxyz"[i], takes=c["takes"], sentence=text,
+                         open=g.get("open") if i == last else not re.search(r"[.?!…][\"'»”)]*$", text)))
+    return rows
+def script_rows():
+    """Rows of the "For recording" table of the piece's script.md, or [] without it."""
+    path = os.path.join(rec, "..", "..", workspace.name("script.md"))
+    pages = os.path.join(HERE, "../../write-short-video-script/scripts")
+    if not os.path.isfile(path) or not os.path.isfile(os.path.join(pages, "script_pages.py")):
+        return []
+    sys.path.insert(0, pages)
+    from script_pages import parse_script, plain
+    return [dict(c, sentence=plain(c["sentence"])) for c in parse_script(path)["clips"]]
+def draft_rows():
+    """Rows from what each take says, whatever file holds it; prints the map file -> rows."""
+    voiced, loose, notes = [x for x in takes if x["text"] != NO_VOICE], [], []
+    groups = [dict(c, takes=[]) for c in script_rows()]
+    if groups:
+        for x in voiced:
+            n, ratio, share, span, g = max((placement(x["text"], g["sentence"]) + (g,) for g in groups),
+                                           key=lambda p: (p[0], p[1]))
+            if ratio >= MATCH or (n >= 2 and share >= SHARE):
+                g["takes"].append(dict(x, span=span))
+            else:
+                loose.append(x)
+        groups = [r for g in groups for r in split_by_parts(g, notes)]
+    else:
+        for x in voiced:
+            score, g = max(((max(similarity(x["text"], t["text"]) for t in g["takes"]), g) for g in groups),
+                           key=lambda p: p[0], default=(0, None))
+            if score >= MATCH: g["takes"].append(x)
+            else: groups.append({"clip": f"{len(groups) + 1:02d}", "part": "", "sentence": "", "takes": [x]})
+    draft = []
+    for g in groups:
+        ts = sorted(g["takes"], key=lambda t: t["take"])
+        if not ts: continue
+        nums, files, texts = [t["take"] for t in ts], [t["file"] for t in ts], [t["text"] for t in ts]
+        if len(set(nums)) < len(nums):
+            sys.exit(f"{workspace.name('takes.json')} numbers its takes per file: run takes.sh again, so every take of "
+                     "the recording has its own number, before the draft is written")
+        main = max(dict.fromkeys(files), key=files.count)
+        row = {"clip": g["clip"], "part": g.get("part", ""), "sentence": g["sentence"] or max(texts, key=texts.count),
+               "file": main, "takes": nums}
+        if any(f != main for f in files): row["take_file"] = {str(t["take"]): t["file"] for t in ts if t["file"] != main}
+        if g.get("open"): row["intonation"] = "open"
+        if g.get("speaker"): row["speaker"] = g["speaker"]
+        draft.append(row)
+    print("Files -> rows:")
+    for f in dict.fromkeys(x["file"] for x in takes):
+        feeds = [f"{r['clip']} (take {', '.join(str(k) for k in r['takes'] if take_file(r, k) == f)})" for r in draft
+                 if any(take_file(r, k) == f for k in r["takes"])]
+        print(f"  {f}: {', '.join(feeds) or ('no row' if any(x['file'] == f for x in voiced) else 'no voice')}")
+    for g in groups:
+        if not g["takes"]: print(f"No take says row {g['clip']} {g.get('part', '')}: {g['sentence']}")
+    for line in notes:
+        print(line)
+    for x in loose:
+        print(f"Matches no row: {x['file']} take {x['take']}: {x['text']}")
+    return draft
 sj = os.path.join(out, workspace.name("sentences.json"))
 if not os.path.exists(sj):
-    rows = {}
-    for x in takes:
-        if x["text"] != NO_VOICE:
-            rows.setdefault(x["file"], []).append(x)
-    draft = [{"clip": f"{i:02d}", "part": "", "sentence": max((t["text"] for t in ts), key=[t["text"] for t in ts].count),
-              "file": a, "takes": [t["take"] for t in ts]} for i, (a, ts) in enumerate(rows.items(), 1)]
+    draft = draft_rows()
     json.dump(draft, open(sj, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print(f"Draft of sentences in {sj}: review clip, part, sentence and takes.")
 rows = json.load(open(sj, encoding="utf-8"))

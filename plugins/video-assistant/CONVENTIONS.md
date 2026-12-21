@@ -98,12 +98,12 @@ social/YYYY-MM-DD-slug/
   research.md             thesis, angle and verified claims (research-content-topic)
   cover-<channel>.png     the approved cover of each channel (design-reel-cover)
   source/
-    recording/            the creator's camera takes or voice-over recording, never modified
+    recording/            the creator's camera takes or voice-over recording as the camera wrote them (any names and number of files), never modified
     broll/                support clips, screenshots and photos
   edit/
     analysis/<video>/     transcripts, words.json (a list of {word, start, end}), contact sheets (analyze-video)
     analysis/takes.json   every take of a sentence-by-sentence recording, transcribed, with its language (analyze-video)
-    takes/                sentence-by-sentence takes: sentences.json (a take from another clip names it in take_file), choose-takes.html
+    takes/                sentence-by-sentence takes: sentences.json (a take from another file names it in take_file), choose-takes.html
     candidates/           sounds.json, choose-sounds.html, labels.json, sfx/, music/, each file with its .license.json receipt (find-video-audio)
     script/               review-script.html, record-script.html, script-state.json (the hook chosen on the page), labels.json (write-short-video-script)
     cuts.json             the cut list of a single-take recording; a segment may name its own file (edit-short-video)

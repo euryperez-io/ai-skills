@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Recording by sentences: splits each repetition of each clip by its silences and transcribes each take separately.
+# Recording by sentences: splits each repetition in every file by its silences and transcribes each take separately.
 # Silero VAD (vad.py) splits the takes by speech, not by level: a low recording or noise do not affect it,
 # it discards stretches without voice and separates two repetitions said with a breath between them. A stretch whose voice
 # goes on well past its last transcribed word, or whose text repeats a sentence, holds repetitions said less than 0.6 s
@@ -7,9 +7,10 @@
 # Usage: takes.sh <folder_or_video> <output_dir> [language] [vocabulary]
 #   language and vocabulary work as in transcribe.sh ($WHISPER_LANGUAGE, $WHISPER_VOCABULARY, $TRANSCRIBE_COMMAND).
 # Output: takes.md (table file | take | time | duration | text) and takes.json (with word times relative to the clip and
-# the language of each take). Transcribing take by take keeps Whisper from merging repetitions or inventing text in silences.
+# the language of each take), with the takes numbered across all the files. Transcribing take by take keeps Whisper from
+# merging repetitions or inventing text in silences.
 set -euo pipefail
-if [ "$#" -lt 2 ]; then sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; exit 1; fi
+if [ "$#" -lt 2 ]; then sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'; exit 1; fi
 src="$1"; out="$2"; lang="${3:-${WHISPER_LANGUAGE:-auto}}"; vocab="${4:-}"
 base="${WHISPER_VOCABULARY:-}"
 vocab="$base${base:+${vocab:+, }}$vocab"
@@ -86,8 +87,9 @@ def several_repetitions(t):
     sentences = [x.strip().lower() for x in re.split(r"(?<=[.?!])\s+", t["text"]) if x.strip()]
     return t["end"] - t["words"][-1]["end"] > 0.9 or len(sentences) != len(set(sentences))
 
-for f in files:
-    d, n = dur(f), 0
+n = 0                                          # numbered across the whole recording: a sentence's takes can come
+for f in files:                                # from any file without two of them sharing a number
+    d = dur(f)
     for a, b in voice_stretches(f, d):
         t = transcribe_take(f, d, a, b)
         # the finer gap is only used inside such a stretch: from the start it would cut sentences at their inner pauses
