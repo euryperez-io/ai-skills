@@ -35,7 +35,7 @@ uses only the audio of the recording (an audio file, or a video whose image is i
 clip.mp4, with the same cut.json. It takes no --vf, and "vf" in a segment is an error.
 
 --hold-start S holds the first frame of the first segment for S seconds (whole frames) in silence before it, for when the
-take has no still image of its own to give the first word its 0.4 s from frame 0 (the opening rule of "Cut" in SKILL.md).
+take has no room of its own to give the first word its 0.4 s from frame 0 (the opening rule of "Cut" in SKILL.md).
 The hold is real video (the frame cloned inside the encode, never through an image); every time after it shifts by S and
 cut.json records it as "hold", so verify-cut.py does not count it as a frozen image.
 
@@ -355,7 +355,7 @@ def write_cut(out_dir, name, frame, segments, hold):
     first = segments[0]["words"][0]["t0"] if segments[0]["words"] else segments[0]["voice_start"]
     if first < 0.4 - 1e-6:
         print(f"warning: the first word starts at {first:.2f} s of the master, under the 0.4 s of the opening rule: start the "
-              f"first segment earlier on a still image, or use --hold-start {0.4 - first:.2f}", file=sys.stderr)
+              f"first segment earlier, or use --hold-start {0.4 - first:.2f}", file=sys.stderr)
     pauses = [s for s in segments if s["pause"] > 0.3]
     print(f"{name} {frame / FPS:.2f} s, {frame} frames, {len(segments)} segments"
           + (", pauses: " + ", ".join(f"{s['clip']} {s['pause']:.2f} s" for s in pauses) if pauses else ""))

@@ -21,7 +21,7 @@ A cut list is a JSON with the file name in `source/recording/` and the segments 
               {"file": "<other clip>.mov", "start": 3.62, "end": 7.90, "sentence": "..."}]}
 ```
 
-The first segment starts 0.4 s before its first word, on the take's own image while the face is still, so the first syllable lands at least 0.4 s after frame 0 ("Cut" in `SKILL.md`). When the take has no still image that long, `--hold-start <seconds>` holds the first frame in silence for the time missing; `cut.json` records it as `hold`, the one still image `verify-cut.py` accepts. `build-cut.py` warns when the first word lands under 0.4 s.
+The first segment starts 0.4 s before its first word, so the first syllable lands at least 0.4 s after frame 0 ("Cut" in `SKILL.md`); the hook graphic covers its image until that word. When the take has no room that long, `--hold-start <seconds>` holds the first frame in silence for the time missing; `cut.json` records it as `hold`, the one still image `verify-cut.py` accepts. `build-cut.py` warns when the first word lands under 0.4 s.
 
 `cut.json` names its master (`"master": "clip.mp4"`) and holds, for each segment: the instant of the image change (`cut`), the cut of the take (`start`, `end`), the voice (`voice_start`, `voice_end`), the pause after it, the source range (`source`) and the time of every word on the master. Subtitles, animations, sounds and every other video of the piece are computed from `cut.json`, never from measurements of an encoded file. The rules `build-cut.py` applies:
 

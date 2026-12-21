@@ -1,6 +1,6 @@
 {
   "name": "video-assistant",
-  "version": "1.6.0",
+  "version": "1.6.1",
   "description": "Short vertical videos with an agent, from research and script to the edited MP4, its cover, its caption and its schedule in Buffer. Local transcription, takes, sound, HyperFrames edits and quality checks, with every decision of taste approved by you.",
   "author": {
     "name": "euryperez-io",
