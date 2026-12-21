@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Page for the user to listen to and approve a piece's sounds and music before the visual test.
 
-Usage: python3 choose-sounds.py <candidates_dir> ["<title>"]
+Usage: python3 choose-sounds.py <candidates_dir> ["<title>"] [--voice <file> --from <s> [--seconds S] [--under DB]]
+                                [--without-voice]
 Reads <candidates_dir>/sounds.json: a list with one row per moment of the layer map, like this:
   {"clip": "03", "time": "1.9 s", "moment": "Price appears", "on_screen": "what happens on screen at that instant",
    "spoken": "the sentence or word the creator says at that instant", "purpose": "what the sound has to convey",
@@ -12,6 +13,12 @@ required: with them the user judges whether the sound fits. "file" and "favorite
 <candidates_dir>: effects in sfx/, music beds in music/ (a row for the music has "music/<file>" options). Rows with
 "signature": true are fixed brand sounds: they are shown to be heard in context, with a single option, and the page
 filters the moments into all, to choose and signature.
+
+The music is heard in two passes: first every candidate alone, without the voice, and then every candidate over the
+voice, where the choice is made. The second pass plays the fragment that follows the hook (--voice: the cut master or
+the take, from the second --from where the hook ends, --seconds long) with the candidate under it at the level of the
+mix (--under dB under the voice, by integrated loudness), mixed with ffmpeg into music/over-voice/. A music row needs
+--voice and --from, or --without-voice for a piece without voice.
 
 The page's own texts are the LABELS below, in English. To show the page in the user's language, write
 <candidates_dir>/labels.json with the keys to replace (any subset of LABELS, plus "lang" for the page language).
@@ -24,11 +31,11 @@ and every choice is saved automatically as "chosen" in sounds.json. Opened as a 
 box with a "Copy choice" button, for the user to paste in the chat.
 The default title is the name of the piece folder (two levels above <candidates_dir>).
 """
-import html, json, os, re, sys
+import argparse, html, json, os, re, subprocess, sys
 from urllib.parse import quote
 from pathlib import Path
 
-
+BED_UNDER_VOICE = 17     # dB the music bed sits under the voice in the mix (edit-short-video's visual-system/sound.md)
 
 LABELS = {
     "lang": "en",
@@ -39,8 +46,12 @@ LABELS = {
              "fits. My pick comes preselected. Listen and change any you are not convinced by; from the local link "
              "every selection saves itself, and the page says \"Saved\" only once the server confirms it is on disk. "
              "The ones marked as signature are the brand's fixed sounds: they are here for you to hear, there is no "
-             "need to choose them. The final level relative to the voice is set in the mix and you will hear it in "
-             "the review render.",
+             "need to choose them. The music is heard first alone and then over the voice, in the stretch that "
+             "follows the hook and at the level it will have in the mix: choose it there. The final level of the "
+             "effects is set in the mix and you will hear it in the review render.",
+    "music_alone": "1 · Each track alone, without the voice",
+    "music_voice": "2 · Each track over the voice",
+    "music_voice_note": "The {seconds} s after the hook, with the music at the level of the mix. Choose here.",
     "moments": "Moments",
     "jump": "Jump to a moment",
     "filter": "Filter moments",
@@ -82,11 +93,19 @@ LABELS = {
     "offline": "Local file · use \"Copy choice\"",
 }
 
-if len(sys.argv) > 1 and sys.argv[1] in ("-h", "--help"): print(__doc__.strip()); sys.exit(0)
-if len(sys.argv) < 2: print(__doc__.strip(), file=sys.stderr); sys.exit(2)
+parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+parser.add_argument("candidates")
+parser.add_argument("title", nargs="?")
+parser.add_argument("--voice", help="the cut master or the take, with the voice")
+parser.add_argument("--from", dest="start", type=float, help="second of --voice where the hook ends")
+parser.add_argument("--seconds", type=float, default=15, help="length of the fragment over the voice (default 15)")
+parser.add_argument("--under", type=float, default=BED_UNDER_VOICE,
+                    help=f"dB the music sits under the voice (default {BED_UNDER_VOICE}, the mix level)")
+parser.add_argument("--without-voice", action="store_true", help="a piece without voice: the music is heard alone")
+args = parser.parse_args()
 HERE = os.path.dirname(os.path.abspath(__file__))
-cdir = sys.argv[1]
-title = sys.argv[2] if len(sys.argv) > 2 else os.path.basename(os.path.abspath(os.path.join(cdir, "../..")))
+cdir = args.candidates
+title = args.title or os.path.basename(os.path.abspath(os.path.join(cdir, "../..")))
 STYLES = os.path.join(HERE, "../../analyze-video/assets/preview-base.css")
 if not os.path.isfile(STYLES):
     sys.exit("The page's styles are analyze-video's assets/preview-base.css: install the analyze-video skill of the "
@@ -121,6 +140,50 @@ def fill(key, **values):
     for k, v in values.items(): text = text.replace("{" + k + "}", str(v))
     return html.escape(text)
 
+def loudness(path, start=0.0, seconds=None):
+    """Integrated loudness (LUFS) of an audio stretch, measured with ffmpeg's ebur128."""
+    cut = ["-ss", str(start)] + (["-t", str(seconds)] if seconds else [])
+    err = subprocess.run(["ffmpeg", "-nostdin", "-hide_banner", *cut, "-i", path, "-vn", "-af", "ebur128=framelog=quiet",
+                          "-f", "null", "-"], capture_output=True, text=True).stderr
+    found = re.findall(r"I:\s+(-?[\d.]+|-inf) LUFS", err)
+    if not found or found[-1] == "-inf":
+        sys.exit(f"Could not measure the loudness of {path}: {err.strip()[-300:]}")
+    return float(found[-1])
+
+
+def over_voice(track):
+    """The candidate under the fragment after the hook, at the level of the mix; its path relative to cdir."""
+    rel = f"music/over-voice/{Path(track).stem}.m4a"
+    out = os.path.join(cdir, rel)
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    gain = VOICE_LUFS - args.under - loudness(os.path.join(cdir, track), 0, args.seconds)
+    subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-ss", str(args.start), "-t", str(args.seconds), "-i", args.voice,
+                    "-t", str(args.seconds), "-i", os.path.join(cdir, track), "-filter_complex",
+                    "[0:a]aresample=48000,aformat=channel_layouts=stereo[v];"
+                    f"[1:a]aresample=48000,aformat=channel_layouts=stereo,volume={gain:.2f}dB[m];"
+                    "[v][m]amix=inputs=2:normalize=0:duration=first,afade=t=out:st=%.2f:d=0.5[o]" % max(0, args.seconds - 0.5),
+                    "-map", "[o]", "-c:a", "aac", "-b:a", "192k", out], check=True)
+    return rel
+
+
+def player(a, label):
+    return (f'<div class="sfx-player"><audio src="{html.escape(quote(a, safe="/-_.~"))}" preload="none"></audio>'
+            f'<button type="button" class="sfx-btn sfx-btn--play" aria-label="{fill("play", file=label)}">{PLAY}</button>'
+            f'<div class="sfx-track"><div class="sfx-bar" role="presentation"><div class="sfx-fill"></div></div>'
+            f'<div class="sfx-meta"><span class="sfx-cur">0.0 s</span><span class="sfx-dur">{esc["tap_to_hear"]}</span></div></div>'
+            f'<button type="button" class="sfx-btn sfx-btn--replay" aria-label="{fill("replay", file=label)}" title="{fill("replay", file=label)}">{REPLAY}</button>'
+            f'</div>')
+
+
+is_music = lambda f: any(str(o.get("file", "")).startswith("music/") for o in f.get("options") or [] if isinstance(o, dict))
+if any(isinstance(f, dict) and is_music(f) for f in rows) and not args.without_voice:
+    if not args.voice or args.start is None:
+        sys.exit("The music is chosen over the voice: pass --voice <cut master or take> and --from <second where the hook "
+                 "ends> (or --without-voice for a piece without voice)")
+    if not os.path.isfile(args.voice):
+        sys.exit(f"Missing {args.voice}")
+    VOICE_LUFS = loudness(args.voice, args.start, args.seconds)
+
 PLAY = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>'
 REPLAY = ('<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" '
           'stroke-linejoin="round" aria-hidden="true"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>')
@@ -141,25 +204,24 @@ for n, f in enumerate(rows, 1):
     signature = bool(f.get("signature"))
     n_signature += signature
     c = html.escape(clip)
-    cards = []
+    cards, alone = [], []
     for o in options:
         a = o.get("file")
         if not a: sys.exit(f"Row {clip}: an option has no \"file\"")
         if os.path.isabs(a) or ".." in a.split("/") or not os.path.isfile(os.path.join(cdir, a)):
             sys.exit(f"Row {clip}: missing {a} (paths are relative to {cdir}: sfx/<file> or music/<file>)")
         checked = a == selected
-        note = o.get("note", "")
+        note = (f'<p class="sound-card__note">{html.escape(o["note"])}</p>' if o.get("note") else "")
+        fav = (f'<span class="pv-badge pv-badge--fav">{esc["pick"]}</span>' if a == f.get("favorite") and not signature else "")
+        voiced = is_music(f) and not args.without_voice
+        if voiced:
+            alone.append(f'<article class="pv-card sound-card sound-card--listen"><div class="pv-radio-row">'
+                         f'<span class="sound-card__name">{html.escape(a)}</span>{fav}</div>{player(a, a)}{note}</article>')
         cards.append(
             f'<article class="pv-card sound-card{" is-selected" if checked else ""}"><div class="pv-radio-row">'
             f'<label class="pv-radio-label"><input type="radio" name="c{c}" value="{html.escape(a)}"{" checked" if checked else ""}>'
-            f'<span class="sound-card__name">{html.escape(a)}</span></label>'
-            + (f'<span class="pv-badge pv-badge--fav">{esc["pick"]}</span>' if a == f.get("favorite") and not signature else "")
-            + f'</div><div class="sfx-player"><audio src="{html.escape(quote(a, safe="/-_.~"))}" preload="none"></audio>'
-            f'<button type="button" class="sfx-btn sfx-btn--play" aria-label="{fill("play", file=a)}">{PLAY}</button>'
-            f'<div class="sfx-track"><div class="sfx-bar" role="presentation"><div class="sfx-fill"></div></div>'
-            f'<div class="sfx-meta"><span class="sfx-cur">0.0 s</span><span class="sfx-dur">{esc["tap_to_hear"]}</span></div></div>'
-            f'<button type="button" class="sfx-btn sfx-btn--replay" aria-label="{fill("replay", file=a)}" title="{fill("replay", file=a)}">{REPLAY}</button>'
-            f'</div>' + (f'<p class="sound-card__note">{html.escape(note)}</p>' if note else "") + '</article>')
+            f'<span class="sound-card__name">{html.escape(a)}</span></label>{fav}</div>'
+            + player(over_voice(a) if voiced else a, a) + ("" if voiced else note) + '</article>')
     use = ('<dl class="sound-ctx">'
            + "".join(f'<div class="sound-ctx__item"><dt class="sound-ctx__k">{esc[k]}</dt><dd class="sound-ctx__v">{html.escape(f[k])}</dd></div>'
                      for k in ("on_screen", "spoken", "purpose"))
@@ -174,7 +236,11 @@ for n, f in enumerate(rows, 1):
         f'<div class="pv-section__meta"><span class="pv-badge--clip">{html.escape(f["time"])}</span>'
         + (f'<span class="pv-badge pv-badge--info">{esc["signature"]}</span>' if signature else "")
         + f'</div><h2 class="pv-section__h2">{html.escape(f["moment"])}</h2></div><span class="sec-save" aria-live="polite"></span></div>'
-        f'{use}{reason}<div class="sound-grid">{"".join(cards)}</div></section>')
+        f'{use}{reason}'
+        + (f'<h3 class="sound-step">{esc["music_alone"]}</h3><div class="sound-grid">{"".join(alone)}</div>'
+           f'<h3 class="sound-step">{esc["music_voice"]}</h3><p class="sound-step__note">'
+           f'{fill("music_voice_note", seconds=f"{args.seconds:g}")}</p>' if alone else "")
+        + f'<div class="sound-grid">{"".join(cards)}</div></section>')
 
 page = open(os.path.join(HERE, "../assets/choose-sounds.html"), encoding="utf-8").read()
 values = {"BASE_STYLES": open(STYLES, encoding="utf-8").read(), "TITLE": html.escape(title),

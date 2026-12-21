@@ -6,7 +6,7 @@ None of these files is mandatory. A skill reads what exists, skips what does not
 
 ## Workspace overrides
 
-Read `video-assistant.json` in the workspace root before using any skill. Run scripts there or set `WORKSPACE_ROOT` to its absolute path. The example below shows overrides. Omitted keys keep the defaults in README.md. Install `analyze-video` alongside other skills for the shared Python and shell reader. Standalone editing and cover tools retain their defaults without it. Review launchers before running them. Never store secrets here.
+Read `video-assistant.json` in the workspace root before using any skill. Scripts find it from any folder inside the workspace, looking up to the repository root; outside it, set `WORKSPACE_ROOT` to its absolute path. The example below shows overrides. Omitted keys keep the defaults in README.md. Install `analyze-video` alongside other skills for the shared Python and shell reader. Standalone editing and cover tools retain their defaults without it. Review launchers before running them. Never store secrets here.
 
 ```json
 {

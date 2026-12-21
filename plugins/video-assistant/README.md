@@ -75,7 +75,7 @@ Report missing tools and any steps you could not verify.
 
 ## Workspace configuration (video-assistant.json)
 
-Put optional `video-assistant.json` at the workspace root. Run scripts there or set `WORKSPACE_ROOT`. Missing keys keep their defaults. This example uses all six fields.
+Put optional `video-assistant.json` at the workspace root. Scripts find it from any folder inside the workspace, looking up to the repository root; outside it, set `WORKSPACE_ROOT`. Missing keys keep their defaults. This example uses all six fields.
 
 ```json
 {

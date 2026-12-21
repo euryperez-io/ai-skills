@@ -130,13 +130,16 @@ def build(spec, out):
     if spec.get("music"):
         src = "assets/music/bed.wav"
         (assets / "music").mkdir(exist_ok=True)
-        fade = min(float(total) / 2, 3 if spec.get("loop") else 1.2)
-        target = float(spec.get("lufs", -34 if cut else -17))
-        subprocess.run(["ffmpeg", "-v", "error", "-y", "-stream_loop", "-1", "-t", total,
+        # under narration the bed enters after the hook scene, 17 dB under the voice at -14 LUFS (visual-system/sound.md)
+        entry = starts[1] / 30 if cut and len(scenes) > 1 else 0
+        length = f"{float(total) - entry:.3f}"
+        fade = min(float(length) / 2, 3 if spec.get("loop") else 1.2)
+        target = float(spec.get("lufs", -31 if cut else -17))
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-stream_loop", "-1", "-t", length,
                         "-i", str(workspace.ROOT / spec["music"]), "-af",
-                        f"loudnorm=I={target}:TP=-3:LRA=11,afade=in:d=0.3,afade=out:st={float(total)-fade}:d={fade}",
+                        f"loudnorm=I={target}:TP=-3:LRA=11,afade=in:d=0.3,afade=out:st={float(length)-fade}:d={fade}",
                         "-ar", "48000", "-ac", "2", str(out / src)], check=True)
-        parts.append(f'<audio id="music" src="{src}" data-start="0" data-duration="{total}" data-track-index="10" data-volume="{float(spec.get("volume", 1))}"></audio>')
+        parts.append(f'<audio id="music" src="{src}" data-start="{entry:g}" data-duration="{length}" data-track-index="10" data-volume="{float(spec.get("volume", 1))}"></audio>')
     for i, cue in enumerate(spec.get("sounds", [])):
         if not 1 <= cue["scene"] <= len(scenes):
             raise ValueError("Sound scene numbers start at 1 and must exist")

@@ -68,7 +68,7 @@ Legibility and composition
 Sound
 21. Voice and final mix between -16 and -14 LUFS integrated, with the true peak at -1 dBTP or lower: `scripts/loudness.sh` exits with 0 on `clip.mp4` and on the deliverable.
 22. Every punch-in, shot cut, zoom and card entry carries a sound; no sound on a cut without a change; never two identical sounds in a row; no SFX masks a syllable (`verify-sfx.py` clean; cut hits attack on the cut frame).
-23. Music about 20 dB below the voice, without lyrics, present with no gaps or restarts from when it enters; license recorded in `piece.md`.
+23. Music silent during the hook and entering right after it, about 17 dB below the voice, without lyrics, present with no gaps or restarts from when it enters; license recorded in `piece.md`.
 
 Color
 24. All clips in Rec. 709; no HDR clip without `--sdr`.
@@ -80,7 +80,7 @@ Cuts and framing
 28. Between takes, only the gap of the exact cut and the pauses of the script with real image: `scripts/verify-cut.py` clean on the master (no frozen frame, no click at a join, no speech inside a pause, frames and audio equal to `cut.json`).
 
 Delivery
-29. The hook is live: slow push-in, one or two zoom hits with sound (never one per word), the piece's world or darkened b-roll moving from frame 0, the hook word at double size in the accent and the rest on dark background pills without covering the gesture, and an exit that leads to the next shot (or a still hook declared as the sketch's joke). Unless the brand guide defines them: no logo or card before the hook, no logo as a signature and no closing card. If the piece belongs to a series with a defined intro, the intro goes right after the hook and matches the one in the series plan. The piece ends on the payoff and the call to action the script closes with, and the cut is hard.
+29. The hook is spectacular: slow push-in, one or two zoom hits (never one per word), its shot changes as effect transitions on the camera shots too, all with impactful sounds that stay under the voice, the piece's world or darkened b-roll moving from frame 0, the hook word at double size in the accent and the rest on dark background pills without covering the gesture, and an exit that leads to the next shot (or a still hook declared as the sketch's joke). Unless the brand guide defines them: no logo or card before the hook, no logo as a signature and no closing card. If the piece belongs to a series with a defined intro, the intro goes right after the hook and matches the one in the series plan. The piece ends on the payoff and the call to action the script closes with, and the cut is hard.
 30. Duration within what is recommended for the platform.
 31. Correct export preset (below) and file in `social/<piece>/export/`.
 

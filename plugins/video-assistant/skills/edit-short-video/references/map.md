@@ -23,7 +23,7 @@ The source of truth for the finish and for every number; the other files point t
 | `motion.md` | Default curves and durations, icons and stickers | Proposal and build |
 | `sound.md` | Voice level, effects, music, rhythm, room tone | Proposal and build |
 | `color.md` | Rec. 709, HDR clips, skin and matching | Ingest |
-| `opening-and-closing.md` | The live hook, no opening card, the series intro, the end | Proposal and build |
+| `opening-and-closing.md` | The spectacular hook without music, no opening card, the series intro, the end | Proposal and build |
 | `formats.md` | Per-format adjustments | Proposal |
 
 ## Visual video: `references/visual-video/`

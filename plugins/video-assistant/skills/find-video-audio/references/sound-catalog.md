@@ -115,11 +115,11 @@ The formats are the workspace's own (`editorial/`); these rows are common ones. 
 
 | Format | Character | BPM | Instrumentation | Level |
 |---|---|---|---|---|
-| Educational with rhythm | Neutral, bright, no leading melody | 85 to 110 | Soft keys, discreet electronic pulse, no heavy drums | 20 dB under the voice, rises in gaps |
-| Demo (a tool, a product, a technique) | Restrained, with pulse | 95 to 120 | Clean synths, light percussion | 20 dB under the voice |
-| Opinion | Minimal or none | 70 to 90 if any | Pads, distant piano | 22 to 24 dB under the voice |
-| Progress log (a build in public, a challenge, a behind-the-scenes series) | Optimistic, with forward motion | 100 to 120 | Guitar or keys with pulse | 20 dB under the voice |
-| Sketch | Whatever the premise asks for; can be cliche on purpose | free | the joke's (soap opera, suspense, epic) | 16 to 18 dB under the voice, and cut dry at the punchline |
+| Educational with rhythm | Neutral, bright, no leading melody | 85 to 110 | Soft keys, discreet electronic pulse, no heavy drums | 17 dB under the voice, rises in gaps |
+| Demo (a tool, a product, a technique) | Restrained, with pulse | 95 to 120 | Clean synths, light percussion | 17 dB under the voice |
+| Opinion | Minimal or none | 70 to 90 if any | Pads, distant piano | 19 to 21 dB under the voice |
+| Progress log (a build in public, a challenge, a behind-the-scenes series) | Optimistic, with forward motion | 100 to 120 | Guitar or keys with pulse | 17 dB under the voice |
+| Sketch | Whatever the premise asks for; can be cliche on purpose | free | the joke's (soap opera, suspense, epic) | 13 to 15 dB under the voice, and cut dry at the punchline |
 | Dense explanation, sensitive topic | None | | | |
 
 ## Search terms

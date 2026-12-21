@@ -382,7 +382,7 @@ const USAGE = `schedule: schedules an approved piece from social/<piece>/ in Buf
 Environment: BUFFER_API_KEY; to upload media, BUFFER_R2_BUCKET and BUFFER_R2_PUBLIC_URL (via curl or wrangler) or
   BLOB_READ_WRITE_TOKEN (with the vercel CLI); BUFFER_TIMEZONE (when piece.md sets no zone),
   BUFFER_SECONDARY_TIMEZONE, BUFFER_QUEUE_LIMIT, BUFFER_YOUTUBE_CATEGORY (when the YouTube section has no
-  "- Category:"), BUFFER_STATE_DIR, WORKSPACE_ROOT (default: current directory), BUFFER_API_URL, BUFFER_ORGANIZATION.`;
+  "- Category:"), BUFFER_STATE_DIR, WORKSPACE_ROOT (default: the folder with video-assistant.json), BUFFER_API_URL, BUFFER_ORGANIZATION.`;
 
 const { pos, flags } = parseArgs(process.argv.slice(2));
 const cmd = pos[0];
