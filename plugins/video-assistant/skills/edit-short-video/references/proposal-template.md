@@ -7,10 +7,10 @@ File: `social/<piece>/edit/proposal.md`. It is what the user reads before any re
 
 - Status: draft | approved (YYYY-MM-DD)
 - Source: `source/recording/<file>.mov` (<duration>, <resolution>, <fps>, SDR or HDR); b-roll: <list>
-- Platforms and target duration: <IG, TikTok, Shorts, LinkedIn>; <N> s
+- Platforms and target duration: <IG, TikTok, Shorts, LinkedIn>; <N> s; warnings of the space map in each one, fixed or justified: <list or "none">
 - Format: educational | demo | opinion | progress update | sketch | community or event | visual video (with voice-over | without voice) | other (describe)
 - Screen layout: visuals around the creator | split view 2a (subtitle at the seam) | split view 2b (subtitle below the face) | full-frame scenes (visual video); split view sections inside the to-camera video (which); why
-- Color: <the piece's main color or background, when the brand guide sets one per piece; dark or light variant, when it defines both>
+- Color: <the piece's main color or background and why, when the brand guide admits several; dark or light variant, when it defines both>
 - Script: `script.md` (yes or no); Hook: <type and line>
 - Speed: <normal | 110 % with its close alternative (108 or 112 %) for the user to choose | the speed the brand guide sets>
 
@@ -21,7 +21,7 @@ File: `social/<piece>/edit/proposal.md`. It is what the user reads before any re
 | 1 | 00:00.4 to 00:03.1 | "..." | A (100 %) | opening |
 | 2 | 00:03.6 to 00:07.9 | "..." | B (112 %) | filler word removed at 3.2 |
 
-Resulting duration: <N> s. Removed: <silences, filler words, false starts, repetitions, with times>. Kept: <breaths or pauses with a function>. In a recording by sentences: the chosen take of each sentence and the pauses. Framing limit: <what stays out of the frame and the crop that leaves it out>.
+Resulting duration: <N> s. Removed: <silences, filler words, false starts, repetitions, with times>. Kept: <breaths or pauses with a function>. In a recording by sentences: the chosen take of each sentence and the pauses; the discarded ones are explained only where there was a doubt or the take the user chose had to change. Framing limit: <what stays out of the frame and the crop that leaves it out>.
 
 ## Layer map
 
@@ -33,7 +33,7 @@ Resulting duration: <N> s. Removed: <silences, filler words, false starts, repet
 
 ## Space map
 
-`tests/space-map/space-map.png` and its report: one real frame per beat with the face, the subtitle and each graphic at real size. Everything fits; what did not fit is already solved in the layer map (another place, another size, card or removed).
+`tests/space-map/space-map.png` and its report: one real frame per beat with the face, the subtitle and each graphic at real size. One map per screen mode when the piece has several. Everything fits; what did not fit is already solved in the layer map (another place, another size, card or removed).
 
 ## Subtitles
 
@@ -55,6 +55,8 @@ One line of 2 to 4 words below the face, key word in the accent. Sections where 
 ## Open items and questions for the user
 
 - <missing material, open decisions, claims to verify>
+- Conflicts: <two elements that want the same place or second: what each gives, the frame that shows it and the one proposed>
+- Left out: <ideas of the script or of the user that did not go in, with the reason>
 ```
 
 In a visual video:

@@ -57,6 +57,10 @@ Fonts and logos are not bundled with this skill; they come from the workspace.
 
 Several formats of a piece (vertical and horizontal): one template with the scene, the data and the timeline shared, classes per format (`.fmt-v`, `.fmt-h`) for positions, sizes and scale, and a build script that writes one project per format. The generated projects are not edited by hand and the timings live in a single place (constants or a JSON). Each format is composed separately (vertical: text on top and object below; horizontal: text on one side and object on the other), never cropped from the other. What does not go into the workspace (crops, processed audio, generated projects) is rebuilt with a script, and the result is checked to be identical before deleting anything.
 
+## An approved piece keeps its tools
+
+An approved piece must keep reproducing its export: copy into `edit/project/` the script or the template it was built with and build from the copy, so a later version of the plugin does not change it.
+
 ## See also
 
 - `references/hyperframes/cli.md`: how `$HF` runs and the composition contract

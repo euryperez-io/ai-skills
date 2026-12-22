@@ -12,6 +12,8 @@ from edit_workspace import workspace
 
 TEMPLATE = Path(__file__).resolve().parents[1] / "assets/visual-video"
 OVERLAP = {"behind": 15, "side": 21, "object": 21}
+TICK = ('<span class="tick"><svg width="36" height="36" viewBox="0 0 36 36"><path d="M7 19 L15 27 L29 10" '
+        'stroke="var(--on-accent)" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>')
 
 
 def seconds(frames):
@@ -34,6 +36,7 @@ def timing(scenes, cut):
     frames = [0]
     for i, scene in enumerate(scenes):
         text = " ".join(str(scene[k]) for k in ("kicker", "pill", "text", "support", "note", "payoff") if scene.get(k))
+        text = " ".join([text, *(map(str, scene["items"]) if scene.get("kind") == "check" else ())])
         words = re.findall(r"\w+(?:['’-]\w+)*", text)
         read = .3 * len(words)
         length = read + (.45 if i else 0) + (.8 if i == len(scenes)-1 else 0) + scene.get("visual", 0)
@@ -120,6 +123,25 @@ def build(spec, out):
                    '</span></div>') if kind == "window" else ""
             style = "win" if bar else "media"
             parts.append(f'<div {lead} class="shot lead {style}">{bar}<div class="shot-in">{content}</div></div>')
+        elif kind == "zoom":
+            box = [float(n) for n in scene["box"]]
+            if len(box) != 4 or min(box) < 0 or not box[2] or not box[3] or box[0] + box[2] > 100 or box[1] + box[3] > 100:
+                raise ValueError(f"Scene {i+1}: box is [x, y, width, height] in percent of the image")
+            src = media(scene["image"], "images", f"s{i+1}")
+            parts.append(f'<div {lead} class="win shot lead" data-kind="zoom" data-box="{" ".join(f"{n:g}" for n in box)}">'
+                         f'<div class="shot-in"><img src="{src}"></div></div>')
+        elif kind == "strike":
+            parts.append(f'<div {lead} class="lead strike" data-kind="strike">{escape(scene["label"])}<i></i></div>')
+        elif kind == "check":
+            steps = "".join(f'<div class="step">{TICK}{escape(str(item))}</div>' for item in scene["items"])
+            parts.append(f'<div {lead} class="lead steps read" data-kind="check">{steps}</div>')
+        elif kind == "fill":
+            value = float(scene["value"])
+            if not 0 <= value <= 1:
+                raise ValueError(f"Scene {i+1}: value goes from 0 to 1")
+            ends = "".join(f"<span>{escape(str(end))}</span>" for end in scene.get("ends", []))
+            parts.append(f'<div {lead} class="lead meter" data-kind="fill" data-value="{value:g}"><div class="track"><i></i></div>'
+                         f'<div class="ends">{ends}</div></div>')
         elif kind == "lock":
             parts.append(f'<div {lead} class="lead lock" data-kind="lock"><i></i><b></b></div>')
         elif kind in ("calendar", "count"):

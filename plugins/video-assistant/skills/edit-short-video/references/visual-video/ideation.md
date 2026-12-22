@@ -1,0 +1,68 @@
+# Ideation of a visual-only video
+
+Step 5 of the process, required when nobody speaks or appears: the images are the piece, so the user chooses them before anything is built. In voice-over or to camera it is optional, and the same method serves.
+
+## The rules of the kind
+
+- **Nobody on camera in any frame:** no video, cutout or photo of a person who presents, also at the close. The illustrated character the brand guide defines may appear; it is not a person on camera.
+- **A version of a video that had someone on camera** takes its angle and its facts. Its shots and its screens do not come in as they were: the idea is told again with images of its own.
+- **The b-roll is the lead.** Scenes, objects and places built, generated or filmed for this piece fill the frame. A screenshot of a product appears only where it proves something, for as long as the proof takes.
+
+## 1. Six to eight directions
+
+Each one is a different idea of how to tell the piece, not a different color for the same one. The workspace's own guide (`paths.ideation`) wins over this method. First write what the eye must understand in each beat, in one sentence ("everything is measured in the same unit", not "beat 3"), and ask what it looks like when it happens. Vary the way of telling it, with at least one literal object, one everyday object with a single change, one visual wordplay and one scene:
+
+| Way | What it is |
+|---|---|
+| Scene | A place where the thing happens, and what changes in it |
+| Object | One object that goes through the whole piece and changes with each beat |
+| Metaphor | The idea turned into something physical that anyone has seen (a queue, a leak, a scale) |
+| Scale | The figure shown at its real size next to something known |
+| Mechanism | How it works inside, in section or taken apart, in 3D |
+| Contrast | Two worlds that share the frame until one wins |
+| Material | Everything made of the same thing: paper, clay, threads, light |
+| Type | The words are the objects: they weigh, break, cover and open |
+
+Two directions that share the way, the object and the light count as one. For each one write, in four lines: the idea in a sentence, what is seen in the hook, what turns it halfway and how it closes. Filter only when all are written: the first idea is almost never the one that is remembered. Judge them with these criteria and say which ones fail:
+
+- It is understood without voice and without reading: the image alone tells what the piece is about.
+- It belongs to this idea: with another topic it would not work.
+- It has something that evolves, so each scene starts from the previous one. One world that grows is remembered; ten different graphics are not.
+- It has depth: a camera that moves for a reason, a light with direction, objects in front and behind.
+- Very visual does not mean physical effects: drops, impacts, shake or 3D with weight go in one or two moments.
+- The whole audience knows the reference, not one country.
+- It can be built well with the tools and the time there are. What cannot is said now.
+
+In a news piece, the thing itself wins over a metaphor: the product, the figure, the source (`references/visual-video/scenes.md`).
+
+## 2. The best three, as real frames
+
+Compose four frames of each of the three best directions, at 1080x1920, with the real text, the brand fonts and colors and the images they would have: **hook**, **turn**, **strongest moment** and **close**. Build them with HyperFrames (`snapshot`), with the images generated or filmed for the test (`generate-ai-images` when it is installed). A description, a sketch, a moodboard or a stock image with text over it is not a frame.
+
+- Every frame shown is a frame of the proposal. A capture of the source video, of a reference or of another piece is never shown as if it were the proposal; if it helps to explain, its label says what it is.
+- The frames pass the check below before the user sees them.
+- 3D objects: these frames are also their approval. Animate only what was approved in still.
+
+Show the three side by side, one row per direction, with its idea in a sentence and the recommended one first with its reason. The user chooses one, or mixes; record it in `script.md` with the frames, saved in `edit/tests/ideation/`, and only then build.
+
+## 3. The text belongs to the scene
+
+- It is placed like an object: written on a wall, a box, a screen or a ticket, with its perspective, its light and its shadow; or at a large scale, behind and in front of the objects.
+- It is covered and uncovered by what moves in the scene, and it arrives on the beat of the music. Once it lands, it stays whole and still for its reading time.
+- As a caption at the bottom it goes only in the moments where it works better: a source, a nuance, a scene that needs the whole frame.
+- Blocks of up to 12 words, a headline of 5 and a support of 7, at 0.3 s per word (`references/visual-video/without-voice.md`).
+
+## 4. The first frame
+
+It stops the scroll without sound: one image nobody expects, already moving, with the hook legible at a glance. The hook comes from the ranking of `recommend-video-hook`, done for this kind: what counts is the frame and what is read in it. Never a title over a plain background.
+
+## Check before each render
+
+Take one frame per scene, one inside each transition and the first and the last one, look at them all at full size and go on only when the six are true. In the review, tell the user the result in one line.
+
+1. Nobody on camera in any frame, close included.
+2. No text cut by the edge, by its box or by an object once it has landed.
+3. No half of the frame empty: what is empty is air around something, not a hole.
+4. It is understood without sound: someone who sees only the frames, in order, tells what it is about and what it concludes. Ask a new session that has not seen the script, when the agent can open one, and compare its answer with the payoff.
+5. The images are of this piece: none comes from the source video as it was.
+6. A screenshot of a product is there because it proves something.

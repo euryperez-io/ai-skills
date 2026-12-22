@@ -30,7 +30,7 @@ It is chosen in step 1, because the list depends on it. Do not ask when the idea
 |---|---|---|
 | **To camera** | Someone speaks on camera | All apply. A recording in one take has nothing to choose in step 7: its cut is approved in step 8 |
 | **Voice-over** | A voice tells it and nobody is recorded on camera | Step 6 records only the voice; step 7 applies when it is recorded by sentences |
-| **Visual only** | Text, images and music; nobody speaks or appears | Steps 6 and 7 do not apply. Step 5 is required, and its three best directions are shown as real composed frames |
+| **Visual only** | Text, images and music; nobody speaks or appears | Steps 6 and 7 do not apply. Step 5 is required, and its three best directions are shown as real composed frames ([how](skills/edit-short-video/references/visual-video/ideation.md)) |
 
 Ask who presents only when several people can: when the brand guide, the workspace instructions or the user name more than one. The script then has a **Presenter** line and the name in every line of dialogue.
 

@@ -31,6 +31,7 @@ The source of truth for the finish and for every number; the other files point t
 | File | Holds | Read |
 |---|---|---|
 | `format.md` | What a visual video is, its two variants, what changes from a talking-head piece, and its proposal, visual test and review | Every step of a visual video |
+| `ideation.md` | The rules of a visual-only video, its 6 to 8 directions, the three shown as frames, the text as part of the scene, the check before each render | Before the script's screens or the proposal of a visual-only video, and before each of its renders |
 | `scenes.md` | One lead per scene, the visual that acts, sources, transitions, hook, close, text on a scene | Proposal, build and renders of a visual video |
 | `template.md` | The base template in `assets/visual-video/`, the attributes its script reads, a source that zooms, the chain inside a scene, tracks, `check` warnings | Build of a visual video |
 | `json-builder.md` | `build-visual.py` and its scene spec | Build of a visual video |

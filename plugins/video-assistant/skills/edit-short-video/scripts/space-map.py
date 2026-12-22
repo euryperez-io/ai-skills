@@ -18,6 +18,8 @@ taken with `hyperframes snapshot`, and "face": false, for example
   {"name": "S2 figure", "image": "../tests/visual-test/frame-02.png", "face": false, "subtitle": null,
    "graphics": [{"name": "headline", "box": [84, 420, 912, 250], "min_text_px": 92}]}
 Every block of the scene is declared as a graphic, with its box as it is seen in that frame.
+"platforms" next to "beats" (for example ["instagram", "tiktok", "youtube", "linkedin"]) adds a warning for every box outside
+the zone of each one. A warning does not fail: fix it, or write in the proposal why it stays.
 
 Detects the face in each frame (with a margin for hair and chin) and marks: face in red, subtitle in yellow, graphics in
 blue, safe zone in gray. A beat fails if:
@@ -62,8 +64,14 @@ card_bg = tuple(int(hexbg[i:i + 2], 16) for i in (4, 2, 0))          # BGR for O
 SUBTITLE_BGR, GRAPHIC_BGR = (40, 200, 240), (255, 140, 79)             # overlay colors: yellow #F0C828, blue #4F8CFF
 SUBTITLE_FLOOR = 1400                                                  # the subtitle box never ends below this y
 BUTTONS = [945, 1095, 135, 755]
+ZONES = {"youtube": (48, 288, 887, 1247)}                              # left, top, right, bottom; Instagram's is the one every beat must pass
+UNMEASURED = {"tiktok": "its zone depends on the caption: look at the frame in the app", "linkedin": "it documents no zone"}
 base = os.path.dirname(os.path.abspath(spec))
-beats = json.load(open(spec)).get("beats") or sys.exit("space-map: space.json has no beats")
+data = json.load(open(spec))
+beats = data.get("beats") or sys.exit("space-map: space.json has no beats")
+platforms = [str(p).lower() for p in data.get("platforms", [])]
+if unknown := set(platforms) - {"instagram", *ZONES, *UNMEASURED}:
+    sys.exit(f"space-map: unknown platform {', '.join(sorted(unknown))}")
 cas = cv2.CascadeClassifier(cv2.data.haarcascades + "haarcascade_frontalface_default.xml")   # OpenCV 4
 
 def silhouettes(imgs):
@@ -187,5 +195,12 @@ for n, b in enumerate(beats):
 sheet = np.hstack(cols) if len(cols) <= 8 else np.vstack([np.hstack(cols[i:i + 8] + [np.zeros_like(cols[0])] * (8 - len(cols[i:i + 8]))) for i in range(0, len(cols), 8)])
 cv2.imwrite(os.path.join(out, workspace.name("space-map.png")), sheet)
 report += ["", f"Beats with problems: {failed} of {len(beats)}." if failed else f"Everything fits ({len(beats)} beats)."]
+warnings = [f"- {p}: {b['name']}, {name} leaves its zone (x {z[0]} to {z[2]}, y {z[1]} to {z[3]})"
+            for p in platforms if (z := ZONES.get(p)) for b in beats
+            for name, (x, y, w, h) in [(g["name"], g["box"]) for g in b.get("graphics", [])] + ([("subtitle", b["subtitle"])] if b.get("subtitle") else [])
+            if x < z[0] or y < z[1] or x + w > z[2] or y + h > z[3]]
+warnings += [f"- {p}: {UNMEASURED[p]}" for p in platforms if p in UNMEASURED]
+if warnings:
+    report += ["", "Platform warnings, each one fixed or justified:", "", *warnings]
 open(os.path.join(out, workspace.name("space-map.md")), "w").write("\n".join(report) + "\n")
 print("\n".join(report[2:])); sys.exit(1 if failed else 0)
