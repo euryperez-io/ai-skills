@@ -42,7 +42,7 @@ PAS structure (pain, agitate, solve) without sounding like a sale.
 
 1. Hook: the result working at second 0, or before and after in split screen.
 2. Pain: the concrete friction the tool removes, in a sentence the audience recognizes.
-3. Demo: show the main path while narrating; each step on screen is a beat. The sentence with the benefit falls when the result is already on screen, never before. Only what is needed to understand; not a full tutorial.
+3. Demo: show the main path while narrating; each step on screen is a beat. Inside the demo, the sentence with a benefit falls when its result is already on screen, never before; the opening promise is not affected. Only what is needed to understand; not a full tutorial.
 4. Limit: what it does not do, what it cost, when it is not a good fit. Saying what something cannot do is what gives the demo credibility.
 5. Payoff: who it is for and what to do first.
 
@@ -110,7 +110,7 @@ Its argument comes before the plan (whose problem, what it costs them, what chan
 
 1. Hook: the problem as the person lives it, or the result they want, naming the situation and never blaming them. No "POV:" and no reproach ("you're doing it wrong", "stop wasting money").
 2. Cost: what the problem takes from them, with a concrete case. Problem and cost take about 8 to 10 seconds.
-3. Solution: what changes with the offer, shown working. Promise only what the buyer will be able to check in the demo.
+3. Solution: what changes with the offer, shown working. Promise only what the buyer can check before paying: in the demo they are offered or, without one, in a trial, a sample or a real result.
 4. Proof: a real result, a client who agreed to appear or the product doing it. Never an invented figure or testimonial.
 5. Objection: the main one, answered in a sentence with its proof.
 6. CTA: one concrete action, with where and how ("write to us by message with the date of your event"), never "find out more". When it asks for a demo, it names what they will check in it.
