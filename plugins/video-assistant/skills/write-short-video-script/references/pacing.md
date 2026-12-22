@@ -28,7 +28,7 @@ Words are seconds times words per minute divided by 60. The middle column is the
 | 60 s | ~130 | 150 to 170 | ~190 | Up to three points with an example |
 | 90 s | ~195 | 225 to 255 | ~285 | Explanation with a demo |
 | 120 s | ~260 | 300 to 340 | ~380 | Explanation with a demo and a second example |
-| 180 s | ~390 | 450 to 510 | ~570 | Mini explainer; only with a demo or story that sustains it |
+| 180 s | ~390 | 450 to 510 | ~570 | Mini explainer; only with a demo that sustains it |
 
 These figures are arithmetic, not measurements of real scripts. Without the creator's pace, aim for the center of the middle band and deliver an ordered list of cuts, because what gets cut when time runs over is the ending, which is where the payoff and the CTA are. Count the words of the spoken script when delivering. The re-hooks each length needs follow the rule in `structures.md`. With several people on camera, split the budget between them in the plan and count each one's words at their own pace.
 
@@ -53,7 +53,7 @@ For sketches: in a study of 914 TikTok videos by five comedy creators from Spain
 
 ## What over-editing is
 
-The "retention editing" style (a cut every second or two, loud sound effects, flashes, no pauses) was abandoned by its leading exponent. MrBeast in March 2024: "This past year i've slowed down our videos, focused on story telling, let scenes breathe, yelled less, more personality, longer videos" and "our views have skyrocketed" ([Tubefilter](https://tubefilter.com/2024/03/04/mrbeast-editing-style-number-of-cuts-per-video/), which counted 38 cuts in a sampled minute of a 2023 video and 23 in one from 2024). An editor of large channels, Dan Hinz: "Fast cuts and lots of graphics won't fix a bad story" ([Descript](https://descript.com/blog/article/advice-for-video-editors-from-youtube-video-editors)).
+The "retention editing" style (a cut every second or two, loud sound effects, flashes, no pauses) was abandoned by its leading exponent. MrBeast in March 2024: "This past year i've slowed down our videos", "yelled less", and "our views have skyrocketed" ([Tubefilter](https://tubefilter.com/2024/03/04/mrbeast-editing-style-number-of-cuts-per-video/), which counted 38 cuts in a sampled minute of a 2023 video and 23 in one from 2024). Dan Hinz, an editor of large channels, says that fast cuts and lots of graphics do not fix weak content ([Descript](https://descript.com/blog/article/advice-for-video-editors-from-youtube-video-editors)).
 
 Signs of over-editing in a script or edit plan:
 

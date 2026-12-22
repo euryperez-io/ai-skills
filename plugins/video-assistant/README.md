@@ -102,6 +102,7 @@ Put optional `video-assistant.json` at the workspace root. Scripts find it from 
   "colors": {"background": "#1B1A17", "accent": "#E76D34"},
   "schedule": {"timeZone": "Europe/London", "queueLimit": 10},
   "flow": {"scriptCritic": "a second reviewer, reached as operations/video.md says", "schedule": true},
+  "script": {"approach": "direct"},
   "edit": {"screenMode": "split"},
   "closing": {"scene": "brand-guide/closing/closing.html", "sound": "media/audio/brand/signature.wav"},
   "paidSources": false,
@@ -186,10 +187,11 @@ How the workspace takes part in [the process](PROCESS.md). Every key is unset by
 | `salesSkill` | Skill that prepares the sales argument of a piece that sells or is made for a client. Unset: the plugin's own rules. |
 | `decider` | Who decides in the user's place when they ask to go on without them: one value, or one per step. See [Without the user](PROCESS.md#without-the-user). |
 
-### edit, closing and the rest
+### script, edit, closing and the rest
 
 | Key | Default | Effect |
 |---|---|---|
+| `script.approach` | `"direct"` | `"direct"`: the idea or the problem first, then what to do and the action. `"story"`: a story is the thread of the piece. See [The approach of the script](PROCESS.md#the-approach-of-the-script) |
 | `edit.screenMode` | Unset: chosen for each beat by its function | Screen mode a talking-head piece starts from: `"split"`, `"graphic"` or `"camera"` |
 | `closing.scene` | Unset: payoff, call to action and hard cut | HTML scene, clip or image that closes every piece, from the root |
 | `closing.sound` | Unset | Sound that goes with it |

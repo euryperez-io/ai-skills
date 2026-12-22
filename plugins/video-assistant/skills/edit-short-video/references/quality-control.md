@@ -78,6 +78,9 @@ Cuts and framing
 27. No take shows the face changing on the way in or out (from rest to speaking, eyebrows, relaxing, the lips closing, pressing or smiling after the last word, looking away, starting a movement): each take uses its exact cut (from `sentences.json` when the takes flow of `analyze-video` made it, whose `check-cuts.py` sheets with `chosen` confirm it). In the render, check the frame of every join.
 28. Between takes, only the gap of the exact cut and the pauses of the script with real image: `scripts/verify-cut.py` clean on the master (no frozen frame, no click at a join, no speech inside a pause, frames and audio equal to `cut.json`).
 
+Message
+42. The piece keeps its approach ("Concept" of `script.md`; direct when it says nothing). With the direct one, these are failures in the voice, the headlines and the graphics: an invented scene, a character, an opening metaphor that hides what the video is about, suspense, a closing line that says nothing.
+
 Delivery
 29. The hook is spectacular: slow push-in, one or two zoom hits (never one per word), its shot changes as effect transitions on the camera shots too, all with impactful sounds that stay under the voice, the piece's world or darkened b-roll moving from frame 0, the hook word at double size in the accent and the rest on dark background pills without covering the gesture, and an exit that leads to the next shot (or a still hook declared as the sketch's joke). Unless the brand guide defines them: no logo or card before the hook, no logo as a signature and no closing card. If the piece belongs to a series with a defined intro, the intro goes right after the hook and matches the one in the series plan. The piece ends on the payoff and the call to action the script closes with, and the cut is hard.
 30. Duration within what is recommended for the platform.
@@ -134,6 +137,7 @@ A check that does not apply to a format is not run on it: every script below exi
 | 32 to 36 | Not applicable | Apply | Apply |
 | 38 to 40 | Apply | Apply | Apply |
 | 41 | Not applicable | Not applicable | Applies |
+| 42 | Applies | Applies | Applies |
 | 37 | Applies | Not applicable | Not applicable |
 
 ## Export preset (one file for the four platforms)

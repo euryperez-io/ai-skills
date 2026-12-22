@@ -5,6 +5,7 @@ Cards for D1 to D4. How to read the fields, the general length rule and the evid
 ## D1. Tribe call "If you are X"
 
 - **Type:** Relevance and identity. Also called "identity or tribe statement" (cut.pro), "direct challenge" (Go-Viral), "direct address" (Clipspeed) and "self-identifying question" (OpusClip).
+- **Approach:** Direct: it says who it is for and what they get.
 - **What stops the scroll:** Recognition: "that's me".
 - **Why it works:** People process and remember better what refers to themselves. It filters: whoever is not concerned leaves, and whoever stays, stays longer.
 - **Structure:**
@@ -29,6 +30,7 @@ Cards for D1 to D4. How to read the fields, the general length rule and the evid
 ## D2. Pain validation
 
 - **Type:** Relevance and identity. Also called "validation" (Kontentino) and "why should I care" (George Blackman).
+- **Approach:** Direct: while it names the pain. V23 is narrative: it opens on an imagined scene.
 - **What stops the scroll:** Recognized pain, or laughter when the pain is an everyday absurdity.
 - **Why it works:** A question weighs more the more its answer affects the person. Seeing one's own problem said out loud signals that whoever speaks understands it.
 - **Structure:**
@@ -57,6 +59,7 @@ Cards for D1 to D4. How to read the fields, the general length rule and the evid
 ## D3. Authority or credential
 
 - **Type:** Relevance and identity. Also called "assert your expertise" (Hootsuite); vidIQ's example is a creator who introduces herself as a lawyer.
+- **Approach:** Direct: the credential in a few words, and then the advice.
 - **What stops the scroll:** Trust: this person has done it many times.
 - **Why it works:** An authority makes the promise believable. It convinces more when it comes from the work done (what was reviewed, measured or tested) than from the title.
 - **Structure:**
@@ -80,6 +83,7 @@ Cards for D1 to D4. How to read the fields, the general length rule and the evid
 ## D4. Social proof or achieved result
 
 - **Type:** Relevance and identity. Also called "social proof" (Go-Viral, Buffer), "bandwagon" (Buffer) and "best product I've ever used" (vidIQ).
+- **Approach:** Direct: the figure and how it was reached; telling the road to it is E1.
 - **What stops the scroll:** Surprise at a real figure, and the wish to know how it was done.
 - **Why it works:** What others did or obtained weighs more when the person is unsure and those others resemble them. One's own result also works as a surprising data point (B4).
 - **Structure:**

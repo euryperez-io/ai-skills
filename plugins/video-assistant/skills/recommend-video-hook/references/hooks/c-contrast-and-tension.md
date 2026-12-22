@@ -5,6 +5,7 @@ Cards for C1 to C4. How to read the fields, the general length rule and the evid
 ## C1. Contrarian or unpopular opinion
 
 - **Type:** Contrast and tension. Also called "contrarian statement" (Buffer, Youshaei), "I never do this" (vidIQ), "do or don't" and "make a command" (Hootsuite), "bold statement" (Clipspeed) and "challenge hook" (Kontentino).
+- **Approach:** Direct: the stance goes first. V20 and V21 are direct only when the question or the clash is about the topic itself; built on an imagined situation, they are narrative.
 - **What stops the scroll:** Disagreement: someone denies something the person takes for granted.
 - **Why it works:** It breaks an expectation, and negative words weigh more than positive ones. The contrast makes the question behind it more visible: if not that, then what?
 - **Structure:**
@@ -31,6 +32,7 @@ Cards for C1 to C4. How to read the fields, the general length rule and the evid
 ## C2. Common mistake
 
 - **Type:** Contrast and tension. Also called "common error" (Trastienda), "you've been doing X wrong" (Clipspeed) and "top 3 mistakes" (vidIQ).
+- **Approach:** Direct: the mistake and its fix are the content.
 - **What stops the scroll:** Recognized pain: "am I doing that?"
 - **Why it works:** The negative weighs more, and the person checks themselves against it.
 - **Structure:**
@@ -56,6 +58,7 @@ Cards for C1 to C4. How to read the fields, the general length rule and the evid
 ## C3. Warning
 
 - **Type:** Contrast and tension. Also called "conflict" (Hormozi) and "negative framing"; Hootsuite's example is a "do not throw … away".
+- **Approach:** Direct: the risk goes first and what to do comes right after.
 - **What stops the scroll:** Alarm: something the person has or is about to do carries a risk.
 - **Why it works:** The frame is negative by definition, and the loss it names is the viewer's.
 - **Structure:**
@@ -79,6 +82,7 @@ Cards for C1 to C4. How to read the fields, the general length rule and the evid
 ## C4. X versus Y, before and after
 
 - **Type:** Contrast and tension. Also called "X vs. Y" (vidIQ) and "visual or verbal contrast" (Trastienda, Crescitaly).
+- **Approach:** Direct: the comparison is the content.
 - **What stops the scroll:** Curiosity about who wins, with the difference already in view.
 - **Why it works:** Comparison and contrast make a question stand out. Showing the before next to the after weighs more than the after alone.
 - **Structure:**

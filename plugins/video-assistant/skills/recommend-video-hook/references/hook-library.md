@@ -2,7 +2,7 @@
 
 Devices and rubric for writing and scoring hooks. The templates and the table that says which template each spoken formula (`V1` to `V23`) executes are in `hook-templates.md`; the formulas themselves, with their slots, example and failure, are in the cards of `hooks/`. The evidence is in `evidence.md`.
 
-**Hyper-specificity.** The more concrete the detail, the more the person recognizes themselves: talking to one person in a precise situation ("if you've ever reread your own email three times after sending it…") beats talking to an audience ("if you worry about how you write at work…"). A hook that sounds like a human moment said with precision tends to beat one that sounds like a hook.
+**Hyper-specificity.** The more concrete the detail, the more the person recognizes themselves: talking to one person in a precise situation ("if you've ever reread your own email three times after sending it…") beats talking to an audience ("if you worry about how you write at work…"). The detail goes in the sentence that names the problem; it does not build a scene around it.
 
 A well-known formula is not a problem. The problem is generic execution: no concrete subject, no real data, no contrast or with a promise the video does not keep. Copy the structure, never the content. Write the formulas in the language of the video.
 
@@ -21,11 +21,11 @@ Both lists are Hormozi's, from [notes on *$100M Leads*](https://www.maxmednik.co
 | P2 | Object in hand or result on screen | From frame 0, in the central third |
 | P3 | Split screen | Screenshot, footage or interface on top and the face below |
 | P4 | Large text in frame 0 | Bold, high contrast, with the same terms that are spoken; length in step 3 of "Choose the hook" in `SKILL.md` |
-| P5 | Visual "wait" | Something big about to happen: an object about to fall, a screen about to load. It fails when what it announces does not happen or takes too long |
+| P5 | Visual "wait" (narrative) | Something big about to happen: an object about to fall, a screen about to load. It fails when what it announces does not happen or takes too long |
 | P6 | Unexpected zoom or cut | Micro zoom of 0.2 to 0.5 s, or a cut with the first clip under 0.5 s |
 | P7 | Turn the camera to reveal | From selfie to the object, synced with the key word |
 | P8 | Imperfect first frame | Keep the natural second before "being ready" |
-| P9 | POV or "When…" headline | Camera at eye level and "POV:" on screen, or a "When…" line: the text sets the scene in zero seconds |
+| P9 | POV or "When…" headline (narrative) | Camera at eye level and "POV:" on screen, or a "When…" line: the text sets the scene in zero seconds |
 | P10 | Before and after | The transformation at the start, in split screen or with a cut |
 | P11 | Sound with gesture | An SFX synced with the gesture or with the entry of the text |
 | P12 | Voice contrast | Start mid-sentence, drop or raise the tone |
@@ -46,8 +46,8 @@ Each candidate is scored from 0 to 2 on each criterion (maximum 16). Recommend o
 |---|---|---|---|
 | Topic clear in 1 to 2 s | It is unclear what it is about | It can be guessed | Clear without audio |
 | Specificity | Generic | Something concrete | Concrete subject, action and result |
-| Contrast or tension | None | Implicit | Explicit before and after, twist or conflict |
-| Open unknown | The line already answers itself | A weak doubt remains | Leaves a question or unknown that forces you to stay and that the video closes |
+| Contrast or tension | None | Implicit | Explicit: before and after, a belief and the fact, a cost and a gain |
+| Open unknown | The line already answers itself | A weak doubt remains | The how or the why of something already named stays open, and the video closes it |
 | Aligned layers | They contradict each other | Two out of three | What is seen, read and said name the same thing |
 | Truth | Promise the video does not keep or data without a source | True with a pending nuance | Verified and delivered in the video |
 | Creator's voice | Generic creator template | Neutral | The creator would say it as is on camera |

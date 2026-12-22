@@ -5,6 +5,7 @@ Cards for E1 to E3. How to read the fields, the general length rule and the evid
 ## E1. Personal story
 
 - **Type:** Story and emotion. Also called "personal story" (Trastienda), "emotional hook" (Kontentino), "storytelling" (Buffer), "far past / recent past" (Hormozi), "tough lessons I learned" (Hootsuite) and "personal hook" (Colin and Samir).
+- **Approach:** Narrative: someone's experience is the thread. Told in one sentence, as the proof of an idea already named, it fits in a direct piece without being its hook.
 - **What stops the scroll:** Identification, and curiosity about how it ended.
 - **Why it works:** It opens a sequence with an unknown outcome, and the person sees themselves in whoever tells it.
 - **Structure:**
@@ -31,6 +32,7 @@ Cards for E1 to E3. How to read the fields, the general length rule and the evid
 ## E2. Visible reaction
 
 - **Type:** Story and emotion, visual rather than spoken. Also called "visible reaction or emotion" (cut.pro).
+- **Approach:** Narrative: the cause of the reaction is held back.
 - **What stops the scroll:** A face with a strong emotion, and the question of what caused it.
 - **Why it works:** The response to emotional faces is almost automatic, and the missing cause opens the gap.
 - **Structure:**
@@ -54,6 +56,7 @@ Cards for E1 to E3. How to read the fields, the general length rule and the evid
 ## E3. Experiment or Day N
 
 - **Type:** Story and emotion. Also called "I'm trying this so you don't have to" and "I asked Google" (vidIQ), "challenge" and "live demo" (Youshaei) and "Day 1 of" (Clipspeed).
+- **Approach:** Narrative: it follows a test over time. V9 is direct when the line already says what was found ("I tested five pans: the cheapest one won").
 - **What stops the scroll:** Curiosity about the outcome, and the challenge someone else takes on.
 - **Why it works:** The result of a sequence is unknown, and the creator took the risk or the work in the viewer's place.
 - **Structure:**

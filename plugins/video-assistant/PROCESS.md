@@ -36,6 +36,23 @@ Ask who presents only when several people can: when the brand guide, the workspa
 
 Other steps that may not apply: step 2 with nothing to verify, step 13 or 14 when the user says the piece goes without cover or caption. Step 15 is `schedule-social-piece` only when `flow.schedule` is `true`; otherwise the skill `flow.publishSkill` names, what the workspace instructions say or, without either, the user publishes the files of `export/` with the cover and caption delivered.
 
+However it is published, the same contract holds, also for the workspace's own skill:
+
+- Only a channel with its cover and its caption approved goes out. A Story carries neither.
+- Every vertical video needs its compressed audio listened to: `edit/compressed-audio.json` holds the user's listening of that exact file, and `compressed-audio-test.py --check` of `edit-short-video` exits with 0.
+- The whole plan is shown (account, files, duration, cover, full caption, time) and waits for an explicit yes.
+- It is published once, never what is already out. If it fails halfway, read what went out before trying again.
+- The date and the link go in `piece.md` after opening the link.
+
+## The approach of the script
+
+`script.approach` in `video-assistant.json` says how a piece is told, in its hook, script, on-screen text, cover and caption:
+
+- **Direct** (`"direct"`, the default). First the idea or the concrete problem, then what to do or what is gained, and the action. It speaks to the person who watches, in sentences understood the first time. No characters, imagined scenes, opening metaphors, suspense, or closing lines that sound good and say nothing. A real case fits as proof, in one sentence, without becoming the structure. Direct removes the detour, never the warmth, the humor or the concrete examples.
+- **Story** (`"story"`). A story is the thread of the piece: someone in a situation, what goes wrong, what changes.
+
+With `direct`, a piece is a story only when the user asks for it (a sketch is one), or when it is offered as an alternative that says why it wins in this piece; it is never the recommended option. The approach agreed for the piece goes in "Concept" of `script.md`, and every review checks the piece against it.
+
 ## Show it and keep it
 
 - **At the start of a piece**, show the whole list, numbered and in the user's language: what each step delivers, **You:** and the action in the ones that wait for the user, and the ones that do not apply with their reason.
@@ -55,6 +72,7 @@ Other steps that may not apply: step 2 with nothing to verify, step 13 or 14 whe
   All 15 steps have their line: `[x]` done, `[ ]` pending, `[-]` does not apply or skipped, with the reason.
 - **Taking up a piece**: read its progress, show the list as it stands and go on from the first pending step. A piece without progress, or one that arrives midway (a recording already made, a finished video that needs a cover), gets the same list: a step whose result exists is done, one that nobody needs any more is skipped, and work starts at the first one left. Never redo or ask about an earlier step only to complete the list.
 - **Going back** to an earlier step reopens it and the ones that depend on it.
+- **An approval covers the version it was given for.** An adaptation to another channel, length or format is approved on its own.
 - A single task that belongs to no piece (transcribing a file, a question about Buffer) shows no list.
 
 ## Without the user

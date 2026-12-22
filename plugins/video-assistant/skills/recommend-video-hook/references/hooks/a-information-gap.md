@@ -5,6 +5,7 @@ Cards for A1 to A6. How to read the fields, the general length rule and the evid
 ## A1. Question the audience already has
 
 - **Type:** Information gap. Also called "ask and answer a question" (Hootsuite), "start with a question" (YouTube Creators) and "the question the audience already asks itself" (cut.pro).
+- **Approach:** Direct: it names the problem in the first line.
 - **What stops the scroll:** Curiosity about something the person lives with and cannot explain.
 - **Why it works:** An explicit, specific question makes the person notice a gap in what they know and feel it can be closed. The pull grows when the answer exists, matters to them and is not obvious.
 - **Structure:**
@@ -30,6 +31,7 @@ Cards for A1 to A6. How to read the fields, the general length rule and the evid
 ## A2. Curiosity gap
 
 - **Type:** Information gap. Also called "curiosity gap" (Clipspeed, Go-Viral), "forward reference" (Blom and Hansen) and "open loop" (Buffer).
+- **Approach:** Direct: while the line names the symptom or the topic and holds back only the cause. "This will surprise you" is suspense, not a direct hook. V3 starts from the fact people accept, never from a scene.
 - **What stops the scroll:** Curiosity about something announced and not named yet ("the reason", "what changes").
 - **Why it works:** It signals that an answer exists and holds back only that. It pulls hardest when the person thinks they almost know the answer, so the line gives part of the information and rules out the obvious explanation.
 - **Structure:**
@@ -56,6 +58,7 @@ Cards for A1 to A6. How to read the fields, the general length rule and the evid
 ## A3. Secret or "they don't want you to know"
 
 - **Type:** Information gap with an "us against them" frame. Also called "they don't want you to know this secret" (vidIQ) and "what nobody tells you" (several guides).
+- **Approach:** Direct: it says what the hidden option solves.
 - **What stops the scroll:** Curiosity about something others know and the person does not.
 - **Why it works:** A gap weighs more when the answer is known by someone else. The secret also makes the person feel part of the group that knows.
 - **Structure:**
@@ -78,6 +81,7 @@ Cards for A1 to A6. How to read the fields, the general length rule and the evid
 ## A4. Ending teaser
 
 - **Type:** Information gap by anticipation. Also called "reference the end at the beginning" (Hootsuite) and "preview plus time mark" (Crescitaly). Its visual version is the "wait" (Backstage), device P5 of [hook-library.md](../hook-library.md).
+- **Approach:** Narrative: it holds the person with something announced for later.
 - **What stops the scroll:** Curiosity, or the surprise of something big about to happen.
 - **Why it works:** It announces one concrete moment further on. People tend to resume what is left pending, and the time mark tells them how little is missing.
 - **Structure:**
@@ -101,6 +105,7 @@ Cards for A1 to A6. How to read the fields, the general length rule and the evid
 ## A5. In medias res
 
 - **Type:** Information gap opened by an action in progress. Also called "cold open" (YouTube Creators), "story from the middle" (cut.pro), "start in the middle of the action" (Go-Viral) and "mid-action hook" (OpusClip).
+- **Approach:** Narrative: it opens inside a scene and explains it afterwards. V17 over a real demonstration is direct: the thing shown is the content.
 - **What stops the scroll:** Surprise at a scene already moving, and curiosity about what led there.
 - **Why it works:** Movement and change trigger an orienting response, and the person needs context to understand what they see.
 - **Structure:**
@@ -127,6 +132,7 @@ Cards for A1 to A6. How to read the fields, the general length rule and the evid
 ## A6. Challenge or quiz
 
 - **Type:** Information gap with active participation. Other names: Not in the research.
+- **Approach:** Direct: the person takes part from the first second.
 - **What stops the scroll:** The challenge: the person wants to know if they can see it.
 - **Why it works:** The person tries to solve it before being told, and measures themselves against it.
 - **Structure:**

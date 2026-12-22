@@ -6,53 +6,64 @@ There is no canonical list of hook types: guides name the same mechanisms differ
 
 ## Combination rule
 
-A hook has four layers: what is seen, what is read, what is said and what sounds. A complete hook stacks **a sensory layer** that stops the scroll (B1, A5, E2, F1 or the split screen of C4) with **a semantic layer** that opens the question (A1, A2, B2, C1, D1…). The on-screen text usually carries the semantics and the video the sensory. Weak hooks have friction between layers. If the piece has a cover or a title, the hook first backs up what it promised and then opens a new question.
+A hook has four layers: what is seen, what is read, what is said and what sounds. A complete hook stacks **a sensory layer** that stops the scroll (B1, F1, the split screen of C4 or a demonstration, V17; in a story, also A5 and E2) with **a semantic layer** that opens the question (A1, A2, B2, C1, D1…). The on-screen text usually carries the semantics and the video the sensory. Weak hooks have friction between layers. If the piece has a cover or a title, the hook first backs up what it promised and then opens a new question.
+
+## Direct or narrative
+
+Each type is **direct** (it gives the idea, the problem, the gain, the figure or the stance in the line itself) or **narrative** (it opens a scene, follows someone or makes the person wait for something). The column "Approach" of the catalog says which, and the card says when a type or a formula crosses over.
+
+The ranking follows the approach of the piece, `script.approach` in `video-assistant.json`, `direct` when nothing says otherwise ("The approach of the script" in the plugin's `PROCESS.md`):
+
+- **Direct.** The candidates come from the direct types. A narrative one enters only when the user asks for it or when there is a reason for this piece, which its entry says ("Narrative: ..."); it is never the recommended one unless the user asked for a story.
+- **Story.** Both kinds compete with the same ranking.
+
+The unknown a direct hook leaves open is the how or the why of something it already named. It never hides what the video is about, nor announces that something is coming.
 
 **General length rule.** A spoken line of 3 to 10 words, said in under 3 seconds; at a normal 150 to 170 words per minute, 3 seconds hold about 8 (arithmetic, not a measurement). The length of the on-screen text is in step 3 of "Choose the hook" in `SKILL.md`. The first frame and the first words are designed for the first second; the whole proposition, for second 3.
 
 ## Templates by format
 
-Each row goes from the first template to try to the last. The order is that of the research consulted: practitioner consensus and mechanism, not measured performance.
+Each row goes from the first template to try to the last, with the narrative ones apart, for the story approach. The order is that of the research consulted: practitioner consensus and mechanism, not measured performance; in build in public, the direct part is an inference.
 
 | Format | Natural templates, in order | Avoid |
 |---|---|---|
 | Educational talking head | B1 result first, B2 direct promise, C2 common mistake, B3 list, D1 tribe (niche pieces), A1 real question, A6 challenge or quiz, A2 (only a non-obvious insight, paid off before half of the video) | A3 secret, F3 trend |
 | Tool or product demo | B1 result first (the product in frame 0), B2 narrow promise, C4 before and after, B4 real data point, D2 the problem it solves | Opening with a logo, title card or the face without context |
-| Opinion | C1 contrarian with conviction, C3 warning with real risk, E1 real story, A1 specific question | Rhetorical question, empty provocation |
+| Opinion | C1 contrarian with conviction, C3 warning with real risk, A1 specific question. Narrative: E1 real story | Rhetorical question, empty provocation |
 | News | B4 with a direct lead (V2), F3 with a known name (V11), C3 when there is a real risk | Old news, a headline bigger than the fact |
-| Build in public | E3 experiment or Day N, B4 a real figure from the creator's project, E1 lesson, A5 in medias res (the work already on screen) | Unverifiable figures, drama without a lesson |
-| Humor sketch | A5 in medias res with a premise headline ("When...", "POV:"), E2 visible reaction, D2 recognition, F2 absurd frame, F1 interruption | Explaining the premise before showing it |
+| Build in public | B4 a real figure from the creator's project, B1 the result, D4 what was achieved and how, V9 with what was found. Narrative: E3 Day N, E1 lesson, A5 the work already on screen | Unverifiable figures, drama without a lesson |
+| Humor sketch (narrative by nature: only when the user asks for one) | A5 in medias res with a premise headline ("When...", "POV:"), E2 visible reaction, D2 recognition, F2 absurd frame, F1 interruption | Explaining the premise before showing it |
 | Visual video (motion graphics, no creator on camera, with voice-over or without voice) | B4 with the number already moving on the first frame, B1 with the finished thing in view from the start, C4 with both options next to each other, A2 when the headline alone opens the question (inference: the research covers no visual videos) | Opening on a logo or a title screen; with no narration, a headline that depends on a sentence nobody says |
-| LinkedIn | D1 professional role, D2 pain validation, B3 list, E1 professional story | Recycled clips without adaptation, poor audio or image |
+| LinkedIn | D1 professional role, D2 pain validation, B3 list. Narrative: E1 professional story | Recycled clips without adaptation, poor audio or image |
 
 ## Catalog
 
-| Code | Name | What stops the scroll | Best with | Card |
-|---|---|---|---|---|
-| A1 | Question the audience already has | Curiosity about something they live with | Educational, opinion | [A](hooks/a-information-gap.md) |
-| A2 | Curiosity gap | An answer announced and not named | One non-obvious insight | [A](hooks/a-information-gap.md) |
-| A3 | Secret or "they don't want you to know" | What others know and I don't | Real hidden option of a product | [A](hooks/a-information-gap.md) |
-| A4 | Ending teaser | One concrete moment further on | Real twist or punchline | [A](hooks/a-information-gap.md) |
-| A5 | In medias res | A scene already moving | Demo, build in public, sketch | [A](hooks/a-information-gap.md) |
-| A6 | Challenge or quiz | The challenge of seeing it | Educational with a visible flaw | [A](hooks/a-information-gap.md) |
-| B1 | Result first | The finished thing, already there | Tutorial, demo, technical | [B](hooks/b-result-and-promise.md) |
-| B2 | Direct promise | A gain with its size and time | Educational, how-to, technical | [B](hooks/b-result-and-promise.md) |
-| B3 | List or number | A gain with an expected length | Tips, technical, LinkedIn | [B](hooks/b-result-and-promise.md) |
-| B4 | Surprising data point | A figure that contradicts a belief | News, measurements, visual video | [B](hooks/b-result-and-promise.md) |
-| C1 | Contrarian or unpopular opinion | Disagreement | Opinion, a belief to correct | [C](hooks/c-contrast-and-tension.md) |
-| C2 | Common mistake | "Am I doing that?" | How-to, reviews, technical | [C](hooks/c-contrast-and-tension.md) |
-| C3 | Warning | A risk of mine | Security, data, money | [C](hooks/c-contrast-and-tension.md) |
-| C4 | X versus Y, before and after | Who wins | Tests, comparisons, demos, technical | [C](hooks/c-contrast-and-tension.md) |
-| D1 | Tribe call "If you are X" | "That's me" | Defined niche, LinkedIn | [D](hooks/d-relevance-and-identity.md) |
-| D2 | Pain validation | Recognized pain or laughter | Known problem, sketch, LinkedIn | [D](hooks/d-relevance-and-identity.md) |
-| D3 | Authority or credential | Trust in the work done | Advice with something at stake | [D](hooks/d-relevance-and-identity.md) |
-| D4 | Social proof or achieved result | A real figure, and how | Build in public, case study | [D](hooks/d-relevance-and-identity.md) |
-| E1 | Personal story | Identification, and how it ended | Lessons, opinion, LinkedIn | [E](hooks/e-story-and-emotion.md) |
-| E2 | Visible reaction | A face with a strong emotion | Live clips, real surprise, humor | [E](hooks/e-story-and-emotion.md) |
-| E3 | Experiment or Day N | The outcome of someone else's test | Build in public, product tests | [E](hooks/e-story-and-emotion.md) |
-| F1 | Visual or sound interruption | Surprise of the senses | Entertainment, physical demo | [F](hooks/f-interruption-and-native-format.md) |
-| F2 | Discovery humor or absurd frame | Laughter at the obvious | Humor, culture of the niche | [F](hooks/f-interruption-and-native-format.md) |
-| F3 | Trend, sound or stitch | Something already familiar | Replies, news with a known name | [F](hooks/f-interruption-and-native-format.md) |
+| Code | Name | Approach | What stops the scroll | Best with | Card |
+|---|---|---|---|---|---|
+| A1 | Question the audience already has | Direct | Curiosity about something they live with | Educational, opinion | [A](hooks/a-information-gap.md) |
+| A2 | Curiosity gap | Direct | An answer announced and not named | One non-obvious insight | [A](hooks/a-information-gap.md) |
+| A3 | Secret or "they don't want you to know" | Direct | What others know and I don't | Real hidden option of a product | [A](hooks/a-information-gap.md) |
+| A4 | Ending teaser | Narrative | One concrete moment further on | Real twist or punchline | [A](hooks/a-information-gap.md) |
+| A5 | In medias res | Narrative | A scene already moving | Demo, build in public, sketch | [A](hooks/a-information-gap.md) |
+| A6 | Challenge or quiz | Direct | The challenge of seeing it | Educational with a visible flaw | [A](hooks/a-information-gap.md) |
+| B1 | Result first | Direct | The finished thing, already there | Tutorial, demo, technical | [B](hooks/b-result-and-promise.md) |
+| B2 | Direct promise | Direct | A gain with its size and time | Educational, how-to, technical | [B](hooks/b-result-and-promise.md) |
+| B3 | List or number | Direct | A gain with an expected length | Tips, technical, LinkedIn | [B](hooks/b-result-and-promise.md) |
+| B4 | Surprising data point | Direct | A figure that contradicts a belief | News, measurements, visual video | [B](hooks/b-result-and-promise.md) |
+| C1 | Contrarian or unpopular opinion | Direct | Disagreement | Opinion, a belief to correct | [C](hooks/c-contrast-and-tension.md) |
+| C2 | Common mistake | Direct | "Am I doing that?" | How-to, reviews, technical | [C](hooks/c-contrast-and-tension.md) |
+| C3 | Warning | Direct | A risk of mine | Security, data, money | [C](hooks/c-contrast-and-tension.md) |
+| C4 | X versus Y, before and after | Direct | Who wins | Tests, comparisons, demos, technical | [C](hooks/c-contrast-and-tension.md) |
+| D1 | Tribe call "If you are X" | Direct | "That's me" | Defined niche, LinkedIn | [D](hooks/d-relevance-and-identity.md) |
+| D2 | Pain validation | Direct | Recognized pain or laughter | Known problem, sketch, LinkedIn | [D](hooks/d-relevance-and-identity.md) |
+| D3 | Authority or credential | Direct | Trust in the work done | Advice with something at stake | [D](hooks/d-relevance-and-identity.md) |
+| D4 | Social proof or achieved result | Direct | A real figure, and how | Build in public, case study | [D](hooks/d-relevance-and-identity.md) |
+| E1 | Personal story | Narrative | Identification, and how it ended | Lessons, opinion, LinkedIn | [E](hooks/e-story-and-emotion.md) |
+| E2 | Visible reaction | Narrative | A face with a strong emotion | Live clips, real surprise, humor | [E](hooks/e-story-and-emotion.md) |
+| E3 | Experiment or Day N | Narrative | The outcome of someone else's test | Build in public, product tests | [E](hooks/e-story-and-emotion.md) |
+| F1 | Visual or sound interruption | Direct | Surprise of the senses | Entertainment, physical demo | [F](hooks/f-interruption-and-native-format.md) |
+| F2 | Discovery humor or absurd frame | Narrative | Laughter at the obvious | Humor, culture of the niche | [F](hooks/f-interruption-and-native-format.md) |
+| F3 | Trend, sound or stitch | Direct | Something already familiar | Replies, news with a known name | [F](hooks/f-interruption-and-native-format.md) |
 
 ## Spoken formulas and their template
 
@@ -91,10 +102,10 @@ A4, A6, C3, D3, D4, E2, F1 and F2 have no spoken formula: their card gives the s
 
 **How to rank:**
 
-1. Score every candidate with the rubric and sort by score.
+1. Leave out what the approach leaves out ("Direct or narrative"), then score every candidate with the rubric and sort by score.
 2. On a tie, the template that comes first in the row of the piece's format goes first.
 3. If the tie remains, the one with stronger evidence in the table above; then the one whose payoff can be seen in frame 0.
-4. Adjust to the goal. To reach people who do not follow the account, prefer what people send to others: identifiable opinions, real moments and surprising results (C1, E1, B4). To be saved: steps and checklists (B2, B3). Both come from a vendor's review of 200 Reels (CreatorsJet, no link recorded), and matching them to templates is an inference. To speak to a niche: D1, knowing that it reduces reach outside it.
+4. Adjust to the goal. To reach people who do not follow the account, prefer what people send to others: identifiable opinions and surprising results (C1, B4), and with the story approach real moments (E1). To be saved: steps and checklists (B2, B3). Both come from a vendor's review of 200 Reels (CreatorsJet, no link recorded), and matching them to templates is an inference. To speak to a niche: D1, knowing that it reduces reach outside it.
 5. For a technical audience, B1, C2, C4 with its trade-off and D2 with recognition humor go before anything that depends on urgency, a superlative or a secret ("Technical audiences" in `evidence.md`).
 
 The best hook for the piece wins, whatever type recent pieces used. A type can repeat; a worn-out line cannot.

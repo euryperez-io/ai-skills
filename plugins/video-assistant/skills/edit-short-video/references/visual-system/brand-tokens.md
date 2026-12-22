@@ -8,7 +8,7 @@ The rules of the editing system name colors and fonts by role. Map each role to 
 | Deep ink | Window bars, depth layers, window background when `--code-bg` is not set | `--ink` |
 | On accent | Text on the accent color | `--on-accent` |
 | Mid tone | Neutral glow, texture strokes | `--mid` |
-| Accent | Key words, giant typography, pills, highlights, the glow of the twist | `--accent` (and `--accent-rgb`); a logo-only variant of the accent, if the brand has one, stays inside the logo |
+| Accent | Key words, giant typography, pills, highlights, the glow of the key point | `--accent` (and `--accent-rgb`); a logo-only variant of the accent, if the brand has one, stays inside the logo |
 | Light neutral | Window dots, text inside windows | `--light` |
 | White | Subtitles, headlines: the brand's text color on dark backgrounds, pure white unless the brand sets another | `--text` |
 | Display font | Headlines and figures | `--font-display` |

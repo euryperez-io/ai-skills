@@ -5,6 +5,7 @@ Cards for B1 to B4. How to read the fields, the general length rule and the evid
 ## B1. Result first
 
 - **Type:** Result and promise. Also called "give away the ending" (Hootsuite), "name the outcome" (BAM) and "stop telling, start showing" (memo attributed to MrBeast).
+- **Approach:** Direct: the result is the first thing they get.
 - **What stops the scroll:** Surprise or desire: the finished thing is already there.
 - **Why it works:** It removes the doubt about what the person gains and opens the "how". A first dose of information makes people want the rest, so showing the ending does not spend the curiosity.
 - **Structure:**
@@ -30,6 +31,7 @@ Cards for B1 to B4. How to read the fields, the general length rule and the evid
 ## B2. Direct promise
 
 - **Type:** Result and promise. Also called "tell them what they're going to see" (YouTube Creators), "direct promise" (OpusClip), "how to do X" and "a simple hack to" (vidIQ), "promise of practical information" (cut.pro) and "concrete promise" (Trastienda).
+- **Approach:** Direct: it is the plainest form of the approach: the gain and what it takes.
 - **What stops the scroll:** The gain: something the person wants, with its size and its time.
 - **Why it works:** It is an implicit contract: stay and you learn this. A specific figure or deadline signals that whoever speaks knows the subject.
 - **Structure:**
@@ -54,6 +56,7 @@ Cards for B1 to B4. How to read the fields, the general length rule and the evid
 ## B3. List or number
 
 - **Type:** Result and promise. Also called "lists" and "steps" (Hormozi), "top 3" (vidIQ, Hootsuite), "list and number" (Clipspeed) and "numbered hook" (OpusClip).
+- **Approach:** Direct: it says what they get and how much of it.
 - **What stops the scroll:** The gain, with an expected length.
 - **Why it works:** The number tells the person how long it will take and gives a small payoff with each item.
 - **Structure:**
@@ -77,6 +80,7 @@ Cards for B1 to B4. How to read the fields, the general length rule and the evid
 ## B4. Surprising data point
 
 - **Type:** Result and promise. Also called "unexpected number or fact" (cut.pro), "wait, what?" (Go-Viral), "surprising fact" (Trastienda) and "did you know" (vidIQ).
+- **Approach:** Direct: the figure is the idea.
 - **What stops the scroll:** Surprise: a figure or a fact that contradicts what the person believed.
 - **Why it works:** The more an answer may change what a person believes, the more attention its question gets. A second line that compares or twists the figure turns it into a question.
 - **Structure:**

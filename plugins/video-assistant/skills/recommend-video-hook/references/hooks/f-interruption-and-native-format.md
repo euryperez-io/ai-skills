@@ -5,6 +5,7 @@ Cards for F1 to F3. How to read the fields, the general length rule and the evid
 ## F1. Visual or sound interruption
 
 - **Type:** Sensory interruption. Also called "be fast and loud", "confuse your audience" and "cool editing" (Hootsuite), "visual interruption" (Go-Viral) and "pattern interrupt" (OpusClip).
+- **Approach:** Direct: while what interrupts is the topic itself.
 - **What stops the scroll:** Surprise of the senses: a movement, an object or a sound that does not belong in the feed.
 - **Why it works:** Abrupt changes trigger an orienting response. It buys attention, not interest: a question or a promise has to come with it.
 - **Structure:**
@@ -28,6 +29,7 @@ Cards for F1 to F3. How to read the fields, the general length rule and the evid
 ## F2. Discovery humor or absurd frame
 
 - **Type:** Native format, humor. Also called "today years old" and, for the absurd version, "how to become a mermaid": a serious frame for an absurd goal (vidIQ).
+- **Approach:** Narrative: it needs an absurd situation, or someone who plays a part.
 - **What stops the scroll:** Laughter, or surprise at something obvious nobody had noticed.
 - **Why it works:** An incongruity that resolves is funny, and "I didn't know either" creates common ground.
 - **Structure:**
@@ -51,6 +53,7 @@ Cards for F1 to F3. How to read the fields, the general length rule and the evid
 ## F3. Trend, sound or stitch
 
 - **Type:** Native format. Also called "hop on a trend" and "declare your stitches" (Hootsuite).
+- **Approach:** Direct: it answers something that already exists. A trend that is acted out is narrative.
 - **What stops the scroll:** Familiarity: a sound, a format or a name the person already recognizes.
 - **Why it works:** What is familiar is processed at once, and that others use it works as social proof.
 - **Structure:**

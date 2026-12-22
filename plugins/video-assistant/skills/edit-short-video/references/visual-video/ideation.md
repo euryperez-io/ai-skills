@@ -6,14 +6,16 @@ Step 5 of the process, required when nobody speaks or appears: the images are th
 
 - **Nobody on camera in any frame:** no video, cutout or photo of a person who presents, also at the close. The illustrated character the brand guide defines may appear; it is not a person on camera.
 - **A version of a video that had someone on camera** takes its angle and its facts. Its shots and its screens do not come in as they were: the idea is told again with images of its own.
+- **The approach of the piece holds here too.** With the direct one, the default, the first frame already shows the idea or the problem, and its text names it: the direction gives it an image, not a plot, and nobody plays a character in it. A metaphor works when it shows how the thing works and the text says what it is.
 - **The b-roll is the lead.** Scenes, objects and places built, generated or filmed for this piece fill the frame. A screenshot of a product appears only where it proves something, for as long as the proof takes.
 
 ## 1. Six to eight directions
 
-Each one is a different idea of how to tell the piece, not a different color for the same one. The workspace's own guide (`paths.ideation`) wins over this method. First write what the eye must understand in each beat, in one sentence ("everything is measured in the same unit", not "beat 3"), and ask what it looks like when it happens. Vary the way of telling it, with at least one literal object, one everyday object with a single change, one visual wordplay and one scene:
+Each one is a different idea of how to show the piece, not a different color for the same one. The workspace's own guide (`paths.ideation`) wins over this method. First write what the eye must understand in each beat, in one sentence ("everything is measured in the same unit", not "beat 3"), and ask what it looks like when it happens. Vary the way of showing it, with at least the thing itself, one literal object, one everyday object with a single change, one visual wordplay and one scene:
 
 | Way | What it is |
 |---|---|
+| The thing itself | The product, the figure, the document or the result, working at full screen |
 | Scene | A place where the thing happens, and what changes in it |
 | Object | One object that goes through the whole piece and changes with each beat |
 | Metaphor | The idea turned into something physical that anyone has seen (a queue, a leak, a scale) |

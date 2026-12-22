@@ -44,7 +44,7 @@ Read the workspace files of the table that exist, for what each one is used for.
 3. Try the method, the product or the example yourself when that is reasonable.
 4. Look for counterarguments and for the conditions under which the claim stops holding.
 5. Record each claim with its source, the date of the source or of the day it was checked, its confidence (scale below) and the condition under which it holds.
-6. Do not invent a personal experience to fill a narrative gap.
+6. Do not invent a personal experience to fill a gap.
 7. Stop researching when there is enough evidence to choose thesis, conditions and format. Do not expand into adjacent topics that cannot change the recommended piece.
 
 Confidence scale:

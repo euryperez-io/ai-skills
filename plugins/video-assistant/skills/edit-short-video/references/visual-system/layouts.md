@@ -16,7 +16,7 @@ In a talking-head piece, three modes alternate by what each beat needs:
 |---|---|---|---|
 | Split | `split` | The graphic on top and the creator below, in the card | Commenting on evidence: a screenshot, a source, a step |
 | Graphic only | `graphic` | The graphic or the b-roll fills the frame and the voice goes on | A detail that needs the whole width, a strong figure, a place |
-| Full camera | `camera` | The creator fills the frame | The twist, an opinion, a personal reaction, the advice, the close |
+| Full camera | `camera` | The creator fills the frame | The key point, an opinion, the advice, the close |
 
 - `edit.screenMode` in `video-assistant.json` is the mode most beats start from; the others come in when the function asks for them. Without it, choose the starting one for the piece and say it in the proposal: `split` when almost every line has something to show, `camera` when the face leads.
 - Change mode when the idea changes, stretch by stretch, and mark the mode of each beat in the proposal. A mode that changes with nothing new to show is decoration.

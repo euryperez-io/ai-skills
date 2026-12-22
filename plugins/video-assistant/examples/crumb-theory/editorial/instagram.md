@@ -10,14 +10,13 @@ The viewer leaves knowing why one thing happens in their oven and what to do abo
 
 ## Base structure
 
-1. **Frame 0 is the bake.** The failure, the side-by-side or the cross-section is on screen from the first frame, with three to five words of on-screen text that ask the question.
-2. **The question, out loud.** One line that names what the viewer is looking at and why it is strange.
-3. **The setup.** What is being compared and the one thing that differs, in a sentence.
-4. **The mechanism.** One cause, in plain words, while the footage shows it.
-5. **The proof.** The reveal: the cut, the measurement, the taste reaction if it really happened.
-6. **The fix.** What to change next time, with exact quantities or temperatures on screen.
-7. **The limit.** When this does not apply, in one sentence, if leaving it out would mislead.
-8. **One useful CTA,** before the last line: save it for the next batch, try the test at home, or answer a specific question in the comments.
+1. **Frame 0 is the bake.** The failure, the side-by-side or the cross-section is on screen from the first frame, with three to five words of on-screen text that name the problem or ask the question.
+2. **The problem, out loud.** One line that names what the viewer is looking at.
+3. **The cause.** One cause, in plain words, while the footage shows it.
+4. **The fix.** What to change next time, with exact quantities or temperatures on screen.
+5. **The proof.** What was compared and what came out: the cut, the measurement, the taste if it was really tasted.
+6. **The limit.** When this does not apply, in one sentence, if leaving it out would mislead.
+7. **One useful CTA,** at the end: save it for the next batch, try the test at home, or answer a specific question in the comments.
 
 ## Length
 
