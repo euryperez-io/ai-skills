@@ -56,7 +56,7 @@ Each row goes from the first template to try to the last. The order is that of t
 
 ## Spoken formulas and their template
 
-A formula (`V1` to `V23`) is a sentence structure that executes a template. Its slots, example and failure are in the card of that template. A candidate is recorded with the template's code; the formula's code is added next to it in the table of candidates.
+A formula (`V1` to `V23`) is a sentence structure that executes a template. Its slots, example and failure are in the card of that template. A candidate is recorded with the template's code; the formula's code is added next to it in the list of candidates.
 
 | Formula | Template | Formula | Template |
 |---|---|---|---|

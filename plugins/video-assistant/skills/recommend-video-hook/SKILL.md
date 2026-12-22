@@ -48,7 +48,7 @@ Read the catalog in parts:
 
 1. Always `references/hook-templates.md` (the index: every type, which ones fit each format, the spoken formulas and the ranking) and `references/hook-library.md` (where an angle comes from, visual and sound devices, and the scoring rubric).
 2. The files of `references/hooks/` with the families the index points to for this format and these angles. Each card says why the type works, its structure with gaps, when to use it and when not, a spoken and an on-screen example, the first frame, its length, its mistakes, where it works best, its evidence and how it scores.
-3. `references/evidence.md`, to justify a decision or settle a doubt about honesty, platform, metrics or fatigue.
+3. `references/evidence.md`, to justify a decision or settle a doubt about honesty, platform, metrics or worn-out lines.
 
 Then the workspace's own: `editorial/hook-references.md` and its research on hooks, when they exist. All the sources feed the same candidates and none is exclusive: the ranking decides.
 
