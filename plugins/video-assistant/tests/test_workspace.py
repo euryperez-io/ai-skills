@@ -1,14 +1,18 @@
 """Offline smoke tests. Run python3 -m unittest discover -s tests from the plugin."""
+import cmath
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import re
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
 import unittest
+import wave
 
 PLUGIN = Path(__file__).resolve().parents[1]
 SKILLS = PLUGIN / "skills"
@@ -669,6 +673,41 @@ print([(h["id"], h["recommended"], h["score"], h["line"], h["template"]) for h i
         page = (self.root / "edit/script/review-script.html").read_text()
         for text in ("Robin", "Stop kneading.", "One bowl"):
             self.assertIn(text, page)
+
+    def test_synth_cue(self):
+        script = SKILLS / "find-video-audio/scripts/synth-cue.py"
+
+        def cue(kind, *options):
+            self.command(sys.executable, script, kind, "cue.wav", *options)
+            with wave.open(str(self.root / "cue.wav")) as stream:
+                self.assertEqual(stream.getparams()[:3], (1, 2, 48000))
+                data = stream.readframes(stream.getnframes())
+            return [value / 32768 for value, in struct.iter_unpack("<h", data)]
+
+        def loud(samples, start, end):
+            part = samples[round(48000 * start):round(48000 * end)]
+            return math.sqrt(sum(sample * sample for sample in part) / len(part))
+
+        def pitch(samples):
+            part = samples[2400:4800]  # After the attack, where only the tone is left.
+            return max(range(100, 400, 10), key=lambda hz: abs(sum(sample * cmath.exp(-2j * math.pi * hz * i / 48000) for i, sample in enumerate(part))))
+
+        seconds = {"cut": .11, "whip": .24, "card": .26, "tap": .16, "pop": .1, "creak": .45, "rise": 1.5, "tumble": 1.6}
+        cues = {kind: cue(kind) for kind in seconds}
+        for kind, samples in cues.items():
+            with self.subTest(kind):
+                self.assertAlmostEqual(len(samples) / 48000, seconds[kind], places=3)
+                self.assertTrue(.65 < max(map(abs, samples)) < .9)
+                self.assertLess(max(map(abs, samples[-10:])), .01)
+                self.assertEqual(samples, cue(kind))
+        for hz in (160, 200, 250):
+            self.assertAlmostEqual(pitch(cue("tap", "--hz", str(hz))), hz, delta=10)
+        rise = cues["rise"]
+        self.assertTrue(loud(rise, 0, .2) < loud(rise, .2, .4) < loud(rise, .4, .6) < loud(rise, .6, .7))
+        for at in (.18, .34, .52, .74, .98):
+            self.assertGreater(loud(cues["tumble"], at, at + .03), 1.2 * loud(cues["tumble"], at - .03, at))
+        self.assertIn("creak has no pitch", self.refused(sys.executable, script, "creak", "cue.wav", "--hz", "300"))
+        self.assertIn("from 20 to 5000", self.refused(sys.executable, script, "cut", "cue.wav", "--hz", "0"))
 
     def test_interface_sounds(self):
         # A small package in the cache's place: nothing is downloaded.

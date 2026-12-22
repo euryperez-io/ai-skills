@@ -13,6 +13,7 @@ All notable changes to the video-assistant plugin. The format follows [Keep a Ch
 - Settings in `video-assistant.json`, all optional: `maintainer`, `paths.reports`, `paths.icons`, `paths.textures`, `transcription`, `colors`, `schedule`, `flow.publishSkill`, `flow.reviewSkill`, `flow.brollSkill`, `flow.salesSkill`, `flow.decider`, `script.approach`, `edit.screenMode`, `closing`, `paidSources` and `platformLimitsDays`.
 - `compare-renders.py` tells whether the final render still is what the user approved, and `verify-closing.py` checks the brand's closing in its box and its sound. `space-map.py` warns about the safe zone of each platform.
 - `uisfx.py`: 78 CC0 interface sounds in 12 styles. `audio-search.py` also finds images, checks each license on its source page and, when one download fails, goes on with the rest and says which failed.
+- `synth-cue.py` makes six more cues without samples: `whip`, `tap`, `pop`, `creak`, `rise` and `tumble`.
 - `check-text.py` finds invisible and exotic characters in public text. Photos and carousels get their alternative text in `piece.md`.
 - Rules for pieces that sell or are made for a client, and for delivery by messaging: thumbnail, final fade, master and light version.
 - `compressed-audio-test.py --check`, for any skill that publishes to require the user's listening.
