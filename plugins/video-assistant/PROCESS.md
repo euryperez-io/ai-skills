@@ -4,33 +4,44 @@ From the idea to the publication, a piece goes through 15 steps. They are define
 
 Each step ends with something delivered. When it needs the user, it waits for them; otherwise it goes on to the next one by itself. A skill asks for what the table says and for nothing else, except a fact only the user knows or a required tool that is missing.
 
-| # | Step | What is done | What it delivers | What it needs from the user | Skill |
-|---|---|---|---|---|---|
-| 1 | Brief | The idea, the goal, the channels and length, the kind of video and who presents | The piece folder, with `piece.md` and its progress | **Choose** the kind of video and answer what the idea leaves open | write-short-video-script |
-| 2 | Research | Claims, figures and news checked against their sources; the angle | `research.md` | Nothing; **choose** the angle when two are equally good | research-content-topic |
-| 3 | Plan and hook | Payoff, beats and 10 ranked hooks | The approved plan and `hooks.md` | **Approve** the plan and **choose** the hook | write-short-video-script, recommend-video-hook |
-| 4 | Script | The script written, reviewed and, with a critic configured, criticized | `script.md` | **Approve** it | write-short-video-script |
-| 5 | Visual direction | 6 to 8 directions for how the piece looks | The chosen direction in `script.md` | **Choose** one. To camera or voice-over it is offered, and the user can skip it | write-short-video-script, edit-short-video |
-| 6 | Recording | The script clip by clip and its recording page | The files in `source/recording/` | **Record** | write-short-video-script |
-| 7 | Takes | Every take transcribed, matched to its sentence, cut and audited | The chosen takes in `sentences.json` | **Choose** the best take of each sentence | analyze-video |
-| 8 | Edit proposal | The cut, the layers of each beat, the b-roll and the sound plan | `proposal.md` and the space map | **Approve** it, and **choose** the main color or background first when the brand guide admits several | edit-short-video |
-| 9 | Sound | Candidates of music and effects, with their license | The approved sounds | **Choose** them by listening | find-video-audio |
-| 10 | Visual test | The project built and its key frames | The approved frames | **Approve** them | edit-short-video |
-| 11 | Review render | The whole video, reviewed before it is shown | The review render | **Watch** it and **approve** it or ask for changes | edit-short-video |
-| 12 | Final render | The master, the light version and the audio as the platforms compress it | The files in `export/` | **Confirm** the final render and **listen** to the compressed audio | edit-short-video |
-| 13 | Cover | Ten frames, then the designs on the chosen one | The covers of each channel | **Choose** the frame, and the background color or image when the design uses one, and **approve** the cover | design-reel-cover |
-| 14 | Caption | A caption per channel, and the alternative text of photos and carousels | The captions in `piece.md` | **Approve** them | write-caption |
-| 15 | Publication | The plan of each channel, then the post in its queue or published | The links in `piece.md` | **Authorize** it | schedule-social-piece, or the workspace's own way |
+| # | Step | What is done | What it delivers | What it needs from the user | Web page | Skill |
+|---|---|---|---|---|---|---|
+| 1 | Brief | The idea, the goal, the channels and length, the kind of video and who presents | The piece folder, with `piece.md` and its progress | **Choose** the kind of video and answer what the idea leaves open | No | write-short-video-script |
+| 2 | Research | Claims, figures and news checked against their sources; the angle | `research.md` | Nothing; **choose** the angle when two are equally good | No | research-content-topic |
+| 3 | Plan and hook | Payoff, beats and 10 ranked hooks | The approved plan and `hooks.md` | **Approve** the plan and **choose** the hook | No | write-short-video-script, recommend-video-hook |
+| 4 | Script | The script written, reviewed and, with a critic configured, criticized | `script.md` | **Approve** it | **Review** the script and the hooks. The hook is changed on the page, the script is approved in the chat | write-short-video-script |
+| 5 | Visual direction | 6 to 8 directions for how the piece looks | The chosen direction in `script.md` | **Choose** one, or skip it. With camera only it does not apply | No | write-short-video-script, edit-short-video |
+| 6 | Recording | The script clip by clip and its recording page | The files in `source/recording/` | **Record** | **Read** while recording, clip by clip. Nothing to answer | write-short-video-script |
+| 7 | Takes | Every take transcribed, matched to its sentence, cut and audited | The chosen takes in `sentences.json` | **Choose** the best take of each sentence | **Choose** the takes, on the page | analyze-video |
+| 8 | Edit proposal | The cut, the layers of each beat, the b-roll and the sound plan | `proposal.md` and the space map | **Approve** it, and **choose** the main color or background first when the brand guide admits several | No | edit-short-video |
+| 9 | Sound | Candidates of music and effects, with their license | The approved sounds | **Choose** them by listening | **Listen** and choose, on the page | find-video-audio |
+| 10 | Visual test | The project built and its key frames | The approved frames | **Approve** them | **Review** the visuals, only when they are built before the recording. Answered in the chat | edit-short-video |
+| 11 | Review render | The whole video, reviewed before it is shown | The review render | **Watch** it and **approve** it, or ask for each change with its second | No | edit-short-video |
+| 12 | Final render | The master, the light version and the audio as the platforms compress it | The files in `export/` | **Confirm** the final render and **listen** to the compressed audio | No | edit-short-video |
+| 13 | Cover | Ten frames, then the designs on the chosen one | The covers of each channel | **Choose** the frame, and the background color or image when the design uses one, and **approve** the cover | No | design-reel-cover |
+| 14 | Caption | A caption per channel, and the alternative text of photos and carousels | The captions in `piece.md` | **Approve** them | No | write-caption |
+| 15 | Publication | The plan of each channel, then the post in its queue or published | The links in `piece.md` | **Authorize** it | No | schedule-social-piece, or the workspace's own way |
+
+**Web page** says in which steps one opens, what for and where the user answers. In the others everything is shown and answered in the chat. Each page is a fixed template that a script fills with the piece's data: the agent passes the data and never writes or edits HTML. `analyze-video` serves the pages: without it, those steps go to the chat too.
 
 ## The kind of video
 
-It is chosen in step 1, because the list depends on it. Do not ask when the idea already says it.
+It is chosen in step 1, because the list depends on it. Do not ask when the idea already says it; "to camera" alone does not say whether there will be b-roll or graphics, so ask that.
 
 | Kind | What it is | Steps that change |
 |---|---|---|
-| **To camera** | Someone speaks on camera | All apply. A recording in one take has nothing to choose in step 7: its cut is approved in step 8 |
+| **Camera only** | Someone speaks on camera and nothing else is shown but text: no b-roll, graphics or screenshots | Step 5 does not apply. The rest, as in to camera |
+| **To camera** | Someone speaks on camera, with b-roll, graphics or screenshots | All apply. A recording in one take has nothing to choose in step 7: its cut is approved in step 8 |
 | **Voice-over** | A voice tells it and nobody is recorded on camera | Step 6 records only the voice. Step 7 does not apply: its cut is approved in step 8 |
-| **Visual only** | Text, images and music; nobody speaks or appears | Steps 6 and 7 do not apply. Step 8 leaves the space map for step 10. Step 5 is required, and its three best directions are shown as real composed frames ([how](skills/edit-short-video/references/visual-video/ideation.md)) |
+| **Visual only** | Text, images and music; nobody speaks or appears | Steps 6 and 7 do not apply. Step 8 leaves the space map for step 10. In step 5 the three best directions are shown as real composed frames ([how](skills/edit-short-video/references/visual-video/ideation.md)) |
+
+Step 5 depends on the kind:
+
+- **Camera only:** it is skipped without asking, because there are no visuals to direct. If b-roll or graphics are added later, the kind becomes to camera and the step is offered then.
+- **To camera and voice-over:** it is offered in one line, and the user skips it when the piece does not need it.
+- **Visual only:** the user can skip it too, but recommend not to and say why in one sentence: the images are the whole piece, and changing them once they are built means building it again.
+
+Without a direction, the visuals follow the brand's usual system and are approved in steps 8 and 10.
 
 Ask who presents only when several people can: when the brand guide, the workspace instructions or the user name more than one. The script then has a **Presenter** line and the name in every line of dialogue.
 
@@ -55,21 +66,25 @@ With `direct`, a piece is a story only when the user asks for it (a sketch is on
 
 ## Show it and keep it
 
-- **At the start of a piece**, show the whole list, numbered and in the user's language: what each step delivers, **You:** and the action in the ones that wait for the user, and the ones that do not apply with their reason.
+- **At the start of a piece**, show the whole list, numbered and in the user's language: what each step delivers, **You:** and the action in the ones that wait for the user, **Page:** with what it is for and where to answer in the ones that open one, and the ones that do not apply with their reason.
+- **When a step with a page starts** and the page already answers, announce it: what it is for, its address, one that opens on the device the user is on, and where to answer. `Step 7 of 15: Takes. Choose yours at <address>: each choice is saved on the page. Tell me here when you finish.`
+- **What is decided in the chat is seen and heard in the chat.** In steps 5, 10 (when it opens no page), 11, 12 and 13 the images, the video or the audio are shown in the conversation itself, or sent through the channel the user follows it from. The path of the file goes with them and never replaces them, because the user may be on another device. A file too large to send goes in a light version, except the compressed audio of step 12, which goes as it is so nothing encodes it again. When the conversation cannot show or send files, open them on the user's screen if they are at that computer; otherwise say so and ask where to leave them.
+- **Changes to a video are asked for with their second.** When showing it, ask for them that way: `Step 11 of 15: Review render. Watch it whole and approve it, or tell me each change with its second: "0:12, the title covers the hand".` Frames carry their second too. A change without one is located first and said back with its second before touching anything.
 - **At the end of each step**, say it in a few lines: `Step 4 of 15 done: Script`, what came out and where it is, what is needed from the user (exactly what, or "nothing"), and which step is next. The numbers are always the ones of the table, also when some steps do not apply.
 - **The progress lives in `piece.md`**, updated before that message, so any conversation takes the piece up at the same point:
 
   ```markdown
   ## Progress
 
-  - Kind: visual only
+  - Kind: camera only
   - [x] 1 Brief
-  - [x] 4 Script: `script.md`, approved on 2026-03-02
-  - [ ] 5 Visual direction: waiting for the user to choose among three
-  - [-] 6 Recording: visual only
+  - [x] 4 Script (page: review; the hook on it, the approval in the chat): `script.md`, approved on 2026-03-02
+  - [-] 5 Visual direction: camera only, no visuals to direct
+  - [ ] 6 Recording (page: read while recording): waiting for the files
+  - [ ] 7 Takes (page: choose on it)
   ```
 
-  All 15 steps have their line: `[x]` done, `[ ]` pending, `[-]` does not apply or skipped, with the reason.
+  All 15 steps have their line: `[x]` done, `[ ]` pending, `[-]` does not apply or skipped, with the reason. The ones that open a page say what for and where to answer.
 - **Taking up a piece**: read its progress, show the list as it stands and go on from the first pending step. A piece without progress, or one that arrives midway (a recording already made, a finished video that needs a cover), gets the same list: a step whose result exists is done, one that nobody needs any more is skipped, and work starts at the first one left. Never redo or ask about an earlier step only to complete the list.
 - **Going back** to an earlier step reopens it and the ones that depend on it.
 - **An approval covers the version it was given for.** An adaptation to another channel, length or format is approved on its own.

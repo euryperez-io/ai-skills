@@ -72,7 +72,7 @@ Commands are run from the workspace root; `<skills>` is the folder where these s
    ```bash
    python3 <skills>/generate-ai-images/scripts/side-by-side.py <work>/versions.png "<Real photo>" <work>/base.png "<A · generated>" <work>/a.png "<B · generated>" <work>/b.png
    ```
-   Open it for the user (on macOS, `open`). Recommend one and ask with the structured question tool of the agent in use (for example `AskUserQuestion`).
+   Show it in the conversation itself, not only its path; in a terminal that shows no images, open it on the user's screen (on macOS, `open`). Recommend one and ask with the structured question tool of the agent in use (for example `AskUserQuestion`).
 6. **Iterate** with what the user asks for: a new reference (a photo they share), a stronger or subtler version of the change, another intensity. Every round repeats the verification.
 7. **Composite and record.** To blend an effect or an element, follow `references/compose-effects.md`. The approved originals are kept in the piece's `generated/`; what is discarded goes to the system Trash, not deleted (`trash <file>` on macOS 15 or later, `gio trash <file>` on Linux; otherwise ask the user to remove it). In the piece's `piece.md`, set `- AI: yes` in the header and note which image is generated, which real photo it starts from and the approval date.
 

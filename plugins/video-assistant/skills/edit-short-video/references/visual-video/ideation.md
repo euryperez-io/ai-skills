@@ -1,6 +1,6 @@
 # Ideation of a visual-only video
 
-Step 5 of the process, required when nobody speaks or appears: the images are the piece, so the user chooses them before anything is built. In voice-over or to camera it is optional, and the same method serves.
+Step 5 of the process. When nobody speaks or appears the images are the whole piece, so the user chooses them before anything is built; they can skip it, but recommend not to, because changing them later means building the piece again. In voice-over or to camera the same method serves.
 
 ## The rules of the kind
 
@@ -57,7 +57,7 @@ Compose four frames of each of the three best directions, at 1080x1920, with the
 - **A visual critic looks at them before the user does:** a new session that gets only the frames and the brand's colors, or the agent itself when it cannot open one. For each frame it says what the image tells without reading it, its planes of depth, where the light comes from and what it falls on, where the camera goes next, and whether the text and the interface live in the scene. A frame that fails one of them, or the check below, is made again; it is never shown with an excuse.
 - 3D objects: these frames are also their approval. Animate only what was approved in still.
 
-Show the three side by side, one row per direction, with its idea in a sentence and the recommended one first with its reason. The user chooses one, or mixes; record it in `script.md` with the frames, saved in `edit/tests/ideation/`, and only then build.
+Show the three in the conversation itself, as an image with one row per direction, never only its path, with the idea of each in a sentence and the recommended one first with its reason. The user chooses one, or mixes; record it in `script.md` with the frames, saved in `edit/tests/ideation/`, and only then build.
 
 ## 3. The text belongs to the scene
 

@@ -10,7 +10,7 @@ Three ways of dividing the frame: two for pieces with the creator on camera and 
 
 ## The three modes
 
-In a talking-head piece, three modes alternate by what each beat needs:
+In a talking-head piece, three modes alternate by what each beat needs; a camera-only piece stays in full camera:
 
 | Mode | `edit.screenMode` | What is seen | For |
 |---|---|---|---|

@@ -5,7 +5,7 @@ A visual video is a short vertical piece with no camera take: full-frame scenes 
 It comes in two variants, the kinds **voice-over** and **visual only** of the process, chosen in step 1:
 
 - **With voice-over.** A voice tells the piece and sets the timing; the screen shows what the voice names and carries the subtitles.
-- **Without voice (visual only).** The images tell the piece and what appears written on screen is the whole script; each screen lasts what it takes to read, and music and effects carry the sound. Its images are chosen before the building, with the required ideation of `references/visual-video/ideation.md`, which also holds the rules of the kind and the check before each render.
+- **Without voice (visual only).** The images tell the piece and what appears written on screen is the whole script; each screen lasts what it takes to read, and music and effects carry the sound. Its images are chosen before the building, unless the user skips it, with the ideation of `references/visual-video/ideation.md`, which also holds the rules of the kind and the check before each render.
 
 The files of `references/visual-video/` hold what is specific to the format. Everything they do not mention is the same as in a talking-head piece and lives in the other references: brand tokens, canvas and zones, type scale, motion and sound numbers in `references/visual-system/` (`brand-tokens.md`, `zones.md`, `typography.md`, `motion.md`, `sound.md`); the project, the recipes, the render and the final encode in `references/hyperframes/`; the review and the export preset in `references/quality-control.md`.
 
@@ -13,7 +13,7 @@ The files of `references/visual-video/` hold what is specific to the format. Eve
 
 | Step | Talking head | Visual video with voice-over | Visual video without voice |
 |---|---|---|---|
-| Source | Camera recording in `source/recording/` | Voice recording in `source/recording/` and `script.md` | `script.md`, with the direction chosen in the ideation |
+| Source | Camera recording in `source/recording/` | Voice recording in `source/recording/` and `script.md` | `script.md`, with the direction chosen in the ideation, if any |
 | Analysis | A word-level transcript of every recorded clip (`words.json`) | A word-level transcript of the voice recording (`words.json`) | None |
 | Cut master | `clip.mp4` and `cut.json` | `voice.wav` and `cut.json` (`build-cut.py single --voice-only`) | None |
 | Timing comes from | The words of `cut.json` | The words of `cut.json` | The reading time of each screen |

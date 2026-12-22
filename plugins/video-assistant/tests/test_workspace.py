@@ -674,6 +674,45 @@ print([(h["id"], h["recommended"], h["score"], h["line"], h["template"]) for h i
         for text in ("Robin", "Stop kneading.", "One bowl"):
             self.assertIn(text, page)
 
+    def test_process_pages(self):
+        # The steps that open a web page are the ones whose skill has it, and the choice is on the page when it saves it.
+        process = (PLUGIN / "PROCESS.md").read_text(encoding="utf-8")
+        steps = {int(row[0]): row for line in process.splitlines() if re.match(r"\| \d+ \|", line)
+                 for row in [[cell.strip() for cell in line.strip("| ").split(" | ")]]}
+        self.assertEqual(list(steps), list(range(1, 16)))
+        pages = {4: "write-short-video-script/assets/review-script.html", 6: "write-short-video-script/assets/record-script.html",
+                 7: "analyze-video/assets/choose-takes.html", 9: "find-video-audio/assets/choose-sounds.html",
+                 10: "edit-short-video/assets/preview-broll.html"}
+        self.assertEqual({number for number, row in steps.items() if row[5] != "No"}, set(pages))
+        self.assertEqual({str(path.relative_to(SKILLS)) for path in SKILLS.glob("*/assets/*.html") if "{{L." in path.read_text(encoding="utf-8")},
+                         set(pages.values()))
+        # A script of the same skill fills each template, so the agent writes no HTML.
+        for number, page in pages.items():
+            with self.subTest(number):
+                skill, name = page.split("/")[0], page.split("/")[-1]
+                self.assertTrue(any(name in path.read_text(encoding="utf-8") for path in (SKILLS / skill / "scripts").glob("*.py")))
+                self.assertIn(page.split("/")[0], steps[number][6])
+                self.assertEqual("on the page" in steps[number][5], 'fetch("choose"' in (SKILLS / page).read_text(encoding="utf-8"))
+        guide = (PLUGIN / "README.md").read_text(encoding="utf-8").split("| Steps | You | Web page |")[1].split("\n\n")[0]
+        cells = " ".join(line.split(" | ")[-1] for line in guide.splitlines()[2:])
+        self.assertEqual({int(number) for number in re.findall(r"\b(\d+):", cells)}, set(pages))
+        example = process.split("## Progress")[1].split("```")[0]
+        for mark, number, name, page in re.findall(r"- \[(.)\] (\d+) ([^(:\n]+?)(?: \((page: )[^)]*\))?(?::.*)?$", example, re.M):
+            self.assertEqual(name, steps[int(number)][1])
+            self.assertEqual(bool(page), int(number) in pages)
+        self.assertIn("In steps 5, 10 (when it opens no page), 11, 12 and 13 the images, the video or the audio are shown in the conversation itself", process)
+        self.assertRegex(example, r"- Kind: camera only\n(?:.*\n)*\s*- \[-\] 5 Visual direction: camera only")
+
+    def test_kinds_of_video(self):
+        process = (PLUGIN / "PROCESS.md").read_text(encoding="utf-8")
+        kinds = re.findall(r"^\| \*\*(.+?)\*\* \|", process.split("## The kind of video")[1].split("\n## ")[0], re.M)
+        self.assertEqual(kinds, ["Camera only", "To camera", "Voice-over", "Visual only"])
+        script = (SKILLS / "write-short-video-script/SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("- Kind: " + " | ".join(kinds).lower() + "\n", script)
+        for text in (script, (SKILLS / "recommend-video-hook/SKILL.md").read_text(encoding="utf-8"), (PLUGIN / "README.md").read_text(encoding="utf-8")):
+            for kind in kinds:
+                self.assertIn(kind.lower(), text)
+
     def test_synth_cue(self):
         script = SKILLS / "find-video-audio/scripts/synth-cue.py"
 
