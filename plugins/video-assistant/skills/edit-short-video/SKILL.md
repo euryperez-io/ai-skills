@@ -7,6 +7,8 @@ description: Edit end to end a short vertical video of a creator (Reel, TikTok, 
 
 First read the workspace's `video-assistant.json` if present. Apply [workspace overrides](../../CONVENTIONS.md#workspace-overrides) to every step, reference and example, including commands and output paths.
 
+This skill is steps 8 and 10 to 12, and the frames of step 5 of [the process of a piece](../../PROCESS.md) ([GitHub copy](https://github.com/euryperez-io/ai-skills/blob/main/plugins/video-assistant/PROCESS.md) without the plugin). When a piece starts, is taken up or ends a step, follow it: it says how to show the list of steps, what to ask the user for and how to keep the progress in `piece.md`.
+
 A premium edit is not the one with the most things, it is the one that points to what matters at the exact moment, with a closed system of typography, color and motion, and lets the rest breathe. Every element has a function: the zoom marks a change of idea and makes a sound, the b-roll enters when the line names it, the text names the idea instead of transcribing it and the audio is leveled. No render is spent before the user has read and approved what is going to be done, and none is shown to them before the agent has reviewed it in full.
 
 The skill edits two formats. A **talking-head piece** starts from the creator's camera recording, and most of this file describes it. A **visual video** has no camera take: full-frame scenes built from a base template, with the creator's voice-over or without voice; "Visual video" below says what changes for it, and the files of `references/visual-video/` hold the detail.

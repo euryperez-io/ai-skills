@@ -7,6 +7,8 @@ description: Find, synthesize, audition and license sound effects and music for 
 
 First read the workspace's `video-assistant.json` if present. Apply [workspace overrides](../../CONVENTIONS.md#workspace-overrides) to every step, reference and example, including commands and output paths.
 
+This skill is step 9 of [the process of a piece](../../PROCESS.md) ([GitHub copy](https://github.com/euryperez-io/ai-skills/blob/main/plugins/video-assistant/PROCESS.md) without the plugin). When a piece starts, is taken up or ends a step, follow it: it says how to show the list of steps, what to ask the user for and how to keep the progress in `piece.md`.
+
 Sound is half of the premium finish and the part that most quickly gives away a cheap edit: a whoosh on every cut, music that competes with the voice, or an effect that does not match the energy of the movement. This skill chooses little and well: every sound is tied to a specific movement, comes from a source with a known license or from the workspace's own pool, and is recorded so it is not repeated piece after piece.
 
 Write everything the user reads (chat, questions, the texts of `sounds.json`, the choice page, the piece record and the proposal) in the user's language, or the one the workspace instructions set. The choice page takes its own interface texts from `labels.json` (step 6).

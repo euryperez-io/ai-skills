@@ -7,6 +7,8 @@ description: Frame one content idea quickly for a creator's brand, check the few
 
 First read the workspace's `video-assistant.json` if present. Apply [workspace overrides](../../CONVENTIONS.md#workspace-overrides) to every step, reference and example, including commands and output paths.
 
+This skill is step 2 of [the process of a piece](../../PROCESS.md) ([GitHub copy](https://github.com/euryperez-io/ai-skills/blob/main/plugins/video-assistant/PROCESS.md) without the plugin). When a piece starts, is taken up or ends a step, follow it: it says how to show the list of steps, what to ask the user for and how to keep the progress in `piece.md`.
+
 Write everything the user reads (chat, questions, the recommendation) in the user's language, or in the one the workspace instructions set.
 
 For broad or contested questions, use the workspace's deep-research workflow when available and authorized. Bring the sources and uncertainties back into the dossier.

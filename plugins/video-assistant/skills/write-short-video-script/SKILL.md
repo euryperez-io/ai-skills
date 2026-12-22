@@ -7,6 +7,8 @@ description: 'Write the full spoken script of a short vertical video (Instagram 
 
 First read the workspace's `video-assistant.json` if present. Apply [workspace overrides](../../CONVENTIONS.md#workspace-overrides) to every step, reference and example, including commands and output paths.
 
+This skill is steps 1 and 3 to 6 of [the process of a piece](../../PROCESS.md) ([GitHub copy](https://github.com/euryperez-io/ai-skills/blob/main/plugins/video-assistant/PROCESS.md) without the plugin). When a piece starts, is taken up or ends a step, follow it: it says how to show the list of steps, what to ask the user for and how to keep the progress in `piece.md`.
+
 A short script that hooks is not a script with more cuts. It is a script where each sentence makes the next one necessary, the hook's promise is kept and the person who arrived scrolling finishes the video with something they did not have. This skill writes that in the creator's voice, as the brand's voice guide describes it, with humor that shows up because the situation has it and a rhythm that comes from new information, not from the editing.
 
 Write everything the user reads (chat, questions, `script.md`) in the user's language, or in the one the workspace instructions set. The spoken script is written in the language the video will be recorded in.

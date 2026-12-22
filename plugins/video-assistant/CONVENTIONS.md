@@ -33,6 +33,10 @@ Read `video-assistant.json` in the workspace root before using any skill. Script
   "transcription": {"language": "en", "vocabulary": ["Crumb Theory", "biga"], "pitchRange": [80, 350]},
   "colors": {"background": "#1B1A17", "text": "#F6EFE4", "accent": "#E76D34"},
   "schedule": {"timeZone": "Europe/London", "queueLimit": 10, "youtubeCategory": "26"},
+  "flow": {"scriptCritic": "operations/video.md", "reviewSkill": "brand-review", "schedule": true,
+           "decider": {"default": "agent", "cover": "user"}},
+  "edit": {"screenMode": "split"},
+  "closing": {"scene": "brand/closing.html", "sound": "media/audio/brand/signature.wav", "box": [340, 760, 400, 400]},
   "tokens": {"--font-display": "--font-title", "--font-text": "--font-body",
              "--bg-rgb": [24, 30, 42], "--accent-rgb": [231, 109, 52]},
   "commands": {
@@ -50,7 +54,8 @@ Read `video-assistant.json` in the workspace root before using any skill. Script
 - **paths.sfxPool** points to a folder with an [effects index](skills/find-video-audio/references/sources-and-licenses.md). **audio.openverseEnv** names an environment variable containing JSON with `client_id` and `client_secret`. **audio.openverseFile** names an external JSON file with the same keys. The variable takes precedence. Omit both for anonymous access. [Credentials](skills/find-video-audio/references/sources-and-licenses.md#credentials) says how to register an application and check it is verified.
 - **commands** replaces the corresponding example commands. Use a single executable for Chrome and a CLI prefix for HyperFrames. Executables containing a slash resolve from the root. Quote paths with spaces inside CLI prefixes. Use a wrapper for shell logic. Environment overrides win. The transcription command prints Whisper JSON and the matte command writes numbered masks. The agent runs music and other optional tools as documented by the workspace.
 - **transcription**, **colors** and **schedule** set the transcription's language, vocabulary and pitch range, the colors of the pages and contact sheets, and the time zones, queue limit and YouTube category of the schedule. README.md has each key, its default and the environment variable that wins over it. Dates and times are always given to the user in `schedule.timeZone`.
-- **flow** is unset by default. `scriptCritic` names who critiques every script before the user sees it and how to reach it; `schedule` set to `true` takes a piece with its cover and caption approved on to `schedule-social-piece`, on the user's yes. Without them there is no critique step and the piece ends with its cover and caption approved.
+- **flow** is unset by default. `scriptCritic` names who critiques every script before the user sees it and how to reach it; `schedule` set to `true` takes a piece with its cover and caption approved on to `schedule-social-piece`; `publishSkill`, `reviewSkill`, `brollSkill` and `salesSkill` name the workspace's own skills for those parts, and `decider` who decides when the user asks to go on without them ([PROCESS.md](PROCESS.md#without-the-user)). README.md has each one.
+- **edit**, **closing**, **paidSources**, **platformLimitsDays** and **maintainer**: the starting screen mode, the brand's closing scene, sound and box, whether paid sources may be proposed, how long the platform limits are trusted and whether the user maintains the plugin. README.md has each key and its default.
 
 ## Layout
 
@@ -98,7 +103,7 @@ media/
 
 ```
 social/YYYY-MM-DD-slug/
-  piece.md                the record: status, hook, caption per channel, schedule, edit, audio, metrics
+  piece.md                the record: status, progress, hook, caption per channel, schedule, edit, audio, metrics
   script.md               the script (write-short-video-script)
   hooks.md                hook candidates (recommend-video-hook)
   research.md             thesis, angle and verified claims (research-content-topic)
@@ -123,7 +128,7 @@ social/YYYY-MM-DD-slug/
   export/<slug>-<channel>.mp4   the deliverables; for a carousel, 01.jpg…
 ```
 
-`piece.md` has a header (`- Status:`, `- Time zone: <IANA zone>`, `- Source:` linking `script.md`, `- Hook: <code> <template name>: "<line>"`) and one section per channel, plus `## Edit`, `## Audio` and `## Cover` sections that the edit, sound and cover skills fill. Scripts read and write these fields, so these are the default names: `- Status:` (`draft`, `approved`, `scheduled (YYYY-MM-DD HH:MM, <zone>).`, `published (YYYY-MM-DD).`, `error in Buffer (YYYY-MM-DD): <message>`), `- Schedule: YYYY-MM-DD HH:MM` (publishing right away writes the real time here), `Caption:` followed by the text in a code block, `- Title:`, `- Privacy:` and `- Category: <id>` (YouTube), `- AI: yes` when the content is AI-generated (in the header for every channel, or in one channel's section), `- Link:` and `- Buffer:`. `schedule-social-piece` documents each one.
+`piece.md` has a header (`- Status:`, `- Time zone: <IANA zone>`, `- Source:` linking `script.md`, `- Hook: <code> <template name>: "<line>"`) and one section per channel, plus `## Edit`, `## Audio` and `## Cover` sections that the edit, sound and cover skills fill. The folder and `piece.md` are created in step 1 of [the process](PROCESS.md), with `## Progress` (the 15 steps and the kind of video) and, when decisions are taken for the user, `## Decisions without the user`. The piece's row in `social/index.md` is added when its script is approved. Scripts read and write these fields, so these are the default names: `- Status:` (`draft`, `approved`, `scheduled (YYYY-MM-DD HH:MM, <zone>).`, `published (YYYY-MM-DD).`, `error in Buffer (YYYY-MM-DD): <message>`), `- Schedule: YYYY-MM-DD HH:MM` (publishing right away writes the real time here), `Caption:` followed by the text in a code block, `- Title:`, `- Privacy:` and `- Category: <id>` (YouTube), `- AI: yes` when the content is AI-generated (in the header for every channel, or in one channel's section), `- Link:` and `- Buffer:`. `schedule-social-piece` documents each one.
 
 The date is the day the piece starts. The slug describes the piece, not the channel. Camera originals in `source/` are never modified: every render starts from them.
 

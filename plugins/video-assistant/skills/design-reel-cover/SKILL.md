@@ -7,6 +7,8 @@ description: Design Instagram Reel covers with the workspace's visual identity f
 
 First read the workspace's `video-assistant.json` if present. Apply [workspace overrides](../../CONVENTIONS.md#workspace-overrides) to every step, reference and example, including commands and output paths.
 
+This skill is step 13 of [the process of a piece](../../PROCESS.md) ([GitHub copy](https://github.com/euryperez-io/ai-skills/blob/main/plugins/video-assistant/PROCESS.md) without the plugin). When a piece starts, is taken up or ends a step, follow it: it says how to show the list of steps, what to ask the user for and how to keep the progress in `piece.md`.
+
 A cover exists for a single thing: that someone looking at the profile taps that video. In the feed and in the Reels tab the video plays by itself and the first second does the work; where the cover decides is the profile grid, in a tile about 120 px wide on the phone. Design for that size.
 
 Write everything the user reads (chat, questions, option names) in the user's language, or the one the workspace instructions set; on-canvas text goes in the language of the piece.

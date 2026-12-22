@@ -17,6 +17,19 @@ Make short vertical videos from an idea or a recording. Review the script, takes
 | [schedule-social-piece](skills/schedule-social-piece) | Checks approved exports and schedules them in Buffer. |
 | [buffer-api](skills/buffer-api) | Manages Buffer posts and media from the command line. |
 
+## From the idea to the publication
+
+Tell the agent your idea ("I want to make a short video about…") or give it what you already have, such as a recording. It takes the piece through 15 steps and shows you the list at the start, with what it will need from you:
+
+| Steps | You |
+|---|---|
+| 1 Brief, 2 Research, 3 Plan and hook, 4 Script, 5 Visual direction | Say what you want, choose the kind of video (**to camera**, **voice-over** or **visual only**), the hook and the look, and approve the plan and the script |
+| 6 Recording, 7 Takes | Record and choose your best takes. A visual-only video skips both |
+| 8 Edit proposal, 9 Sound, 10 Visual test, 11 Review render, 12 Final render | Approve the proposal, choose the sounds by ear and approve what you see before each render |
+| 13 Cover, 14 Caption, 15 Publication | Choose the frame, approve the cover and the captions, and authorize the publication |
+
+After each step it says what came out, whether it needs anything from you and what comes next. The progress stays in the piece's `piece.md`: open another conversation, ask to continue the piece and it goes on from the same step. You can also join midway, with a video already recorded or edited. [PROCESS.md](PROCESS.md) has every step in full.
+
 ## Guides
 
 Follow the four-part series on euryperez.io, also available in [Spanish](https://euryperez.io/guias/video-assistant/).
@@ -89,6 +102,9 @@ Put optional `video-assistant.json` at the workspace root. Scripts find it from 
   "colors": {"background": "#1B1A17", "accent": "#E76D34"},
   "schedule": {"timeZone": "Europe/London", "queueLimit": 10},
   "flow": {"scriptCritic": "a second reviewer, reached as operations/video.md says", "schedule": true},
+  "edit": {"screenMode": "split"},
+  "closing": {"scene": "brand-guide/closing/closing.html", "sound": "media/audio/brand/signature.wav"},
+  "paidSources": false,
   "maintainer": false
 }
 ```
@@ -158,12 +174,29 @@ The environment variable named in a row, when it is set, wins over the key.
 
 ### flow
 
-Both keys are unset by default, and the plugin never picks a value for them.
+How the workspace takes part in [the process](PROCESS.md). Every key is unset by default, and the plugin never picks a value for them. The keys that name a skill take the name of one the agent can use in this workspace; it is invoked at its step, and its rules win over the plugin's on what it covers.
 
 | Key | Effect |
 |---|---|
 | `scriptCritic` | Who critiques every script after the agent's review and before the user sees it, and how to reach it (or the file that says how). Unset: no critique step. |
-| `schedule` | `true` when the workspace schedules its pieces with `schedule-social-piece`: once the cover and the caption are approved, the agent suggests scheduling and, on the user's yes, `schedule-social-piece` prepares its plan and schedules only with the user's authorization of it. Unset or `false`: the piece ends with its cover and caption approved. |
+| `schedule` | `true` when the workspace schedules its pieces with `schedule-social-piece`: once the cover and the caption are approved, the agent suggests scheduling and, on the user's yes, `schedule-social-piece` prepares its plan and schedules only with the user's authorization of it. Unset or `false`: step 15 follows `publishSkill` or the workspace's own way, and Buffer is not mentioned. |
+| `publishSkill` | Skill that publishes the pieces when `schedule` is not `true`. |
+| `reviewSkill` | Skill that reviews a piece against the brand: before the review render, before the final one and on each caption. |
+| `brollSkill` | Skill that finds the b-roll in the workspace's library. Unset: `media/broll/` and the piece's `source/broll/`. |
+| `salesSkill` | Skill that prepares the sales argument of a piece that sells or is made for a client. Unset: the plugin's own rules. |
+| `decider` | Who decides in the user's place when they ask to go on without them: one value, or one per step. See [Without the user](PROCESS.md#without-the-user). |
+
+### edit, closing and the rest
+
+| Key | Default | Effect |
+|---|---|---|
+| `edit.screenMode` | Unset: chosen for each beat by its function | Screen mode a talking-head piece starts from: `"split"`, `"graphic"` or `"camera"` |
+| `closing.scene` | Unset: payoff, call to action and hard cut | HTML scene, clip or image that closes every piece, from the root |
+| `closing.sound` | Unset | Sound that goes with it |
+| `closing.box` | Unset: not checked | `[x, y, width, height]` on 1080x1920 where the closing's mark must be; `verify-closing.py` checks it in the render |
+| `paidSources` | `false` | `true` lets the agent propose paid sounds, footage or images. Otherwise they are never proposed |
+| `platformLimitsDays` | `90` | Days the platform limits written in the skills are trusted before checking them again |
+| `maintainer` | `false` | `true` when the user maintains this plugin: a generic cause of a failure in the process is also corrected in its repository |
 
 ## Outside accounts
 

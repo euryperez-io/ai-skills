@@ -7,6 +7,8 @@ description: Analyze a creator's video locally, without spending tokens on the a
 
 First read the workspace's `video-assistant.json` if present. Apply [workspace overrides](../../CONVENTIONS.md#workspace-overrides) to every step, reference and example, including commands and output paths.
 
+This skill is step 7 of [the process of a piece](../../PROCESS.md) ([GitHub copy](https://github.com/euryperez-io/ai-skills/blob/main/plugins/video-assistant/PROCESS.md) without the plugin). When a piece starts, is taken up or ends a step, follow it: it says how to show the list of steps, what to ask the user for and how to keep the progress in `piece.md`.
+
 Understand a video without watching it: what is said comes from the local transcription and what is seen, from a contact sheet. The scripts do the heavy work on the machine where the agent runs; the model reads text and looks at images.
 
 Script paths below are relative to this skill's folder (`scripts/`, `assets/`, `references/`). Read `references/map.md` first: it says what each reference file holds and when it is read; each case below names the files it needs, and each file is read whole. Piece folders follow the workspace layout described in the plugin's `CONVENTIONS.md`.

@@ -7,6 +7,8 @@ description: Schedule in Buffer an already approved piece from `social/<YYYY-MM-
 
 First read the workspace's `video-assistant.json` if present. Apply [workspace overrides](../../CONVENTIONS.md#workspace-overrides) to every step, reference and example, including commands and output paths.
 
+This skill is step 15 of [the process of a piece](../../PROCESS.md) ([GitHub copy](https://github.com/euryperez-io/ai-skills/blob/main/plugins/video-assistant/PROCESS.md) without the plugin). When a piece starts, is taken up or ends a step, follow it: it says how to show the list of steps, what to ask the user for and how to keep the progress in `piece.md`.
+
 Bridge between the piece records in `social/` and Buffer. The script runs
 the `buffer` CLI that ships with the `buffer-api` skill, so both skills are
 installed side by side (Prerequisites). When the agent also has

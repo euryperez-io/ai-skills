@@ -7,6 +7,8 @@ description: 'Recommend the hook of a short vertical video (Reel, TikTok, Short 
 
 First read the workspace's `video-assistant.json` if present. Apply [workspace overrides](../../CONVENTIONS.md#workspace-overrides) to every step, reference and example, including commands and output paths.
 
+This skill is the hook of step 3 of [the process of a piece](../../PROCESS.md) ([GitHub copy](https://github.com/euryperez-io/ai-skills/blob/main/plugins/video-assistant/PROCESS.md) without the plugin). When a piece starts, is taken up or ends a step, follow it: it says how to show the list of steps, what to ask the user for and how to keep the progress in `piece.md`.
+
 A hook is a three-second promise that the video pays off later. This skill chooses what to promise and how, so that the person scrolling stays and, at the end, feels the video gave them what the opening announced. It does not look for the most aggressive hook; it looks for the one the creator can deliver on and would say on camera without playing a character.
 
 Write everything the user reads (chat, questions, files), including every hook, in the user's language or in the one the workspace instructions set. Hooks are written in the language the video will be recorded in.

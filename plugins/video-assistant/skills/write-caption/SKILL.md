@@ -7,6 +7,8 @@ description: 'Write the caption of a social piece (Instagram Reel, carousel or p
 
 First read the workspace's `video-assistant.json` if present. Apply [workspace overrides](../../CONVENTIONS.md#workspace-overrides) to every step, reference and example, including commands and output paths.
 
+This skill is step 14 of [the process of a piece](../../PROCESS.md) ([GitHub copy](https://github.com/euryperez-io/ai-skills/blob/main/plugins/video-assistant/PROCESS.md) without the plugin). When a piece starts, is taken up or ends a step, follow it: it says how to show the list of steps, what to ask the user for and how to keep the progress in `piece.md`.
+
 The caption does not make a video go viral: on every platform the feed moves on what the viewer does (watch time, sends, likes). The caption has three jobs: that the first line gives a reason to stay, save or send; that the platforms know what the piece is about, because their search engines (and Google, on Instagram) read the text; and to not get in the way. Before "more" only one or two lines are visible, so that line is the caption. The rest is optional and almost always unnecessary.
 
 Write the captions in the language of the piece, and everything the user reads (chat, questions) in the user's language or in the one the workspace instructions set.
