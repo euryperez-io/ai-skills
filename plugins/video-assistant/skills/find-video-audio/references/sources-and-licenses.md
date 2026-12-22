@@ -8,7 +8,7 @@ Before choosing a track, check that its license covers every place the piece goe
 
 ## Catalogs
 
-Each row says when it was last read. When more than `platformLimitsDays` days (90 by default) have passed, read its terms again before using it.
+A date says when the terms of that row were last read. When more than `platformLimitsDays` days (90 by default) have passed, read them again before using it. A row without a date is checked file by file.
 
 | Source | For | License and credit | Limits |
 |---|---|---|---|

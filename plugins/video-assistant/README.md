@@ -180,7 +180,7 @@ How the workspace takes part in [the process](PROCESS.md). Every key is unset by
 | Key | Effect |
 |---|---|
 | `scriptCritic` | Who critiques every script after the agent's review and before the user sees it, and how to reach it (or the file that says how). Unset: no critique step. |
-| `schedule` | `true` when the workspace schedules its pieces with `schedule-social-piece`: once the cover and the caption are approved, the agent suggests scheduling and, on the user's yes, `schedule-social-piece` prepares its plan and schedules only with the user's authorization of it. Unset or `false`: step 15 follows `publishSkill` or the workspace's own way, and Buffer is not mentioned. |
+| `schedule` | `true` when the workspace schedules its pieces with `schedule-social-piece`: once the cover and the caption are approved, `schedule-social-piece` prepares its plan and schedules only with the user's authorization of it. Unset or `false`: step 15 follows `publishSkill` or the workspace's own way, and Buffer is not mentioned. |
 | `publishSkill` | Skill that publishes the pieces when `schedule` is not `true`. |
 | `reviewSkill` | Skill that reviews a piece against the brand: before the review render, before the final one and on each caption. |
 | `brollSkill` | Skill that finds the b-roll in the workspace's library. Unset: `media/broll/` and the piece's `source/broll/`. |

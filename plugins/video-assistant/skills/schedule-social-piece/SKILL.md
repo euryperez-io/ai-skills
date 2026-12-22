@@ -38,7 +38,7 @@ Check these when the skill is invoked, before doing anything else. Check that en
 | The approved piece record `social/<YYYY-MM-DD-slug>/piece.md`, and its video in `export/` or its slides in `slides/` | Yes | What gets scheduled: caption, time, YouTube title, category and privacy, file (see "What the piece record needs") | Written by the earlier stages of the workspace (edit, captions, slides); layout in "A piece folder" of `CONVENTIONS.md` |
 | A time zone for each schedule | Yes, except with `--now` | Reading `- Schedule:`; which zone wins is in "What the piece record needs". Without one, that channel is blocked | Set `schedule.timeZone` in `video-assistant.json`, or write `- Time zone: <IANA zone>` in the header of `piece.md` |
 | A YouTube category for each Short | Yes, for YouTube | Buffer requires a category id to create a YouTube post; without one, that channel is blocked | Write `- Category: <id>` in the YouTube section of `piece.md`, or set `schedule.youtubeCategory` as the workspace default |
-| `cover-<channel>.png` or `.jpg` in the piece folder | No | The cover stuck on as the first frames of a video; without it the thumbnail is the video's first frame | Any approved cover image at the video's aspect ratio (the `design-reel-cover` skill makes one when it is installed) |
+| `cover-<channel>.png` or `.jpg` in the piece folder | Yes, for a video | The cover stuck on as the first frames of a video. Without it the channel is blocked, unless step 13 is marked `[-]` in the progress of `piece.md` (the user said the piece goes without a cover): then the thumbnail is the video's first frame. A Story needs none and gets none | Any approved cover image at the video's aspect ratio (the `design-reel-cover` skill makes one when it is installed) |
 | The compressed-audio test of the `edit-short-video` skill (`scripts/compressed-audio-test.py`), installed beside this one | No | With it, a video is scheduled only once the user listened to that exact export as the platforms serve it at a low bitrate (`edit/compressed-audio.json`). Without it, the plan warns and the user listens to the export at a low bitrate before approving | Install `edit-short-video` of the video-assistant plugin in the same skills folder |
 | `social/index.md` | No | Checking after publishing that the piece has its row | Write it following `CONVENTIONS.md` |
 | `schedule.queueLimit`, `schedule.secondaryTimeZone`, `BUFFER_STATE_DIR`, `WORKSPACE_ROOT`, `BUFFER_API_URL`, `BUFFER_ORGANIZATION`, `BUFFER_MEDIA`, `BUFFER_R2_PREFIX` | No | As in `buffer-api`; `WORKSPACE_ROOT` (default as in `buffer-api`) must contain `social/` | Prerequisites of the `buffer-api` skill |
@@ -72,7 +72,7 @@ schedule sync --write                              # marks published with link, 
 `--channels instagram,tiktok` limits the channels; `--type post|story`
 asks Buffer for another Instagram type for a video (a video is a Reel by
 default; validate another type with `plan --check`, since Buffer decides
-whether it accepts it); `--force` creates another post even if the section
+whether it accepts it; a Story needs no caption and no cover); `--force` creates another post even if the section
 already has a Buffer id; `--now` publishes right away instead of at the
 `Schedule` time, and writes the publishing time in that field.
 `schedule cover <piece> [--channel instagram|tiktok|youtube]` only
@@ -103,6 +103,9 @@ Caption:
   record's header (before the first `##` section), or
   `schedule.timeZone` (the `BUFFER_TIMEZONE` variable wins over it). Without
   any of them that channel is blocked.
+- `Caption:` is required too, unless step 14 is marked `[-]` in the progress
+  of `piece.md`. The `Alt text:` of a carousel is not sent: tell the user to
+  paste it in the app.
 - YouTube also needs `- Title:` (100 characters at most, no `<` or `>`)
   and a category: `- Category: <id>` (the numeric YouTube category id;
   text after it, such as the category name, is ignored), or
@@ -156,8 +159,8 @@ Caption:
    in sync with the lips. TikTok and YouTube use `cover-instagram` if they
    do not have their own. The control frame is left in
    `edit/tests/buffer-<channel>-frame0.jpg` (`buffer-social-frame0.jpg`
-   for the shared file). Without a cover, the thumbnail is the video's
-   first frame.
+   for the shared file). In a piece that goes without a cover, the
+   thumbnail is the video's first frame.
 4. Rehearses `buffer post create` per channel (videos with
    `--thumb-offset 0`): local time with its zone, UTC and the optional
    secondary zone, the channel's scheduled posts (against

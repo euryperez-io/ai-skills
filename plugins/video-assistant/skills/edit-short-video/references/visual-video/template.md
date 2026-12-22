@@ -9,7 +9,7 @@ assets/visual-video/
   assets/brand.css      the brand tokens, filled with the values of the fictional example brand Crumb Theory
 ```
 
-To start a piece, copy the folder to `social/<piece>/edit/project/`, replace the values of `assets/brand.css` with those of the workspace's `brand-guide/visual-identity.md`, copy `brand-guide/assets/fonts/fonts.css` (and the font files it points at) to `assets/fonts/`, and replace the example scenes with the scenes of the piece. The example text, figures and file names are invented; none of them stays in a real piece. The template carries no audio files: as copied, `verify-scenes.py` fails on it for lack of music, and passes once the bed of the piece is in place.
+To start a piece, copy the folder to `social/<piece>/edit/project/`, replace the values of `assets/brand.css` with those of the workspace's `brand-guide/visual-identity.md`, copy `brand-guide/assets/fonts/fonts.css` (and the font files it points at) to `assets/fonts/`, and replace the example scenes with the scenes of the piece. The example text, figures and file names are invented; none of them stays in a real piece. Its backdrop and cards are scaffolding that shows the timing and the transitions, not the look: the scenes of the approved direction replace them ("The level" in `ideation.md`). The template carries no audio files: as copied, `verify-scenes.py` fails on it for lack of music, and passes once the bed of the piece is in place.
 
 What the template's script reads from the markup, so the timing lives in one place:
 

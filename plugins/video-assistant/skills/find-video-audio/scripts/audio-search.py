@@ -202,26 +202,36 @@ def main():
             return
     source, licenses = SOURCES[args.kind]
     token = authenticate()
+
+    def approved(row):
+        return ((not source or row.get("source") == source) and row.get("license") in licenses and
+                all(row.get(k) for k in ("license_version", "license_url", "foreign_landing_url")))
+
     if args.download:
-        rows = [request(f"{media}/{UUID(item)}/", token=token) for item in args.query]
-    else:
-        params = dict(q=words, source=source, license=",".join(licenses), page_size=20, page=args.page,
-                      length=args.length if media == "audio" else None, aspect_ratio=args.aspect if media == "images" else None)
-        rows = request(f"{media}/?" + urlencode({k: v for k, v in params.items() if v}), token=token)["results"]
-        if args.max_sec and media == "audio":
-            rows = [r for r in rows if r.get("duration") and r["duration"] <= args.max_sec * 1000]
-    for row in rows:
-        if (source and row.get("source") != source or row.get("license") not in licenses or
-                not all(row.get(k) for k in ("license_version", "license_url", "foreign_landing_url"))):
-            if args.download:
-                raise SystemExit("Unapproved source or incomplete license")
-            continue
-        if args.download:
-            download(row, args.download, media)
-        else:
-            size = row.get("duration") if media == "audio" else f'{row.get("width")}x{row.get("height")}'
-            print(*(row.get(k) for k in ("id", "title", "creator", "license", "license_version")), size,
-                  row["foreign_landing_url"], sep=" | ")
+        failed = 0
+        for item in args.query:
+            try:
+                row = request(f"{media}/{UUID(item)}/", token=token)
+                if not approved(row):
+                    raise SystemExit("Unapproved source or incomplete license")
+                download(row, args.download, media)
+            except (SystemExit, ValueError, OSError, subprocess.CalledProcessError) as error:
+                if getattr(error, "code", None) == 3:    # no connection: the rest would fail too
+                    raise
+                failed += 1
+                print(f"{item}: {error}", file=sys.stderr)
+        if failed:
+            raise SystemExit(f"{failed} of {len(args.query)} not downloaded")
+        return
+    params = dict(q=words, source=source, license=",".join(licenses), page_size=20, page=args.page,
+                  length=args.length if media == "audio" else None, aspect_ratio=args.aspect if media == "images" else None)
+    rows = request(f"{media}/?" + urlencode({k: v for k, v in params.items() if v}), token=token)["results"]
+    if args.max_sec and media == "audio":
+        rows = [r for r in rows if r.get("duration") and r["duration"] <= args.max_sec * 1000]
+    for row in filter(approved, rows):
+        size = row.get("duration") if media == "audio" else f'{row.get("width")}x{row.get("height")}'
+        print(*(row.get(k) for k in ("id", "title", "creator", "license", "license_version")), size,
+              row["foreign_landing_url"], sep=" | ")
 
 
 if __name__ == "__main__":

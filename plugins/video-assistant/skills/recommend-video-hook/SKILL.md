@@ -15,7 +15,7 @@ Write everything the user reads (chat, questions, files), including every hook, 
 
 The lengths, counts and thresholds in this skill are recommendations to start from, not measured laws, and its style rules are defaults: the brand guide and the workspace instructions win when they say otherwise. The lengths counted in words assume a language written with spaces between words.
 
-For a wider search, agree on 12 to 15 alternatives and carry that count through the plan and the script. When the audience needs help solving a problem, name the obstacle without assuming who caused it. In a piece that sells or is made for a client, the hook states the problem as the person lives it, with no blame, no "POV:" and no reproach ("stop wasting money").
+When the audience needs help solving a problem, name the obstacle without assuming who caused it. In a piece that sells or is made for a client, the hook states the problem as the person lives it, with no blame, no "POV:" and no reproach ("stop wasting money").
 
 ## Prerequisites
 

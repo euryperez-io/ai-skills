@@ -13,12 +13,12 @@ Each step ends with something delivered. When it needs the user, it waits for th
 | 5 | Visual direction | 6 to 8 directions for how the piece looks | The chosen direction in `script.md` | **Choose** one. To camera or voice-over it is offered, and the user can skip it | write-short-video-script, edit-short-video |
 | 6 | Recording | The script clip by clip and its recording page | The files in `source/recording/` | **Record** | write-short-video-script |
 | 7 | Takes | Every take transcribed, matched to its sentence, cut and audited | The chosen takes in `sentences.json` | **Choose** the best take of each sentence | analyze-video |
-| 8 | Edit proposal | The cut, the layers of each beat, the b-roll and the sound plan | `proposal.md` and the space map | **Approve** it | edit-short-video |
+| 8 | Edit proposal | The cut, the layers of each beat, the b-roll and the sound plan | `proposal.md` and the space map | **Approve** it, and **choose** the main color or background first when the brand guide admits several | edit-short-video |
 | 9 | Sound | Candidates of music and effects, with their license | The approved sounds | **Choose** them by listening | find-video-audio |
 | 10 | Visual test | The project built and its key frames | The approved frames | **Approve** them | edit-short-video |
 | 11 | Review render | The whole video, reviewed before it is shown | The review render | **Watch** it and **approve** it or ask for changes | edit-short-video |
 | 12 | Final render | The master, the light version and the audio as the platforms compress it | The files in `export/` | **Confirm** the final render and **listen** to the compressed audio | edit-short-video |
-| 13 | Cover | Ten frames, then the designs on the chosen one | The covers of each channel | **Choose** the frame and **approve** the cover | design-reel-cover |
+| 13 | Cover | Ten frames, then the designs on the chosen one | The covers of each channel | **Choose** the frame, and the background color or image when the design uses one, and **approve** the cover | design-reel-cover |
 | 14 | Caption | A caption per channel, and the alternative text of photos and carousels | The captions in `piece.md` | **Approve** them | write-caption |
 | 15 | Publication | The plan of each channel, then the post in its queue or published | The links in `piece.md` | **Authorize** it | schedule-social-piece, or the workspace's own way |
 
@@ -29,8 +29,8 @@ It is chosen in step 1, because the list depends on it. Do not ask when the idea
 | Kind | What it is | Steps that change |
 |---|---|---|
 | **To camera** | Someone speaks on camera | All apply. A recording in one take has nothing to choose in step 7: its cut is approved in step 8 |
-| **Voice-over** | A voice tells it and nobody is recorded on camera | Step 6 records only the voice; step 7 applies when it is recorded by sentences |
-| **Visual only** | Text, images and music; nobody speaks or appears | Steps 6 and 7 do not apply. Step 5 is required, and its three best directions are shown as real composed frames ([how](skills/edit-short-video/references/visual-video/ideation.md)) |
+| **Voice-over** | A voice tells it and nobody is recorded on camera | Step 6 records only the voice. Step 7 does not apply: its cut is approved in step 8 |
+| **Visual only** | Text, images and music; nobody speaks or appears | Steps 6 and 7 do not apply. Step 8 leaves the space map for step 10. Step 5 is required, and its three best directions are shown as real composed frames ([how](skills/edit-short-video/references/visual-video/ideation.md)) |
 
 Ask who presents only when several people can: when the brand guide, the workspace instructions or the user name more than one. The script then has a **Presenter** line and the name in every line of dialogue.
 
@@ -38,7 +38,7 @@ Other steps that may not apply: step 2 with nothing to verify, step 13 or 14 whe
 
 However it is published, the same contract holds, also for the workspace's own skill:
 
-- Only a channel with its cover and its caption approved goes out. A Story carries neither.
+- Only a channel with its cover and its caption approved goes out, unless the user said it goes without one, which the progress records. A Story needs neither.
 - Every vertical video needs its compressed audio listened to: `edit/compressed-audio.json` holds the user's listening of that exact file, and `compressed-audio-test.py --check` of `edit-short-video` exits with 0.
 - The whole plan is shown (account, files, duration, cover, full caption, time) and waits for an explicit yes.
 - It is published once, never what is already out. If it fails halfway, read what went out before trying again.

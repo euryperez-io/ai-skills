@@ -67,7 +67,7 @@ In a visual video:
   | Scene | Exact text | Words read | Lead visual and seconds it needs | Arrives | Duration |
   |---|---|---|---|---|---|
   | 1 Hook | "..." | 8 | label struck out, 0.6 | (frame 0) | 3.1 |
-  | 2 | "..." | 13 | the label becomes the source window, line marked, 0.6 | as an object | 4.8 |
+  | 2 | "..." | 12 | the label becomes the source window, line marked, 0.6 | as an object | 4.7 |
 
   The duration of a scene follows `references/visual-video/without-voice.md`, and `scripts/verify-scenes.py` checks it once the project is built.
 - **Layer map.** One row per scene: its central image, with its planes, its light and the camera move that leads to the next one; its lead visual and what it does, its text, how it arrives (from behind, from the side or as an object) and its sounds.

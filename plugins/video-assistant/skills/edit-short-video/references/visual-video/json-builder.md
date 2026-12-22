@@ -1,6 +1,6 @@
 # Generate the project from JSON
 
-Run `python3 scripts/build-visual.py scenes.json <project>` from the workspace with the script's full path. It rewrites the composition and copies assets. Paths in the spec start at the workspace root.
+Run `python3 scripts/build-visual.py scenes.json <project>` from the workspace with the script's full path. It rewrites the composition and copies assets. Paths in the spec start at the workspace root. The generated cards are a first assembly to check texts and timing: the scenes of the approved direction replace them before the visual test ("The level" in `ideation.md`).
 
 ```json
 {"music":"media/audio/music/bed.wav",

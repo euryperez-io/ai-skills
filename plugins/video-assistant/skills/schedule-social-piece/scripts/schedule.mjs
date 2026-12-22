@@ -106,7 +106,9 @@ function readPiece(dir) {
   const header = text.split(/^## /m)[0];
   const pieceTz = field(header, 'Time zone') || configuredTz();
   const channels = Object.fromEntries(Object.keys(CHANNELS).map(k => [k, readChannel(text, k, pieceTz)]).filter(([, v]) => v));
-  return { file, text, title: (/^# (.+)$/m.exec(text) || [])[1] || slug, slug, channels, ai: yes(field(header, 'AI')) };
+  // A step the progress marks as not applying: "- [-] 13 Cover: …".
+  const skips = (step) => new RegExp(`^\\s*- \\[-\\] ${step}\\b`, 'm').test(text);
+  return { file, text, noCover: skips(13), noCaption: skips(14), title: (/^# (.+)$/m.exec(text) || [])[1] || slug, slug, channels, ai: yes(field(header, 'AI')) };
 }
 // Rewrites fields in a channel's section (adds the missing ones under "Status").
 function writeFields(file, key, fields) {
@@ -259,25 +261,26 @@ function prepare(dir, flags) {
     if (!ch) { skipped.push({ channel: key, reason: `${RECORD} has no section for it` }); continue; }
     if (!statusIs(ch.status, 'approved')) { skipped.push({ channel: key, reason: `status "${ch.status || 'empty'}": only approved sections are scheduled` }); continue; }
     if (ch.bufferId && !flags.force) { skipped.push({ channel: key, reason: `already has a Buffer post (${ch.bufferId}); use --force to create another` }); continue; }
-    const problems = [];
+    const problems = []; const story = key === 'instagram' && flags.type === 'story';
     if (!flags.now) {
       if (!ch.when) problems.push('missing "- Schedule: YYYY-MM-DD HH:MM" in the section');
       else if (!ch.tz) problems.push('no time zone: write it in the field ("YYYY-MM-DD HH:MM (Area/City)"), add "- Time zone: Area/City" to the piece record header or set schedule.timeZone in video-assistant.json');
     }
     if (ch.tz && !validTz(ch.tz)) problems.push(`unknown time zone: ${ch.tz}`);
-    if (!ch.caption.trim()) problems.push('missing caption');
     if (key === 'youtube' && !ch.title) problems.push('missing "- Title:" in the YouTube section');
     if (key === 'youtube' && !ch.category && !String(process.env.BUFFER_YOUTUBE_CATEGORY || config.schedule?.youtubeCategory || '').trim()) problems.push('missing "- Category: <YouTube category id>" in the YouTube section (or set schedule.youtubeCategory in video-assistant.json)');
     const v = findVideo(dir, f.slug, key); const warnings = [];
+    if (!ch.caption.trim() && !f.noCaption && !(story && v)) problems.push(`missing caption (if the user said the piece goes without one, mark step 14 as [-] in the progress of ${RECORD})`);
     const images = v ? null : carouselSlides(dir);
     if (!v && !images) problems.push(`no video in ${fileName('export')}/ (expected ${f.slug}-${CHANNELS[key].suffixes[0]}.mp4) and no slides in ${fileName('slides')}/ (01.png…)`);
     else if (v?.warning) warnings.push(v.warning);
     if (v) { const a = compressedAudioCheck(dir, v.file); if (a.problem) problems.push(a.problem); if (a.warning) warnings.push(a.warning); }
     if (images && key !== 'instagram') problems.push('a carousel is only scheduled on Instagram');
     let cover = null; let video = v?.file;
-    if (v && CHANNELS[key].coverFrame) {
+    if (v && CHANNELS[key].coverFrame && !story) {
       const c = findCover(dir, key);
-      if (!c) warnings.push('no cover: the thumbnail will be the first frame of the video');
+      if (!c && f.noCover) warnings.push('no cover: the thumbnail will be the first frame of the video');
+      else if (!c) problems.push(`missing ${fileName('cover-')}${key}.png or .jpg (if the user said the piece goes without a cover, mark step 13 as [-] in the progress of ${RECORD})`);
       else { if (c.warning) warnings.push(c.warning); cover = c.file; }
     }
     items.push({ key, ch, video, images, cover, problems, warnings });

@@ -37,12 +37,12 @@ Each one is a different idea of how to show the piece, not a different color for
 | Material | Everything made of the same thing: paper, clay, threads, light |
 | Type | The words are the objects of the scene: they weigh, break, cover, open and cast a shadow |
 
-Two directions that share the way, the object and the light count as one. For each one write, in four lines: the idea in a sentence, what is seen in the hook, what turns it halfway and how it closes. Filter only when all are written: the first idea is almost never the one that is remembered. Judge them with these criteria and say which ones fail:
+Two directions that share the way, the object and the light count as one. For each one write, in five lines: the idea in a sentence, what is seen in the hook, what turns it halfway, how it closes, and its central image with its planes, its light and its camera move. Filter only when all are written: the first idea is almost never the one that is remembered. Judge them with these criteria and say which ones fail:
 
 - It is understood without voice and without reading: the image alone tells what the piece is about.
 - It belongs to this idea: with another topic it would not work.
 - It has something that evolves, so each scene starts from the previous one. One world that grows is remembered; ten different graphics are not.
-- It reaches "The level": the four lines name its central image, its planes, its light and its camera move.
+- It reaches "The level", and its last line shows how.
 - Very visual does not mean physical effects: drops, impacts, shake or 3D with weight go in one or two moments.
 - The whole audience knows the reference, not one country.
 - It can be built well with the tools and the time there are. What cannot is said now.

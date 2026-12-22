@@ -177,6 +177,11 @@ else:
         self.assertFalse((self.root / f"tracks/{other}.mp3").exists())
         self.env["PAGE"] = '<a href="https://creativecommons.org/licenses/by/3.0/">license</a>'
         self.assertIn("matches", self.command(*search, "music", other, "--download", "tracks"))
+        third = uid[:-1] + "3"
+        partial = self.refused(*search, "music", uid, third, "--download", "tracks")
+        self.assertIn(f"{uid}: Candidate already exists", partial)
+        self.assertIn("1 of 2 not downloaded", partial)
+        self.assertTrue((self.root / f"tracks/{third}.mp3").exists())
 
     def test_examples(self):
         for doc in ["CONVENTIONS.md", "skills/edit-short-video/references/visual-video/json-builder.md"]:
@@ -552,7 +557,15 @@ cp.spawnSync = (cmd, args) => ({status:0, stderr:'', stdout:cmd === 'node' ?
   JSON.stringify(args.includes('queue') ? [{scheduled:process.env.TEST_QUEUE || '3', posts:[]}] : {plan:{ai:args.includes('--ai')}}) : JSON.stringify({format:{duration:2},streams:[{codec_type:'video',r_frame_rate:'30/1'}]})});
 syncBuiltinESMExports();""")
         cli = SKILLS / "schedule-social-piece/scripts/schedule.mjs"
-        result = json.loads(self.command("node", "--import", mock, cli, "plan", "item", "--now"))["results"][0]
+        plan = ("node", "--import", mock, cli, "plan", "item", "--now")
+        self.assertIn("missing cover-instagram.png", self.refused(*plan))
+        record = folder / "piece.md"
+        approved = record.read_text()
+        record.write_text(approved.replace("Test\n```", "\n```"))
+        self.assertIn("missing caption", self.refused(*plan))
+        self.assertIsNone(json.loads(self.command(*plan, "--type", "story"))["results"][0]["cover"])
+        record.write_text(approved + "## Progress\n- [-] 13 Cover: the user wants none\n")
+        result = json.loads(self.command(*plan))["results"][0]
         self.assertTrue(result["plan"]["ai"])
         self.assertTrue(result["video"].endswith("item-final.mp4"))
         self.env["TEST_QUEUE"] = "10/10"

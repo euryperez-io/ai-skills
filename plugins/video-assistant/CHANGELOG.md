@@ -12,7 +12,7 @@ All notable changes to the video-assistant plugin. The format follows [Keep a Ch
 - The full catalog of hooks: 24 types in 6 families, each with why it works, its structure, when to use it, examples, first frame, length, mistakes, audience, evidence with source and date, score and whether it is direct or narrative; the spoken formulas V20 to V23, a table that matches formulas and types, and a ranking that rests on that evidence.
 - Settings in `video-assistant.json`, all optional: `maintainer`, `paths.reports`, `paths.icons`, `paths.textures`, `transcription`, `colors`, `schedule`, `flow.publishSkill`, `flow.reviewSkill`, `flow.brollSkill`, `flow.salesSkill`, `flow.decider`, `script.approach`, `edit.screenMode`, `closing`, `paidSources` and `platformLimitsDays`.
 - `compare-renders.py` tells whether the final render still is what the user approved, and `verify-closing.py` checks the brand's closing in its box and its sound. `space-map.py` warns about the safe zone of each platform.
-- `uisfx.py`: 78 CC0 interface sounds in 12 styles. `audio-search.py` also finds images and checks each license on its source page.
+- `uisfx.py`: 78 CC0 interface sounds in 12 styles. `audio-search.py` also finds images, checks each license on its source page and, when one download fails, goes on with the rest and says which failed.
 - `check-text.py` finds invisible and exotic characters in public text. Photos and carousels get their alternative text in `piece.md`.
 - Rules for pieces that sell or are made for a client, and for delivery by messaging: thumbnail, final fade, master and light version.
 - `compressed-audio-test.py --check`, for any skill that publishes to require the user's listening.
@@ -25,7 +25,7 @@ All notable changes to the video-assistant plugin. The format follows [Keep a Ch
 - `expressions.py` looks for the face of the cover in several takes and favors a closed mouth, a frontal face and a gaze at the camera. In `cover`, the default `count` goes from 3 to 10 and `mouth` from 0.06 to 0.
 - In a video without voice, a scene needs 0.3 s per word and holds up to 12 words.
 - Sounds are searched in the library and the free catalogs at once, tracks without required credit go first, and music generated with AI is the last resort.
-- A channel with a full queue stops the schedule before anything is prepared. Deleting a post waits for the user's yes; a new time they give is applied directly.
+- A video without its cover is not scheduled unless the progress of the piece says it goes without one; a Story needs neither cover nor caption. A channel with a full queue stops the schedule before anything is prepared. Deleting a post waits for the user's yes; a new time they give is applied directly.
 - AI changes the face, the expression or the gesture of a real person only with permission each time.
 - The script template has a `Presenter` column. `Speaker` still works.
 
