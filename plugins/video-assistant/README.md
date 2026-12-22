@@ -75,7 +75,7 @@ Report missing tools and any steps you could not verify.
 
 ## Workspace configuration (video-assistant.json)
 
-Put optional `video-assistant.json` at the workspace root. Scripts find it from any folder inside the workspace, looking up to the repository root, and the Python scripts run from outside it also look up from their first argument; otherwise set `WORKSPACE_ROOT`. Missing keys keep their defaults. This example uses all six fields.
+Put optional `video-assistant.json` at the workspace root. Scripts find it from any folder inside the workspace, looking up to the repository root, and the Python scripts run from outside it also look up from their first argument; otherwise set `WORKSPACE_ROOT`. Missing keys keep their defaults. This example uses seven of them.
 
 ```json
 {
@@ -84,7 +84,8 @@ Put optional `video-assistant.json` at the workspace root. Scripts find it from 
   "fields": {"Status": "State", "approved": "ready"},
   "tokens": {"--font-display": "--font-title", "--accent-rgb": [24, 82, 160]},
   "commands": {"matte": "scripts/matte {video} --out {masks}"},
-  "fillerPhrases": ["thanks for watching"]
+  "fillerPhrases": ["thanks for watching"],
+  "flow": {"scriptCritic": "a second reviewer, reached as operations/video.md says", "schedule": true}
 }
 ```
 
@@ -133,6 +134,15 @@ Both default to the key itself. Use exact English keys.
 | `matte` | Fast on macOS, portrait elsewhere | Use both `{video}` and `{masks}` or receive them as trailing arguments. Write numbered masks. |
 
 **fillerPhrases** defaults to `[]`. Add literal phrases to the built-in transcription filter.
+
+### flow
+
+Both keys are unset by default, and the plugin never picks a value for them.
+
+| Key | Effect |
+|---|---|
+| `scriptCritic` | Who critiques every script after the agent's review and before the user sees it, and how to reach it (or the file that says how). Unset: no critique step. |
+| `schedule` | `true` when the workspace schedules its pieces with `schedule-social-piece`: once the cover and the caption are approved, the agent suggests scheduling and, on the user's yes, `schedule-social-piece` prepares its plan and schedules only with the user's authorization of it. Unset or `false`: the piece ends with its cover and caption approved. |
 
 ## Outside accounts
 
