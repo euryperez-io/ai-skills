@@ -2,7 +2,8 @@
 
 The workspace is WORKSPACE_ROOT when it is set; otherwise the nearest folder with video-assistant.json from the current
 one up to the root of its repository (the first folder with .git), so a script run inside a piece's folder reads the
-same names as one run at the root; without the file, the current folder.
+same names as one run at the root. A script run from outside the workspace looks the same way up from each file or
+folder it was given (a project, a candidates folder). Without the file, the current folder.
 """
 import json
 import os
@@ -11,16 +12,27 @@ import shlex
 from pathlib import Path
 import sys
 
+def _find(start):
+    for folder in (start, *start.parents):
+        if (folder / "video-assistant.json").is_file():
+            return folder
+        if (folder / ".git").exists():
+            return None
+    return None
+
+
 def _root():
     if os.environ.get("WORKSPACE_ROOT"):
         return Path(os.environ["WORKSPACE_ROOT"]).resolve()
     here = Path.cwd().resolve()
-    for folder in (here, *here.parents):
-        if (folder / "video-assistant.json").is_file():
-            return folder
-        if (folder / ".git").exists():
+    found = _find(here)
+    for arg in sys.argv[1:]:
+        if found:
             break
-    return here
+        path = Path(arg)
+        if not arg.startswith("-") and path.exists():
+            found = _find((path if path.is_dir() else path.parent).resolve())
+    return found or here
 
 
 ROOT = _root()

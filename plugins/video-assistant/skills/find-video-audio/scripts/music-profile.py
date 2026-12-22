@@ -8,7 +8,8 @@ Per track: tempo and how steady the beat is, key, integrated loudness, loudness 
 brightness (spectral centroid), share of energy below 150 Hz and above 4 kHz, percussive share (HPSS), attacks per
 second, seconds until the body starts, seconds of ending tail, and the level of each fifth of the track against the
 body in dB (a last fifth far below 0 is a fade-out). Tempo can come out at double or half the felt tempo. Writes all
-tracks to <output.json> and prints one JSON line per track. Needs ffmpeg.
+tracks to <output.json> and prints one JSON line per track. The output comes first and must end in .json: any other
+name stops the script before it writes, so a track passed first is never overwritten. Needs ffmpeg.
 """
 import json
 import os
@@ -105,6 +106,9 @@ if __name__ == "__main__":
     if len(sys.argv) < 3:
         sys.stderr.write(__doc__.strip() + "\n")
         sys.exit(2)
+    if os.path.splitext(sys.argv[1])[1].lower() != ".json":
+        # a track passed first would be overwritten with the JSON
+        sys.exit("The first argument is the output, a .json file, and %s is not one: nothing written." % sys.argv[1])
     if not shutil.which("ffmpeg"):
         sys.exit("ffmpeg is not installed: this script needs it.")
     missing = [p for p in sys.argv[2:] if not os.path.isfile(p)]

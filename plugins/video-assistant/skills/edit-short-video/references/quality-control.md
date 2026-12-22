@@ -74,7 +74,7 @@ Color
 25. The creator's skin consistent across shots.
 
 Cuts and framing
-26. No frame shows anything beyond the framing limit set at ingest (what the brand guide or the user wants out of the frame), including the sections with the creator cut out and the intro.
+26. No frame shows anything beyond the framing limit of the approved proposal (what the brand guide or the user wants out of the frame), including the sections with the creator cut out and the intro.
 27. No take shows the face changing on the way in or out (from rest to speaking, eyebrows, relaxing, the lips closing, pressing or smiling after the last word, looking away, starting a movement): each take uses its exact cut (from `sentences.json` when the takes flow of `analyze-video` made it, whose `check-cuts.py` sheets with `chosen` confirm it). In the render, check the frame of every join.
 28. Between takes, only the gap of the exact cut and the pauses of the script with real image: `scripts/verify-cut.py` clean on the master (no frozen frame, no click at a join, no speech inside a pause, frames and audio equal to `cut.json`).
 

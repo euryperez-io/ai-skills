@@ -73,4 +73,4 @@ Ask the user with the structured question tool only when the choice changes the 
 - System SFX (dry cut hit, entrance whoosh, emphasis hit, list tick) are fixed once in the pool and repeat in every piece: they are the brand's sound signature. What changes per piece are the semantic sounds (money, error, success) and the music.
 - A sound brought by the user is respected as is: only what they asked for is changed. If they ask to adjust the timing, each hit is moved to its instant without touching its volume, its tail or its timbre, without "humanizing" with volume variations and without normalizing (the level relative to the voice is set in the mix). If an extra adjustment seems useful, propose it separately so they can listen and decide.
 - Record origin and license for every file. For CC BY, include the receipt credit in the caption and piece record, noting actual edits.
-- This skill publishes nothing. Run optional Python packages through `uv run --with`.
+- This skill publishes nothing and installs no software without the user's go-ahead. Run optional Python packages through `uv run --with`, which leaves nothing installed.

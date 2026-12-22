@@ -8,6 +8,13 @@ The whole composition is built at normal speed (the timings of `cut.json`, subti
 <skill-dir>/scripts/check-render.sh ../../export/<slug>-<channel>.mp4
 ```
 
+The review render of step 6 goes through the same script, so the user watches the final speed and level, into the piece's tests and never into `export/`, which only the final render writes after the user's yes:
+
+```bash
+<skill-dir>/scripts/final-encode.sh renders/review.mp4 ../tests/review/<slug>-review.mp4 [--speed 1.1]
+<skill-dir>/scripts/check-render.sh ../tests/review/<slug>-review.mp4
+```
+
 `final-encode.sh` measures the loudness of the audio already at its final speed, normalizes it in a second pass to -14 LUFS with a true peak target of -1.5 dBTP, encodes with the export preset of `references/quality-control.md` and ends by measuring the file with `loudness.sh`; it exits with 1 if the result is out of range. The target is -1.5 and not the -1 dBTP limit because AAC raises the peaks a little after normalizing. Linear `loudnorm` alone does not hold the peak when the gain it needs pushes a transient (a cut hit, a sting) over the target, and the file can come out above 0 dBTP: a limiter at about -3 dBFS, run at 192 kHz so it catches inter-sample peaks, keeps it under -1 at the cost of a few tenths of a LUFS. `atempo` changes the speed without changing the pitch of the voice. A video at or under the speed-up threshold (default 30 s, see "Speed" in `SKILL.md`) is not sped up, and neither is a visual video without voice, which is built at its final pace. The review render goes through the same script, so what the user reviews has the final speed and level.
 
 B-roll that carries its own voice, live music or an action that must look natural (a hug, someone speaking on stage) enters the composition at the inverse of the speed (`setpts=1.1*PTS` and `atempo=0.9090909` when preparing it for 110 %), so the sped-up render leaves it at the speed it was recorded; every time that depends on it (a freeze, a word on screen) is multiplied by the speed in the composition. In a cold hook built on such a clip, it starts before the key sentence (a second or so of the lead-up), so the sentence arrives whole and after the 0.4 s of the opening rule.

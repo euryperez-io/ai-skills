@@ -18,8 +18,9 @@ have a constant frame rate. Engines:
   CPU elsewhere; the first run downloads a 168 MB model. A soft edge with a faint light rim; it keeps what touches the
   silhouette, so it suits a person standing free of furniture.
 - auto (default): fast on macOS and portrait elsewhere, both on this computer; command instead when PORTRAIT_MATTE_CMD is
-  set, falling back to the local engine if it fails and saying so on stderr. With furniture touching the creator, choose
-  portrait instead of accepting fast.
+  set, falling back to the local engine if it fails and saying so only on stderr. With PORTRAIT_MATTE_CMD set, pass
+  --engine command instead, so a failure stops here. With furniture touching the creator, choose portrait instead of
+  accepting fast.
 A portrait mask is binary, and its edge shows stair steps on hair and cheeks: a blur of about 1 px softens it without
 opening a halo.
 """
