@@ -114,6 +114,8 @@ if __name__ == "__main__":
     missing = [p for p in sys.argv[2:] if not os.path.isfile(p)]
     if missing:
         sys.exit("Track not found: %s" % ", ".join(missing))
+    if os.path.exists(sys.argv[1]) and any(os.path.samefile(sys.argv[1], p) for p in sys.argv[2:]):
+        sys.exit("The output %s is one of the tracks (a link to it): nothing written." % sys.argv[1])
     results = [describe(p) for p in sys.argv[2:]]
     with open(sys.argv[1], "w", encoding="utf-8") as f:
         json.dump(results, f, ensure_ascii=False, indent=1)

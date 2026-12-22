@@ -12,16 +12,16 @@ All notable changes to the video-assistant plugin. The format follows [Keep a Ch
 
 - The edit goes one step at a time and every step waits for the user's go: the go on the layouts and the hook does not approve the full video, the review render waits for the go on the complete video, and the final render starts only after asking and getting a yes. A commit of the piece or a pull request for it also waits for the user's yes.
 - The review render is encoded into `edit/tests/review/`, never into `export/`, which only the final render writes.
-- Approvals brought back: the proposal offers a close alternative to 110 % speed for the user to choose; a chosen design variant goes into the piece's build script so a rebuild keeps it; the framing check follows the approved proposal; the cover waits for the recording without offering another in the meantime; the script and the cover ask the piece's main color first when the brand guide sets one; `find-video-audio` installs nothing without the user's go-ahead.
-- With `PORTRAIT_MATTE_CMD` set, cutouts run with `cutout.py --engine command`, which stops when the command fails instead of falling back to the local engine.
+- Approvals brought back: at the default 110 % the proposal offers a close alternative speed for the user to choose; a chosen design variant goes into the piece's build script so a rebuild keeps it; the framing check follows the approved proposal; the cover waits for the recording without offering another in the meantime; the script and the cover ask the piece's main color first when the brand guide sets one; `find-video-audio` installs nothing without the user's go-ahead.
+- With a matte command set (`PORTRAIT_MATTE_CMD` or `commands.matte`), cutouts run with `cutout.py --engine command`, which stops when the command fails instead of falling back to the local engine.
 - Split view recipe: the card's `clipPath` is animated with `fromTo` and both ends written whole. The GSAP traps add the strip a `to` on `clipPath` leaves and the `gsap_css_transform_conflict` of a CSS `transform` on an element GSAP moves or scales.
 - Music to AAC drops the cover art of an MP3 with `-vn`.
 
 ### Fixed
 
 - `check-layouts.py` takes the duration of the video stream, not the container's, which the AAC of `final-encode.sh` leaves about 67 ms longer.
-- Python scripts run from outside the workspace (`verify-sfx.py`, `verify-cut.py`, `choose-sounds.py` and the rest) find `video-assistant.json` from the files and folders they are given.
-- `music-profile.py` refuses an output that is not a `.json` file instead of writing the profile over a track passed first.
+- Python scripts run from outside the workspace (`verify-sfx.py`, `verify-cut.py`, `choose-sounds.py` and the rest) find `video-assistant.json` from their first argument, the file or folder they work on.
+- `music-profile.py` refuses an output that is not a `.json` file or a link to one of the tracks, instead of writing the profile over a track.
 
 ## [1.6.2] - 2026-12-21
 

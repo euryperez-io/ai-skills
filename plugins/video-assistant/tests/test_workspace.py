@@ -67,10 +67,13 @@ assert page['find_brand_fonts']('.') == sys.argv[2]
         outside = tempfile.TemporaryDirectory()
         self.addCleanup(outside.cleanup)
         probe = "import sys; sys.path.insert(0, sys.argv.pop(1)); import video_context; print(video_context.name('cut.json'))"
-        for args in ((), ("--margin", "6", inner)):
+        other = Path(outside.name) / "other"
+        other.mkdir()
+        (other / "video-assistant.json").write_text(json.dumps({"names": {"cut.json": "other.json"}}))
+        for args, name in (((), "cut.json"), ((inner, "--voice", other), "corte.json"), ((other / "x", "--voice", inner), "cut.json")):
             found = subprocess.run([sys.executable, "-c", probe, SKILLS / "analyze-video/scripts", *args],
                                    cwd=outside.name, env=env, capture_output=True, text=True, check=True).stdout.strip()
-            self.assertEqual(found, "corte.json" if args else "cut.json")
+            self.assertEqual(found, name, args)
 
     def test_public_upload(self):
         self.env.update(BUFFER_R2_BUCKET="test", BUFFER_R2_PUBLIC_URL="https://media.example/",

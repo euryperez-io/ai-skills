@@ -2,8 +2,9 @@
 
 The workspace is WORKSPACE_ROOT when it is set; otherwise the nearest folder with video-assistant.json from the current
 one up to the root of its repository (the first folder with .git), so a script run inside a piece's folder reads the
-same names as one run at the root. A script run from outside the workspace looks the same way up from each file or
-folder it was given (a project, a candidates folder). Without the file, the current folder.
+same names as one run at the root. A script run from outside the workspace looks the same way up from its first
+argument, the file or folder it works on (a project, a candidates folder), and from no other. Without the file, the
+current folder.
 """
 import json
 import os
@@ -26,12 +27,10 @@ def _root():
         return Path(os.environ["WORKSPACE_ROOT"]).resolve()
     here = Path.cwd().resolve()
     found = _find(here)
-    for arg in sys.argv[1:]:
-        if found:
-            break
-        path = Path(arg)
-        if not arg.startswith("-") and path.exists():
-            found = _find((path if path.is_dir() else path.parent).resolve())
+    if not found and len(sys.argv) > 1 and not sys.argv[1].startswith("-") and Path(sys.argv[1]).exists():
+        # only the first argument: an option's value (a voice take, a reference) can live in another workspace
+        path = Path(sys.argv[1])
+        found = _find((path if path.is_dir() else path.parent).resolve())
     return found or here
 
 
