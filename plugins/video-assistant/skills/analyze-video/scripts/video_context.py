@@ -77,6 +77,10 @@ COLORS = {"background": ("--ds-bg", "#15171C"), "surface": ("--ds-surface", "#23
           "success": ("--ds-success", "#4CC38A"), "danger": ("--ds-danger", "#FF6B6B"), "warning": ("--ds-warning", "#F5B83D")}
 
 
+# The neutral status colors are light, for the dark palette: over a light background these take their place
+LIGHT_STATUS = {"success": "#1E7B4F", "danger": "#C0362C", "warning": "#8A5A00"}
+
+
 def _colors():
     colors = CONFIG.get("colors", {})
     bad = [k for k, v in colors.items() if k not in COLORS or not re.fullmatch(r"#[0-9A-Fa-f]{6}", str(v))]
@@ -99,7 +103,8 @@ def page_values():
         rules.append(f"--ds-text-strong: {own['text']};")
     bg = color("background")
     if sum(w * int(bg[i:i + 2], 16) for w, i in ((0.299, 1), (0.587, 3), (0.114, 5))) > 150:
-        rules.append("color-scheme: light;")
+        rules.append("color-scheme: light; --ds-sunken: color-mix(in srgb, var(--ds-bg) 94%, #000);")
+        rules += [f"{COLORS[k][0]}: {v};" for k, v in LIGHT_STATUS.items() if k not in own]
     if rules:
         css += "\n:root { " + " ".join(rules) + " }\n"
     return {"BASE_STYLES": css, "ICON_BG": "%23" + bg[1:], "ICON_ACCENT": "%23" + color("accent")[1:]}
