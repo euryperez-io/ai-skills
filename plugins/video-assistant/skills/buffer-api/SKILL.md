@@ -64,6 +64,11 @@ key · 4 rate limit.
   approved in the chat, right below the plan, because a structured question
   dialog can hide the chat; a short one can go through the agent's
   structured question tool (for example `AskUserQuestion`).
+- **Changing only the time** of a scheduled post, when the user gives the
+  new one, is done directly: that request is the authorization. Tell them
+  the old and the new time.
+- **Deleting a post always waits for the user's yes** to that post, named
+  with its channel, text and time, also when it is part of a larger task.
 - Write everything the user reads (chat, questions,
   plans) in the user's language, or the one the workspace instructions set.
 - `--check` does not publish: it uploads the media, creates a draft, reads
@@ -161,10 +166,12 @@ problem: tell the user which posts fill it before anything else is prepared.
   return where the workspace keeps it (for example in each channel's
   section of the piece record).
 
-## Self-healing: close every process by updating the skill
+## When the API changes
 
 The API changes often ([changelog](https://developers.buffer.com/changelog.html)).
-When finishing any operation:
+What follows is done in the plugin's repository and only when `maintainer`
+is `true` in `video-assistant.json`; otherwise work around it and tell the
+user. When finishing any operation:
 
 1. If a mutation or field responded differently from what is documented, fix
    `buffer.mjs` and [api.md](references/api.md) in the same turn.

@@ -412,6 +412,19 @@ with page['ThreadingHTTPServer'](('127.0.0.1', 0), handler) as server:
             self.assertIn("State (channel): failed" if custom else "Status: error in Buffer", text)
             self.assertIn("$& offline", text)
 
+    def test_public_text(self):
+        script, file = SKILLS / "write-caption/scripts/check-text.py", self.root / "caption.txt"
+        kept = "Pan 👩\u200d🍳 ❤\ufe0f 🏴\U000e0067\U000e0062\U000e007f 10\u00a0% می\u200cخواهم"
+        file.write_text(f"{kept}\n")
+        self.assertEqual(self.command(sys.executable, script, file).strip(), "OK")
+        file.write_text(f"{kept}\nhid\u200bden and\u2009thin\u00a0word — dash\n")
+        run = lambda *flags: subprocess.run([sys.executable, script, *flags, file], capture_output=True, text=True)
+        found = run()
+        self.assertEqual((found.returncode, found.stdout.count("caption.txt")), (1, 3))
+        self.assertEqual(run("--fix", "--dashes").returncode, 1)
+        self.assertEqual(file.read_text(), f"{kept}\nhidden and thin word — dash\n")
+        self.assertEqual(run().returncode, 0)
+
     def test_isolated_tools(self):
         import shutil
         for skill in ("edit-short-video", "design-reel-cover", "check-setup", "find-video-audio",
@@ -528,15 +541,20 @@ else:
         (folder / "edit").mkdir()
         (folder / "edit/compressed-audio.json").write_text(json.dumps({
             "sha1":"da39a3ee5e6b4b0d3255bfef95601890afd80709", "listened":True, "export":"delivery/item-final.mp4"}))
-        (folder / "piece.md").write_text("# Test\n- Synthetic: confirmed.\n## Instagram\n- State: ready.\n"
+        (folder / "piece.md").write_text("# Test\n- Synthetic: confirmed.\n## Instagram\n- State: ready.\n- Schedule: 2030-01-02 12:00 (UTC)\n"
                                          "Caption:\n```\nTest\n```\n")
         mock = self.root / "mock.mjs"
         mock.write_text("""import cp from 'node:child_process';
 import {syncBuiltinESMExports} from 'node:module';
 cp.spawnSync = (cmd, args) => ({status:0, stderr:'', stdout:cmd === 'node' ?
-  JSON.stringify({plan:{ai:args.includes('--ai')}}) : JSON.stringify({format:{duration:2},streams:[{codec_type:'video',r_frame_rate:'30/1'}]})});
+  JSON.stringify(args.includes('queue') ? [{scheduled:process.env.TEST_QUEUE || '3', posts:[]}] : {plan:{ai:args.includes('--ai')}}) : JSON.stringify({format:{duration:2},streams:[{codec_type:'video',r_frame_rate:'30/1'}]})});
 syncBuiltinESMExports();""")
         cli = SKILLS / "schedule-social-piece/scripts/schedule.mjs"
         result = json.loads(self.command("node", "--import", mock, cli, "plan", "item", "--now"))["results"][0]
         self.assertTrue(result["plan"]["ai"])
         self.assertTrue(result["video"].endswith("item-final.mp4"))
+        self.env["TEST_QUEUE"] = "10/10"
+        full = subprocess.run(["node", "--import", mock, cli, "run", "item", "--yes"], cwd=self.root, env=self.env,
+                              capture_output=True, text=True)
+        self.assertEqual(full.returncode, 2)
+        self.assertIn("nothing was prepared or scheduled", full.stderr)

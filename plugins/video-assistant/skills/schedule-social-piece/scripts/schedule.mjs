@@ -290,6 +290,16 @@ async function cmdPlan(dir, flags, execute) {
   if (!items.length) { console.log(JSON.stringify({ piece: f.title, skipped }, null, 2)); die('no channels ready to schedule', 2); }
   const blocked = items.filter(i => i.problems.length);
   if (blocked.length) { console.log(JSON.stringify({ piece: f.title, problems: blocked.map(i => ({ channel: i.key, problems: i.problems })), skipped }, null, 2)); die('fix what is missing before continuing', 2); }
+  // Room in every channel's queue, before any file is prepared or any channel is scheduled.
+  if (!flags.now) {
+    const full = [];
+    for (const it of items) {
+      const q = bufferCli(['queue', '--channel', it.key]).objs.flat()[0];
+      const [used, limit] = String(q?.scheduled ?? '').split('/').map(Number);
+      if (limit && used >= limit) full.push({ channel: it.key, queue: q.scheduled, posts: (q.posts || []).map(p => `${p.time} ${p.text}`) });
+    }
+    if (full.length) { console.log(JSON.stringify({ piece: f.title, full_queues: full, skipped }, null, 2)); die('a queue is full: nothing was prepared or scheduled on any channel', 2); }
+  }
   const results = []; const made = new Map();
   for (const it of items) {
     let cv = null;

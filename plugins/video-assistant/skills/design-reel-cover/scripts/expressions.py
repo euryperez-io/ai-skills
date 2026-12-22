@@ -1,4 +1,11 @@
-"""Rank real frames by expression and crop the best candidates to a cover slot."""
+"""Rank the frames of every take by expression and crop the best ones to a cover slot.
+
+Prefers open eyes on the camera, a frontal face and a closed mouth (`cover.mouth` in video-assistant.json asks for
+another lip gap). Every crop has the face at the same height and size, so they are compared as they would sit on the
+cover. Two crops of the same take are at least a second apart.
+
+  expressions.py <take> [<take> ...] <folder>
+"""
 import argparse
 import json
 import os
@@ -29,9 +36,13 @@ def candidate(frame, mesh, options):
         return None
     mouth = distance(13, 14)
     smile = distance(61, 291)
+    def off_center(a, b, middle):  # 0 when the middle point is halfway between the other two
+        return abs((points[middle][0] - points[a][0]) / max(1, points[b][0] - points[a][0]) - .5)
+    turn = off_center(234, 454, 1)
+    gaze = (off_center(33, 133, 468) + off_center(362, 263, 473)) / 2
     face = frame[int(y):int(y+fh), int(x):int(x+fw)]
     detail = cv2.Laplacian(cv2.cvtColor(face, cv2.COLOR_BGR2GRAY), cv2.CV_64F).var()
-    score = (eyes - abs(mouth - options.get("mouth", .06)) +
+    score = (eyes - abs(mouth - options.get("mouth", 0)) - .5 * turn - .5 * gaze +
              options.get("smile", .25) * smile + .01 * np.log1p(detail))
     width, height = options.get("size", [1080, 1920])
     ratio = width / height
@@ -48,8 +59,8 @@ def candidate(frame, mesh, options):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("video")
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("videos", nargs="+", metavar="take")
     parser.add_argument("folder", type=Path)
     args = parser.parse_args()
     sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "analyze-video/scripts"))
@@ -59,32 +70,37 @@ def main():
     except ImportError:
         file = Path(os.getenv("WORKSPACE_ROOT") or ".") / "video-assistant.json"
         options = json.loads(file.read_text()).get("cover", {}) if file.exists() else {}
-    video = cv2.VideoCapture(args.video)
-    fps = video.get(cv2.CAP_PROP_FPS)
-    if not fps:
-        parser.error("Cannot read video frame rate")
-    step = max(1, round(fps * options.get("interval", .5)))
     best = []
-    with mp.solutions.face_mesh.FaceMesh(static_image_mode=True) as mesh:
-        index = 0
-        while video.grab():
-            if index % step == 0:
-                ok, frame = video.retrieve()
-                match = candidate(frame, mesh, options) if ok else None
-                if match:
-                    best.append((match[0], index, match[1]))
-                    best.sort(key=lambda item: item[0], reverse=True)
-                    del best[options.get("count", 3):]
-            index += 1
-    video.release()
+    count = options.get("count", 10)
+    with mp.solutions.face_mesh.FaceMesh(static_image_mode=True, refine_landmarks=True) as mesh:
+        for name in args.videos:
+            video = cv2.VideoCapture(name)
+            fps = video.get(cv2.CAP_PROP_FPS)
+            if not fps:
+                parser.error(f"Cannot read video frame rate: {name}")
+            step = max(1, round(fps * options.get("interval", .5)))
+            index = 0
+            while video.grab():
+                if index % step == 0:
+                    ok, frame = video.retrieve()
+                    match = candidate(frame, mesh, options) if ok else None
+                    if match:
+                        time = index / fps
+                        near = [b for b in best if b[1] == name and abs(b[2] - time) < 1]
+                        if all(match[0] > b[0] for b in near):
+                            best = [b for b in best if all(b is not n for n in near)] + [(match[0], name, time, match[1])]
+                            best.sort(key=lambda item: item[0], reverse=True)
+                            del best[count:]
+                index += 1
+            video.release()
     if not best:
         parser.error("No suitable face found. Review the frame sheet.")
     args.folder.mkdir(parents=True, exist_ok=True)
-    for rank, (score, index, image) in enumerate(best, 1):
-        output = args.folder / f"{rank}-{index}.png"
+    for rank, (score, name, time, image) in enumerate(best, 1):
+        output = args.folder / f"{rank}-{Path(name).stem}-{time:.2f}.png"
         if not cv2.imwrite(str(output), image):
             raise OSError(output)
-        print(f"{output} at {index/fps:.3f}s (score {score:.3f})")
+        print(f"{output}: {name} at {time:.3f}s (score {score:.3f})")
 
 
 if __name__ == "__main__":

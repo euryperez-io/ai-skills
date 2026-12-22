@@ -179,7 +179,12 @@ Caption:
 
 ## Flow with the user
 
-1. For a video, before proposing the schedule, tell the user that on
+1. Read the queue of every channel first (`buffer queue`) and count: the
+   posts already scheduled plus the pieces of this plan must fit in
+   `schedule.queueLimit`. Without room, nothing is prepared: tell the user
+   which posts fill it and ask which one goes or waits. `plan` and `run`
+   check it again for all the channels before touching any of them.
+2. For a video, before proposing the schedule, tell the user that on
    every channel the cover is stuck on as the first 2 frames of the
    video (a barely noticeable flash at the start and on every loop, see
    "Cover and publishing on each channel"), because this skill sets the
@@ -188,23 +193,23 @@ Caption:
    has a way to publish to Instagram directly with a real cover (publishing
    right away, without scheduling), mention it as the alternative. The user
    chooses the route. A carousel needs no warning.
-2. Confirm that each channel has an approved caption, a time with a known
+3. Confirm that each channel has an approved caption, a time with a known
    time zone and, on YouTube, a title. A day without a time ("on Saturday")
    gets its time asked with the agent's structured question tool, offering
    first the times of the posts already in the queue (`buffer queue`); a
    weekday name means its next date. Write `- Schedule:` in `piece.md`
    before continuing.
-3. `schedule plan <piece> --check` and present in the chat, per channel:
+4. `schedule plan <piece> --check` and present in the chat, per channel:
    time with its zone (and the secondary zone if configured), file and
    duration (or the number of slides), full caption, YouTube title,
    category and privacy, queue and warnings. For a video, open the control
    frame so they see the cover. Several pieces at once go in one plan and
    one authorization.
-4. Ask for authorization in the chat, right below that plan: it carries the
+5. Ask for authorization in the chat, right below that plan: it carries the
    full captions, and a structured question dialog can hide them. Without
    an explicit yes, nothing is scheduled.
-5. `schedule run <piece> --yes` and verify with `buffer queue`.
-6. After the scheduled time, `schedule sync --write` and check the link.
+6. `schedule run <piece> --yes` and verify with `buffer queue`.
+7. After the scheduled time, `schedule sync --write` and check the link.
    After a YouTube time, also look for an `error` (see "Limits"). Check
    that `social/index.md` has the row with the channels the piece went to.
 
@@ -224,15 +229,19 @@ channels that carry the cover (`coverFrame`).
 - How many posts a channel can have scheduled, and how many channels the
   account can connect, depend on the Buffer plan (see "Plan limits" in the
   `buffer-api` skill's `references/api.md`). With `schedule.queueLimit` set
-  to the plan's figure, a full queue is a problem and nothing is prepared.
+  to the plan's figure, a full queue in one channel stops all of them
+  before anything is prepared.
 - YouTube can reject a scheduled Short at publishing time for its daily
   limit even within the figure Buffer reports: schedule one Short a day per
   channel, and after each YouTube time run `schedule sync --write` to catch
   an `error`.
 - Buffer needs the media at a live URL until publication: do not delete the
   media of a pending post (`buffer media cleanup` already respects it).
-- To change the time or cancel a scheduled post: `buffer post edit <id> --at
-  "…" --tz <zone> --yes` or `buffer post delete <id> --yes`, and fix
+- To change the time of a scheduled post, when the user gives the new one:
+  `buffer post edit <id> --at "…" --tz <zone> --yes` right away, without
+  another plan, then `piece.md` by hand and the new time told to the user.
+- To cancel it, `buffer post delete <id> --yes`, only after the user's yes
+  to deleting that post, named with its channel, text and time; then
   `piece.md` by hand.
 - The script handles Instagram, TikTok and YouTube, in the Buffer
   organization `buffer-api` works on (the account's first, or the one
