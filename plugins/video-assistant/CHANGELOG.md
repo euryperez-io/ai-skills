@@ -11,7 +11,7 @@ All notable changes to the video-assistant plugin. The format follows [Keep a Ch
 ### Changed
 
 - Scripts are written one at a time, never several in parallel.
-- Only the music bed the user chose goes into the mix: a music row without their pick is asked, not filled with the favorite.
+- Only the music bed the user chose goes into the mix: the sounds page marks the favorite bed without selecting it, and a music row without their pick is asked, not filled with the favorite.
 - Tokens are saved by the order of reading, never by a script choosing which frames the agent looks at.
 - The question for the piece's main color or background is skipped when the user already gave it for that piece.
 
