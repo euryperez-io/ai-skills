@@ -85,7 +85,7 @@ Delivery
 
 Visual video
 32. The hook builds from frame 0: its first block and first word are on screen on frame 0, the headline and the lead visual are complete within about 2 s, and nothing stays half entered after that.
-33. `scripts/verify-scenes.py` exits with 0 on the project: every scene starts on its word (with voice-over) or holds its reading time without dragging (without voice: 0.5 s plus 0.25 s per word read, never above 22 characters per second), and stays on screen through the next scene's transition.
+33. `scripts/verify-scenes.py` exits with 0 on the project: every scene starts on its word (with voice-over) or holds its reading time without dragging (without voice: 0.3 s per word read, up to 12 words per scene), and stays on screen through the next scene's transition.
 34. Every scene has one lead visual that acts once and then stays still, after its words focused in and before its accent lit up; only the closing scene may be text only. Scene changes are camera or depth moves (from behind, to the side, or one object becoming the next, at most once), each with its sound, never a fade.
 35. A fact that rests on a source shows the source in the brand window, with its key sentence marked and its origin and date legible on the phone.
 36. The piece closes on the payoff and the call to action, held for its reading time, then the hard cut; nothing after it. When the brand guide defines a closing screen, it is that screen, and its character or mascot, if it has one, appears only there, without distortion and still after its entry.

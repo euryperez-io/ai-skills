@@ -139,8 +139,8 @@ Both default to the key itself. Use exact English keys.
 |---|---|
 | Piece | Status, Date, Time zone, Schedule, Caption, Title, Privacy, Category, Buffer, Link, AI, Source |
 | States | approved, scheduled, published, error in Buffer, yes |
-| Script | Agreed plan, Concept, Hook, Spoken script, For recording, Unified script, Speaker, Who, Say, Voice-over, Voice over, On screen, Sound, Words, Total words |
-| Hooks and cues | Template, Type, Hook type, Spoken line, Line, Second line, Second sentence, First frame, Frame 0, On-screen text, On screen text, Delivery, Why this one, Why not, Chosen hook, Round, chosen, open, none |
+| Script | Agreed plan, Concept, Hook, Spoken script, For recording, Unified script, Presenter, Speaker, Who, Say, Voice-over, Voice over, On screen, Sound, Words, Total words |
+| Hooks and cues | Template, Type, Hook type, Spoken line, Line, Second line, Second sentence, First frame, Frame 0, On-screen text, On screen text, Delivery, Why this one, Why not, Stops the scroll, Points, Chosen hook, Round, chosen, open, none |
 
 ### tokens, commands and fillerPhrases
 

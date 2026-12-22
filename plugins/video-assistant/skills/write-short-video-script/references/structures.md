@@ -85,10 +85,11 @@ Each line is a joke or a step; cut all the exposition. Everyday, recognizable pr
 
 ### Visual video
 
-The creator is not on camera: motion graphics scenes, with screenshots, b-roll or generated images when the piece has them, tell the piece in 15 to 45 seconds, with the creator's voice-over or without voice. The backbone is the common anatomy; what changes is who carries each part.
+Nobody is on camera: motion graphics scenes, b-roll and generated images tell the piece in 15 to 45 seconds, with a voice-over or in **visual only**, with text and music. A version of a video that had someone on camera takes its angle and its facts, and tells them again with images of its own. The backbone is the common anatomy; what changes is who carries each part.
 
 - When the creator narrates, the narration carries the story and each scene shows the thing being named. On-screen text is the subtitles plus what the voice does not say (a figure, a date, a label).
-- With no narration, the script is what gets written on screen: one idea per screen, a headline of up to 8 words and at most one supporting line, written to be read once (budget in `pacing.md`). The music marks the rhythm.
+- With no narration, the script is what gets written on screen: one idea per screen, a headline of up to 5 words and at most one supporting line of up to 7, written to be read once (budget in `pacing.md`). The music marks the rhythm.
+- In visual only, the visual idea is the piece: it has to be understood without voice, and it is chosen before the building (step 5 of the process). A screenshot of the product appears only where it proves something.
 - Every beat is a scene with one lead visual that does something: a figure that counts, a document with its key line marked, a label that gets struck out, steps that get their check. A beat with nothing to show is cut or merged.
 - The hook is frame 0: the headline and its image are understood in silence in about a second. No title card.
 - If the brand guide defines an illustrated character of the creator, it is their only presence, usually at the close next to the CTA. It is not a talking avatar and does not lip-sync.
@@ -102,6 +103,19 @@ An announcement or a finding, the most common case:
 5. Payoff and CTA on the closing screen.
 
 Other shapes that fit the format: a comparison (the two things side by side, then the verdict), steps (one screen per step, arriving from the side), a single figure explained (the number, what it measures, what it means for the viewer), and the visual explainer, built like the educational talking head with the metaphor animated instead of told: each beat is a transformation of the same visual world (an object that fills, splits or changes state), not a new scene.
+
+### A piece that sells or is made for a client
+
+Its argument comes before the plan (whose problem, what it costs them, what changes, the proof, the main objection).
+
+1. Hook: the problem as the person lives it, or the result they want, naming the situation and never blaming them. No "POV:" and no reproach ("you're doing it wrong", "stop wasting money").
+2. Cost: what the problem takes from them, with a concrete case.
+3. Turn: what changes with the offer, shown working.
+4. Proof: a real result, a client who agreed to appear or the product doing it. Never an invented figure or testimonial.
+5. Objection: the main one, answered in a sentence.
+6. CTA: one concrete action, with where and how ("write to us by message with the date of your event"), never "find out more".
+
+Disclose the commercial relationship where the platform or the law asks for it.
 
 ## Re-hooks that work
 

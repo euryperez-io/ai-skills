@@ -620,6 +620,7 @@ const isHook = text => String(text || "").toLowerCase().startsWith({{HOOK_LABEL}
     const props = [];
     if (h.score) props.push([t("score"), `<span class="pv-prop__mono">${esc(h.score)}/16</span>`]);
     if (h.lever) props.push([t("lever"), `<span class="pv-prop__strong">${esc(h.lever)}</span>`]);
+    if (h.points) props.push([t("points"), esc(h.points)]);
     if (h.template) props.push([t("template"), esc(h.template)]);
     if (h.on_screen_text) props.push([t("on_screen_text"), `<span class="pv-prop__mono">${esc(h.on_screen_text)}</span>`]);
     if (h.frame0) props.push([t("frame0"), esc(h.frame0)]);
@@ -687,6 +688,7 @@ const isHook = text => String(text || "").toLowerCase().startsWith({{HOOK_LABEL}
       const checked = String(h.id) === selectedId;
       const props = [];
       if (h.lever) props.push([t("lever"), `<span class="pv-prop__strong">${esc(h.lever)}</span>`]);
+      if (h.points) props.push([t("points"), esc(h.points)]);
       if (h.template) props.push([t("template"), esc(h.template)]);
       if (h.frame0) props.push([t("frame0"), esc(h.frame0)]);
       if (h.on_screen_text) props.push([t("on_screen_text"), `<span class="pv-prop__mono">${esc(h.on_screen_text)}</span>`]);

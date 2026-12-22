@@ -1,6 +1,6 @@
 # Hook references
 
-Hooks from creators the user likes, analyzed to copy their structure, never their content: transcribe the first line of a video that performed well, keep the structure and fill it with the facts of the new piece. `recommend-video-hook` reads this file before proposing and prioritizes it over its general templates, because it reflects the brand's taste.
+Hooks from creators the user likes, analyzed to copy their structure, never their content: transcribe the first line of a video that performed well, keep the structure and fill it with the facts of the new piece. `recommend-video-hook` reads this file before proposing, next to its own catalog: both give candidates and the ranking decides.
 
 This file lives in the workspace as `editorial/hook-references.md`.
 

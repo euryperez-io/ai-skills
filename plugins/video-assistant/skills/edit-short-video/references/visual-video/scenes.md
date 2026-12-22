@@ -18,7 +18,7 @@ The layout is full-frame scenes: one scene on screen at a time over a backdrop t
 Text on a scene:
 
 - With voice-over, the rule of the talking-head piece holds: the subtitles carry what is said, and a scene adds only what is not spoken (a figure, a date, a label), 6 words at most.
-- Without voice, the text of the scenes is all the script there is. A screen reads as one headline of up to 8 words and at most one supporting line of up to 10; a short tag above the headline, a pill and the labels printed on the visual get a glance and are not counted. Sizes come from "Typography and scale" in `references/visual-system/typography.md`.
+- Without voice, the text of the scenes is all the script there is. A screen holds one block of up to 12 words: a headline of up to 5 and at most one supporting line of up to 7; a short tag above the headline, a pill and the labels printed on the visual get a glance and are not counted. Sizes come from "Typography and scale" in `references/visual-system/typography.md`.
 
 ## See also
 

@@ -35,7 +35,7 @@ def timing(scenes, cut):
     for i, scene in enumerate(scenes):
         text = " ".join(str(scene[k]) for k in ("kicker", "pill", "text", "support", "note", "payoff") if scene.get(k))
         words = re.findall(r"\w+(?:['’-]\w+)*", text)
-        read = max(.5 + .25 * len(words), len(text) / 22)
+        read = .3 * len(words)
         length = read + (.45 if i else 0) + (.8 if i == len(scenes)-1 else 0) + scene.get("visual", 0)
         frames.append(frames[-1] + math.ceil(30 * scene.get("seconds", length)))
     return frames

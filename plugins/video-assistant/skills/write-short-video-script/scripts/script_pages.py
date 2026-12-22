@@ -2,8 +2,9 @@
 the pages.
 
 script.md and hooks.md have their headings, field names and column names in the user's language. Map headings and
-labels in the workspace's video-assistant.json under fields. Match recording headers by label in any order. The alternatives of hooks.md are # | Template | What stops the scroll | Spoken line | Second line | Frame 0 |
-On-screen text | Score.
+labels in the workspace's video-assistant.json under fields. Match recording headers by label in any order. The alternatives of hooks.md are a numbered
+list, `1. ★ **"<spoken line>"** 15/16` with its `- Label: value` lines below, or the table # | Template | What stops the
+scroll | Spoken line | Second line | Frame 0 | On-screen text | Score.
 
 The pages' own texts are LABELS, in English. To show them in the user's language, write labels.json in the pages'
 folder (social/<piece>/edit/script/) with the keys to replace (any subset of LABELS, plus "lang" for the page
@@ -56,6 +57,8 @@ FIELDS = {
     "on_screen_text": labels_for("On-screen text", "On screen text"),
     "delivery": labels_for("Delivery"),
     "why": labels_for("Why this one", "Why not"),
+    "lever": labels_for("Stops the scroll", "What stops the scroll"),
+    "points": labels_for("Points"),
     "say": labels_for("Say", "Voice-over", "Voice over"),
     "on_screen": labels_for("On screen"),
     "sound": labels_for("Sound"),
@@ -117,6 +120,7 @@ LABELS = {
     "recommended": "Recommended",
     "score": "Score",
     "lever": "Lever",
+    "points": "Points",
     "template": "Template",
     "on_screen_text": "On-screen text",
     "frame0": "Frame 0",
@@ -141,7 +145,7 @@ LABELS = {
     "clip": "Clip",
     "part": "Part",
     "sentence": "Sentence",
-    "speaker": "Speaker",
+    "speaker": "Presenter",
     "how_to_say": "How to say it",
     "no_recording_table": "This script has no \"For recording\" table yet.",
     "no_concept": "This script has no concept section.",
@@ -342,6 +346,23 @@ def table(text):
     return headers or [], rows
 
 
+def listed_hooks(text):
+    """The hooks of a numbered list: `1. ★ **"<line>"** 15/16` and, below it, its `- Label: value` lines."""
+    out = []
+    for ln in text.splitlines():
+        m = re.match(r"^(\d+)[.)]\s+(.+)$", ln)
+        if m:
+            score = re.search(r"\b(\d+)\s*/\s*\d+", m.group(2).rsplit("**", 1)[-1])
+            bold = re.search(r"\*\*(.+?)\*\*", m.group(2))
+            out.append({"id": m.group(1), "recommended": "★" in m.group(2), "score": score.group(1) if score else "",
+                        "line": unquote(bold.group(1) if bold else m.group(2).replace("★", ""))})
+        elif out and ln.strip() and ln[0].isspace():
+            f = field(ln)
+            if f and f[0] in ("template", "lever", "second", "frame0", "on_screen_text", "delivery", "why", "points"):
+                out[-1][f[0]] = second_line(f[1]) if f[0] == "second" else plain(f[1])
+    return [h for h in out if any(k in h for k in ("template", "frame0", "on_screen_text"))]
+
+
 def is_open(how):
     return bool(re.search(OPEN_WORDS, how or "", re.I))
 
@@ -434,7 +455,7 @@ def parse_script(path):
         if sentence:
             how = cell(row, "How to say it", "How")
             out["clips"].append({"clip": cell(row, "Clip") or f"{len(out['clips']) + 1:02d}",
-                                 "part": cell(row, "Part"), "speaker": cell(row, "Speaker", "Who"),
+                                 "part": cell(row, "Part"), "speaker": cell(row, "Presenter", "Speaker", "Who"),
                                  "sentence": sentence, "how": how, "open": is_open(how)})
 
     beat = None
@@ -491,27 +512,34 @@ def parse_hooks(path, labels):
         cards[m.group(1)] = info
 
     rounds, hooks = [], []
-    for h, body in sections:
+    for h_title, body in sections:
         headers, rows = table(body)
-        if len(headers) < 6 or headers[0].strip() != "#":
+        in_table = len(headers) >= 6 and headers[0].strip() == "#"
+        listed = [] if in_table else listed_hooks(body)
+        if not in_table and not listed:
             continue
         n = len(rounds) + 1
-        m = re.search(ROUND_WORDS, h, re.I)
+        m = re.search(ROUND_WORDS, h_title, re.I)
         rid = f"round-{m.group(1) if m else n}"
         if any(r["id"] == rid for r in rounds):
             rid = f"round-{n}-{len(rounds)}"
-        label = fill(labels["round_n"], n=m.group(1)) if m else (fill(labels["round_n"], n=n) if n > 1 else labels["alternatives"])
+        label = fill(labels["round_n"], n=m.group(1)) if m else labels["alternatives"]
         note, rec, seen_table = [], [], False
         for ln in body.splitlines():
             s = ln.strip()
-            if s.startswith("|"):
+            if s.startswith("|") or (listed and re.match(r"^\d+[.)]\s", ln)):
                 seen_table = True
             elif s and not seen_table:
                 note.append(s)
             elif s.startswith("★"):
                 rec.append(plain(s.lstrip("★ ")))
-        rounds.append({"id": rid, "label": label, "title": plain(h), "note": plain(" ".join(note)),
-                       "recommendation": " ".join(rec), "count": len(rows)})
+        rounds.append({"id": rid, "label": label, "title": plain(h_title), "note": plain(" ".join(note)),
+                       "recommendation": " ".join(rec), "count": len(rows) if in_table else len(listed)})
+        for h in listed:
+            hooks.append({"round_id": rid, "round_title": plain(h_title), "template": "", "lever": "", "second": "", "frame0": "",
+                          "on_screen_text": "", "delivery": "", "why": "", "points": "", **h, "score_num": int(h["score"] or 0)})
+        if listed:
+            continue
         full = len(headers) >= 8          # # | Template | Lever | Spoken line | Second line | Frame 0 | On-screen text | Score
         for r in rows:
             raw = r[0]
@@ -522,11 +550,11 @@ def parse_hooks(path, labels):
             score_raw = r[7] if full else r[-1]
             score = re.search(r"\d+", score_raw or "")
             card = cards.get(hid, {})
-            hooks.append({"id": hid, "round_id": rid, "round_title": plain(h), "recommended": "★" in raw,
+            hooks.append({"id": hid, "round_id": rid, "round_title": plain(h_title), "recommended": "★" in raw,
                           "template": plain(r[1]), "lever": plain(r[2]), "line": line, "second": second,
                           "frame0": plain(r[5] if full else r[4]), "on_screen_text": plain(r[6]) if full else "",
                           "score": score.group(0) if score else "", "score_num": int(score.group(0)) if score else 0,
-                          "delivery": card.get("delivery", ""), "why": card.get("why", "")})
+                          "delivery": card.get("delivery", ""), "why": card.get("why", ""), "points": ""})
     if not chosen and chosen_line:
         chosen = next((x["id"] for x in hooks if norm(x["line"]) == norm(chosen_line)), "")
     return chosen, rounds, hooks
