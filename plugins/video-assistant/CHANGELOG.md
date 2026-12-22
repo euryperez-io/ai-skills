@@ -28,6 +28,7 @@ All notable changes to the video-assistant plugin. The format follows [Keep a Ch
 - A video without its cover is not scheduled unless the progress of the piece says it goes without one; a Story needs neither cover nor caption. A channel with a full queue stops the schedule before anything is prepared. Deleting a post waits for the user's yes; a new time they give is applied directly.
 - AI changes the face, the expression or the gesture of a real person only with permission each time.
 - The script template has a `Presenter` column. `Speaker` still works.
+- The reference frames of the layout gate are neutral drawings in the colors of the example brand, with the same framing.
 - The verified HyperFrames version goes from 0.10.10 to 0.10.44: same frames, check and render of the visual video template.
 
 ### Fixed
