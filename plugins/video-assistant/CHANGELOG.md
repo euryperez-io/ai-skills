@@ -2,6 +2,13 @@
 
 All notable changes to the video-assistant plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.7.2] - 2026-12-22
+
+### Changed
+
+- The cover is chosen in two steps: the user first picks its frame among ten distinct, sharp moments of the video, shown numbered in a sheet and as separate files, and only then are the concepts and design alternatives made, all on that frame. No design is shown before the frame is chosen. `edit-short-video` names this order where it hands the cover over.
+- `frames.sh` numbers each frame in its contact sheet next to its time.
+
 ## [1.7.1] - 2026-12-22
 
 ### Added
