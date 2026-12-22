@@ -3,7 +3,7 @@
 The formats below are the usual ones, not a closed list; a piece that fits none takes the full system of the educational format and states its differences in the proposal.
 
 - **Educational:** the full system; a visual change with a function every 5 to 10 s, denser in the first 6 s.
-- **Demo:** picture in picture, dynamic zoom, a window with the screen or the steps, arrows and highlights over the screenshot, steps with pills.
+- **Demo:** picture in picture, dynamic zoom, a window with the screen or the steps, arrows and highlights over the screenshot, steps with pills. The result is already on screen, large enough to read on a phone, when the voice says its benefit; no cut, change of speed or late b-roll separates them.
 - **Opinion:** fewer graphics, more of the creator; "Fact" and "Opinion" pills; a quote if there is one; minimal music or none.
 - **Progress update** (one episode of work shown as it advances, for example a build-in-public series, a challenge or a renovation diary): a real figure on screen, the real state of the work as the first frame, a "Day N" label.
 - **Community or event (recap):** the creator to camera in hook and closing, the creator's own b-roll in blocks with short shots, one figure in giant typography at most, music somewhat more present (13 to 15 dB below the voice) and muted in to-camera sections if it gets in the way.
