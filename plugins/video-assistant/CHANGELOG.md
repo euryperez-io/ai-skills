@@ -13,6 +13,7 @@ All notable changes to the video-assistant plugin. The format follows [Keep a Ch
 
 - Step 5, Visual direction, is skipped without asking in camera only, and the progress says why. In visual only the user can skip it too; the agent recommends not to and says why. A step the user skipped is not offered again in the edit proposal.
 - A visual-only piece gets the review page of its script without the recording page.
+- In steps 5, 10, 11, 12 and 13 the images, the video or the audio are shown or sent in the conversation itself, not only as a path, because the user may be on another device. Changes to the video are asked for with their second.
 
 ## [1.8.0] - 2026-12-22
 

@@ -28,7 +28,7 @@ Tell the agent your idea ("I want to make a short video about…") or give it wh
 | 8 Edit proposal, 9 Sound, 10 Visual test, 11 Review render, 12 Final render | Approve the proposal, choose the sounds by ear and approve what you see before each render | 9: listen and choose. 10: review the visuals, only when they are built before the recording |
 | 13 Cover, 14 Caption, 15 Publication | Choose the frame, approve the cover and the captions, and authorize the publication | No |
 
-When a step opens a page, the message gives you its address and says whether you answer on it or in the chat. After each step it says what came out, whether it needs anything from you and what comes next. The progress stays in the piece's `piece.md`: open another conversation, ask to continue the piece and it goes on from the same step. You can also join midway, with a video already recorded or edited. [PROCESS.md](PROCESS.md) has every step in full.
+When a step opens a page, the message gives you its address and says whether you answer on it or in the chat. In the others the images, the video and the audio come in the conversation itself, so you can follow it from another device, and you ask for each change to the video with its second ("0:12, the title covers the hand"). After each step it says what came out, whether it needs anything from you and what comes next. The progress stays in the piece's `piece.md`: open another conversation, ask to continue the piece and it goes on from the same step. You can also join midway, with a video already recorded or edited. [PROCESS.md](PROCESS.md) has every step in full.
 
 ## Guides
 

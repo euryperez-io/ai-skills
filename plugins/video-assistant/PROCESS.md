@@ -16,13 +16,13 @@ Each step ends with something delivered. When it needs the user, it waits for th
 | 8 | Edit proposal | The cut, the layers of each beat, the b-roll and the sound plan | `proposal.md` and the space map | **Approve** it, and **choose** the main color or background first when the brand guide admits several | No | edit-short-video |
 | 9 | Sound | Candidates of music and effects, with their license | The approved sounds | **Choose** them by listening | **Listen** and choose, on the page | find-video-audio |
 | 10 | Visual test | The project built and its key frames | The approved frames | **Approve** them | **Review** the visuals, only when they are built before the recording. Answered in the chat | edit-short-video |
-| 11 | Review render | The whole video, reviewed before it is shown | The review render | **Watch** it and **approve** it or ask for changes | No | edit-short-video |
+| 11 | Review render | The whole video, reviewed before it is shown | The review render | **Watch** it and **approve** it, or ask for each change with its second | No | edit-short-video |
 | 12 | Final render | The master, the light version and the audio as the platforms compress it | The files in `export/` | **Confirm** the final render and **listen** to the compressed audio | No | edit-short-video |
 | 13 | Cover | Ten frames, then the designs on the chosen one | The covers of each channel | **Choose** the frame, and the background color or image when the design uses one, and **approve** the cover | No | design-reel-cover |
 | 14 | Caption | A caption per channel, and the alternative text of photos and carousels | The captions in `piece.md` | **Approve** them | No | write-caption |
 | 15 | Publication | The plan of each channel, then the post in its queue or published | The links in `piece.md` | **Authorize** it | No | schedule-social-piece, or the workspace's own way |
 
-**Web page** says in which steps one opens, what for and where the user answers. In the others everything is shown and answered in the chat. `analyze-video` serves the pages: without it, those steps go to the chat too.
+**Web page** says in which steps one opens, what for and where the user answers. In the others everything is shown and answered in the chat. Each page is a fixed template that a script fills with the piece's data: the agent passes the data and never writes or edits HTML. `analyze-video` serves the pages: without it, those steps go to the chat too.
 
 ## The kind of video
 
@@ -68,6 +68,8 @@ With `direct`, a piece is a story only when the user asks for it (a sketch is on
 
 - **At the start of a piece**, show the whole list, numbered and in the user's language: what each step delivers, **You:** and the action in the ones that wait for the user, **Page:** with what it is for and where to answer in the ones that open one, and the ones that do not apply with their reason.
 - **When a step with a page starts** and the page already answers, announce it: what it is for, its address, one that opens on the device the user is on, and where to answer. `Step 7 of 15: Takes. Choose yours at <address>: each choice is saved on the page. Tell me here when you finish.`
+- **What is decided in the chat is seen and heard in the chat.** In steps 5, 10 (when it opens no page), 11, 12 and 13 the images, the video or the audio are shown in the conversation itself, or sent through the channel the user follows it from. The path of the file goes with them and never replaces them, because the user may be on another device. A file too large to send goes in a light version, except the compressed audio of step 12, which goes as it is so nothing encodes it again. When the conversation cannot show or send files, open them on the user's screen if they are at that computer; otherwise say so and ask where to leave them.
+- **Changes to a video are asked for with their second.** When showing it, ask for them that way: `Step 11 of 15: Review render. Watch it whole and approve it, or tell me each change with its second: "0:12, the title covers the hand".` Frames carry their second too. A change without one is located first and said back with its second before touching anything.
 - **At the end of each step**, say it in a few lines: `Step 4 of 15 done: Script`, what came out and where it is, what is needed from the user (exactly what, or "nothing"), and which step is next. The numbers are always the ones of the table, also when some steps do not apply.
 - **The progress lives in `piece.md`**, updated before that message, so any conversation takes the piece up at the same point:
 

@@ -686,8 +686,11 @@ print([(h["id"], h["recommended"], h["score"], h["line"], h["template"]) for h i
         self.assertEqual({number for number, row in steps.items() if row[5] != "No"}, set(pages))
         self.assertEqual({str(path.relative_to(SKILLS)) for path in SKILLS.glob("*/assets/*.html") if "{{L." in path.read_text(encoding="utf-8")},
                          set(pages.values()))
+        # A script of the same skill fills each template, so the agent writes no HTML.
         for number, page in pages.items():
             with self.subTest(number):
+                skill, name = page.split("/")[0], page.split("/")[-1]
+                self.assertTrue(any(name in path.read_text(encoding="utf-8") for path in (SKILLS / skill / "scripts").glob("*.py")))
                 self.assertIn(page.split("/")[0], steps[number][6])
                 self.assertEqual("on the page" in steps[number][5], 'fetch("choose"' in (SKILLS / page).read_text(encoding="utf-8"))
         guide = (PLUGIN / "README.md").read_text(encoding="utf-8").split("| Steps | You | Web page |")[1].split("\n\n")[0]
@@ -697,6 +700,7 @@ print([(h["id"], h["recommended"], h["score"], h["line"], h["template"]) for h i
         for mark, number, name, page in re.findall(r"- \[(.)\] (\d+) ([^(:\n]+?)(?: \((page: )[^)]*\))?(?::.*)?$", example, re.M):
             self.assertEqual(name, steps[int(number)][1])
             self.assertEqual(bool(page), int(number) in pages)
+        self.assertIn("In steps 5, 10 (when it opens no page), 11, 12 and 13 the images, the video or the audio are shown in the conversation itself", process)
         self.assertRegex(example, r"- Kind: camera only\n(?:.*\n)*\s*- \[-\] 5 Visual direction: camera only")
 
     def test_kinds_of_video(self):
