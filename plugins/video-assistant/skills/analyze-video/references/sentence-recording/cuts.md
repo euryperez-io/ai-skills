@@ -28,6 +28,11 @@ Writes in each row the in and out point of each take, in seconds of the original
 | Held reaction | With `hold`, the out point is the end of the voice plus those seconds, without going past the start of the next take of the clip. That start is where the next take's voice begins, so the hold can include the person getting ready for the next repetition (a breath, the mouth opening, a hand moving): check the hold of every candidate with `frame-sheet.py` and set `manual_out` at the first change. When reviewing the favorite, check that this take has the reaction: the score only listens, and if the favorite does not have it, another one is set with `favorite_locked` and its reason. |
 | Manual in and out points | `manual_out` holds the shot on a visual punchline (an object landing on the table after the last word) while the face stays still; check it first with frames. `manual_in` fixes an in point the audit shows wrong when the cause is the material (a word boundary Whisper misplaces next to a short pause). Both are kept when recomputing. |
 
+What does not move a cut:
+
+- **A blink**, before or after the voice, with the eyes back on the camera and the rest of the face still. It is natural and nobody notices it. A blink that starts a glance away is a glance.
+- **A difference of 10 to 20 ms** between two measurements of the same edge: it is measurement noise, less than a frame at 30 fps. A cut is moved for what is seen or heard, never for that figure.
+
 To change how the voice is detected (`vad.py`), measure before and after with `voice-bank.py <rec> <analysis>` (same dependencies as `cuts.py`, without opencv): it degrades the audio of the takes with noise, lower level, a click and breaths before and after the sentence, and reports how much the edges move. The change goes in only if it does not worsen those figures and leaves the already approved cuts of a piece unchanged (run `cuts.py` on a copy of its `sentences.json` and compare).
 
 ## See also

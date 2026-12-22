@@ -109,7 +109,7 @@ Other shapes that fit the format: a comparison (the two things side by side, the
 Its argument comes before the plan (whose problem, what it costs them, what changes, the proof, the main objection).
 
 1. Hook: the problem as the person lives it, or the result they want, naming the situation and never blaming them. No "POV:" and no reproach ("you're doing it wrong", "stop wasting money").
-2. Cost: what the problem takes from them, with a concrete case.
+2. Cost: what the problem takes from them, with a concrete case. Problem and cost take about 8 to 10 seconds.
 3. Turn: what changes with the offer, shown working.
 4. Proof: a real result, a client who agreed to appear or the product doing it. Never an invented figure or testimonial.
 5. Objection: the main one, answered in a sentence.
@@ -138,7 +138,7 @@ What does not re-hook: a cut without new content, a zoom, a sound effect, anothe
 - **Which one.** Instagram names watch time, likes and sends as its main signals, with sends weighing somewhat more with non-followers. No platform data shows that asking for a send produces more sends, so a send CTA ("send it to whoever is planning this", "pass it to your team") is a recommendation for pieces someone would really forward, not a lever on reach.
 - **Follow.** When a follow fits the piece better than a send, use the follow line the voice guide defines, if it has one. It is the preferred line, not a fixed closing: the user decides per piece.
 - Saves come from steps, templates, checklists and examples; shares, from identifiable opinions and surprising results (editorial observation, no study).
-- Asking to "comment a word, number or emoji" counts as engagement bait on Instagram. An open question the creator wants to answer is fine.
+- Asking to "comment a word, number or emoji" counts as engagement bait on Instagram. An open question the creator wants to answer is fine. The exception is an approved direct message campaign ("CTA" in `SKILL.md`).
 
 ## Mistakes that bore
 
