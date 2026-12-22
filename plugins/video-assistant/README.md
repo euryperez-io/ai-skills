@@ -142,7 +142,7 @@ Both keys are unset by default, and the plugin never picks a value for them.
 | Key | Effect |
 |---|---|
 | `scriptCritic` | Who critiques every script after the agent's review and before the user sees it, and how to reach it (or the file that says how). Unset: no critique step. |
-| `schedule` | `true` when the workspace schedules its pieces with `schedule-social-piece`: once the cover and the caption are approved, the agent suggests scheduling and does it on the user's yes. Unset or `false`: the piece ends with its cover and caption approved. |
+| `schedule` | `true` when the workspace schedules its pieces with `schedule-social-piece`: once the cover and the caption are approved, the agent suggests scheduling and, on the user's yes, `schedule-social-piece` prepares its plan and schedules only with the user's authorization of it. Unset or `false`: the piece ends with its cover and caption approved. |
 
 ## Outside accounts
 

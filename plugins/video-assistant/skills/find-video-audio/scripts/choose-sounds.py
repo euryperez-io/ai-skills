@@ -12,7 +12,8 @@ Reads <candidates_dir>/sounds.json: a list with one row per moment of the layer 
 required: with them the user judges whether the sound fits. "file" and "favorite" are paths relative to
 <candidates_dir>: effects in sfx/, music beds in music/ (a row for the music has "music/<file>" options). Rows with
 "signature": true are fixed brand sounds: they are shown to be heard in context, with a single option, and the page
-filters the moments into all, to choose and signature.
+filters the moments into all, to choose and signature. An effect row starts with its favorite selected; a music row
+shows its favorite marked but selects nothing until the user picks one.
 
 The music is heard in two passes: first every candidate alone, without the voice, and then every candidate over the
 voice, where the choice is made. The second pass plays the fragment that follows the hook (--voice: the cut master or
@@ -199,7 +200,7 @@ for n, f in enumerate(rows, 1):
     options = f.get("options") or []
     if not options: sys.exit(f"Row {clip}: no \"options\"")
     files = [o.get("file") for o in options]
-    selected = f.get("chosen") or f.get("favorite")
+    selected = f.get("chosen") or (None if is_music(f) else f.get("favorite"))   # the music waits for the user's own pick
     if f.get("favorite") and f["favorite"] not in files: sys.exit(f"Row {clip}: the favorite {f['favorite']} is not among its options")
     signature = bool(f.get("signature"))
     n_signature += signature
