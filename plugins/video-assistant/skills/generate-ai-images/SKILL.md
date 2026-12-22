@@ -41,8 +41,9 @@ Each effect is generated to the user's request; there is no fixed effect library
 ## Limits
 
 - The creator's face is never generated from scratch: mode 1 always starts from a real photo of them from the piece.
+- Changing the face, the expression or the gesture of a real person needs their permission every time, asked before generating and saying what would change; the permission for one image does not cover the next one. When the person in the image is not the user, the permission is theirs. A new photo is always offered first.
 - Never real people or people resembling someone specific. Fictional people only to illustrate a situation or a concept, never presented as real (client, event attendee, testimonial, review) nor in place of the creator, and sparingly: stock-photo aesthetics weaken a personal brand.
-- Never third-party brands or logos, nor anything that passes itself off as real (screenshots, receipts, documents, news).
+- Never third-party brands or logos, nor anything that passes itself off as real (screenshots, receipts, documents, news, or a product, its screen or its result).
 - Every generated image is presented marked as generated, next to the real one when there is one, and does not go into a piece without approval from the user.
 - Every generated image that is used is noted in the piece's `piece.md`, and the record's header carries `- AI: yes`, the field a scheduler reads to flag the content as AI-generated on the platforms (`schedule-social-piece` does, when it is installed).
 
@@ -66,7 +67,7 @@ Commands are run from the workspace root; `<skills>` is the folder where these s
      uv run -q --python 3.11 --with numpy --with "opencv-python-headless<5" --with pillow python <skills>/generate-ai-images/scripts/compare-face.py <work>/base.png <work>/a.png <work>/a-face.png
      ```
      Look at the crop at full size (features, skin, hair, accessories, expression) and check hands (five fingers, jewelry, proportion), clothes and background in the full image. Discard any version that changes the identity. The script stops when the generated image has other proportions than the base: regenerate asking for the same aspect ratio.
-   - Modes 2 and 3: it looks real (or in the requested style), with no text, brands, deformations or background edges; the effect is the requested phenomenon.
+   - Modes 2 and 3: seen at full size, it looks real (or in the requested style): hands and anatomy, perspective, shadows that agree with the light, no repeated elements, accidental text, brands, watermarks or background edges; the effect is the requested phenomenon.
 5. **Present** the versions side by side in a single image, next to the real photo when there is one, each under a label that says which one is real and which ones are generated:
    ```bash
    python3 <skills>/generate-ai-images/scripts/side-by-side.py <work>/versions.png "<Real photo>" <work>/base.png "<A · generated>" <work>/a.png "<B · generated>" <work>/b.png

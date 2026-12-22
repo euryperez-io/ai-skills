@@ -1,6 +1,6 @@
 # Platforms: limits, signals and rules
 
-Consulted on 2026-10-26 (Instagram for Creators, Adam Mosseri, TikTok Community Guidelines and TikTok for Business, YouTube Help and blog, LinkedIn Help and guides); the links in "Sources" were checked on 2026-11-20. A statement in the table that has no link there is given as reported. These facts change: before stating one in public, check it against the platform's current help pages.
+Consulted on 2026-10-26 (Instagram for Creators, Adam Mosseri, TikTok Community Guidelines and TikTok for Business, YouTube Help and blog, LinkedIn Help and guides); the links in "Sources" were checked on 2026-11-20. A statement in the table that has no link there is given as reported. These facts change: before stating one in public, or when more than `platformLimitsDays` days (90 by default) have passed since that date, check it against the platform's current help pages.
 
 ## Comparison table
 

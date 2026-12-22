@@ -1,0 +1,102 @@
+# The process of a piece
+
+From the idea to the publication, a piece goes through 15 steps. They are defined only here: every skill names the steps it covers and follows this file.
+
+Each step ends with something delivered. When it needs the user, it waits for them; otherwise it goes on to the next one by itself. A skill asks for what the table says and for nothing else, except a fact only the user knows or a required tool that is missing.
+
+| # | Step | What is done | What it delivers | What it needs from the user | Skill |
+|---|---|---|---|---|---|
+| 1 | Brief | The idea, the goal, the channels and length, the kind of video and who presents | The piece folder, with `piece.md` and its progress | **Choose** the kind of video and answer what the idea leaves open | write-short-video-script |
+| 2 | Research | Claims, figures and news checked against their sources; the angle | `research.md` | Nothing; **choose** the angle when two are equally good | research-content-topic |
+| 3 | Plan and hook | Payoff, beats and 10 ranked hooks | The approved plan and `hooks.md` | **Approve** the plan and **choose** the hook | write-short-video-script, recommend-video-hook |
+| 4 | Script | The script written, reviewed and, with a critic configured, criticized | `script.md` | **Approve** it | write-short-video-script |
+| 5 | Visual direction | 6 to 8 directions for how the piece looks | The chosen direction in `script.md` | **Choose** one. To camera or voice-over it is offered, and the user can skip it | write-short-video-script, edit-short-video |
+| 6 | Recording | The script clip by clip and its recording page | The files in `source/recording/` | **Record** | write-short-video-script |
+| 7 | Takes | Every take transcribed, matched to its sentence, cut and audited | The chosen takes in `sentences.json` | **Choose** the best take of each sentence | analyze-video |
+| 8 | Edit proposal | The cut, the layers of each beat, the b-roll and the sound plan | `proposal.md` and the space map | **Approve** it, and **choose** the main color or background first when the brand guide admits several | edit-short-video |
+| 9 | Sound | Candidates of music and effects, with their license | The approved sounds | **Choose** them by listening | find-video-audio |
+| 10 | Visual test | The project built and its key frames | The approved frames | **Approve** them | edit-short-video |
+| 11 | Review render | The whole video, reviewed before it is shown | The review render | **Watch** it and **approve** it or ask for changes | edit-short-video |
+| 12 | Final render | The master, the light version and the audio as the platforms compress it | The files in `export/` | **Confirm** the final render and **listen** to the compressed audio | edit-short-video |
+| 13 | Cover | Ten frames, then the designs on the chosen one | The covers of each channel | **Choose** the frame, and the background color or image when the design uses one, and **approve** the cover | design-reel-cover |
+| 14 | Caption | A caption per channel, and the alternative text of photos and carousels | The captions in `piece.md` | **Approve** them | write-caption |
+| 15 | Publication | The plan of each channel, then the post in its queue or published | The links in `piece.md` | **Authorize** it | schedule-social-piece, or the workspace's own way |
+
+## The kind of video
+
+It is chosen in step 1, because the list depends on it. Do not ask when the idea already says it.
+
+| Kind | What it is | Steps that change |
+|---|---|---|
+| **To camera** | Someone speaks on camera | All apply. A recording in one take has nothing to choose in step 7: its cut is approved in step 8 |
+| **Voice-over** | A voice tells it and nobody is recorded on camera | Step 6 records only the voice. Step 7 does not apply: its cut is approved in step 8 |
+| **Visual only** | Text, images and music; nobody speaks or appears | Steps 6 and 7 do not apply. Step 8 leaves the space map for step 10. Step 5 is required, and its three best directions are shown as real composed frames ([how](skills/edit-short-video/references/visual-video/ideation.md)) |
+
+Ask who presents only when several people can: when the brand guide, the workspace instructions or the user name more than one. The script then has a **Presenter** line and the name in every line of dialogue.
+
+Other steps that may not apply: step 2 with nothing to verify, step 13 or 14 when the user says the piece goes without cover or caption. Step 15 is `schedule-social-piece` only when `flow.schedule` is `true`; otherwise the skill `flow.publishSkill` names, what the workspace instructions say or, without either, the user publishes the files of `export/` with the cover and caption delivered.
+
+However it is published, the same contract holds, also for the workspace's own skill:
+
+- Only a channel with its cover and its caption approved goes out, unless the user said it goes without one, which the progress records. A Story needs neither.
+- Every vertical video needs its compressed audio listened to: `edit/compressed-audio.json` holds the user's listening of that exact file, and `compressed-audio-test.py --check` of `edit-short-video` exits with 0.
+- The whole plan is shown (account, files, duration, cover, full caption, time) and waits for an explicit yes.
+- It is published once, never what is already out. If it fails halfway, read what went out before trying again.
+- The date and the link go in `piece.md` after opening the link.
+
+## The approach of the script
+
+`script.approach` in `video-assistant.json` says how a piece is told, in its hook, script, on-screen text, cover and caption:
+
+- **Direct** (`"direct"`, the default). First the idea or the concrete problem, then what to do or what is gained, and the action. It speaks to the person who watches, in sentences understood the first time. No characters, imagined scenes, opening metaphors, suspense, or closing lines that sound good and say nothing. A real case fits as proof, in one sentence, without becoming the structure. Direct removes the detour, never the warmth, the humor or the concrete examples.
+- **Story** (`"story"`). A story is the thread of the piece: someone in a situation, what goes wrong, what changes.
+
+With `direct`, a piece is a story only when the user asks for it (a sketch is one), or when it is offered as an alternative that says why it wins in this piece; it is never the recommended option. The approach agreed for the piece goes in "Concept" of `script.md`, and every review checks the piece against it.
+
+## Show it and keep it
+
+- **At the start of a piece**, show the whole list, numbered and in the user's language: what each step delivers, **You:** and the action in the ones that wait for the user, and the ones that do not apply with their reason.
+- **At the end of each step**, say it in a few lines: `Step 4 of 15 done: Script`, what came out and where it is, what is needed from the user (exactly what, or "nothing"), and which step is next. The numbers are always the ones of the table, also when some steps do not apply.
+- **The progress lives in `piece.md`**, updated before that message, so any conversation takes the piece up at the same point:
+
+  ```markdown
+  ## Progress
+
+  - Kind: visual only
+  - [x] 1 Brief
+  - [x] 4 Script: `script.md`, approved on 2026-03-02
+  - [ ] 5 Visual direction: waiting for the user to choose among three
+  - [-] 6 Recording: visual only
+  ```
+
+  All 15 steps have their line: `[x]` done, `[ ]` pending, `[-]` does not apply or skipped, with the reason.
+- **Taking up a piece**: read its progress, show the list as it stands and go on from the first pending step. A piece without progress, or one that arrives midway (a recording already made, a finished video that needs a cover), gets the same list: a step whose result exists is done, one that nobody needs any more is skipped, and work starts at the first one left. Never redo or ask about an earlier step only to complete the list.
+- **Going back** to an earlier step reopens it and the ones that depend on it.
+- **An approval covers the version it was given for.** An adaptation to another channel, length or format is approved on its own.
+- A single task that belongs to no piece (transcribing a file, a question about Buffer) shows no list.
+
+## Without the user
+
+The process waits for the user unless they ask to go on without them. Then `flow.decider` in `video-assistant.json` says who decides in their place: `"agent"` (the agent itself) or whoever it names and how to reach them, with one value for every step or one per step:
+
+```json
+{"flow": {"decider": {"default": "agent", "script": "a second reviewer, as operations/video.md says", "cover": "user"}}}
+```
+
+The keys are `brief`, `research`, `hook`, `script`, `direction`, `takes`, `proposal`, `sound`, `test`, `review`, `final`, `cover` and `caption`; `"user"` waits for them. Without the property, the agent decides in all of them.
+
+These always wait for the user: recording, publishing or scheduling, deleting a post, spending money, and changing with AI the face, the expression or the gesture of a real person.
+
+Each decision taken for the user is a row in `piece.md`, and the first thing they see when they come back is the ones left to review:
+
+```markdown
+## Decisions without the user
+
+| Step | Decision | Reason | To review |
+|---|---|---|---|
+| 7 Takes | Take 3 in clip 05 | Take 5 is livelier but changes the figure | Yes: listen to both |
+```
+
+## When something in the process fails
+
+Fix the piece first. Then fix the cause where it lives, in few words and replacing the rule that failed: anyone can correct their workspace's own instructions. A cause in the plugin, useful to everyone, is corrected in the plugin's repository only when `maintainer` is `true` in `video-assistant.json`; otherwise work around it, tell the user and, if it helps the workspace, write the local rule.

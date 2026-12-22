@@ -6,8 +6,8 @@ Reads <takes_dir>/sentences.json and ../analysis/takes.json. Writes in each row 
 "reason" (in one line) and "metrics" per take, with its total "score". The favorite is by voice only: cuts.py then
 adjusts it with what the image tells (a pause held still, eyes still at the end). Does not touch "chosen", which belongs to the user.
 A row with "favorite_locked": true keeps the favorite the agent set by hand.
-"reason" is text for the user: its phrases are the "label-reason-..." tags of ../assets/choose-takes.html (labels.py),
-so it comes out in the language the template is in.
+"reason" is text for the user: its phrases are the "reason_..." texts of labels.py, or of <takes_dir>/labels.json, which
+has to exist before this script runs when the user's language is not English.
 
 Measurements per take (relative to the other takes of the same sentence):
 - text: similarity to the decided sentence (penalizes changed words).
@@ -18,7 +18,8 @@ Measurements per take (relative to the other takes of the same sentence):
 - final_drop: whether the pitch drops on the last word ("closed") or stays up ("open"), according to the row's "intonation".
 
 The pitch is searched between 60 and 500 Hz, which covers low adult voices, high adult voices and children.
-$VOICE_PITCH_RANGE ("min-max" in Hz, for example "70-300") narrows it to one voice when the pitch jumps an octave.
+transcription.pitchRange in video-assistant.json, or $VOICE_PITCH_RANGE ("min-max" in Hz, for example "70-300"),
+narrows it to one voice when the pitch jumps an octave.
 """
 import difflib, json, os, re, subprocess, sys, tempfile
 import video_context as workspace
@@ -26,8 +27,9 @@ import video_context as workspace
 if len(sys.argv) < 3: sys.exit(__doc__)
 import numpy as np, librosa
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from labels import label, take_name
+from labels import label, load, take_name
 rec, tdir = sys.argv[1:3]
+load(tdir)
 sj = os.path.join(tdir, workspace.name("sentences.json"))
 sentences = json.load(open(sj))
 workspace.check_choices(sentences, "takes")
@@ -37,10 +39,7 @@ def take_file(row, k):
     come from several clips)."""
     return row.get("take_file", {}).get(str(k), row["file"])
 norm = lambda s: re.sub(r"[^\w ]", "", s.lower()).split()
-_range = re.fullmatch(r"\s*(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)\s*", os.environ.get("VOICE_PITCH_RANGE") or "60-500")
-if not _range or not 40 <= float(_range[1]) < float(_range[2]) <= 2000:
-    sys.exit('VOICE_PITCH_RANGE must be "min-max" in Hz, between 40 and 2000 (for example "60-500")')
-PITCH_MIN, PITCH_MAX = float(_range[1]), float(_range[2])
+PITCH_MIN, PITCH_MAX = workspace.pitch_range()
 
 def audio(f, a, b):
     with tempfile.NamedTemporaryFile(suffix=".wav") as w:
@@ -97,18 +96,18 @@ for row in sentences:
              + 0.5 * z(M["energy"]) + 0.6 * z(M["expressiveness"]) + 0.5 * z(final))
     best = ok[int(np.argmax(score))]; m = ms[best]
     reasons = []
-    if m["text"] == max(M["text"]): reasons.append(label("reason-exact" if m["text"] > 0.97 else "reason-faithful"))
-    if m["pause"] <= 0.45: reasons.append(label("reason-no-stumbles"))
-    if m["expressiveness"] >= np.median(M["expressiveness"]): reasons.append(label("reason-expressive"))
-    if m["energy"] >= np.median(M["energy"]): reasons.append(label("reason-energy"))
-    if (m["final_drop"] > 0.5) if intonation == "closed" else (m["final_drop"] < 0.5): reasons.append(label("reason-closes" if intonation == "closed" else "reason-keeps-up"))
+    if m["text"] == max(M["text"]): reasons.append(label("reason_exact" if m["text"] > 0.97 else "reason_faithful"))
+    if m["pause"] <= 0.45: reasons.append(label("reason_no_stumbles"))
+    if m["expressiveness"] >= np.median(M["expressiveness"]): reasons.append(label("reason_expressive"))
+    if m["energy"] >= np.median(M["energy"]): reasons.append(label("reason_energy"))
+    if (m["final_drop"] > 0.5) if intonation == "closed" else (m["final_drop"] < 0.5): reasons.append(label("reason_closes" if intonation == "closed" else "reason_keeps_up"))
     row["favorite"] = "Take " + "+".join(map(str, takes[best]))
-    row["reason"] = ", ".join(reasons[:3]) or label("reason-balanced")
+    row["reason"] = ", ".join(reasons[:3]) or label("reason_balanced")
     if m["text"] < 0.97:
         exact = [i for i in ok if ms[i]["text"] > 0.97]
         alt = max(exact, key=lambda i: score[ok.index(i)]) if exact else None
-        best_exact = label("reason-best-exact", take=take_name("Take " + "+".join(map(str, takes[alt])))) if alt is not None else ""
-        row["reason"] += ", " + label("reason-changes-word") + (f" ({best_exact})" if best_exact else "")
+        best_exact = label("reason_best_exact", take=take_name("Take " + "+".join(map(str, takes[alt])))) if alt is not None else ""
+        row["reason"] += ", " + label("reason_changes_word") + (f" ({best_exact})" if best_exact else "")
     for j, i in enumerate(ok): ms[i]["score"] = round(float(score[j]), 2)       # cuts.py uses it to break ties by image
     row["metrics"] = {"Take " + "+".join(map(str, takes[i])): ms[i] for i in ok}
     print(row["clip"], row["favorite"], "·", row["reason"], flush=True)

@@ -23,18 +23,18 @@ Words are seconds times words per minute divided by 60. The middle column is the
 | Length | Slow (130 wpm) | Middle (150 to 170 wpm) | Fast (190 wpm) | What fits |
 |---|---|---|---|---|
 | 15 s | ~32 | 38 to 42 | ~48 | One idea, hook and payoff |
-| 30 s | ~65 | 75 to 85 | ~95 | Hook, two beats, payoff |
+| 30 s | ~65 | 75 to 85 | ~95 | Hook with its promise, two beats, payoff, CTA of a few words |
 | 45 s | ~98 | 112 to 128 | ~143 | Hook, three beats, payoff, short CTA |
 | 60 s | ~130 | 150 to 170 | ~190 | Up to three points with an example |
 | 90 s | ~195 | 225 to 255 | ~285 | Explanation with a demo |
 | 120 s | ~260 | 300 to 340 | ~380 | Explanation with a demo and a second example |
-| 180 s | ~390 | 450 to 510 | ~570 | Mini explainer; only with a demo or story that sustains it |
+| 180 s | ~390 | 450 to 510 | ~570 | Mini explainer; only with a demo that sustains it |
 
-These figures are arithmetic, not measurements of real scripts. Without the creator's pace, aim for the center of the middle band and deliver an ordered list of cuts, because what gets cut when time runs over is the ending, which is where the payoff and the CTA are. Count the words of the spoken script when delivering. The re-hooks each length needs follow the rule in `structures.md`.
+These figures are arithmetic, not measurements of real scripts. Without the creator's pace, aim for the center of the middle band and deliver an ordered list of cuts, because what gets cut when time runs over is the ending, which is where the payoff and the CTA are. The CTA may be in that list; the payoff never is. Count the words of the spoken script when delivering. The re-hooks each length needs follow the rule in `structures.md`. With several people on camera, split the budget between them in the plan and count each one's words at their own pace.
 
 On-screen text: TikTok's ad guide says "We recommend displaying 5-10 words per second when using text" ([TikTok for Business](https://ads.tiktok.com/help/article/creative-best-practices?lang=en)), which as a reading speed equals 300 to 600 words per minute. Netflix's subtitle guides are the readability reference: 42 characters per line, two lines at most and, for adult programs, a ceiling of characters per second set per language: for example, [20 in one guide](https://partnerhelp.netflixstudios.com/hc/en-us/articles/217350977-English-Timed-Text-Style-Guide) and [17 in another](https://partnerhelp.netflixstudios.com/hc/en-us/articles/217349997-Castilian-Latin-American-Spanish-Timed-Text-Style-Guide), roughly 3 to 4 words per second. Read the TikTok figure as "short blocks", not as a pace: subtitles of 3 to 5 words and headlines of 2 to 6.
 
-On-screen budget of a visual video without voice. Short, large text is read faster than subtitles: about 4 words per second, close to an adult's average silent reading speed (Brysbaert 2019, a meta-analysis that puts silent reading of non-fiction in English at about 238 words per minute, as reported). So each screen lasts its reading time (0.5 s plus 0.25 s per word) plus its entry and a moment for its visual to act. Over a whole piece that gives about 2 to 2.5 words per second: 30 to 38 words in 15 s, 60 to 75 in 30 s, 90 to 110 in 45 s. These figures are arithmetic from the reading speed, not measurements of real pieces. Blocks of 2 to 8 words, one idea per screen. A screen that stays after it has been read feels slow, so the fix for a long piece is fewer words, not longer screens. A narrated visual video is budgeted like any spoken script, with the table above, and its screens carry the subtitles.
+On-screen budget of a visual video without voice. Each screen holds one block of up to 12 words, a headline of up to 5 and a support of up to 7, and lasts its reading time, 0.3 s per word, plus its entry and a moment for its visual to act. Over a whole piece that gives about 2 to 2.5 words per second: 30 to 38 words in 15 s, 60 to 75 in 30 s, 90 to 110 in 45 s. These figures are arithmetic from the reading time, not measurements of real pieces. One idea per screen. A screen that stays after it has been read feels slow, so the fix for a long piece is fewer words, not longer screens. A narrated visual video is budgeted like any spoken script, with the table above, and its screens carry the subtitles.
 
 Everything counted in words in this file assumes a language written with spaces between words. For a language without them, budget in characters or syllables with a published reference for that language, and keep the creator's measured pace as the figure that rules.
 
@@ -53,7 +53,7 @@ For sketches: in a study of 914 TikTok videos by five comedy creators from Spain
 
 ## What over-editing is
 
-The "retention editing" style (a cut every second or two, loud sound effects, flashes, no pauses) was abandoned by its leading exponent. MrBeast in March 2024: "This past year i've slowed down our videos, focused on story telling, let scenes breathe, yelled less, more personality, longer videos" and "our views have skyrocketed" ([Tubefilter](https://tubefilter.com/2024/03/04/mrbeast-editing-style-number-of-cuts-per-video/), which counted 38 cuts in a sampled minute of a 2023 video and 23 in one from 2024). An editor of large channels, Dan Hinz: "Fast cuts and lots of graphics won't fix a bad story" ([Descript](https://descript.com/blog/article/advice-for-video-editors-from-youtube-video-editors)).
+The "retention editing" style (a cut every second or two, loud sound effects, flashes, no pauses) was abandoned by its leading exponent. MrBeast in March 2024: "This past year i've slowed down our videos", "yelled less", and "our views have skyrocketed" ([Tubefilter](https://tubefilter.com/2024/03/04/mrbeast-editing-style-number-of-cuts-per-video/), which counted 38 cuts in a sampled minute of a 2023 video and 23 in one from 2024). Dan Hinz, an editor of large channels, says that fast cuts and lots of graphics do not fix weak content ([Descript](https://descript.com/blog/article/advice-for-video-editors-from-youtube-video-editors)).
 
 Signs of over-editing in a script or edit plan:
 

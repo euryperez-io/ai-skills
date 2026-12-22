@@ -14,6 +14,8 @@
    asked about in the chat, below the plan, because a structured question
    dialog can hide the chat; a short one can go through the agent's
    structured question tool (for example `AskUserQuestion`).
+   Two exceptions: a change of time the user asked for needs no second yes,
+   and a deletion always needs its own.
 5. One run with `--yes`. Do not retry in a loop: if it fails, read the state
    (`queue`, `posts list --status draft,error`) before repeating, so as not
    to duplicate posts.
@@ -24,7 +26,8 @@
 ## What is irreversible
 
 - A scheduled post goes out on its own at its time even if the computer is
-  off. To cancel it, `post delete <id> --yes` before that time.
+  off. To cancel it, `post delete <id> --yes` before that time, with the
+  user's yes to deleting it.
 - `--mode now` publishes instantly.
 - Deleting in Buffer a post already sent does not remove it from Instagram,
   TikTok or YouTube: that is done in each network's app.
@@ -84,5 +87,5 @@
   (Instagram type and feed, YouTube title, category and privacy, AI flags),
   changing only what was asked; the rehearsal lists what it keeps.
 - On a plan that caps scheduled posts per channel, that cap runs out long
-  before the request quota. Declare it in `BUFFER_QUEUE_LIMIT` so the plan
-  and `doctor` warn about it.
+  before the request quota. Declare it in `schedule.queueLimit` so the plan
+  stops, and `doctor` warns, at a full queue.

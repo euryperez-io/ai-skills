@@ -2,8 +2,8 @@
 """Check the scene timing of a visual video (a piece with no camera take) against its reading time or its voice-over.
 
 Usage: python3 verify-scenes.py <project_dir> [--cps N]
---cps sets the reading ceiling in characters per second for the language of the piece (default 22; a language read
-faster or slower, or one written without spaces between words, takes its own figure).
+--cps adds a reading ceiling in characters per second, for a language written without spaces between words or read at
+another pace (none by default).
 Reads index.html and, when the composition has <audio id="voice">, cut.json. A scene is an element with the classes
 "scene" and "clip". Exit code 1 if a check fails or if there is nothing to check; 2 for wrong arguments.
 
@@ -19,10 +19,10 @@ Always:
 Without voice (no <audio id="voice">), what is written on screen is the script and each screen is timed by reading:
 - read text is the text inside the elements with class "read" of the scene; labels outside them get a glance and
   are not counted;
-- a scene needs: 0.45 s of entry (not the first scene) + its reading time, 0.5 s plus 0.25 s per word read (about 4
-  words per second) and never faster than the reading ceiling in characters per second (a scene with no read text
-  needs none, and then must declare a visual) + data-visual-seconds (the time its lead visual takes to act, 0 if it has
+- a scene needs: 0.45 s of entry (not the first scene) + its reading time, 0.3 s per word read and never faster than
+  --cps when it is given (a scene with no read text needs none, and then must declare a visual) + data-visual-seconds (the time its lead visual takes to act, 0 if it has
   none) + 0.8 s of hold on the last scene;
+- it fails if a scene has over 12 words to read (a headline of 5 and a support of 7);
 - it fails if a scene lasts less than that, or over 1.5 s more (a screen left up once it has been read drags);
 - it fails if there is no <audio> from assets/music/ (music carries a piece without voice) or if the composition has
   subtitle clips (class "cap"): there is no speech to subtitle.
@@ -41,8 +41,8 @@ from html.parser import HTMLParser
 from edit_workspace import workspace
 
 FPS = 30
-CPS = 22.0                         # default reading ceiling in characters per second (--cps)
-READ_BASE, READ_WORD = 0.5, 0.25   # reading time: 0.5 s plus 0.25 s per word read
+CPS = math.inf                     # reading ceiling in characters per second (--cps)
+READ_WORD, MAX_WORDS = 0.3, 12     # seconds per word read, and words a scene may hold
 ENTRY, CLOSE_HOLD, SLACK = 0.45, 0.8, 1.5
 OVERLAP = {"behind": 0.5, "side": 0.7, "object": 0.7}   # seconds two scenes share the screen during each transition
 LEAD = 0.3                         # a voiced scene starts this long before the first word of its beat
@@ -186,7 +186,9 @@ if voice is None:
         chars, words = len(s["text"]), len(re.findall(r"\w+(?:['’-]\w+)*", s["text"]))
         if not chars and s["visual"] <= 0:
             failures.append(f"{s['label']} has no read text (class \"read\") and no data-visual-seconds: an empty screen")
-        reading = max(READ_BASE + READ_WORD * words, chars / CPS) if chars else 0
+        if words > MAX_WORDS:
+            failures.append(f"{s['label']} has {words} words to read and a scene holds up to {MAX_WORDS}: cut it or split it in two")
+        reading = max(READ_WORD * words, chars / CPS)
         need = (ENTRY if k else 0) + reading + s["visual"] + (CLOSE_HOLD if k == len(scenes) - 1 else 0)
         low = math.ceil(need * FPS - 1e-6) / FPS
         own = s["own"]

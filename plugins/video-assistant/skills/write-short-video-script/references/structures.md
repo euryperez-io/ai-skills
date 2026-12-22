@@ -1,22 +1,22 @@
 # Short script structures
 
-Sources: [MrBeast's production memo](https://www.alexanderjarvis.com/memo-how-to-succeed-in-mrbeast-production/) (2024, transcription), Parker and Stone's "but / therefore" rule (reported by [The Hustle](https://thehustle.co/the-storytelling-secrets-that-netted-matt-stone-and-trey-parker-600-million-dollars)), [Dan Harmon's story circle](https://industrialscripts.com/dan-harmons-story-circle/amp/), [TikTok for Business](https://ads.tiktok.com/help/article/creative-best-practices?lang=en) and, as reported and without links, Jenny Hoyos's method, the PAS copywriting formula and improv teaching (UCB, Second City). Links checked on 2026-11-20.
+Sources: [MrBeast's production memo](https://www.alexanderjarvis.com/memo-how-to-succeed-in-mrbeast-production/) (2024, transcription), for the story approach, Parker and Stone's "but / therefore" rule (reported by [The Hustle](https://thehustle.co/the-storytelling-secrets-that-netted-matt-stone-and-trey-parker-600-million-dollars)), [Dan Harmon's story circle](https://industrialscripts.com/dan-harmons-story-circle/amp/), [TikTok for Business](https://ads.tiktok.com/help/article/creative-best-practices?lang=en) and, as reported and without links, Jenny Hoyos's method, the PAS copywriting formula and improv teaching (UCB, Second City). Links checked on 2026-11-20.
 
 ## Common anatomy
 
-Every serious source describes the same backbone, at a different scale:
+With the direct approach, the default ("The approach of the script" in the plugin's `PROCESS.md`):
 
 | Part | Function | In a 60 s Reel |
 |---|---|---|
-| Hook | Open promise of the payoff, readable in silence | 0 to 3 s |
-| Promise or preview | What they will understand or see; in narrative, the conflict to come | 3 to 8 s |
-| Beats | Two or three units of new information, each one a "but" or "therefore" relative to the previous one, with a concrete example | 8 to 52 s |
-| Re-hook | New question, twist, example, change of register, demo; restate the premise halfway | About every 15 to 20 s (see below) |
-| Payoff | Delivers what the hook promised | The 3 to 5 s before the CTA |
+| Hook | The idea or the concrete problem, readable in silence | 0 to 3 s |
+| Promise | What to do or what is gained | 3 to 8 s |
+| Beats | Two or three units of new information (the cause, what to do, the proof, the limit), each with a concrete example | 8 to 52 s |
+| Re-hook | Example, figure, next step, limit, demo; from 45 s, restate the idea halfway | About every 15 to 20 s (see below) |
+| Payoff | Delivers what the hook promised, in a sentence that can be used | The 3 to 5 s before the CTA |
 | CTA | By default one sentence, right after the payoff; the video ends with it | Last 2 to 3 s |
 | Cut | Hard, no goodbye or outro | Last frame |
 
-Parker and Stone's rule decides the order of the beats: if "and then" fits between two beats, there is no story. If "but" (obstacle, contradiction, nuance) or "therefore" (consequence) fits, there is causality and the person needs the next beat to close the previous one.
+The most useful beat goes first, after the cause when what to do is not understood without it, and each one answers what the viewer asks at that point: why it happens, what to do, how they know it works, when it does not. A list or a set of steps is fine as such; it needs no plot to hold it together.
 
 **Re-hook cadence.** MrBeast's memo plans a "re-engagement" around minute 3 and another around minute 6 of a long video. Scaled to a 60 second piece, that gives a re-hook about every 15 to 20 seconds: two or three in a minute. It is an inference used as a starting recommendation, not data. Place the re-hooks where the account's retention curves show people leaving, and never add one that brings no new information.
 
@@ -27,14 +27,14 @@ Parker and Stone's rule decides the order of the beats: if "and then" fits betwe
 To explain an idea, a mental model or a decision.
 
 1. Hook: result first, direct promise, common mistake or real question.
-2. Promise: "in 40 seconds you'll understand why X and what to do".
-3. Beat 1: the situation that seems simple, with an example.
-4. Beat 2 ("but"): the real condition that complicates it, visible on screen.
-5. Beat 3 ("therefore"): the mental model or the solution, shown while it is explained.
+2. Promise: what to do about it, or what is gained.
+3. Beat 1: the cause, in one sentence, with an example on screen.
+4. Beat 2: what to do, shown while it is explained.
+5. Beat 3: the proof that it works (a test, a figure, a before and after).
 6. Nuance: the limit or the case where it does not apply, in one sentence.
 7. Payoff: the reusable rule or the experiment the person can do today.
 
-A move from long-form explanatory writing that fits compressed: simple situation, real condition, consequence, why the obvious options are not enough, solution, rule. The six steps do not fit in 60 seconds; choose three.
+Under 45 s, what stays is the hook with its promise, the cause in one sentence, what to do and the payoff. The proof is seen instead of told, and the nuance stays only when leaving it out would mislead.
 
 ### Tool or product demo
 
@@ -50,30 +50,30 @@ Opening with a logo, title card or the face without context is forbidden. Editor
 
 ### Opinion
 
-Structure of a conflict of ideas.
+The stance first, then what holds it.
 
-1. Hook: contrarian with conviction, real story or specific question.
-2. Acknowledge why the common belief seems reasonable, in one fair sentence.
-3. Beat ("but"): the evidence or experience that forces a revision of it.
-4. Beat ("therefore"): the creator's stance, with its condition.
-5. Payoff: what they would do differently and when they would change their mind.
+1. Hook: the stance, with conviction, or the specific question it answers.
+2. Beat: the evidence or the experience behind it.
+3. Beat: why the common belief seems reasonable and where it fails, in one fair sentence.
+4. Beat: the condition under which the stance holds.
+5. Payoff: what to do differently, and when the creator would change their mind.
 
 Separate fact, inference and opinion from the second sentence on. No provoking for the sake of provoking.
 
 ### Build in public
 
-Harmon's story circle compressed into four beats.
+What was learned first, then the project that proves it.
 
-1. Situation: the project and its real state, with a verifiable figure if one exists.
-2. Need: the problem or the decision at hand.
-3. Trial with a cost: what was tried, what broke, what it cost (time, money, pride).
-4. Return changed: what was learned and what comes next.
+1. Hook: the result, the figure or the decision, with the work on screen.
+2. The problem it solves, in a sentence.
+3. What was done and what it cost (time, money, what broke).
+4. What the viewer can take to their own project, and what comes next.
 
-In 45 seconds or less, merge situation and need into a single beat. Natural hooks: experiment or Day N, real figure, in medias res with the work already on screen. Every data point must be real; never invent results. Protect confidential information of clients, employers and third parties.
+Every data point must be real; never invent results. Protect confidential information of clients, employers and third parties.
 
 ### Humor sketch
 
-Classic structure compressed (UCB, Second City, Kyle Gordon).
+The one format that is a story by nature, so it is written when the user asks for one. Classic structure compressed (UCB, Second City, Kyle Gordon).
 
 1. Base reality in 1 to 2 seconds: where we are, who is normal.
 2. First unusual thing, framed immediately with the on-screen headline ("When...", "POV:", "Monday me:") or with another character's reaction.
@@ -85,10 +85,11 @@ Each line is a joke or a step; cut all the exposition. Everyday, recognizable pr
 
 ### Visual video
 
-The creator is not on camera: motion graphics scenes, with screenshots, b-roll or generated images when the piece has them, tell the piece in 15 to 45 seconds, with the creator's voice-over or without voice. The backbone is the common anatomy; what changes is who carries each part.
+Nobody is on camera: motion graphics scenes, b-roll and generated images carry the piece in 15 to 45 seconds, with a voice-over or in **visual only**, with text and music. A version of a video that had someone on camera takes its angle and its facts, with images of its own. The backbone is the common anatomy; what changes is who carries each part.
 
-- When the creator narrates, the narration carries the story and each scene shows the thing being named. On-screen text is the subtitles plus what the voice does not say (a figure, a date, a label).
-- With no narration, the script is what gets written on screen: one idea per screen, a headline of up to 8 words and at most one supporting line, written to be read once (budget in `pacing.md`). The music marks the rhythm.
+- When the creator narrates, the narration carries the message and each scene shows the thing being named. On-screen text is the subtitles plus what the voice does not say (a figure, a date, a label).
+- With no narration, the script is what gets written on screen: one idea per screen, a headline of up to 5 words and at most one supporting line of up to 7, written to be read once (budget in `pacing.md`). The music marks the rhythm.
+- In visual only, the visual idea is the piece: it has to be understood without voice, and it is chosen before the building (step 5 of the process). A screenshot of the product appears only where it proves something.
 - Every beat is a scene with one lead visual that does something: a figure that counts, a document with its key line marked, a label that gets struck out, steps that get their check. A beat with nothing to show is cut or merged.
 - The hook is frame 0: the headline and its image are understood in silence in about a second. No title card.
 - If the brand guide defines an illustrated character of the creator, it is their only presence, usually at the close next to the CTA. It is not a talking avatar and does not lip-sync.
@@ -97,23 +98,45 @@ An announcement or a finding, the most common case:
 
 1. Hook: the news or the result in one headline over the thing itself (the product, the figure, what changed).
 2. Proof: where it comes from, with the source and its date on screen long enough to read.
-3. Beat ("but" or "therefore"): what it changes for this audience, with one concrete case.
-4. Stance: what the creator would do with it, or what is still unknown. Without a stance the piece is only a headline.
+3. Beat: what it changes for this audience, with one concrete case.
+4. Stance: what to do with it, or what is still unknown. Without a stance the piece is only a headline.
 5. Payoff and CTA on the closing screen.
 
-Other shapes that fit the format: a comparison (the two things side by side, then the verdict), steps (one screen per step, arriving from the side), a single figure explained (the number, what it measures, what it means for the viewer), and the visual explainer, built like the educational talking head with the metaphor animated instead of told: each beat is a transformation of the same visual world (an object that fills, splits or changes state), not a new scene.
+Other shapes that fit the format: a comparison (the two things side by side, then the verdict), steps (one screen per step, arriving from the side), a single figure explained (the number, what it measures, what it means for the viewer), and the visual explainer, built like the educational talking head with the idea shown instead of told: each beat is a transformation of the same object or place (it fills, splits or changes state), not a new scene.
+
+### A piece that sells or is made for a client
+
+Its argument comes before the plan (whose problem, what it costs them, what changes, the proof, the main objection).
+
+1. Hook: the problem as the person lives it, or the result they want, naming the situation and never blaming them. No "POV:" and no reproach ("you're doing it wrong", "stop wasting money").
+2. Cost: what the problem takes from them, with a concrete case. Problem and cost take about 8 to 10 seconds.
+3. Solution: what changes with the offer, shown working.
+4. Proof: a real result, a client who agreed to appear or the product doing it. Never an invented figure or testimonial.
+5. Objection: the main one, answered in a sentence.
+6. CTA: one concrete action, with where and how ("write to us by message with the date of your event"), never "find out more".
+
+Disclose the commercial relationship where the platform or the law asks for it.
+
+### The story approach
+
+Only when `script.approach` is `"story"`, the user asks for one or picks it as an alternative.
+
+- **Shape.** Harmon's story circle in four beats: situation (who, where, with what), need (the problem or the decision), trial with a cost (what was tried, what broke), return changed (what was learned and what the viewer does with it). In 45 seconds or less, situation and need are one beat.
+- **Order.** Parker and Stone's rule: if "and then" fits between two beats, one of them is not needed or is out of place; "but" (an obstacle, a nuance) or "therefore" (a consequence) has to fit.
+- **Hook.** The narrative types of the hook catalog (`A5`, `E1`, `E3`) are at home here.
+- **Truth.** It happened to whoever tells it, or it is presented as fiction.
 
 ## Re-hooks that work
 
-- A new question the previous beat opened.
 - A concrete example after an abstract idea.
-- A twist: "but this breaks when...".
-- Change of register: from explanation to mental image, from serious to an observation with humor.
-- Going from camera to screen, or from screen to camera.
-- Restating the premise: "remember, the goal was...".
 - A real figure or result on screen.
+- The next step, or the limit: "with whole flour, double the water".
+- The question the viewer has at that point, with its answer right after it.
+- Going from camera to screen, or from screen to camera.
+- An observation with humor after a dense stretch.
+- Restating the idea halfway through.
 
-Spoken connectors that announce the twist and are the out-loud version of "but" and "therefore": "but there's a problem", "and here's the important part", "watch out for this", "let me explain why", "the part almost nobody checks". Use one per re-hook, not in every sentence; some retention guides ask for a change every 3 to 5 seconds (for example [Socialync](https://www.socialync.io/blog/retention-techniques-keep-viewers-watching-2026), a tool vendor's blog), which in a talking head sounds like a salesperson.
+Go straight to the new information. A line that only announces it ("here's the important part", "let me explain why", "the part almost nobody checks") delays it. Some retention guides ask for a change every 3 to 5 seconds (for example [Socialync](https://www.socialync.io/blog/retention-techniques-keep-viewers-watching-2026), a tool vendor's blog), which in a talking head sounds like a salesperson.
 
 What does not re-hook: a cut without new content, a zoom, a sound effect, another joke right after the previous one.
 
@@ -124,7 +147,7 @@ What does not re-hook: a cut without new content, a zoom, a sound effect, anothe
 - **Which one.** Instagram names watch time, likes and sends as its main signals, with sends weighing somewhat more with non-followers. No platform data shows that asking for a send produces more sends, so a send CTA ("send it to whoever is planning this", "pass it to your team") is a recommendation for pieces someone would really forward, not a lever on reach.
 - **Follow.** When a follow fits the piece better than a send, use the follow line the voice guide defines, if it has one. It is the preferred line, not a fixed closing: the user decides per piece.
 - Saves come from steps, templates, checklists and examples; shares, from identifiable opinions and surprising results (editorial observation, no study).
-- Asking to "comment a word, number or emoji" counts as engagement bait on Instagram. An open question the creator wants to answer is fine.
+- Asking to "comment a word, number or emoji" counts as engagement bait on Instagram. An open question the creator wants to answer is fine. The exception is an approved direct message campaign ("CTA" in `SKILL.md`).
 
 ## Mistakes that bore
 
@@ -133,10 +156,11 @@ What does not re-hook: a cut without new content, a zoom, a sound effect, anothe
 | Greeting, intro or long context before the hook | The proposition must be understood in 3 seconds; context goes after the promise, and a series intro, if its plan defines one, right after the hook |
 | Abstraction without an example | Showing while explaining retains more than explaining and then showing |
 | Single shot and monotone voice for more than 30 to 40 seconds | A drop-off risk; alternate camera and material with a purpose |
-| "And then, and then" | Without causality there is no reason to stay |
+| A story, a scene or a metaphor before the idea | The person does not know yet what the video gives them, and leaves |
+| Beats that add nothing new | There is no reason to stay |
 | Not keeping the hook's promise | Sinks the second half and erodes trust |
 | Signaling the end ("and that's it", logo, goodbye) | People leave as soon as the ending is announced; go from the payoff to the one-sentence CTA and cut |
 | Having no stance | Shares come from identifiable opinions |
 | Long lists or several jokes in a row | Stacking non-progressive content tires; one playful moment at a time |
-| Over-editing to cover a weak script | "Fast cuts and lots of graphics won't fix a bad story" (`pacing.md`) |
+| Over-editing to cover a weak script | Cuts and graphics do not fix weak content (`pacing.md`) |
 | Bad audio | Immediate cause of drop-off and loss of credibility, especially on LinkedIn |

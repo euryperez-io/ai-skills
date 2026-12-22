@@ -1,9 +1,20 @@
-"""Search local effects first, then use Openverse for licensed audio."""
+"""Search local effects first, then Openverse for audio and images under CC0 or CC BY.
+
+Usage:
+  audio-search.py sfx|music|image "words" [--online] [--page N] [--max-sec N] [--length shortest|short|medium|long]
+                                          [--aspect tall|wide|square]
+  audio-search.py sfx|music|image <id> [<id> ...] --download <folder>
+  audio-search.py credentials
+
+A download reads the original page and compares its license with the one Openverse gives: "matches"; "unreadable", which
+the user checks by hand on the page it prints; or "different", and the file is not saved.
+"""
 import argparse
 from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import time
@@ -18,7 +29,8 @@ except ImportError:
     FILE = ROOT / "video-assistant.json"
     CONFIG = json.loads(FILE.read_text()) if FILE.exists() else {}
 API = "https://api.openverse.org/v1/"
-SOURCES = {"sfx": ("freesound", ("cc0", "by")), "music": ("jamendo", ("by",))}
+SOURCES = {"sfx": ("freesound", ("cc0", "by")), "music": ("jamendo", ("by",)), "image": (None, ("cc0", "by"))}
+FORMATS = {"audio": ("mp3", "wav", "flac", "ogg", "m4a", "aac", "aiff", "opus"), "images": ("jpg", "jpeg", "png", "webp", "tif", "tiff")}
 
 
 def local(query):
@@ -115,13 +127,27 @@ def key_state():
     print("verified" if info.get("verified") else "unverified", info.get("rate_limit_model", ""))
 
 
-def download(row, folder):
+def source_check(row):
+    """Whether the original page shows the license Openverse gives."""
+    page = subprocess.run(["curl", "-q", "-fsSL", "--proto", "=https", "--max-time", "40", "-A", "video-assistant/1.4", "--",
+                           row["foreign_landing_url"]], capture_output=True)
+    found = {("cc0" if code.lower() == "zero" else code.lower(), version) for code, version in re.findall(
+        r"creativecommons\.org/(?:licenses|publicdomain)/([a-z+-]+)/(\d\.\d)", page.stdout.decode("utf-8", "ignore"), re.I)}
+    if page.returncode or not found:
+        return "unreadable"
+    return "matches" if (row["license"], row["license_version"]) in found else "different"
+
+
+def download(row, folder, media="audio"):
     url = row["url"]
     ext = row.get("filetype") or Path(urlsplit(url).path).suffix.lstrip(".")
     if ext.lower().startswith("mp3"):
         ext = "mp3"
-    if ext.lower() not in ("mp3", "wav", "flac", "ogg", "m4a", "aac", "aiff", "opus"):
-        raise SystemExit("Unknown audio format")
+    if ext.lower() not in FORMATS[media]:
+        raise SystemExit(f"Unknown format: {ext or 'none'}")
+    check = source_check(row)
+    if check == "different":
+        raise SystemExit(f"Not downloaded: the original page shows another license, {row['foreign_landing_url']}")
     folder.mkdir(parents=True, exist_ok=True)
     file = folder / f'{UUID(row["id"])}.{ext}'
     receipt = file.with_suffix(".license.json")
@@ -132,59 +158,80 @@ def download(row, folder):
         if not row.get("creator"):
             raise SystemExit("Missing creator for CC BY")
         credit = (f'{row["title"]} by {row["creator"]} ({row["foreign_landing_url"]}), '
-                  f'CC BY {row["license_version"]} ({row["license_url"]}), edited')
+                  f'CC BY {row["license_version"]} ({row["license_url"]}){", edited" if media == "audio" else ""}')
     temp = file.with_suffix(".part")
     try:
         subprocess.run(["curl", "-q", "-fsSL", "--proto", "=https", "--max-time", "120",
                         "-o", str(temp), "--", url], check=True)
-        codec = subprocess.check_output(["ffprobe", "-v", "error", "-select_streams", "a:0",
+        codec = subprocess.check_output(["ffprobe", "-v", "error", "-select_streams", "a:0" if media == "audio" else "v:0",
                                          "-show_entries", "stream=codec_name", "-of", "csv=p=0", temp])
         if not codec.strip():
-            raise SystemExit("No audio stream")
-        receipt.write_text(json.dumps({**row, "credit": credit, "downloaded": datetime.now(timezone.utc).isoformat()},
+            raise SystemExit("No audio stream" if media == "audio" else "Not an image")
+        receipt.write_text(json.dumps({**row, "credit": credit, "source_check": check, "downloaded": datetime.now(timezone.utc).isoformat()},
                                       indent=2))
         temp.rename(file)
     finally:
         temp.unlink(missing_ok=True)
     print(file, credit)
+    print(f"license on the original page: {check}" + (f", check it by hand: {row['foreign_landing_url']}" if check == "unreadable" else ""))
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("kind", choices=[*SOURCES, "credentials"],
                         help="credentials prints anonymous, unverified or verified")
-    parser.add_argument("query", nargs="?", help="Search words, or Openverse UUID with --download")
+    parser.add_argument("query", nargs="*", help="Search words, or Openverse ids with --download")
     parser.add_argument("--download", type=Path, metavar="FOLDER")
     parser.add_argument("--online", action="store_true", help="Continue after reviewing local results")
+    parser.add_argument("--page", type=int, default=1)
+    parser.add_argument("--max-sec", type=float, help="Longest duration, for audio")
+    parser.add_argument("--length", choices=["shortest", "short", "medium", "long"], help="For audio")
+    parser.add_argument("--aspect", choices=["tall", "wide", "square"], help="For images")
     args = parser.parse_args()
     if args.kind == "credentials":
         key_state()
         return
     if not args.query:
         parser.error("the query is required")
+    words = " ".join(args.query)
+    media = "images" if args.kind == "image" else "audio"
     if args.kind == "sfx" and not args.download and not args.online:
-        hits = local(args.query)
+        hits = local(words)
         if hits:
             print(json.dumps(hits, indent=2))
             return
     source, licenses = SOURCES[args.kind]
     token = authenticate()
+
+    def approved(row):
+        return ((not source or row.get("source") == source) and row.get("license") in licenses and
+                all(row.get(k) for k in ("license_version", "license_url", "foreign_landing_url")))
+
     if args.download:
-        rows = [request(f"audio/{UUID(args.query)}/", token=token)]
-    else:
-        params = dict(q=args.query, source=source, license=",".join(licenses), page_size=20)
-        rows = request("audio/?" + urlencode(params), token=token)["results"]
-    for row in rows:
-        if (row.get("source") != source or row.get("license") not in licenses or
-                not all(row.get(k) for k in ("license_version", "license_url", "foreign_landing_url"))):
-            if args.download:
-                raise SystemExit("Unapproved source or incomplete license")
-            continue
-        if args.download:
-            download(row, args.download)
-        else:
-            print(*(row.get(k) for k in ("id", "title", "creator", "license", "license_version",
-                                        "duration", "foreign_landing_url")), sep=" | ")
+        failed = 0
+        for item in args.query:
+            try:
+                row = request(f"{media}/{UUID(item)}/", token=token)
+                if not approved(row):
+                    raise SystemExit("Unapproved source or incomplete license")
+                download(row, args.download, media)
+            except (SystemExit, ValueError, OSError, subprocess.CalledProcessError) as error:
+                if getattr(error, "code", None) == 3:    # no connection: the rest would fail too
+                    raise
+                failed += 1
+                print(f"{item}: {error}", file=sys.stderr)
+        if failed:
+            raise SystemExit(f"{failed} of {len(args.query)} not downloaded")
+        return
+    params = dict(q=words, source=source, license=",".join(licenses), page_size=20, page=args.page,
+                  length=args.length if media == "audio" else None, aspect_ratio=args.aspect if media == "images" else None)
+    rows = request(f"{media}/?" + urlencode({k: v for k, v in params.items() if v}), token=token)["results"]
+    if args.max_sec and media == "audio":
+        rows = [r for r in rows if r.get("duration") and r["duration"] <= args.max_sec * 1000]
+    for row in filter(approved, rows):
+        size = row.get("duration") if media == "audio" else f'{row.get("width")}x{row.get("height")}'
+        print(*(row.get(k) for k in ("id", "title", "creator", "license", "license_version")), size,
+              row["foreign_landing_url"], sep=" | ")
 
 
 if __name__ == "__main__":

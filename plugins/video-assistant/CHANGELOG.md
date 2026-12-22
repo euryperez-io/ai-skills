@@ -2,6 +2,41 @@
 
 All notable changes to the video-assistant plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.8.0] - 2026-12-22
+
+### Added
+
+- [PROCESS.md](PROCESS.md): the 15 steps of a piece, from the idea to the publication, with what each one delivers and what it needs from the user. The agent shows the list at the start, reports each step in a few lines and keeps the progress in `piece.md`, so another conversation goes on from the same point. It also covers working without the user (`flow.decider`) and the contract of any way of publishing.
+- The kind of video is chosen in step 1: to camera, voice-over or visual only. Visual only is a full kind, with a required choice among 6 to 8 directions, the best three as real composed frames, its own rules and checks, a level every direction reaches (a central image understood without sound or text, depth, light and a camera that leads from one idea to the next) and a visual critic that checks it before the user sees the frames, and four new scenes in `build-visual.py`: `strike`, `check`, `fill` and `zoom`.
+- `script.approach`, `"direct"` by default: the idea or the problem first, then what to do and the action. `"story"` makes a story the thread of the piece.
+- The full catalog of hooks: 24 types in 6 families, each with why it works, its structure, when to use it, examples, first frame, length, mistakes, audience, evidence with source and date, score and whether it is direct or narrative; the spoken formulas V20 to V23, a table that matches formulas and types, and a ranking that rests on that evidence.
+- Settings in `video-assistant.json`, all optional: `maintainer`, `paths.reports`, `paths.icons`, `paths.textures`, `transcription`, `colors`, `schedule`, `flow.publishSkill`, `flow.reviewSkill`, `flow.brollSkill`, `flow.salesSkill`, `flow.decider`, `script.approach`, `edit.screenMode`, `closing`, `paidSources` and `platformLimitsDays`.
+- `compare-renders.py` tells whether the final render still is what the user approved, and `verify-closing.py` checks the brand's closing in its box and its sound. `space-map.py` warns about the safe zone of each platform.
+- `uisfx.py`: 78 CC0 interface sounds in 12 styles. `audio-search.py` also finds images, checks each license on its source page and, when one download fails, goes on with the rest and says which failed.
+- `synth-cue.py` makes six more cues without samples: `whip`, `tap`, `pop`, `creak`, `rise` and `tumble`.
+- `check-text.py` finds invisible and exotic characters in public text. Photos and carousels get their alternative text in `piece.md`.
+- Rules for pieces that sell or are made for a client, and for delivery by messaging: thumbnail, final fade, master and light version.
+- `compressed-audio-test.py --check`, for any skill that publishes to require the user's listening.
+
+### Changed
+
+- The ten hooks come in a numbered list, not a table, and the best one is recommended even when its type was used recently.
+- The user's choice of takes is final: it is not confirmed again, and the proposal explains a discarded take only when there was a doubt or the choice changed.
+- Every page takes its texts from `labels.json`, in the user's language, and its colors from the workspace.
+- `expressions.py` looks for the face of the cover in several takes and favors a closed mouth, a frontal face and a gaze at the camera. In `cover`, the default `count` goes from 3 to 10 and `mouth` from 0.06 to 0.
+- In a video without voice, a scene needs 0.3 s per word and holds up to 12 words.
+- Sounds are searched in the library and the free catalogs at once, tracks without required credit go first, and music generated with AI is the last resort.
+- A video without its cover is not scheduled unless the progress of the piece says it goes without one; a Story needs neither cover nor caption. A channel with a full queue stops the schedule before anything is prepared. Deleting a post waits for the user's yes; a new time they give is applied directly.
+- AI changes the face, the expression or the gesture of a real person only with permission each time.
+- The script template has a `Presenter` column. `Speaker` still works.
+- The reference frames of the layout gate are neutral drawings in the colors of the example brand, with the same framing.
+- The verified HyperFrames version goes from 0.10.10 to 0.10.44: same frames, check and render of the visual video template.
+
+### Fixed
+
+- `verify-hyperframes.sh` gives both versions the same local copy of GSAP, so a blocked CDN is no longer taken for a difference between versions.
+- A cut moved while the user is choosing on the takes page also brings its new note about the face and its warnings.
+
 ## [1.7.2] - 2026-12-22
 
 ### Changed

@@ -244,7 +244,7 @@ for n, f in enumerate(rows, 1):
         + f'<div class="sound-grid">{"".join(cards)}</div></section>')
 
 page = open(os.path.join(HERE, "../assets/choose-sounds.html"), encoding="utf-8").read()
-values = {"BASE_STYLES": open(STYLES, encoding="utf-8").read(), "TITLE": html.escape(title),
+values = {**workspace.page_values(), "TITLE": html.escape(title),
           "SUMMARY": fill("summary", moments=len(rows), choose=len(rows) - n_signature, signature=n_signature),
           "TOTAL": str(len(rows)), "TOTAL_CHOOSE": str(len(rows) - n_signature), "TOTAL_SIGNATURE": str(n_signature),
           "NAVIGATION": "\n".join(nav), "SECTIONS": "\n".join(sections),

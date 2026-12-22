@@ -45,7 +45,7 @@ How it decides:
 - Among takes whose voice score is close to the favorite's ("score" within 0.5, from score-takes.py), one that keeps its
   eyes still at the end beats one that moves them ("eyes_move_before_end"). The favorite only changes by these two
   reasons, and "reason" says which one. "reason" and "warning" are text for the user: their phrases are the
-  "label-reason-..." and "label-warning-..." tags of ../assets/choose-takes.html (labels.py).
+  "reason_..." and "warning_..." texts of labels.py, or of <takes_dir>/labels.json.
 - A row with "manual_in": {"Take N": s} sets that in point by hand, when the audit shows the computed one is wrong and
   the cause is the material (a word boundary Whisper misplaces next to a short pause); it is kept when recomputing.
 - A row with "manual_out": {"Take N": s} sets that out point by hand (for example, to hold the shot on a visual
@@ -66,8 +66,9 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from vad import voice_edges, room_noise
 from gaze import Gaze, audible_end, frame_size, _fps
-from labels import label, take_name
+from labels import label, load, take_name
 rec, tdir = sys.argv[1:3]
+load(tdir)
 SHORT = 108                                      # short side of the frames where movement is measured, px
 import cv2
 FIXED_ZONE = tuple(map(float, sys.argv[3].split(","))) if len(sys.argv) > 3 else None
@@ -145,18 +146,18 @@ def choose_favorite(row):
     pause = row.get("pause")
     if pause:
         held = [k for k in cand if ends[k].get("still_pause", 0) >= 0.8 * pause]
-        if not held: warnings.append(label("warning-no-pause"))
+        if not held: warnings.append(label("warning_no_pause"))
         else:
             cand = held
-            if fav not in held: fav, reason = max(held, key=pts), label("reason-holds-pause")
+            if fav not in held: fav, reason = max(held, key=pts), label("reason_holds_pause")
     if ends[fav]["eyes_move_before_end"]:
         still = [k for k in cand if not ends[k]["eyes_move_before_end"] and pts(k) >= pts(fav) - 0.5]
-        if still: fav, reason = max(still, key=pts), label("reason-still-eyes")
+        if still: fav, reason = max(still, key=pts), label("reason_still_eyes")
         elif all(ends[k]["eyes_move_before_end"] for k in cand):
-            warnings.append(label("warning-eyes-all"))
-        else: warnings.append(label("warning-eyes-favorite", take=take_name(fav)))
+            warnings.append(label("warning_eyes_all"))
+        else: warnings.append(label("warning_eyes_favorite", take=take_name(fav)))
     if reason and fav != row["favorite"]:
-        row["reason"] = label("reason-by-voice", reason=reason, take=take_name(row["favorite"]))
+        row["reason"] = label("reason_by_voice", reason=reason, take=take_name(row["favorite"]))
         row["favorite"] = fav
     if warnings: row["warning"] = "; ".join(warnings)
 

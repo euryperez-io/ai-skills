@@ -53,7 +53,7 @@ def main():
     current = script["hook"]
     if not hooks and current["line"]:
         current["id"] = original or "1"
-        hooks = [dict(current, round_id="", round_title="", recommended=False, lever="", score="", score_num=0, why="")]
+        hooks = [dict(current, round_id="", round_title="", recommended=False, lever="", score="", score_num=0, why="", points="")]
         original = current["id"]
     elif current["line"]:
         # The script may have polished the chosen hook after hooks.md: the page shows it as it is in script.md

@@ -1,12 +1,18 @@
 """Offline smoke tests. Run python3 -m unittest discover -s tests from the plugin."""
+import cmath
+import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import re
+import shutil
+import struct
 import subprocess
 import sys
 import tempfile
 import unittest
+import wave
 
 PLUGIN = Path(__file__).resolve().parents[1]
 SKILLS = PLUGIN / "skills"
@@ -20,6 +26,7 @@ class Workspace(unittest.TestCase):
         self.root = Path(temp.name)
         self.env = dict(os.environ, WORKSPACE_ROOT=temp.name, BUFFER_API_KEY="test",
                         BUFFER_STATE_DIR=str(self.root / ".state"), BUFFER_API_URL="http://127.0.0.1:1")
+        self.env.pop("BASH_ENV", None)    # it would bring back the variables a test removes
 
     def config(self, **groups):
         (self.root / "video-assistant.json").write_text(json.dumps(groups))
@@ -132,8 +139,10 @@ elif 'api.openverse.org' in url:
               creator='Artist', license='by', license_version='3.0', filetype='mp32',
               license_url='https://creativecommons.org/licenses/by/3.0/',
               url='https://audio.example/song', foreign_landing_url='https://example.org/song'))
-else:
+elif '-o' in sys.argv:
     shutil.copy('hit.wav', sys.argv[sys.argv.index('-o') + 1])
+else:
+    print(os.environ.get('PAGE', ''))
 """)
         self.assertIn("hit.wav", self.command(*search, "sfx", "dry hit CC0"))
         self.assertEqual(self.command(*search, "credentials"), "anonymous\n")
@@ -162,7 +171,22 @@ else:
         receipt = json.loads((self.root / f"tracks/{uid}.license.json").read_text())
         self.assertIn("Artist", receipt["credit"])
         self.assertIn("CC BY 3.0", receipt["credit"])
+        self.assertEqual(receipt["source_check"], "unreadable")
         self.assertTrue((self.root / f"tracks/{uid}.mp3").exists())
+        self.env["PAGE"] = '<a href="https://creativecommons.org/licenses/by-nc/3.0/">license</a>'
+        other = uid[:-1] + "2"
+        refused = subprocess.run([*search, "music", other, "--download", "tracks"], cwd=self.root, env=self.env,
+                                 capture_output=True, text=True)
+        self.assertEqual(refused.returncode, 1)
+        self.assertIn("another license", refused.stderr)
+        self.assertFalse((self.root / f"tracks/{other}.mp3").exists())
+        self.env["PAGE"] = '<a href="https://creativecommons.org/licenses/by/3.0/">license</a>'
+        self.assertIn("matches", self.command(*search, "music", other, "--download", "tracks"))
+        third = uid[:-1] + "3"
+        partial = self.refused(*search, "music", uid, third, "--download", "tracks")
+        self.assertIn(f"{uid}: Candidate already exists", partial)
+        self.assertIn("1 of 2 not downloaded", partial)
+        self.assertTrue((self.root / f"tracks/{third}.mp3").exists())
 
     def test_examples(self):
         for doc in ["CONVENTIONS.md", "skills/edit-short-video/references/visual-video/json-builder.md"]:
@@ -221,6 +245,81 @@ else:
         self.assertNotIn("intonation", rows[3])
         self.assertIn("No take says row 03", out)
         self.assertIn("Matches no row: DJI_0003_D.MP4 take 4", out)
+
+    def test_takes_page(self):
+        piece = self.root / "social/piece"
+        rec, analysis, takes = piece / "source/recording", piece / "edit/analysis", piece / "edit/takes"
+        for folder in (rec, analysis, takes):
+            folder.mkdir(parents=True)
+        self.command("ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=s=64x64:d=2", "-f", "lavfi", "-i", "anullsrc",
+                     "-t", "2", "-shortest", rec / "a.mp4")
+        (analysis / "takes.json").write_text(json.dumps(
+            [dict(file="a.mp4", take=1, start=0.2, end=1.5, text="Hello </script>", words=[])]))
+        run = [sys.executable, SKILLS / "analyze-video/scripts/choose-takes.py", rec, analysis, takes]
+        self.command(*run)
+        page = (takes / "choose-takes.html").read_text()
+        self.assertIn('<html lang="en">', page)
+        self.assertIn("How to choose the takes", page)
+        self.assertNotIn("{{", page)
+        self.assertNotIn("color-scheme: light", page)
+        self.config(colors={"background": "#FFFFFF", "accent": "#112233"})
+        (takes / "labels.json").write_text(json.dumps({"lang": "es", "take": "Toma", "heading": "Elige las tomas"}))
+        self.command(*run)
+        page = (takes / "choose-takes.html").read_text()
+        for text in ('<html lang="es">', "<span>Toma 1</span>", 'value="Take 1"', "Elige las tomas", "--ds-bg: #FFFFFF",
+                     "--ds-accent: #112233", "color-scheme: light", "fill='%23112233'"):
+            self.assertIn(text, page)
+        for js in re.findall(r"<script>(.*?)</script>", page, re.S):
+            (self.root / "page.js").write_text(js)
+            self.command("node", "--check", "page.js")
+        (takes / "labels.json").write_text(json.dumps({"tkae": "Toma"}))
+        result = subprocess.run(run, cwd=self.root, env=self.env, capture_output=True, text=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("unknown keys tkae", result.stderr)
+
+    def test_settings(self):
+        context = SKILLS / "analyze-video/scripts/video_context.py"
+        read = """
+import sys; sys.path.insert(0, sys.argv[1])
+import video_context as w
+print(w.language(), "|", w.vocabulary("Tahini"), "|", *w.pitch_range(), "|", w.color("accent"))"""
+        for name in ("WHISPER_LANGUAGE", "WHISPER_VOCABULARY", "VOICE_PITCH_RANGE"):
+            self.env.pop(name, None)
+        read = [sys.executable, "-c", read, context.parent]
+        self.assertEqual(self.command(*read).strip(), "auto | Tahini | 60.0 500.0 | #4F8CFF")
+        self.config(transcription={"language": "es", "vocabulary": ["Crumb", "biga"], "pitchRange": [80, 300]},
+                    colors={"accent": "#E76D34"}, schedule={"timeZone": "Europe/London"})
+        self.assertEqual(self.command(*read).strip(), "es | Crumb, biga, Tahini | 80.0 300.0 | #E76D34")
+        self.assertEqual(self.command(sys.executable, context, "get", "schedule.timeZone").strip(), "Europe/London")
+        self.assertEqual(self.command(sys.executable, context, "get", "flow.reviewSkill").strip(), "")
+        self.env.update(WHISPER_LANGUAGE="fr", WHISPER_VOCABULARY="One, Two", VOICE_PITCH_RANGE="70-200")
+        self.assertEqual(self.command(*read).strip(), "fr | One, Two, Tahini | 70.0 200.0 | #E76D34")
+        for bad in ({"colors": {"accent": "orange"}}, {"colors": {"acent": "#E76D34"}}):
+            self.config(**bad)
+            self.assertNotEqual(subprocess.run(read, cwd=self.root, env=self.env, capture_output=True).returncode, 0)
+
+    def test_queue_and_zone(self):
+        # A stub answers the few queries of a plan: one Instagram channel with two scheduled posts.
+        mock = self.root / "mock.mjs"
+        mock.write_text("""globalThis.fetch = async (url, options) => {
+          const q = JSON.parse(options.body).query, post = id => ({node:{id, status:'scheduled', dueAt:'2027-01-02T12:00:00Z'}});
+          return Response.json({data: /posts\\(/.test(q) ? {posts:{edges:[post('a'), post('b')], pageInfo:{hasNextPage:false}}}
+            : /channels\\(/.test(q) ? {channels:[{id:'c1', name:'me', service:'instagram', type:'business', isQueuePaused:false}]}
+            : /dailyPostingLimits/.test(q) ? {dailyPostingLimits:[]}
+            : {account:{id:'1', email:'a@b.c', timezone:'UTC', organizations:[{id:'o1', name:'o'}]}}});};""")
+        cli = ["node", "--import", mock, SKILLS / "buffer-api/scripts/buffer.mjs", "post", "create", "--channel", "instagram",
+               "--text", "Hi", "--image-url", "https://example.com/a.jpg", "--at", "2030-01-02 12:00"]
+        for name in ("BUFFER_TIMEZONE", "BUFFER_QUEUE_LIMIT"):
+            self.env.pop(name, None)
+        def run(**schedule):
+            self.config(schedule=schedule)
+            return subprocess.run(cli, cwd=self.root, env=self.env, capture_output=True, text=True)
+        self.assertIn("schedule.timeZone", run().stderr)
+        free, full = run(timeZone="Europe/Madrid", queueLimit=3), run(timeZone="Europe/Madrid", queueLimit=2)
+        self.assertNotIn("queue is full", free.stdout, free.stderr)
+        self.assertIn("2030-01-02T11:00", free.stdout)
+        self.assertIn("queue is full: 2 of 2", full.stdout)
+        self.assertEqual(full.returncode, 2)
 
     def test_analysis_and_launchers(self):
         self.config(names={"takes.json": "attempts.json", "sentences.json": "lines.json",
@@ -324,6 +423,19 @@ with page['ThreadingHTTPServer'](('127.0.0.1', 0), handler) as server:
             text = record.read_text()
             self.assertIn("State (channel): failed" if custom else "Status: error in Buffer", text)
             self.assertIn("$& offline", text)
+
+    def test_public_text(self):
+        script, file = SKILLS / "write-caption/scripts/check-text.py", self.root / "caption.txt"
+        kept = "Pan 👩\u200d🍳 ❤\ufe0f 🏴\U000e0067\U000e0062\U000e007f 10\u00a0% می\u200cخواهم"
+        file.write_text(f"{kept}\n")
+        self.assertEqual(self.command(sys.executable, script, file).strip(), "OK")
+        file.write_text(f"{kept}\nhid\u200bden and\u2009thin\u00a0word — dash\n")
+        run = lambda *flags: subprocess.run([sys.executable, script, *flags, file], capture_output=True, text=True)
+        found = run()
+        self.assertEqual((found.returncode, found.stdout.count("caption.txt")), (1, 3))
+        self.assertEqual(run("--fix", "--dashes").returncode, 1)
+        self.assertEqual(file.read_text(), f"{kept}\nhidden and thin word — dash\n")
+        self.assertEqual(run().returncode, 0)
 
     def test_isolated_tools(self):
         import shutil
@@ -441,15 +553,176 @@ else:
         (folder / "edit").mkdir()
         (folder / "edit/compressed-audio.json").write_text(json.dumps({
             "sha1":"da39a3ee5e6b4b0d3255bfef95601890afd80709", "listened":True, "export":"delivery/item-final.mp4"}))
-        (folder / "piece.md").write_text("# Test\n- Synthetic: confirmed.\n## Instagram\n- State: ready.\n"
+        (folder / "piece.md").write_text("# Test\n- Synthetic: confirmed.\n## Instagram\n- State: ready.\n- Schedule: 2030-01-02 12:00 (UTC)\n"
                                          "Caption:\n```\nTest\n```\n")
         mock = self.root / "mock.mjs"
         mock.write_text("""import cp from 'node:child_process';
 import {syncBuiltinESMExports} from 'node:module';
 cp.spawnSync = (cmd, args) => ({status:0, stderr:'', stdout:cmd === 'node' ?
-  JSON.stringify({plan:{ai:args.includes('--ai')}}) : JSON.stringify({format:{duration:2},streams:[{codec_type:'video',r_frame_rate:'30/1'}]})});
+  JSON.stringify(args.includes('queue') ? [{scheduled:process.env.TEST_QUEUE || '3', posts:[]}] : {plan:{ai:args.includes('--ai')}}) : JSON.stringify({format:{duration:2},streams:[{codec_type:'video',r_frame_rate:'30/1'}]})});
 syncBuiltinESMExports();""")
         cli = SKILLS / "schedule-social-piece/scripts/schedule.mjs"
-        result = json.loads(self.command("node", "--import", mock, cli, "plan", "item", "--now"))["results"][0]
+        plan = ("node", "--import", mock, cli, "plan", "item", "--now")
+        self.assertIn("missing cover-instagram.png", self.refused(*plan))
+        record = folder / "piece.md"
+        approved = record.read_text()
+        record.write_text(approved.replace("Test\n```", "\n```"))
+        self.assertIn("missing caption", self.refused(*plan))
+        self.assertIsNone(json.loads(self.command(*plan, "--type", "story"))["results"][0]["cover"])
+        record.write_text(approved + "## Progress\n- [-] 13 Cover: the user wants none\n")
+        result = json.loads(self.command(*plan))["results"][0]
         self.assertTrue(result["plan"]["ai"])
         self.assertTrue(result["video"].endswith("item-final.mp4"))
+        self.env["TEST_QUEUE"] = "10/10"
+        full = subprocess.run(["node", "--import", mock, cli, "run", "item", "--yes"], cwd=self.root, env=self.env,
+                              capture_output=True, text=True)
+        self.assertEqual(full.returncode, 2)
+        self.assertIn("nothing was prepared or scheduled", full.stderr)
+
+    def refused(self, *args):
+        result = subprocess.run(args, cwd=self.root, env=self.env, capture_output=True, text=True)
+        self.assertNotEqual(result.returncode, 0, result.stdout)
+        return result.stdout + result.stderr
+
+    def with_numpy(self, *args):
+        """Runs a script that needs numpy, as its usage line says."""
+        if not shutil.which("uv"):
+            self.skipTest("uv is not installed")
+        self.env.setdefault("UV_CACHE_DIR", str(Path.home() / ".cache/uv"))
+        return ("uv", "run", "-q", "--python", "3.11", "--with", "numpy", "python", *args)
+
+    def clip(self, name, *filters, seconds=3, tone=440):
+        self.command("ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", f"color=#14161c:size=540x960:rate=30:duration={seconds}",
+                     "-f", "lavfi", "-i", f"sine=frequency={tone}:duration={seconds}", "-vf", ",".join(filters) or "null",
+                     "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-c:a", "aac", name)
+
+    def test_reading_time(self):
+        self.command("ffmpeg", "-v", "error", "-f", "lavfi", "-i", "sine=duration=1", "bed.wav")
+        verify = [sys.executable, EDIT / "verify-scenes.py", "project"]
+        for words, fits in ((12, True), (13, False)):
+            (self.root / "spec.json").write_text(json.dumps({"music": "bed.wav", "scenes": [{"text": "One idea"}, {"text": " ".join(["word"] * words)}]}))
+            self.command(sys.executable, EDIT / "build-visual.py", "spec.json", "project")
+            if fits:
+                self.command(*verify)
+            else:
+                self.assertIn("holds up to 12", self.refused(*verify))
+
+    def test_scene_kinds(self):
+        self.command("ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=gray:size=800x600", "-frames:v", "1", "shot.png")
+        self.command("ffmpeg", "-v", "error", "-f", "lavfi", "-i", "sine=duration=1", "bed.wav")
+        scenes = [{"text": "Before", "kind": "strike", "label": "Three hours"},
+                  {"text": "Now", "kind": "check", "items": ["Mix", "Rest"]},
+                  {"text": "Water", "kind": "fill", "value": 0.7, "ends": ["Dry", "Wet"]},
+                  {"text": "Look", "kind": "zoom", "image": "shot.png", "box": [10, 20, 30, 40]}]
+        (self.root / "spec.json").write_text(json.dumps({"music": "bed.wav", "scenes": scenes}))
+        self.command(sys.executable, EDIT / "build-visual.py", "spec.json", "project")
+        page = (self.root / "project/index.html").read_text()
+        for kind in ("strike", "check", "fill", "zoom"):
+            self.assertIn(f'data-kind="{kind}"', page)
+        self.command(sys.executable, EDIT / "verify-scenes.py", "project")
+        for wrong in ({"kind": "fill", "value": 7}, {"kind": "zoom", "image": "shot.png", "box": [80, 0, 30, 40]}):
+            (self.root / "spec.json").write_text(json.dumps({"music": "bed.wav", "scenes": [{"text": "Look", **wrong}]}))
+            self.assertIn("Scene 1", self.refused(sys.executable, EDIT / "build-visual.py", "spec.json", "wrong"))
+
+    def test_compare_renders(self):
+        box = "drawbox=x=100:y=300:w=200:h=100:color=white:t=fill"
+        self.clip("review.mp4", box)
+        self.clip("same.mp4", box)
+        self.clip("moved.mp4", box.replace("y=300", "y=600") + ":enable='gte(t,1)'")
+        compare = EDIT / "compare-renders.py"
+        self.assertEqual(self.command(*self.with_numpy(compare, "review.mp4", "same.mp4")).strip(), "Equal")
+        self.assertIn("picture", self.refused(*self.with_numpy(compare, "review.mp4", "moved.mp4")))
+
+    def test_closing(self):
+        self.command("ffmpeg", "-v", "error", "-f", "lavfi", "-i", "sine=frequency=440:duration=1", "logo.wav")
+        self.clip("good.mp4", "drawbox=x=100:y=300:w=200:h=100:color=white:t=fill")
+        self.clip("bad.mp4", "drawbox=x=100:y=340:w=200:h=100:color=white:t=fill", tone=900)
+        verify = EDIT / "verify-closing.py"
+        self.assertIn("nothing to check", self.command(*self.with_numpy(verify, "good.mp4")))
+        self.config(closing={"box": [200, 600, 400, 200], "sound": "logo.wav"})
+        self.assertEqual(self.command(*self.with_numpy(verify, "good.mp4")).count("ok  "), 2)
+        self.assertEqual(self.refused(*self.with_numpy(verify, "bad.mp4")).count("FAIL"), 2)
+
+    def test_audio_was_heard(self):
+        test = [sys.executable, EDIT / "compressed-audio-test.py", "piece"]
+        (self.root / "piece/export").mkdir(parents=True)
+        (self.root / "piece/edit").mkdir()
+        video, state = self.root / "piece/export/final.mp4", self.root / "piece/edit/compressed-audio.json"
+        video.write_bytes(b"one")
+        self.assertIn("run the test first", self.refused(*test, "--check"))
+        state.write_text(json.dumps({"export": "export/final.mp4", "sha1": hashlib.sha1(b"one").hexdigest(), "listened": None}))
+        self.assertIn("has not listened", self.refused(*test, "--check"))
+        self.command(*test, "--listened")
+        self.command(*test, "--check")
+        video.write_bytes(b"two")
+        self.assertIn("changed after the test", self.refused(*test, "--check"))
+
+    def test_hook_list_and_presenter(self):
+        (self.root / "script.md").write_text("# Test\n- Hook: B2 Direct promise: \"Bread in one bowl.\"\n## For recording\n"
+            "| Sentence | Clip | Part | How | Presenter |\n|---|---|---|---|---|\n| Bread in one bowl. | 1 | Hook | Calm | Robin |\n")
+        (self.root / "hooks.md").write_text("## Alternatives\n\n1. ★ **\"Bread in one bowl.\"** 15/16\n   - Template: B2 Direct promise\n"
+            "   - First frame: the bowl\n   - On-screen text: One bowl\n   - Points: clear and specific\n\n"
+            "2. **\"Stop kneading.\"** 13/16\n   - Template: C2 Common mistake\n   - First frame: hands\n")
+        pages = SKILLS / "write-short-video-script/scripts"
+        self.assertEqual(self.command(sys.executable, "-c", """
+import sys; sys.path.insert(0, sys.argv[1])
+from script_pages import listed_hooks
+print([(h["id"], h["recommended"], h["score"], h["line"], h["template"]) for h in listed_hooks(open("hooks.md").read())])""", pages).strip(),
+            "[('1', True, '15', 'Bread in one bowl.', 'B2 Direct promise'), ('2', False, '13', 'Stop kneading.', 'C2 Common mistake')]")
+        self.command(sys.executable, pages / "review-script.py", ".")
+        page = (self.root / "edit/script/review-script.html").read_text()
+        for text in ("Robin", "Stop kneading.", "One bowl"):
+            self.assertIn(text, page)
+
+    def test_synth_cue(self):
+        script = SKILLS / "find-video-audio/scripts/synth-cue.py"
+
+        def cue(kind, *options):
+            self.command(sys.executable, script, kind, "cue.wav", *options)
+            with wave.open(str(self.root / "cue.wav")) as stream:
+                self.assertEqual(stream.getparams()[:3], (1, 2, 48000))
+                data = stream.readframes(stream.getnframes())
+            return [value / 32768 for value, in struct.iter_unpack("<h", data)]
+
+        def loud(samples, start, end):
+            part = samples[round(48000 * start):round(48000 * end)]
+            return math.sqrt(sum(sample * sample for sample in part) / len(part))
+
+        def pitch(samples):
+            part = samples[2400:4800]  # After the attack, where only the tone is left.
+            return max(range(100, 400, 10), key=lambda hz: abs(sum(sample * cmath.exp(-2j * math.pi * hz * i / 48000) for i, sample in enumerate(part))))
+
+        seconds = {"cut": .11, "whip": .24, "card": .26, "tap": .16, "pop": .1, "creak": .45, "rise": 1.5, "tumble": 1.6}
+        cues = {kind: cue(kind) for kind in seconds}
+        for kind, samples in cues.items():
+            with self.subTest(kind):
+                self.assertAlmostEqual(len(samples) / 48000, seconds[kind], places=3)
+                self.assertTrue(.65 < max(map(abs, samples)) < .9)
+                self.assertLess(max(map(abs, samples[-10:])), .01)
+                self.assertEqual(samples, cue(kind))
+        for hz in (160, 200, 250):
+            self.assertAlmostEqual(pitch(cue("tap", "--hz", str(hz))), hz, delta=10)
+        rise = cues["rise"]
+        self.assertTrue(loud(rise, 0, .2) < loud(rise, .2, .4) < loud(rise, .4, .6) < loud(rise, .6, .7))
+        for at in (.18, .34, .52, .74, .98):
+            self.assertGreater(loud(cues["tumble"], at, at + .03), 1.2 * loud(cues["tumble"], at - .03, at))
+        self.assertIn("creak has no pitch", self.refused(sys.executable, script, "creak", "cue.wav", "--hz", "300"))
+        self.assertIn("from 20 to 5000", self.refused(sys.executable, script, "cut", "cue.wav", "--hz", "0"))
+
+    def test_interface_sounds(self):
+        # A small package in the cache's place: nothing is downloaded.
+        self.env["XDG_CACHE_HOME"] = str(self.root / "cache")
+        script = SKILLS / "find-video-audio/scripts/uisfx.py"
+        sounds = self.root / "package"
+        (sounds / "sounds").mkdir(parents=True)
+        (sounds / "sounds/ok.mp3").write_bytes(b"sound")
+        (sounds / "manifest.json").write_text(json.dumps({"packs": [], "categories": [], "cues": [{"name": "ok"}], "assets": [
+            {"pack": "soft", "cue": "ok", "category": "status", "duration": 0.3, "files": {"mp3": {"path": "sounds/ok.mp3"}}}]}))
+        self.command("tar", "-czf", "uisfx.tgz", "package")
+        self.fake_curl("out = sys.argv[sys.argv.index('-o') + 1]\npathlib.Path(out).write_bytes(pathlib.Path('uisfx.tgz').read_bytes())\n")
+        self.assertIn("does not match the registry's hash", self.refused(sys.executable, script, "list"))
+        version = re.search(r'^VERSION = "(.+)"', script.read_text(), re.M).group(1)
+        shutil.copytree(sounds, self.root / "cache/uisfx" / version)
+        self.assertIn("soft/ok | status | 0.30 s", self.command(sys.executable, script, "list"))
+        self.command(sys.executable, script, "copy", "soft/ok", "--dir", "candidates")
+        self.assertEqual(json.loads((self.root / "candidates/uisfx-soft-ok.license.json").read_text())["license"], "cc0")

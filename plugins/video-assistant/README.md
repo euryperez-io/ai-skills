@@ -17,6 +17,19 @@ Make short vertical videos from an idea or a recording. Review the script, takes
 | [schedule-social-piece](skills/schedule-social-piece) | Checks approved exports and schedules them in Buffer. |
 | [buffer-api](skills/buffer-api) | Manages Buffer posts and media from the command line. |
 
+## From the idea to the publication
+
+Tell the agent your idea ("I want to make a short video about…") or give it what you already have, such as a recording. It takes the piece through 15 steps and shows you the list at the start, with what it will need from you:
+
+| Steps | You |
+|---|---|
+| 1 Brief, 2 Research, 3 Plan and hook, 4 Script, 5 Visual direction | Say what you want, choose the kind of video (**to camera**, **voice-over** or **visual only**), the hook and the look, and approve the plan and the script |
+| 6 Recording, 7 Takes | Record and choose your best takes. A visual-only video skips both |
+| 8 Edit proposal, 9 Sound, 10 Visual test, 11 Review render, 12 Final render | Approve the proposal, choose the sounds by ear and approve what you see before each render |
+| 13 Cover, 14 Caption, 15 Publication | Choose the frame, approve the cover and the captions, and authorize the publication |
+
+After each step it says what came out, whether it needs anything from you and what comes next. The progress stays in the piece's `piece.md`: open another conversation, ask to continue the piece and it goes on from the same step. You can also join midway, with a video already recorded or edited. [PROCESS.md](PROCESS.md) has every step in full.
+
 ## Guides
 
 Follow the four-part series on euryperez.io, also available in [Spanish](https://euryperez.io/guias/video-assistant/).
@@ -75,7 +88,7 @@ Report missing tools and any steps you could not verify.
 
 ## Workspace configuration (video-assistant.json)
 
-Put optional `video-assistant.json` at the workspace root. Scripts find it from any folder inside the workspace, looking up to the repository root, and the Python scripts run from outside it also look up from their first argument; otherwise set `WORKSPACE_ROOT`. Missing keys keep their defaults. This example uses seven of them.
+Put optional `video-assistant.json` at the workspace root. Scripts find it from any folder inside the workspace, looking up to the repository root, and the Python scripts run from outside it also look up from their first argument; otherwise set `WORKSPACE_ROOT`. Missing keys keep their defaults. An example:
 
 ```json
 {
@@ -85,7 +98,15 @@ Put optional `video-assistant.json` at the workspace root. Scripts find it from 
   "tokens": {"--font-display": "--font-title", "--accent-rgb": [24, 82, 160]},
   "commands": {"matte": "scripts/matte {video} --out {masks}"},
   "fillerPhrases": ["thanks for watching"],
-  "flow": {"scriptCritic": "a second reviewer, reached as operations/video.md says", "schedule": true}
+  "transcription": {"language": "en", "vocabulary": ["Crumb Theory", "biga"]},
+  "colors": {"background": "#1B1A17", "accent": "#E76D34"},
+  "schedule": {"timeZone": "Europe/London", "queueLimit": 10},
+  "flow": {"scriptCritic": "a second reviewer, reached as operations/video.md says", "schedule": true},
+  "script": {"approach": "direct"},
+  "edit": {"screenMode": "split"},
+  "closing": {"scene": "brand-guide/closing/closing.html", "sound": "media/audio/brand/signature.wav"},
+  "paidSources": false,
+  "maintainer": false
 }
 ```
 
@@ -103,6 +124,8 @@ Paths start at the workspace root unless noted. Explicit files override folder d
 | `hooks`, `concepts` | Under `editorial` at `hook-references.md`, `concepts.md` |
 | `research`, `review` | `operations/research-policy.md`, `operations/review-and-approval.md` |
 | `pieceResearch` | `research.md` relative to each piece |
+| `reports` | `reports/`, created when it is missing: research that belongs to no piece |
+| `icons`, `textures` | Under `brand` at `assets/icons/`, `assets/textures/` |
 | `bufferRegistry` | `.buffer-state/media.json` (keep out of Git) |
 | `integration`, `workMedia` | Unset. Optional tool guide and scratch directory. |
 
@@ -117,8 +140,8 @@ Both default to the key itself. Use exact English keys.
 |---|---|
 | Piece | Status, Date, Time zone, Schedule, Caption, Title, Privacy, Category, Buffer, Link, AI, Source |
 | States | approved, scheduled, published, error in Buffer, yes |
-| Script | Agreed plan, Concept, Hook, Spoken script, For recording, Unified script, Speaker, Who, Say, Voice-over, Voice over, On screen, Sound, Words, Total words |
-| Hooks and cues | Template, Type, Hook type, Spoken line, Line, Second line, Second sentence, First frame, Frame 0, On-screen text, On screen text, Delivery, Why this one, Why not, Chosen hook, Round, chosen, open, none |
+| Script | Agreed plan, Concept, Hook, Spoken script, For recording, Unified script, Presenter, Speaker, Who, Say, Voice-over, Voice over, On screen, Sound, Words, Total words |
+| Hooks and cues | Template, Type, Hook type, Spoken line, Line, Second line, Second sentence, First frame, Frame 0, On-screen text, On screen text, Delivery, Why this one, Why not, Stops the scroll, Points, Chosen hook, Round, chosen, open, none |
 
 ### tokens, commands and fillerPhrases
 
@@ -135,14 +158,47 @@ Both default to the key itself. Use exact English keys.
 
 **fillerPhrases** defaults to `[]`. Add literal phrases to the built-in transcription filter.
 
+### transcription, colors and schedule
+
+The environment variable named in a row, when it is set, wins over the key.
+
+| Key | Default | Effect |
+|---|---|---|
+| `transcription.language` | `"auto"` | Language code Whisper starts from (`WHISPER_LANGUAGE`) |
+| `transcription.vocabulary` | `[]` | Names and terms Whisper must spell right (`WHISPER_VOCABULARY`, separated by commas) |
+| `transcription.pitchRange` | `[60, 500]` | Hz searched for the pitch of the voice (`VOICE_PITCH_RANGE=60-500`) |
+| `colors` | A neutral palette | Colors of the pages and contact sheets, as `#RRGGBB`: `background`, `surface`, `text`, `accent`, `onAccent`, `success`, `danger`, `warning`. Missing ones keep the neutral color. |
+| `schedule.timeZone` | Unset: scheduling asks for one | IANA zone of every date and time the user reads or writes (`BUFFER_TIMEZONE`) |
+| `schedule.secondaryTimeZone` | Unset | Second zone shown next to it (`BUFFER_SECONDARY_TIMEZONE`) |
+| `schedule.queueLimit` | Unset: the queue is counted, never blocked | Scheduled posts per channel your Buffer plan allows; a full queue stops the plan (`BUFFER_QUEUE_LIMIT`) |
+| `schedule.youtubeCategory` | Unset | YouTube category id of the pieces that name none (`BUFFER_YOUTUBE_CATEGORY`) |
+
 ### flow
 
-Both keys are unset by default, and the plugin never picks a value for them.
+How the workspace takes part in [the process](PROCESS.md). Every key is unset by default, and the plugin never picks a value for them. The keys that name a skill take the name of one the agent can use in this workspace; it is invoked at its step, and its rules win over the plugin's on what it covers.
 
 | Key | Effect |
 |---|---|
 | `scriptCritic` | Who critiques every script after the agent's review and before the user sees it, and how to reach it (or the file that says how). Unset: no critique step. |
-| `schedule` | `true` when the workspace schedules its pieces with `schedule-social-piece`: once the cover and the caption are approved, the agent suggests scheduling and, on the user's yes, `schedule-social-piece` prepares its plan and schedules only with the user's authorization of it. Unset or `false`: the piece ends with its cover and caption approved. |
+| `schedule` | `true` when the workspace schedules its pieces with `schedule-social-piece`: once the cover and the caption are approved, `schedule-social-piece` prepares its plan and schedules only with the user's authorization of it. Unset or `false`: step 15 follows `publishSkill` or the workspace's own way, and Buffer is not mentioned. |
+| `publishSkill` | Skill that publishes the pieces when `schedule` is not `true`. |
+| `reviewSkill` | Skill that reviews a piece against the brand: before the review render, before the final one and on each caption. |
+| `brollSkill` | Skill that finds the b-roll in the workspace's library. Unset: `media/broll/` and the piece's `source/broll/`. |
+| `salesSkill` | Skill that prepares the sales argument of a piece that sells or is made for a client. Unset: the plugin's own rules. |
+| `decider` | Who decides in the user's place when they ask to go on without them: one value, or one per step. See [Without the user](PROCESS.md#without-the-user). |
+
+### script, edit, closing and the rest
+
+| Key | Default | Effect |
+|---|---|---|
+| `script.approach` | `"direct"` | `"direct"`: the idea or the problem first, then what to do and the action. `"story"`: a story is the thread of the piece. See [The approach of the script](PROCESS.md#the-approach-of-the-script) |
+| `edit.screenMode` | Unset: chosen for each beat by its function | Screen mode a talking-head piece starts from: `"split"`, `"graphic"` or `"camera"` |
+| `closing.scene` | Unset: payoff, call to action and hard cut | HTML scene, clip or image that closes every piece, from the root |
+| `closing.sound` | Unset | Sound that goes with it |
+| `closing.box` | Unset: not checked | `[x, y, width, height]` on 1080x1920 where the closing's mark must be; `verify-closing.py` checks it in the render |
+| `paidSources` | `false` | `true` lets the agent propose paid sounds, footage or images. Otherwise they are never proposed |
+| `platformLimitsDays` | `90` | Days the platform limits written in the skills are trusted before checking them again |
+| `maintainer` | `false` | `true` when the user maintains this plugin: a generic cause of a failure in the process is also corrected in its repository |
 
 ## Outside accounts
 
@@ -182,19 +238,19 @@ A remote engine is only ever an optional override through an environment variabl
 | Variable | Skill | Required |
 |---|---|---|
 | `BUFFER_API_KEY` | buffer-api, schedule-social-piece | Yes, to talk to Buffer |
-| `BUFFER_TIMEZONE` | buffer-api, schedule-social-piece | To schedule (or `- Time zone:` in `piece.md`) |
+| `BUFFER_TIMEZONE` | buffer-api, schedule-social-piece | To schedule (or `schedule.timeZone`, or `- Time zone:` in `piece.md`) |
 | `BUFFER_R2_BUCKET`, `BUFFER_R2_PUBLIC_URL` | buffer-api, schedule-social-piece | To upload local media to Cloudflare R2 (or `BLOB_READ_WRITE_TOKEN`) |
 | `BLOB_READ_WRITE_TOKEN` | buffer-api, schedule-social-piece | To upload local media to Vercel Blob when R2 is not configured |
-| `BUFFER_YOUTUBE_CATEGORY` | buffer-api, schedule-social-piece | For YouTube, unless the piece has `- Category:` |
+| `BUFFER_YOUTUBE_CATEGORY` | buffer-api, schedule-social-piece | For YouTube, unless `schedule.youtubeCategory` or the piece's `- Category:` gives it |
 | `BUFFER_ORGANIZATION`, `BUFFER_QUEUE_LIMIT`, `WORKSPACE_ROOT`, `BUFFER_STATE_DIR`, `BUFFER_SECONDARY_TIMEZONE`, `BUFFER_API_URL`, `BUFFER_MEDIA`, `BUFFER_R2_PREFIX`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | buffer-api, schedule-social-piece | No |
 | `audio.openverseEnv` or `audio.openverseFile` in the workspace configuration | find-video-audio | Name of a JSON credentials variable or path outside the repository. See CONVENTIONS.md for `paths.sfxPool`. |
 | `WHISPER_MODEL`, `WHISPER_DEVICE` | analyze-video | No: faster-whisper model (default `large-v3-turbo`; `small` or `medium` on a slow CPU) and device (`cpu` or `cuda`) on computers other than an Apple Silicon Mac |
 | `TRANSCRIBE_COMMAND` | analyze-video | No: another transcription engine instead of the local one; it prints Whisper-style JSON with word times |
-| `WHISPER_VOCABULARY`, `WHISPER_LANGUAGE`, `VOICE_PITCH_RANGE` | analyze-video | No: names and terms for the transcription, default language, pitch range of the voice |
+| `WHISPER_VOCABULARY`, `WHISPER_LANGUAGE`, `VOICE_PITCH_RANGE` | analyze-video | No: they win over the `transcription` keys |
 | `CHOICE_PAGE_HOST` | analyze-video, find-video-audio, edit-short-video | No: address the server of the takes, sounds and b-roll pages listens on (default `127.0.0.1`) |
 | `CHROME_BIN` | analyze-video, design-reel-cover | No: browser binary if it is not found at the macOS path or in the `PATH` |
 | `HYPERFRAMES_CLI`, `PORTRAIT_MATTE_CMD`, `HYPERFRAMES_EXTRACT_CACHE_DIR` | edit-short-video | No: another HyperFrames version (checked with `verify-hyperframes.sh`), another portrait-matte command, the extraction cache folder |
-| `BRAND_DIR`, `CONTACT_SHEET_*`, `COMPARE_*` | analyze-video, design-reel-cover | No: brand overrides |
+| `BRAND_DIR`, `CONTACT_SHEET_*`, `COMPARE_*` | analyze-video, design-reel-cover | No: they win over `paths.brand` and `colors` |
 
 Each skill's `SKILL.md` lists its variables in its "Prerequisites" section.
 

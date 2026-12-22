@@ -9,9 +9,10 @@ Usage: uv run -q --with pillow python frame-sheet.py <video> <output.png> <start
   --cols      cells per row
 Each cell carries the time in seconds of the original video. To extract the chosen frame at full resolution:
   ffmpeg -ss <t> -i <video> -frames:v 1 <output.png>
-Colors: CONTACT_SHEET_BG and CONTACT_SHEET_ACCENT (hex, same variables as frames.sh); the defaults are a neutral palette.
+Colors: the workspace's, as in frames.sh (CONTACT_SHEET_BG and CONTACT_SHEET_ACCENT win).
 """
 import json, os, subprocess, sys
+import video_context as workspace
 
 a = sys.argv[1:]
 if len(a) < 4 or "-h" in a or "--help" in a: sys.exit(__doc__)
@@ -24,7 +25,9 @@ def opt(name, default):
 def rgb(h): h = h.lstrip("#"); return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
 fps = float(opt("--fps", "6")); crop = opt("--crop", None); width = int(opt("--width", "270")); cols = int(opt("--cols", "9"))
 video, output, start, dur = a[0], a[1], float(a[2]), float(a[3])
-bg, accent = rgb(os.environ.get("CONTACT_SHEET_BG", "#15171C")), rgb(os.environ.get("CONTACT_SHEET_ACCENT", "#4F8CFF"))
+bg = rgb(os.environ.get("CONTACT_SHEET_BG") or workspace.color("background"))
+accent = rgb(os.environ.get("CONTACT_SHEET_ACCENT") or workspace.color("accent"))
+ink = rgb(os.environ.get("CONTACT_SHEET_BG") or workspace.color("onAccent"))
 
 st = json.loads(subprocess.check_output(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height",
                                          "-of", "json", video], text=True))["streams"][0]
@@ -52,6 +55,6 @@ for k in range(n):
     sheet.paste(im, (cx, cy))
     t = f"{start + k / fps:.2f}s"
     d.rectangle((cx + 4, cy + 4, cx + 10 + d.textlength(t, font=f), cy + 8 + getattr(f, "size", 12)), fill=accent)
-    d.text((cx + 7, cy + 5), t, fill=bg, font=f)
+    d.text((cx + 7, cy + 5), t, fill=ink, font=f)
 sheet.save(output)
 print(f"{output}: {n} frames from {start:.2f} to {start + (n - 1) / fps:.2f} s")

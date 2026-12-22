@@ -152,8 +152,10 @@ else report pages missing "analyze-video (page styles)" "install the analyze-vid
 # Keys and accounts, read from environment variables
 if [ -n "${BUFFER_API_KEY:-}" ]; then report buffer ok "BUFFER_API_KEY" "set"
 else report buffer missing "BUFFER_API_KEY" "a Buffer account; create a key at https://publish.buffer.com/settings/api and export it"; fi
-if [ -n "${BUFFER_TIMEZONE:-}" ]; then report tz ok "BUFFER_TIMEZONE" "set"
-else report tz missing "BUFFER_TIMEZONE" "export BUFFER_TIMEZONE=<IANA zone>, or write '- Time zone:' in each piece.md"; fi
+zone="${BUFFER_TIMEZONE:-}"
+if [ -z "$zone" ] && [ -f "$context" ] && have python3; then zone=$(python3 "$context" get schedule.timeZone); fi
+if [ -n "$zone" ]; then report tz ok "time zone" "$zone"
+else report tz missing "time zone" "set schedule.timeZone in video-assistant.json, or write '- Time zone:' in each piece.md"; fi
 if [ -n "${BUFFER_R2_BUCKET:-}" ] && [ -n "${BUFFER_R2_PUBLIC_URL:-}" ] && have curl &&
     { { [ -n "${CLOUDFLARE_ACCOUNT_ID:-}" ] && [ -n "${CLOUDFLARE_API_TOKEN:-}" ]; } || have wrangler; }; then
   report media ok "media store for Buffer" "Cloudflare R2"

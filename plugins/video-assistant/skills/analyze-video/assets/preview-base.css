@@ -3,7 +3,7 @@
    generators inline this file into each page, so a page also works opened as a file.
 
    Every color comes from the base colors below, a neutral dark palette; the rest derive from them. To give the pages
-   the brand's look, replace the base colors with those of the workspace's brand-guide/visual-identity.md.
+   the brand's look, set "colors" in the workspace's video-assistant.json: the generators override them here.
    The fonts are the brand's when the workspace's brand-guide/assets/fonts/fonts.css (served by
    serve-choice-page.py at /_brand/fonts/fonts.css) defines --font-display, --font-text and --font-mono, as the
    example brand's does; otherwise the pages use the system fonts. */

@@ -62,7 +62,7 @@ Density
 Legibility and composition
 18. No text below 36 px on the 1080 canvas (labels, job titles, code and screenshots included); supporting text does not look tiny or compete with its headline.
 19. The accent color does not saturate the screen (judged case by case); balanced lines, no single word alone on the last line of a headline or a punchline.
-20. No shape or graphic element touches a text; every text sits at least 20 px inside its own box (card, tile, pill, screen) and never runs out of it; no text covers the creator's face or gets in the way of reading by crossing their body; no dead space in cards and brand backgrounds.
+20. No shape or graphic element touches a text; every text sits at least 20 px inside its own box (card, tile, pill, screen) and never runs out of it; no text covers the creator's face or gets in the way of reading by crossing their body; no hand, shoulder, head or object of the shot covers a text while it has to be read; no dead space in cards and brand backgrounds.
 
 Sound
 21. Voice and final mix between -16 and -14 LUFS integrated, with the true peak at -1 dBTP or lower: `scripts/loudness.sh` exits with 0 on `clip.mp4` and on the deliverable.
@@ -78,17 +78,24 @@ Cuts and framing
 27. No take shows the face changing on the way in or out (from rest to speaking, eyebrows, relaxing, the lips closing, pressing or smiling after the last word, looking away, starting a movement): each take uses its exact cut (from `sentences.json` when the takes flow of `analyze-video` made it, whose `check-cuts.py` sheets with `chosen` confirm it). In the render, check the frame of every join.
 28. Between takes, only the gap of the exact cut and the pauses of the script with real image: `scripts/verify-cut.py` clean on the master (no frozen frame, no click at a join, no speech inside a pause, frames and audio equal to `cut.json`).
 
+Message
+42. The piece keeps its approach ("Concept" of `script.md`; direct when it says nothing). With the direct one, these are failures in the voice, the headlines and the graphics: an invented scene, a character, an opening metaphor that hides what the video is about, suspense, a closing line that says nothing.
+
 Delivery
-29. The hook is spectacular: slow push-in, one or two zoom hits (never one per word), its shot changes as effect transitions on the camera shots too, all with impactful sounds that stay under the voice, the piece's world or darkened b-roll moving from frame 0, the hook word at double size in the accent and the rest on dark background pills without covering the gesture, and an exit that leads to the next shot (or a still hook declared as the sketch's joke). Unless the brand guide defines them: no logo or card before the hook, no logo as a signature and no closing card. If the piece belongs to a series with a defined intro, the intro goes right after the hook and matches the one in the series plan. The piece ends on the payoff and the call to action the script closes with, and the cut is hard.
+29. The hook is spectacular: slow push-in, one or two zoom hits (never one per word), its shot changes as effect transitions on the camera shots too, all with impactful sounds that stay under the voice, the piece's world or darkened b-roll moving from frame 0, the hook word at double size in the accent and the rest on dark background pills without covering the gesture, and an exit that leads to the next shot (or a still hook declared as the sketch's joke). Unless the brand guide or `closing.scene` defines them: no logo or card before the hook, no logo as a signature and no closing card. If the piece belongs to a series with a defined intro, the intro goes right after the hook and matches the one in the series plan. The piece ends on the payoff and the call to action the script closes with, and the cut is hard.
 30. Duration within what is recommended for the platform.
 31. Correct export preset (below) and file in `social/<piece>/export/`.
+38. The zone of each platform the piece goes to: `scripts/space-map.py` with `"platforms"` in `space.json`. Every warning is fixed or justified in the proposal.
+39. With `closing` configured, `scripts/verify-closing.py` exits with 0 on the render: the brand's mark whole and in its box, its sound in the mix.
+40. The final render is the approved review: `scripts/compare-renders.py` says "Equal". If it does not, look at each stretch, fix what was not asked for and tell the user the rest.
 
 Visual video
+41. Visual only: the seven checks of "Check before each render" in `references/visual-video/ideation.md`.
 32. The hook builds from frame 0: its first block and first word are on screen on frame 0, the headline and the lead visual are complete within about 2 s, and nothing stays half entered after that.
-33. `scripts/verify-scenes.py` exits with 0 on the project: every scene starts on its word (with voice-over) or holds its reading time without dragging (without voice: 0.5 s plus 0.25 s per word read, never above 22 characters per second), and stays on screen through the next scene's transition.
+33. `scripts/verify-scenes.py` exits with 0 on the project: every scene starts on its word (with voice-over) or holds its reading time without dragging (without voice: 0.3 s per word read, up to 12 words per scene), and stays on screen through the next scene's transition.
 34. Every scene has one lead visual that acts once and then stays still, after its words focused in and before its accent lit up; only the closing scene may be text only. Scene changes are camera or depth moves (from behind, to the side, or one object becoming the next, at most once), each with its sound, never a fade.
 35. A fact that rests on a source shows the source in the brand window, with its key sentence marked and its origin and date legible on the phone.
-36. The piece closes on the payoff and the call to action, held for its reading time, then the hard cut; nothing after it. When the brand guide defines a closing screen, it is that screen, and its character or mascot, if it has one, appears only there, without distortion and still after its entry.
+36. The piece closes on the payoff and the call to action, held for its reading time, then the hard cut; nothing after it. When the brand guide defines a closing screen or `closing.scene` is set, it is that screen, and its character or mascot, if it has one, appears only there, without distortion and still after its entry.
 
 Layouts
 37. The layout gate passes on the deliverable: every section in its approved layout and like its reference, the creator's head whole and, in split view, sticking out of a full-width card; no section on a substitute the user did not approve.
@@ -113,6 +120,8 @@ A check that does not apply to a format is not run on it: every script below exi
 | First syllable of each line | Yes | Yes, against `voice.wav` | Not applicable |
 | `scripts/compressed-audio-test.py`, listened by the user | Yes | Yes | Yes: music and effects can garble too |
 | Music present | Lows against `clip.mp4` | Lows against `voice.wav` | `silencedetect` reports no silence |
+| `scripts/compare-renders.py`, on the final render | Yes | Yes | Yes |
+| `scripts/verify-closing.py`, with `closing` configured | Yes | Yes | Yes |
 | Transcript of the export | Yes | Yes | Not run: `piece.md` records the scenes and their durations |
 
 | Criteria | Talking head | Visual video with voice-over | Visual video without voice |
@@ -126,6 +135,9 @@ A check that does not apply to a format is not run on it: every script below exi
 | 28 | Applies | Applies to `voice.wav`, without the image clauses | Not applicable |
 | 29 | Applies | Replaced by 32 | Replaced by 32 |
 | 32 to 36 | Not applicable | Apply | Apply |
+| 38 to 40 | Apply | Apply | Apply |
+| 41 | Not applicable | Not applicable | Applies |
+| 42 | Applies | Applies | Applies |
 | 37 | Applies | Not applicable | Not applicable |
 
 ## Export preset (one file for the four platforms)
@@ -134,11 +146,20 @@ A check that does not apply to a format is not run on it: every script below exi
 - AAC-LC 48 kHz stereo 256 kbps.
 - Duration of 3 minutes or less (Instagram does not recommend longer Reels to non-followers; Shorts up to 3 minutes).
 - Render: `$HF render -q delivery --fps 30` (`$HF` is the HyperFrames CLI, as `references/hyperframes/cli.md` defines it); then `scripts/final-encode.sh` applies speed, loudness (-14 LUFS, true peak target -1.5 dBTP) and this preset in a single encode and measures the result ("Speed and final encode" in the recipes).
-- Light version, only if the piece goes by email or a messaging app and the master does not fit: `<slug>-light.mp4` in `export/`, at 720x1280 capped at 1.9 Mbps, about 11 MB per minute even if the piece has a lot of animation, and sharp on the phone: `ffmpeg -i final.mp4 -vf "scale=720:1280:flags=lanczos" -c:v libx264 -preset slow -crf 23 -maxrate 1900k -bufsize 3800k -pix_fmt yuv420p -color_primaries bt709 -color_trc bt709 -colorspace bt709 -c:a aac -b:a 128k -movflags +faststart final-light.mp4`. Without `-bufsize`, x264 ignores the `-maxrate` cap. When done, check that it lasts the same as the master (an interrupted encode leaves a short file that looks valid).
 
-For a requested 3:4 copy, inspect a centered 1080×1440 crop of the 1080×1920 master first (`crop=1080:1440:0:240,scale=720:960:flags=lanczos` in the light preset). Check the first and last frame (the title and the object fit with space above and below), face, captions, logos and every layout change. Recompose when anything essential falls outside. Keep the vertical master.
+### For a client or by messaging
+
+When the piece is delivered to someone else, or goes by email or a messaging app, `export/` holds for each format it was made in:
+
+- **Master:** the preset above.
+- **Light version:** `<slug>-light.mp4`, at 720x1280 capped at 1.9 Mbps, about 11 MB per minute even with a lot of animation, and sharp on the phone: `ffmpeg -i final.mp4 -vf "scale=720:1280:flags=lanczos" -c:v libx264 -preset slow -crf 23 -maxrate 1900k -bufsize 3800k -pix_fmt yuv420p -color_primaries bt709 -color_trc bt709 -colorspace bt709 -c:a aac -b:a 128k -movflags +faststart final-light.mp4`. Without `-bufsize`, x264 ignores the `-maxrate` cap. Check that it lasts the same as the master: an interrupted encode leaves a short file that looks valid.
+- **Thumbnail:** `<slug>-thumbnail.jpg`, the approved cover or, without one, the hook complete. Without it, the chat shows whatever frame 0 is.
+- **Final fade:** this version is watched on its own and forwarded, so instead of the hard cut it ends with 2.5 to 3 s of fade of image, music and room tone, after the last word and with the call to action still legible when it starts.
+- **3:4 crop:** many apps show the preview at 3:4. Only for this route, inspect a centered 1080x1440 crop of the master (`crop=1080:1440:0:240`; as a copy, `crop=1080:1440:0:240,scale=720:960:flags=lanczos` in the light preset): the first and last frame with the title and the object whole, the face, the captions, the logos and every layout change. What falls outside is recomposed. The vertical master stays.
 
 ## Platform limits (verified on 2026-10-27)
+
+They are trusted for `platformLimitsDays` days from that date (90 by default). After that, check the figures the piece depends on in each platform's official help before the final render, use what it says and tell the user what changed.
 
 | | Instagram Reels | TikTok | YouTube Shorts | LinkedIn |
 |---|---|---|---|---|

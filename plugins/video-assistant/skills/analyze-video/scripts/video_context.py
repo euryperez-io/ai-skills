@@ -72,6 +72,84 @@ def fonts():
     return resource("fonts", resource("brand", "brand-guide") / "assets/fonts/fonts.css")
 
 
+COLORS = {"background": ("--ds-bg", "#15171C"), "surface": ("--ds-surface", "#232730"), "text": ("--ds-text", "#F3F1EC"),
+          "accent": ("--ds-accent", "#4F8CFF"), "onAccent": ("--ds-on-accent", "#0E1116"),
+          "success": ("--ds-success", "#4CC38A"), "danger": ("--ds-danger", "#FF6B6B"), "warning": ("--ds-warning", "#F5B83D")}
+
+
+# The neutral status colors are light, for the dark palette: over a light background these take their place
+LIGHT_STATUS = {"success": "#1E7B4F", "danger": "#C0362C", "warning": "#8A5A00"}
+
+
+def _colors():
+    colors = CONFIG.get("colors", {})
+    bad = [k for k, v in colors.items() if k not in COLORS or not re.fullmatch(r"#[0-9A-Fa-f]{6}", str(v))]
+    if bad:
+        raise ValueError(f"{FILE}: colors takes {', '.join(COLORS)} as #RRGGBB; check {', '.join(bad)}")
+    return colors
+
+
+def color(role):
+    """The workspace's color for the pages and contact sheets, or the neutral default."""
+    return _colors().get(role, COLORS[role][1])
+
+
+def page_values():
+    """What every page template takes: the shared styles with the workspace's colors, and the colors of its icon."""
+    css = (Path(__file__).resolve().parent.parent / "assets/preview-base.css").read_text(encoding="utf-8")
+    own = _colors()
+    rules = [f"{COLORS[k][0]}: {v};" for k, v in own.items()]
+    if "text" in own:
+        rules.append(f"--ds-text-strong: {own['text']};")
+    bg = color("background")
+    if sum(w * int(bg[i:i + 2], 16) for w, i in ((0.299, 1), (0.587, 3), (0.114, 5))) > 150:
+        rules.append("color-scheme: light; --ds-sunken: color-mix(in srgb, var(--ds-bg) 94%, #000);")
+        rules += [f"{COLORS[k][0]}: {v};" for k, v in LIGHT_STATUS.items() if k not in own]
+    if rules:
+        css += "\n:root { " + " ".join(rules) + " }\n"
+    return {"BASE_STYLES": css, "ICON_BG": "%23" + bg[1:], "ICON_ACCENT": "%23" + color("accent")[1:]}
+
+
+def setting(path):
+    """Value of a dotted key such as schedule.timeZone, or "" when it is not set."""
+    value = CONFIG
+    for key in path.split("."):
+        value = value.get(key, "") if isinstance(value, dict) else ""
+    return value
+
+
+def _transcription(key, kind, default):
+    value = CONFIG.get("transcription", {}).get(key, default)
+    if not isinstance(value, kind):
+        raise ValueError(f"{FILE}: transcription.{key} is not valid")
+    return value
+
+
+def language():
+    """Default transcription language: a Whisper code, or "auto" to detect it."""
+    return os.getenv("WHISPER_LANGUAGE") or _transcription("language", str, "auto") or "auto"
+
+
+def vocabulary(extra=""):
+    """The standing names and terms, plus the ones given for this file, separated by commas."""
+    terms = os.getenv("WHISPER_VOCABULARY") or ", ".join(map(str, _transcription("vocabulary", list, [])))
+    return ", ".join(t for t in (terms, extra) if t)
+
+
+def pitch_range():
+    """(min, max) in Hz of the pitch search."""
+    text = os.getenv("VOICE_PITCH_RANGE")
+    pair = text.split("-") if text else _transcription("pitchRange", list, [60, 500])
+    try:
+        low, high = (float(x) for x in pair)
+    except (TypeError, ValueError):
+        low = high = 0
+    if not 40 <= low < high <= 2000:
+        raise ValueError("The pitch range is two numbers in Hz between 40 and 2000: VOICE_PITCH_RANGE=60-500, or "
+                         "transcription.pitchRange [60, 500] in video-assistant.json")
+    return low, high
+
+
 def command(key):
     value = CONFIG.get("commands", {}).get(key, "")
     if not value:
@@ -120,4 +198,6 @@ if __name__ == "__main__":
         for arg in shlex.split(cli):
             print(arg)
     else:
-        print(name(sys.argv[2]) if key == "name" else fonts() if key == "fonts" else command(key))
+        print(name(sys.argv[2]) if key == "name" else color(sys.argv[2]) if key == "color"
+              else setting(sys.argv[2]) if key == "get"
+              else fonts() if key == "fonts" else command(key))

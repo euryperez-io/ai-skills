@@ -51,7 +51,7 @@ social/
 - **Piece:** a short title linked to its record, `YYYY-MM-DD-slug/piece.md`; `schedule-social-piece` looks for that path to confirm the piece is indexed.
 - **Type:** diagnosis, experiment, myth check, explainer or announcement.
 - **Pillar:** the name from `../editorial/pillars.md`, or `none`.
-- **Hook:** the template code from `recommend-video-hook` (for example `C4`), so the next pieces can rotate templates.
+- **Hook:** the template code from `recommend-video-hook` (for example `C4`), so the account's data can be read by hook type.
 - **Channels:** `IG`, `TikTok`, `Shorts`, separated by ` · `.
 - **Cover concept:** the image and the headline in quotes, in a few words.
 

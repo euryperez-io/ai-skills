@@ -7,6 +7,8 @@ description: Schedule in Buffer an already approved piece from `social/<YYYY-MM-
 
 First read the workspace's `video-assistant.json` if present. Apply [workspace overrides](../../CONVENTIONS.md#workspace-overrides) to every step, reference and example, including commands and output paths.
 
+This skill is step 15 of [the process of a piece](../../PROCESS.md) ([GitHub copy](https://github.com/euryperez-io/ai-skills/blob/main/plugins/video-assistant/PROCESS.md) without the plugin). When a piece starts, is taken up or ends a step, follow it: it says how to show the list of steps, what to ask the user for and how to keep the progress in `piece.md`.
+
 Bridge between the piece records in `social/` and Buffer. The script runs
 the `buffer` CLI that ships with the `buffer-api` skill, so both skills are
 installed side by side (Prerequisites). When the agent also has
@@ -34,12 +36,12 @@ Check these when the skill is invoked, before doing anything else. Check that en
 | `ffmpeg` and `ffprobe`, with the `libx264` and `aac` encoders | Yes, for a video | Reading each video and generating the video with the cover stuck on, re-encoded in H.264 and AAC | `brew install ffmpeg`; on Linux, `sudo apt install ffmpeg` (both builds include the two encoders) |
 | `sips` on macOS, or [uv](https://docs.astral.sh/uv/) elsewhere | Yes, for a carousel | Converting the PNG slides to JPEG at quality 92 (Pillow through `uv run`) | `sips` comes with macOS; elsewhere `curl -LsSf https://astral.sh/uv/install.sh \| sh` |
 | The approved piece record `social/<YYYY-MM-DD-slug>/piece.md`, and its video in `export/` or its slides in `slides/` | Yes | What gets scheduled: caption, time, YouTube title, category and privacy, file (see "What the piece record needs") | Written by the earlier stages of the workspace (edit, captions, slides); layout in "A piece folder" of `CONVENTIONS.md` |
-| A time zone for each schedule | Yes, except with `--now` | Reading `- Schedule:`; which zone wins is in "What the piece record needs". Without one, that channel is blocked | Write `- Time zone: <IANA zone>` in the header of `piece.md`, or `export BUFFER_TIMEZONE=<IANA zone>` |
-| A YouTube category for each Short | Yes, for YouTube | Buffer requires a category id to create a YouTube post; without one, that channel is blocked | Write `- Category: <id>` in the YouTube section of `piece.md`, or `export BUFFER_YOUTUBE_CATEGORY=<id>` as the workspace default |
-| `cover-<channel>.png` or `.jpg` in the piece folder | No | The cover stuck on as the first frames of a video; without it the thumbnail is the video's first frame | Any approved cover image at the video's aspect ratio (the `design-reel-cover` skill makes one when it is installed) |
+| A time zone for each schedule | Yes, except with `--now` | Reading `- Schedule:`; which zone wins is in "What the piece record needs". Without one, that channel is blocked | Set `schedule.timeZone` in `video-assistant.json`, or write `- Time zone: <IANA zone>` in the header of `piece.md` |
+| A YouTube category for each Short | Yes, for YouTube | Buffer requires a category id to create a YouTube post; without one, that channel is blocked | Write `- Category: <id>` in the YouTube section of `piece.md`, or set `schedule.youtubeCategory` as the workspace default |
+| `cover-<channel>.png` or `.jpg` in the piece folder | Yes, for a video | The cover stuck on as the first frames of a video. Without it the channel is blocked, unless step 13 is marked `[-]` in the progress of `piece.md` (the user said the piece goes without a cover): then the thumbnail is the video's first frame. A Story needs none and gets none | Any approved cover image at the video's aspect ratio (the `design-reel-cover` skill makes one when it is installed) |
 | The compressed-audio test of the `edit-short-video` skill (`scripts/compressed-audio-test.py`), installed beside this one | No | With it, a video is scheduled only once the user listened to that exact export as the platforms serve it at a low bitrate (`edit/compressed-audio.json`). Without it, the plan warns and the user listens to the export at a low bitrate before approving | Install `edit-short-video` of the video-assistant plugin in the same skills folder |
 | `social/index.md` | No | Checking after publishing that the piece has its row | Write it following `CONVENTIONS.md` |
-| `BUFFER_QUEUE_LIMIT`, `BUFFER_SECONDARY_TIMEZONE`, `BUFFER_STATE_DIR`, `WORKSPACE_ROOT`, `BUFFER_API_URL`, `BUFFER_ORGANIZATION`, `BUFFER_MEDIA`, `BUFFER_R2_PREFIX` | No | As in `buffer-api`; `WORKSPACE_ROOT` (default as in `buffer-api`) must contain `social/` | Prerequisites of the `buffer-api` skill |
+| `schedule.queueLimit`, `schedule.secondaryTimeZone`, `BUFFER_STATE_DIR`, `WORKSPACE_ROOT`, `BUFFER_API_URL`, `BUFFER_ORGANIZATION`, `BUFFER_MEDIA`, `BUFFER_R2_PREFIX` | No | As in `buffer-api`; `WORKSPACE_ROOT` (default as in `buffer-api`) must contain `social/` | Prerequisites of the `buffer-api` skill |
 
 ## Rules
 
@@ -70,7 +72,7 @@ schedule sync --write                              # marks published with link, 
 `--channels instagram,tiktok` limits the channels; `--type post|story`
 asks Buffer for another Instagram type for a video (a video is a Reel by
 default; validate another type with `plan --check`, since Buffer decides
-whether it accepts it); `--force` creates another post even if the section
+whether it accepts it; a Story needs no caption and no cover); `--force` creates another post even if the section
 already has a Buffer id; `--now` publishes right away instead of at the
 `Schedule` time, and writes the publishing time in that field.
 `schedule cover <piece> [--channel instagram|tiktok|youtube]` only
@@ -98,12 +100,16 @@ Caption:
 
 - Time zone of `Schedule`, first match wins: a zone written in the field
   (`2026-11-10 19:00 (Europe/London)`), `- Time zone: <IANA zone>` in the
-  record's header (before the first `##` section), or the
-  `BUFFER_TIMEZONE` variable. Without any of them that channel is blocked.
+  record's header (before the first `##` section), or
+  `schedule.timeZone` (the `BUFFER_TIMEZONE` variable wins over it). Without
+  any of them that channel is blocked.
+- `Caption:` is required too, unless step 14 is marked `[-]` in the progress
+  of `piece.md`. The `Alt text:` of a carousel is not sent: tell the user to
+  paste it in the app.
 - YouTube also needs `- Title:` (100 characters at most, no `<` or `>`)
   and a category: `- Category: <id>` (the numeric YouTube category id;
-  text after it, such as the category name, is ignored), or the
-  `BUFFER_YOUTUBE_CATEGORY` variable when the section has none. It accepts
+  text after it, such as the category name, is ignored), or
+  `schedule.youtubeCategory` when the section has none. It accepts
   `- Privacy: public|unlisted|private` (public by default). That section's
   caption is the Short's description.
 - A carousel has only the `## Instagram` section: the other channels are
@@ -153,12 +159,12 @@ Caption:
    in sync with the lips. TikTok and YouTube use `cover-instagram` if they
    do not have their own. The control frame is left in
    `edit/tests/buffer-<channel>-frame0.jpg` (`buffer-social-frame0.jpg`
-   for the shared file). Without a cover, the thumbnail is the video's
-   first frame.
+   for the shared file). In a piece that goes without a cover, the
+   thumbnail is the video's first frame.
 4. Rehearses `buffer post create` per channel (videos with
    `--thumb-offset 0`): local time with its zone, UTC and the optional
    secondary zone, the channel's scheduled posts (against
-   `BUFFER_QUEUE_LIMIT` when it is set), daily limit, text, problems and
+   `schedule.queueLimit` when it is set), daily limit, text, problems and
    warnings.
 5. With `run --yes` it uploads the media once (a file `--check` already
    uploaded is reused, and channels that share video and cover share it),
@@ -176,7 +182,12 @@ Caption:
 
 ## Flow with the user
 
-1. For a video, before proposing the schedule, tell the user that on
+1. Read the queue of every channel first (`buffer queue`) and count: the
+   posts already scheduled plus the pieces of this plan must fit in
+   `schedule.queueLimit`. Without room, nothing is prepared: tell the user
+   which posts fill it and ask which one goes or waits. `plan` and `run`
+   check it again for all the channels before touching any of them.
+2. For a video, before proposing the schedule, tell the user that on
    every channel the cover is stuck on as the first 2 frames of the
    video (a barely noticeable flash at the start and on every loop, see
    "Cover and publishing on each channel"), because this skill sets the
@@ -185,23 +196,23 @@ Caption:
    has a way to publish to Instagram directly with a real cover (publishing
    right away, without scheduling), mention it as the alternative. The user
    chooses the route. A carousel needs no warning.
-2. Confirm that each channel has an approved caption, a time with a known
+3. Confirm that each channel has an approved caption, a time with a known
    time zone and, on YouTube, a title. A day without a time ("on Saturday")
    gets its time asked with the agent's structured question tool, offering
    first the times of the posts already in the queue (`buffer queue`); a
    weekday name means its next date. Write `- Schedule:` in `piece.md`
    before continuing.
-3. `schedule plan <piece> --check` and present in the chat, per channel:
+4. `schedule plan <piece> --check` and present in the chat, per channel:
    time with its zone (and the secondary zone if configured), file and
    duration (or the number of slides), full caption, YouTube title,
    category and privacy, queue and warnings. For a video, open the control
    frame so they see the cover. Several pieces at once go in one plan and
    one authorization.
-4. Ask for authorization in the chat, right below that plan: it carries the
+5. Ask for authorization in the chat, right below that plan: it carries the
    full captions, and a structured question dialog can hide them. Without
    an explicit yes, nothing is scheduled.
-5. `schedule run <piece> --yes` and verify with `buffer queue`.
-6. After the scheduled time, `schedule sync --write` and check the link.
+6. `schedule run <piece> --yes` and verify with `buffer queue`.
+7. After the scheduled time, `schedule sync --write` and check the link.
    After a YouTube time, also look for an `error` (see "Limits"). Check
    that `social/index.md` has the row with the channels the piece went to.
 
@@ -220,17 +231,20 @@ channels that carry the cover (`coverFrame`).
 
 - How many posts a channel can have scheduled, and how many channels the
   account can connect, depend on the Buffer plan (see "Plan limits" in the
-  `buffer-api` skill's `references/api.md`). With `BUFFER_QUEUE_LIMIT` set
-  to the plan's figure, the rehearsal warns when a queue is full; Buffer
-  rejects the post if it really is.
+  `buffer-api` skill's `references/api.md`). With `schedule.queueLimit` set
+  to the plan's figure, a full queue in one channel stops all of them
+  before anything is prepared.
 - YouTube can reject a scheduled Short at publishing time for its daily
   limit even within the figure Buffer reports: schedule one Short a day per
   channel, and after each YouTube time run `schedule sync --write` to catch
   an `error`.
 - Buffer needs the media at a live URL until publication: do not delete the
   media of a pending post (`buffer media cleanup` already respects it).
-- To change the time or cancel a scheduled post: `buffer post edit <id> --at
-  "…" --tz <zone> --yes` or `buffer post delete <id> --yes`, and fix
+- To change the time of a scheduled post, when the user gives the new one:
+  `buffer post edit <id> --at "…" --tz <zone> --yes` right away, without
+  another plan, then `piece.md` by hand and the new time told to the user.
+- To cancel it, `buffer post delete <id> --yes`, only after the user's yes
+  to deleting that post, named with its channel, text and time; then
   `piece.md` by hand.
 - The script handles Instagram, TikTok and YouTube, in the Buffer
   organization `buffer-api` works on (the account's first, or the one

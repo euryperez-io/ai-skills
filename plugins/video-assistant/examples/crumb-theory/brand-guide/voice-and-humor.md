@@ -18,7 +18,7 @@ The creator talks like the friend who reads the science section of the cookbook 
 
 ## How the creator explains
 
-- Show the result first, then ask the question it raises.
+- Show the result first, then say why it happens and what to do.
 - One idea per sentence. Short sentences you can say in one breath.
 - Use "you" and "we": the viewer is baking along, not watching an expert.
 - Prefer verbs of the kitchen (fold, proof, cream, rest) and explain them only when the meaning matters.
@@ -33,14 +33,13 @@ The humor comes from the gap between how serious baking instructions sound and h
 Sources that fit:
 
 - Understatement about a disaster that happened on camera.
-- Treating ingredients as characters with motives, as long as the science stays right.
 - Deadpan reading of recipe language ("bake until golden", as if everyone agrees on golden).
-- The oven as an unreliable narrator.
+- The oven dial as a source nobody should trust.
 - A callback inside the same piece, when the joke has grown since its first appearance.
 
 Examples of the register (illustrative only; never reuse them as lines):
 
-- "This loaf rose, looked around, and decided against it."
+- "This loaf rose for about four minutes. Then it stopped."
 - "The recipe says 'a pinch'. My fingers have opinions."
 - "The oven dial says 350. The thermometer says it is being generous."
 
@@ -77,6 +76,8 @@ No em dashes or en dashes anywhere, including on-screen text and captions. Use a
 
 ## Anti-patterns
 
+- A story, an imagined kitchen scene or a comparison before the baking problem is named.
+- A closing line that sounds good and gives nothing to do on the next bake.
 - Opening with "Did you know" or a greeting before the hook.
 - A list of tips with no reason behind any of them.
 - Certainty the test does not support ("this always happens").

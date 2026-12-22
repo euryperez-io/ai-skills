@@ -6,7 +6,7 @@
 uv run -q --python 3.11 --with librosa python score-takes.py <rec> <takes>
 ```
 
-Measures in each take the fidelity to the text, the longest pause, the pace, the energy, the expressiveness of the pitch and whether the voice drops or stays up at the end according to its `intonation`, and writes the favorite with its reason. The pitch is searched between 60 and 500 Hz, wide enough for any adult or child voice; `VOICE_PITCH_RANGE` narrows it (see Prerequisites in `SKILL.md`). Review the surprising ones, such as a take that lasts twice as long or one that changes words: the reason flags it and names the best exact take.
+Measures in each take the fidelity to the text, the longest pause, the pace, the energy, the expressiveness of the pitch and whether the voice drops or stays up at the end according to its `intonation`, and writes the favorite with its reason. The pitch is searched between 60 and 500 Hz, wide enough for any adult or child voice; `transcription.pitchRange` narrows it (see Prerequisites in `SKILL.md`). Review the surprising ones, such as a take that lasts twice as long or one that changes words: the reason flags it and names the best exact take.
 
 ## 5. Compute the exact cut
 
@@ -27,6 +27,11 @@ Writes in each row the in and out point of each take, in seconds of the original
 | Pause | With `pause`, the silence runs on the same take after its out point, with its real image and audio, only while the person stays still and looking at the camera: `cuts.py` measures that stillness (`still_pause`) up to the first jump of the frame or the eyes. A take that holds at least 80 % of the pause has it; if the favorite does not and another take with the same text does, that one becomes the favorite. If none does, there is no pause, the take is cut when the voice ends and the row gets a `warning` to state in the proposal. Never frames from another take. |
 | Held reaction | With `hold`, the out point is the end of the voice plus those seconds, without going past the start of the next take of the clip. That start is where the next take's voice begins, so the hold can include the person getting ready for the next repetition (a breath, the mouth opening, a hand moving): check the hold of every candidate with `frame-sheet.py` and set `manual_out` at the first change. When reviewing the favorite, check that this take has the reaction: the score only listens, and if the favorite does not have it, another one is set with `favorite_locked` and its reason. |
 | Manual in and out points | `manual_out` holds the shot on a visual punchline (an object landing on the table after the last word) while the face stays still; check it first with frames. `manual_in` fixes an in point the audit shows wrong when the cause is the material (a word boundary Whisper misplaces next to a short pause). Both are kept when recomputing. |
+
+What does not move a cut:
+
+- **A blink**, before or after the voice, with the eyes back on the camera and the rest of the face still. It is natural and nobody notices it. A blink that starts a glance away is a glance.
+- **A difference of 10 to 20 ms** between two measurements of the same edge: it is measurement noise, less than a frame at 30 fps. A cut is moved for what is seen or heard, never for that figure.
 
 To change how the voice is detected (`vad.py`), measure before and after with `voice-bank.py <rec> <analysis>` (same dependencies as `cuts.py`, without opencv): it degrades the audio of the takes with noise, lower level, a click and breaths before and after the sentence, and reports how much the edges move. The change goes in only if it does not worsen those figures and leaves the already approved cuts of a piece unchanged (run `cuts.py` on a copy of its `sentences.json` and compare).
 

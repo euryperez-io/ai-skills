@@ -57,6 +57,18 @@ They are measurements, not listening: the user confirms the profile by ear befor
 - Structure: the groove from the first second, so the voice comes in within 1 s, a stable body and an ending that allows a dry cut or a 400 ms fade. A lift where the piece turns is made with the levels of the bed ("Levels by time"), not asked of the track.
 - Duration: the video's plus 2 s of margin.
 
+## Generated music
+
+The last resort, when no track of the library or the catalogs fits, with a model the workspace runs locally and whose license allows commercial use (ACE-Step 1.5 does: MIT weights, read on 2026-12-06).
+
+- **Prompt** in English tags: family ("light funk groove"), the instrument that carries the texture, mood and use, instrumental, and always `steady groove from the first beat, constant energy, no build-up, no breakdown, no fade out, seamless loop`, or the song closes with a fade of several seconds.
+- **Whole bars:** bars = seconds × BPM / 240 in 4/4, so 30 s fits 88, 96, 104 or 112 BPM. The model may not keep the tempo: measure it with `music-profile.py` before looping it with `music-loop.py`.
+- **Two or three variants** with other seeds, on the choice page with the rest of the candidates.
+- **Similarity, before publishing:** the training data is not disclosed, so listen for a known song in it, pass it through a music recognition app and discard it if either one finds a resemblance. Write the result and the date in the inventory.
+- **Register** the model and its version, the prompt, the seed and the date.
+- **Rights:** the license covers the code and the weights, not the song, and in many countries nobody owns what a prompt alone produces. Never promise a client that it is exclusive; a paid ad or a sponsorship goes to a lawyer first.
+- **Label:** background music generated with AI needs none on YouTube, TikTok or Instagram (read on 2026-10-27).
+
 ## Verification with ffmpeg
 
 `scripts/audio-check.sh <file> [...]` prints duration, sample peak, mean level, leading and trailing silence, whether the file is broken, and whether the levels of the first and the last 0.1 s are close enough to join in a loop (in very short SFX integrated loudness is not measurable, so sample peak and mean level are used). Rejection criteria: broken file or smaller than 2 KB, sample peak above -1 dBFS after preparation, leading silence longer than 150 ms in an SFX, a tail that extends beyond the movement it accompanies, music with lyrics.

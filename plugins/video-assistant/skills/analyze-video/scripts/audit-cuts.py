@@ -14,7 +14,7 @@ It does not trust the cut cuts.py computed: it measures the audio around each ed
 - Last syllable left out: a sound of 60 to 250 ms with speech in it (Silero) that starts within 100 ms past the out
   point, after the silence of a plosive closure. Whisper completes the word by itself and would not notice it.
 - Text: Whisper on the exact cut must start and end on the take's own first and last word; a missing or extra word at
-  either edge fails. It transcribes in the take's language from takes.json, else $WHISPER_LANGUAGE, else it detects it.
+  either edge fails. It transcribes in the take's language from takes.json, else the workspace's (video_context.language).
 --rows limits the audit to those clips; --chosen-only audits only the chosen take of each row (or its favorite).
 Writes "audit" in each audited row of sentences.json ({"Take N": "OK" or the problems with their times}; the takes it
 does not audit keep their earlier result) and prints a table. Exit code 1 if any audited take fails. choose-takes.py does not build the page while a cut is unaudited or failing.
@@ -37,7 +37,7 @@ sj = os.path.join(tdir, workspace.name("sentences.json"))
 sentences = json.load(open(sj))
 workspace.check_choices(sentences, "takes")
 TAKES = {(x["file"], x["take"]): x for x in json.load(open(os.path.join(tdir, "..", workspace.name("analysis"), workspace.name("takes.json"))))}
-DEFAULT_LANGUAGE = os.environ.get("WHISPER_LANGUAGE") or "auto"
+DEFAULT_LANGUAGE = workspace.language()
 
 def take_file(row, k):
     """File of take k of a row: the row's own, or the one "take_file" gives for that take (the takes of one sentence can

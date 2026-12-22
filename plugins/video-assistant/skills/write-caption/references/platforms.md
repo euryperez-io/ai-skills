@@ -1,6 +1,6 @@
 # Captions by platform
 
-Checked on 2026-11-20. Every statement names the page it was read on that day. Instagram's and TikTok's own pages cannot be read without signing in, so their statements come from the secondary source named next to them, and whatever no source confirms is written as a recommendation of this skill, not as a platform rule. Check the limits again before stating them if more than six months have passed.
+Checked on 2026-11-20. Every statement names the page it was read on that day. Instagram's and TikTok's own pages cannot be read without signing in, so their statements come from the secondary source named next to them, and whatever no source confirms is written as a recommendation of this skill, not as a platform rule. Check the limits again before stating them when more than `platformLimitsDays` days have passed (90 by default).
 
 ## Common ground
 
@@ -17,11 +17,13 @@ Checked on 2026-11-20. Every statement names the page it was read on that day. I
 - Main feed signals: "The top three signals that matter most for ranking are watch time, likes and sends", with sends "slightly more important for unconnected content" (Adam Mosseri, as quoted by [Social Media Today, 2025-01-22](https://www.socialmediatoday.com/news/instagram-shares-algorithm-insights-2025/738034/)). No data found shows that a send CTA moves them.
 - Instagram asked creators not to "hack" engagement by asking people to comment a specific word, number or emoji (@creators, as quoted by [Social Media Today, 2024-06-05](https://www.socialmediatoday.com/news/instagram-clarifies-advice-on-single-word-ctas-and-longer-reels/718151/)); its caption advice proposes questions and inviting people to save for later. Recommendation of this skill: no long caption unrelated to the content.
 - Caption of up to 2,200 characters; alt text is not supported on Reels (Graph API reference above).
+- Instagram can show the caption translated into the reader's language ([Help Center](https://help.instagram.com/512686498916530), read on 2026-11-06): write it in one language, without repeating it in another.
 
 ## TikTok
 
 - Search weighs how well the content matches the term entered (TikTok's Help Center, as paraphrased by [Relevant Audience](https://www.relevantaudience.com/tiktok-ads/tiktok-seo/)); in For You, interactions weigh.
 - Recommendation of this skill: relevant keywords in the video, the subtitles and the caption, and never a stack of unrelated keywords.
+- Stacked or unrelated text lowers the traffic and can be flagged as spam, and content made mainly to get likes or followers is not eligible for For You (TikTok's [Creator Academy](https://www.tiktok.com/creator-academy/en/article/driving-video-traffic-search), read on 2026-08-18 and 2026-09-11).
 - Maximum **5 hashtags** per post: users have seen the limit since mid 2025 and TikTok has not documented it ([Social Media Today, 2025-08-17](https://www.socialmediatoday.com/news/tiktok-implements-five-hashtag-limit-per-post/757857/)); Buffer applies it ("Limit of 5 hashtags per post", [Buffer Help](https://support.buffer.com/article/559-using-tiktok-with-buffer)). Caption of a video posted via API: "The maximum length is 2200 in UTF-16 runes" ([Content Posting API](https://developers.tiktok.com/doc/content-posting-api-reference-direct-post)).
 
 ## YouTube Shorts

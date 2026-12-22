@@ -1,16 +1,49 @@
 # Sources and licenses
 
-## Local effects
+## Which licenses are used
+
+CC0, CC BY and the free licenses that allow commercial use in a video; those without mandatory credit come first. Out: NC (a brand's piece is commercial), ND (every edit modifies the work), BY-SA (the video would have to carry the same license) and Sampling+ (excludes advertising). A paid source is proposed only with `paidSources` in `true`; a library the user already pays for is used when they say so.
+
+Before choosing a track, check that its license covers every place the piece goes: organic posts, a paid ad, a client's account, an event. "Free for creators" often means only their own channel. Write the exclusions in the license column of `inventory.md`.
+
+## Catalogs
+
+A date says when the terms of that row were last read. When more than `platformLimitsDays` days (90 by default) have passed, read them again before using it. A row without a date is checked file by file.
+
+| Source | For | License and credit | Limits |
+|---|---|---|---|
+| Local packs (`paths.sfxPool`) | Effects | Each pack's. Kenney is CC0; the [Sonniss GDC license](https://sonniss.com/gdc-bundle-license/) allows commercial productions without credit | Sonniss forbids redistributing the sounds and AI training |
+| [uisfx](https://uisfx.com) 0.4.0, with `scripts/uisfx.py` (2026-12-22) | Interface sounds: 78 cues in 12 styles, synthesized | Audio CC0, no credit | Short MP3 files at 64 to 96 kbps: fine for a click, not for a lead sound |
+| Openverse, with `scripts/audio-search.py` | Freesound effects, Jamendo music, images | CC0 or CC BY | See "Openverse" |
+| Pixabay (2026-10-27) | Music and effects | Pixabay Content License: commercial use, no credit | Its terms forbid automated collection: the user downloads by hand. A track whose page says "Content ID Registered" is discarded, because the platforms claim it; record that result with its date |
+| [Mixkit](https://mixkit.co/free-sound-effects/) (2026-12-18) | Effects | Sound Effects Free License: commercial use, no credit | Its terms forbid bulk downloads with scripts: the user downloads by hand. Its music has another license |
+| [Incompetech](https://incompetech.com/music/royalty-free/) (2026-12-22) | Music | CC BY 4.0, with the credit text its page gives | The catalog is at `https://incompetech.com/music/royalty-free/pieces.json`; one chosen track at a time with `curl -fL "https://incompetech.com/music/royalty-free/mp3-royaltyfree/<filename with %20>"`. Well known: it may sound familiar |
+| [Bensound](https://www.bensound.com) (2026-10-27) | Music | Free with credit | Small catalog; the user downloads by hand |
+| [Uppbeat](https://uppbeat.io/pricing), free account (2026-12-22) | Music and effects | Credit text given by the site | 3 downloads, for individuals on their own channels: never for a company or a client |
+| ccMixter (2026-10-27) | Music | Only its CC BY tracks | Uneven |
+
+**Only for YouTube.** They are free there and their terms promise nothing on other platforms, so they go only in a piece that is published on YouTube alone:
+
+- The [YouTube Audio Library](https://support.google.com/youtube/answer/3376882) (2026-12-22): some of its tracks also need credit in the description.
+- Any "free for YouTube" or "free for creators" catalog whose license names only that platform, or that clears a video by its channel.
+
+**Not used:** the libraries inside the apps (they cover audio added in the app, not burned into the file), Suno and Udio (open litigation, changing terms), MusicGen (weights for non-commercial use), the BBC archive (non-commercial) and sites whose sounds declare no license.
 
 In `paths.sfxPool/index.json`, store an array of entries like
 `{"file":"pack/slide.wav","name":"Slide","tags":["paper","card"],"license":"CC0 1.0","source":"pack page URL"}`.
-Search terms match names, tags and license. Keep packs and license evidence outside the repository. Check each pack's terms. Kenney CC0 assets need no credit. The [Sonniss GDC license](https://sonniss.com/gdc-bundle-license/) allows commercial productions without attribution but prohibits redistribution of the sounds and AI training.
+Search terms match names, tags and license. Keep packs and license evidence outside the repository.
 
 ## Openverse
 
 Use the [official API](https://api.openverse.org/v1/) with optional client credentials (see Credentials below). Budget anonymous requests at 20 per minute and 200 per day, including detail lookups. Respect HTTP 429: `audio-search.py` says when the quota is exhausted and when Openverse rejects the credentials, which need different fixes.
 
-Check the creator, license and version on the returned source page. Skip unverifiable results. Run `python3 scripts/audio-search.py music <uuid> --download <candidates>` (or `sfx`). Keep the adjacent `.license.json` metadata and save the source evidence with it. Copy CC BY credits to the caption and record modifications.
+Openverse repeats what the source declares, so `python3 scripts/audio-search.py music <uuid> [<uuid> ...] --download <candidates>` (or `sfx`, or `image`) compares it with the original page: a different license is not downloaded, and one it cannot read is checked by hand on the page it prints, or skipped. Keep the `.license.json` it leaves next to each file: it is also what a wrongful claim is disputed with.
+
+What arrives through Openverse: from Freesound, a 128 kbps preview; from Jamendo, an MP3 at about 192 kbps; from Flickr, 1024 px on the long side, short for a full vertical screen; from StockSnap, a thumbnail; from Wikimedia, the original.
+
+### Images
+
+`python3 scripts/audio-search.py image "flour bowl" --aspect tall`. A free license covers the author's rights, not the people or the brands in the picture: discard a photo whose subject is an identifiable person, a logo or a product, and one that looks like someone else's commercial work uploaded as free. Its credit: `Image: "<title>" by <author> (CC BY 2.0)`, with ", edited" when it is cropped or retouched.
 
 ### Credentials
 
@@ -31,6 +64,10 @@ A registered application whose email is verified gets a higher quota than anonym
 3. Open the link in the email Openverse sends to that address. It cannot be resent: if it is lost, register another application with another name. Until the email is verified, the application gets the anonymous quota with no error or warning.
 4. Check the state with `python3 scripts/audio-search.py credentials` or the `check-setup` skill: both ask for a token and print `anonymous`, `unverified` or `verified`. Openverse answers HTTP 401 `invalid_client` to a wrong id or secret. To read the application's state by hand, call key_info as `https://api.openverse.org/v1/rate_limit/?nocache=<timestamp>` with the bearer token: Cloudflare caches `/v1/rate_limit/` regardless of the token, and without a unique query string it returns an answer stored for another client.
 
+## Credit
+
+In the caption, at the end, never on screen. CC BY 4.0 asks for the author, the license and whether it was modified, so several files share one line: `Sounds: <author>, <author> and <author> on Freesound (CC BY 4.0), edited`. CC BY 3.0 also asks for the title, and a site that gives its own text gets that text. A version with no caption (a Story, a file sent by message, a screen at an event) uses a track that needs no credit; if there is none, that version alone shows it on screen for its reading time.
+
 ## Register
 
 Two files in `media/audio/`, as the video-assistant plugin's `CONVENTIONS.md` defines them, plus the piece record. Column names are written in the user's language.
@@ -45,7 +82,7 @@ Two files in `media/audio/`, as the video-assistant plugin's `CONVENTIONS.md` de
 | <file> | 0.24 | Freesound, https://freesound.org/s/<id>/, <author> | CC0 | None | System sound: cut hit A |
 ```
 
-- Origin: source, page link and author, or synthesis settings.
+- Origin: source, page link and author, or synthesis settings; for generated music, the model with its version, the prompt, the seed and the date.
 - License: include the version and restrictions.
 - Required attribution: a CC BY file always carries "edited" in it, because preparing a file (trimming, normalizing, looping) modifies it and CC BY requires saying so.
 - Notes: what the next piece needs to know about the file: the system role it holds, where the hit or the landing falls inside the file, limits such as "sketch only".

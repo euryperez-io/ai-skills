@@ -2,15 +2,14 @@
 # Transcribes the audio of a video or audio file with word times, without any paid API: mlx-whisper on an Apple Silicon
 # Mac, or the command in $TRANSCRIBE_COMMAND on any system (whisper.py chooses).
 # Usage: transcribe.sh <video|audio> <output_dir> [language] [vocabulary]
-#   language:   Whisper language code (es, en...). Default: $WHISPER_LANGUAGE, or auto-detect if unset ("auto" also detects).
+#   language:   Whisper language code (es, en...). Default: $WHISPER_LANGUAGE, transcription.language in
+#               video-assistant.json, or "auto", which detects it.
 #   vocabulary: proper names and terms that appear in the audio, comma-separated, so Whisper spells them correctly.
-#               They are added to $WHISPER_VOCABULARY (the workspace's standing list: the creator's name, brand terms...).
+#               They are added to the workspace's standing list ($WHISPER_VOCABULARY or transcription.vocabulary).
 # Output: transcript.txt (with times), transcript.srt, transcript.json and words.json (per-word times, for subtitles and cuts)
 set -euo pipefail
-if [ "$#" -lt 2 ]; then sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//'; exit 1; fi
-src="$1"; out="$2"; lang="${3:-${WHISPER_LANGUAGE:-auto}}"; vocab="${4:-}"
-base="${WHISPER_VOCABULARY:-}"
-vocab="$base${base:+${vocab:+, }}$vocab"
+if [ "$#" -lt 2 ]; then sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'; exit 1; fi
+src="$1"; out="$2"; lang="${3:-}"; vocab="${4:-}"
 here="$(cd "$(dirname "$0")" && pwd)"
 deps="$(python3 "$here/whisper.py" --uv-args)"     # the uv dependencies of the transcription backend this computer uses
 mkdir -p "$out"; out="$(cd "$out" && pwd)"
@@ -20,6 +19,7 @@ import json, sys
 out, lang, vocab, here = sys.argv[1:5]
 sys.path.insert(0, here)
 from whisper import transcribe, workspace
+lang, vocab = lang or workspace.language(), workspace.vocabulary(vocab)
 r = transcribe(f"{out}/.audio.wav", language=lang, prompt=f"Vocabulary: {vocab}." if vocab else "")
 def ts(t, sep=","):
     h, m = int(t // 3600), int(t % 3600 // 60)

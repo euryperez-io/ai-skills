@@ -6,18 +6,18 @@ An optional brainstorm, in text, of how a piece could look before anyone propose
 
 Baking science is invisible: gas, proteins and starch work inside an opaque batter. The first visual idea is usually a generic one (bubbles, a beaker, a molecule). The good one makes the invisible thing look like something the viewer already understands, without bending the science.
 
-Reference example: for "double-acting baking powder releases gas twice, once when wet and again in the oven", the first idea was a bubble icon. The chosen direction was a two-stage rocket: stage one fires at mixing, stage two at the oven door, and the oven window becomes the launch window for the rest of the video.
+Reference example: for "double-acting baking powder releases gas twice, once when wet and again in the oven", the first idea was a bubble icon. The chosen direction was the batter itself through a glass dish, filmed twice, with each release of gas marked over the footage: "1. Mixing" and "2. Oven".
 
 ## Process
 
 1. **Write what the eye must understand.** For each beat or slide, one sentence about what the viewer should see, not what is said. "The soda batter has almost no acid to react with", not "beat 3".
-2. **Write 6 to 8 directions** spread across these categories, covering every one of the first four:
+2. **Write 6 to 8 directions** spread across these categories, covering every one of the first two:
    - **The real thing, up close.** The actual bake, filmed so the mechanism shows: a macro of bubbles in batter, the crumb under raking light.
    - **Side by side.** Two samples that differ in one thing, in the same frame.
-   - **Everyday analogy.** Something outside baking that behaves the same way (a balloon, a sponge, a rocket), with one sentence on where the analogy stops being true.
+   - **Everyday analogy.** Something outside baking that behaves the same way (a balloon, a sponge), with one sentence on where the analogy stops being true.
    - **Change of scale.** Inside the dough: the gluten net, a single gas bubble, a starch granule swelling.
    - **Notebook annotation.** The real footage with drawn labels, arrows and measurements from the icon set.
-   - **Ingredients as characters.** Baking soda waiting for an acid, yeast clocking in at the right temperature. Only if every action the character takes is true.
+   - **The figure at its size.** The height in centimeters, the grams or the minutes, drawn next to the bake.
 3. **Look for one world for the whole piece.** A direction that can carry several beats (and reuse an image already in the script) beats a different graphic on every beat.
 4. **Rich is not loud.** A strong visual world mostly arrives with the plain rise-in entrance from `motion.md`. The single physical moment a piece is allowed is kept for the result.
 5. **Filter last.** With all directions written, check them against:
