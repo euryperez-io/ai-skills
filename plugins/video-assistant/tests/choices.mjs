@@ -14,7 +14,7 @@ for (const file of ['analyze-video/assets/choose-takes.html', 'find-video-audio/
     fetch: async () => ++attempts === 1 ? {ok:false, status:500} : {ok:true, json:()=>({1:'old', 2:'old'})},
     inputFor: clip => inputs[clip], document:{querySelector: query => inputs[query.match(/c(\d)/)[1]]},
     CSS:{escape:String}, failed:new Map(), inflight:new Set(), touched:new Set(), restoreFailed:false,
-    setGlobalStatus(){}, setSectionStatus(){}, upd(){}, shown(){}, fill(){}, TEXT:{saved(){}, restored(){}}, L:{}
+    setGlobalStatus(){}, setSectionStatus(){}, upd(){}, shown(){}, fill(){}, L:{}
   });
   vm.runInContext(restore + retry + 'restoreChoices()', context);
   await setImmediate();

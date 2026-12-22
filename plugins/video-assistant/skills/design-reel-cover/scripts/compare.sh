@@ -4,8 +4,8 @@
 # Usage: compare.sh <output.png> "<A · name>" <a.png> "<B · name>" <b.png> [...]
 # Brand values (neutral defaults; set them from the workspace's brand-guide/visual-identity.md):
 #   BRAND_DIR        brand folder with assets/fonts/fonts.css (default: ./brand-guide from the current directory)
-#   COMPARE_BG       sheet background color (default #15171C)
-#   COMPARE_INK      text and outline color (default #F3F1EC)
+#   COMPARE_BG       sheet background color (default: colors.background of video-assistant.json, or #15171C)
+#   COMPARE_INK      text and outline color (default: colors.text, or #F3F1EC)
 #   COMPARE_FONT     label font family declared in fonts.css (default Helvetica)
 #   COMPARE_GRID_LABEL  caption above the grid tile (default "In the grid"; use the user's language)
 # Exits 2 on a usage error or a missing image, 1 if the render fails. A missing fonts.css is only a warning.
@@ -21,6 +21,7 @@ brand_dir="${BRAND_DIR:-$PWD/brand-guide}"
 fonts_css="$brand_dir/assets/fonts/fonts.css"
 if [ -f "$context" ] && command -v python3 >/dev/null; then
   fonts_css=$(python3 "$context" fonts)
+  bg="$(python3 "$context" color background)"; ink="$(python3 "$context" color text)"
 fi
 fonts_link=""
 if [ -f "$fonts_css" ]; then
@@ -30,7 +31,7 @@ else
 fi
 # Labels and captions are text, not HTML: escape them.
 esc() { printf '%s' "$1" | sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g'; }
-bg="${COMPARE_BG:-#15171C}"; ink="${COMPARE_INK:-#F3F1EC}"; font="${COMPARE_FONT:-Helvetica}"
+bg="${COMPARE_BG:-${bg:-#15171C}}"; ink="${COMPARE_INK:-${ink:-#F3F1EC}}"; font="${COMPARE_FONT:-Helvetica}"
 grid_label="$(esc "${COMPARE_GRID_LABEL:-In the grid}")"
 dir="$(mktemp -d)"; trap 'rm -rf "$dir"' EXIT
 cols=""; n=0

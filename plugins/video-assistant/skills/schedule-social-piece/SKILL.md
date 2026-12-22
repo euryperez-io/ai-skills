@@ -34,12 +34,12 @@ Check these when the skill is invoked, before doing anything else. Check that en
 | `ffmpeg` and `ffprobe`, with the `libx264` and `aac` encoders | Yes, for a video | Reading each video and generating the video with the cover stuck on, re-encoded in H.264 and AAC | `brew install ffmpeg`; on Linux, `sudo apt install ffmpeg` (both builds include the two encoders) |
 | `sips` on macOS, or [uv](https://docs.astral.sh/uv/) elsewhere | Yes, for a carousel | Converting the PNG slides to JPEG at quality 92 (Pillow through `uv run`) | `sips` comes with macOS; elsewhere `curl -LsSf https://astral.sh/uv/install.sh \| sh` |
 | The approved piece record `social/<YYYY-MM-DD-slug>/piece.md`, and its video in `export/` or its slides in `slides/` | Yes | What gets scheduled: caption, time, YouTube title, category and privacy, file (see "What the piece record needs") | Written by the earlier stages of the workspace (edit, captions, slides); layout in "A piece folder" of `CONVENTIONS.md` |
-| A time zone for each schedule | Yes, except with `--now` | Reading `- Schedule:`; which zone wins is in "What the piece record needs". Without one, that channel is blocked | Write `- Time zone: <IANA zone>` in the header of `piece.md`, or `export BUFFER_TIMEZONE=<IANA zone>` |
-| A YouTube category for each Short | Yes, for YouTube | Buffer requires a category id to create a YouTube post; without one, that channel is blocked | Write `- Category: <id>` in the YouTube section of `piece.md`, or `export BUFFER_YOUTUBE_CATEGORY=<id>` as the workspace default |
+| A time zone for each schedule | Yes, except with `--now` | Reading `- Schedule:`; which zone wins is in "What the piece record needs". Without one, that channel is blocked | Set `schedule.timeZone` in `video-assistant.json`, or write `- Time zone: <IANA zone>` in the header of `piece.md` |
+| A YouTube category for each Short | Yes, for YouTube | Buffer requires a category id to create a YouTube post; without one, that channel is blocked | Write `- Category: <id>` in the YouTube section of `piece.md`, or set `schedule.youtubeCategory` as the workspace default |
 | `cover-<channel>.png` or `.jpg` in the piece folder | No | The cover stuck on as the first frames of a video; without it the thumbnail is the video's first frame | Any approved cover image at the video's aspect ratio (the `design-reel-cover` skill makes one when it is installed) |
 | The compressed-audio test of the `edit-short-video` skill (`scripts/compressed-audio-test.py`), installed beside this one | No | With it, a video is scheduled only once the user listened to that exact export as the platforms serve it at a low bitrate (`edit/compressed-audio.json`). Without it, the plan warns and the user listens to the export at a low bitrate before approving | Install `edit-short-video` of the video-assistant plugin in the same skills folder |
 | `social/index.md` | No | Checking after publishing that the piece has its row | Write it following `CONVENTIONS.md` |
-| `BUFFER_QUEUE_LIMIT`, `BUFFER_SECONDARY_TIMEZONE`, `BUFFER_STATE_DIR`, `WORKSPACE_ROOT`, `BUFFER_API_URL`, `BUFFER_ORGANIZATION`, `BUFFER_MEDIA`, `BUFFER_R2_PREFIX` | No | As in `buffer-api`; `WORKSPACE_ROOT` (default as in `buffer-api`) must contain `social/` | Prerequisites of the `buffer-api` skill |
+| `schedule.queueLimit`, `schedule.secondaryTimeZone`, `BUFFER_STATE_DIR`, `WORKSPACE_ROOT`, `BUFFER_API_URL`, `BUFFER_ORGANIZATION`, `BUFFER_MEDIA`, `BUFFER_R2_PREFIX` | No | As in `buffer-api`; `WORKSPACE_ROOT` (default as in `buffer-api`) must contain `social/` | Prerequisites of the `buffer-api` skill |
 
 ## Rules
 
@@ -98,12 +98,13 @@ Caption:
 
 - Time zone of `Schedule`, first match wins: a zone written in the field
   (`2026-11-10 19:00 (Europe/London)`), `- Time zone: <IANA zone>` in the
-  record's header (before the first `##` section), or the
-  `BUFFER_TIMEZONE` variable. Without any of them that channel is blocked.
+  record's header (before the first `##` section), or
+  `schedule.timeZone` (the `BUFFER_TIMEZONE` variable wins over it). Without
+  any of them that channel is blocked.
 - YouTube also needs `- Title:` (100 characters at most, no `<` or `>`)
   and a category: `- Category: <id>` (the numeric YouTube category id;
-  text after it, such as the category name, is ignored), or the
-  `BUFFER_YOUTUBE_CATEGORY` variable when the section has none. It accepts
+  text after it, such as the category name, is ignored), or
+  `schedule.youtubeCategory` when the section has none. It accepts
   `- Privacy: public|unlisted|private` (public by default). That section's
   caption is the Short's description.
 - A carousel has only the `## Instagram` section: the other channels are
@@ -158,7 +159,7 @@ Caption:
 4. Rehearses `buffer post create` per channel (videos with
    `--thumb-offset 0`): local time with its zone, UTC and the optional
    secondary zone, the channel's scheduled posts (against
-   `BUFFER_QUEUE_LIMIT` when it is set), daily limit, text, problems and
+   `schedule.queueLimit` when it is set), daily limit, text, problems and
    warnings.
 5. With `run --yes` it uploads the media once (a file `--check` already
    uploaded is reused, and channels that share video and cover share it),
@@ -220,9 +221,8 @@ channels that carry the cover (`coverFrame`).
 
 - How many posts a channel can have scheduled, and how many channels the
   account can connect, depend on the Buffer plan (see "Plan limits" in the
-  `buffer-api` skill's `references/api.md`). With `BUFFER_QUEUE_LIMIT` set
-  to the plan's figure, the rehearsal warns when a queue is full; Buffer
-  rejects the post if it really is.
+  `buffer-api` skill's `references/api.md`). With `schedule.queueLimit` set
+  to the plan's figure, a full queue is a problem and nothing is prepared.
 - YouTube can reject a scheduled Short at publishing time for its daily
   limit even within the figure Buffer reports: schedule one Short a day per
   channel, and after each YouTube time run `schedule sync --write` to catch

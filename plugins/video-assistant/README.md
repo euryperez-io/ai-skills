@@ -75,7 +75,7 @@ Report missing tools and any steps you could not verify.
 
 ## Workspace configuration (video-assistant.json)
 
-Put optional `video-assistant.json` at the workspace root. Scripts find it from any folder inside the workspace, looking up to the repository root, and the Python scripts run from outside it also look up from their first argument; otherwise set `WORKSPACE_ROOT`. Missing keys keep their defaults. This example uses seven of them.
+Put optional `video-assistant.json` at the workspace root. Scripts find it from any folder inside the workspace, looking up to the repository root, and the Python scripts run from outside it also look up from their first argument; otherwise set `WORKSPACE_ROOT`. Missing keys keep their defaults. An example:
 
 ```json
 {
@@ -85,7 +85,11 @@ Put optional `video-assistant.json` at the workspace root. Scripts find it from 
   "tokens": {"--font-display": "--font-title", "--accent-rgb": [24, 82, 160]},
   "commands": {"matte": "scripts/matte {video} --out {masks}"},
   "fillerPhrases": ["thanks for watching"],
-  "flow": {"scriptCritic": "a second reviewer, reached as operations/video.md says", "schedule": true}
+  "transcription": {"language": "en", "vocabulary": ["Crumb Theory", "biga"]},
+  "colors": {"background": "#1B1A17", "accent": "#E76D34"},
+  "schedule": {"timeZone": "Europe/London", "queueLimit": 10},
+  "flow": {"scriptCritic": "a second reviewer, reached as operations/video.md says", "schedule": true},
+  "maintainer": false
 }
 ```
 
@@ -103,6 +107,8 @@ Paths start at the workspace root unless noted. Explicit files override folder d
 | `hooks`, `concepts` | Under `editorial` at `hook-references.md`, `concepts.md` |
 | `research`, `review` | `operations/research-policy.md`, `operations/review-and-approval.md` |
 | `pieceResearch` | `research.md` relative to each piece |
+| `reports` | `reports/`, created when it is missing: research that belongs to no piece |
+| `icons`, `textures` | Under `brand` at `assets/icons/`, `assets/textures/` |
 | `bufferRegistry` | `.buffer-state/media.json` (keep out of Git) |
 | `integration`, `workMedia` | Unset. Optional tool guide and scratch directory. |
 
@@ -134,6 +140,21 @@ Both default to the key itself. Use exact English keys.
 | `matte` | Fast on macOS, portrait elsewhere | Use both `{video}` and `{masks}` or receive them as trailing arguments. Write numbered masks. |
 
 **fillerPhrases** defaults to `[]`. Add literal phrases to the built-in transcription filter.
+
+### transcription, colors and schedule
+
+The environment variable named in a row, when it is set, wins over the key.
+
+| Key | Default | Effect |
+|---|---|---|
+| `transcription.language` | `"auto"` | Language code Whisper starts from (`WHISPER_LANGUAGE`) |
+| `transcription.vocabulary` | `[]` | Names and terms Whisper must spell right (`WHISPER_VOCABULARY`, separated by commas) |
+| `transcription.pitchRange` | `[60, 500]` | Hz searched for the pitch of the voice (`VOICE_PITCH_RANGE=60-500`) |
+| `colors` | A neutral palette | Colors of the pages and contact sheets, as `#RRGGBB`: `background`, `surface`, `text`, `accent`, `onAccent`, `success`, `danger`, `warning`. Missing ones keep the neutral color. |
+| `schedule.timeZone` | Unset: scheduling asks for one | IANA zone of every date and time the user reads or writes (`BUFFER_TIMEZONE`) |
+| `schedule.secondaryTimeZone` | Unset | Second zone shown next to it (`BUFFER_SECONDARY_TIMEZONE`) |
+| `schedule.queueLimit` | Unset: the queue is counted, never blocked | Scheduled posts per channel your Buffer plan allows; a full queue stops the plan (`BUFFER_QUEUE_LIMIT`) |
+| `schedule.youtubeCategory` | Unset | YouTube category id of the pieces that name none (`BUFFER_YOUTUBE_CATEGORY`) |
 
 ### flow
 
@@ -182,19 +203,19 @@ A remote engine is only ever an optional override through an environment variabl
 | Variable | Skill | Required |
 |---|---|---|
 | `BUFFER_API_KEY` | buffer-api, schedule-social-piece | Yes, to talk to Buffer |
-| `BUFFER_TIMEZONE` | buffer-api, schedule-social-piece | To schedule (or `- Time zone:` in `piece.md`) |
+| `BUFFER_TIMEZONE` | buffer-api, schedule-social-piece | To schedule (or `schedule.timeZone`, or `- Time zone:` in `piece.md`) |
 | `BUFFER_R2_BUCKET`, `BUFFER_R2_PUBLIC_URL` | buffer-api, schedule-social-piece | To upload local media to Cloudflare R2 (or `BLOB_READ_WRITE_TOKEN`) |
 | `BLOB_READ_WRITE_TOKEN` | buffer-api, schedule-social-piece | To upload local media to Vercel Blob when R2 is not configured |
-| `BUFFER_YOUTUBE_CATEGORY` | buffer-api, schedule-social-piece | For YouTube, unless the piece has `- Category:` |
+| `BUFFER_YOUTUBE_CATEGORY` | buffer-api, schedule-social-piece | For YouTube, unless `schedule.youtubeCategory` or the piece's `- Category:` gives it |
 | `BUFFER_ORGANIZATION`, `BUFFER_QUEUE_LIMIT`, `WORKSPACE_ROOT`, `BUFFER_STATE_DIR`, `BUFFER_SECONDARY_TIMEZONE`, `BUFFER_API_URL`, `BUFFER_MEDIA`, `BUFFER_R2_PREFIX`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | buffer-api, schedule-social-piece | No |
 | `audio.openverseEnv` or `audio.openverseFile` in the workspace configuration | find-video-audio | Name of a JSON credentials variable or path outside the repository. See CONVENTIONS.md for `paths.sfxPool`. |
 | `WHISPER_MODEL`, `WHISPER_DEVICE` | analyze-video | No: faster-whisper model (default `large-v3-turbo`; `small` or `medium` on a slow CPU) and device (`cpu` or `cuda`) on computers other than an Apple Silicon Mac |
 | `TRANSCRIBE_COMMAND` | analyze-video | No: another transcription engine instead of the local one; it prints Whisper-style JSON with word times |
-| `WHISPER_VOCABULARY`, `WHISPER_LANGUAGE`, `VOICE_PITCH_RANGE` | analyze-video | No: names and terms for the transcription, default language, pitch range of the voice |
+| `WHISPER_VOCABULARY`, `WHISPER_LANGUAGE`, `VOICE_PITCH_RANGE` | analyze-video | No: they win over the `transcription` keys |
 | `CHOICE_PAGE_HOST` | analyze-video, find-video-audio, edit-short-video | No: address the server of the takes, sounds and b-roll pages listens on (default `127.0.0.1`) |
 | `CHROME_BIN` | analyze-video, design-reel-cover | No: browser binary if it is not found at the macOS path or in the `PATH` |
 | `HYPERFRAMES_CLI`, `PORTRAIT_MATTE_CMD`, `HYPERFRAMES_EXTRACT_CACHE_DIR` | edit-short-video | No: another HyperFrames version (checked with `verify-hyperframes.sh`), another portrait-matte command, the extraction cache folder |
-| `BRAND_DIR`, `CONTACT_SHEET_*`, `COMPARE_*` | analyze-video, design-reel-cover | No: brand overrides |
+| `BRAND_DIR`, `CONTACT_SHEET_*`, `COMPARE_*` | analyze-video, design-reel-cover | No: they win over `paths.brand` and `colors` |
 
 Each skill's `SKILL.md` lists its variables in its "Prerequisites" section.
 

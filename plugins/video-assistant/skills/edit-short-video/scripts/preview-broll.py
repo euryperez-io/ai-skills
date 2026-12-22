@@ -405,7 +405,7 @@ def main():
         return json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
 
     page = open(os.path.join(HERE, "../assets/preview-broll.html"), encoding="utf-8").read()
-    values = {"BASE_STYLES": open(STYLES, encoding="utf-8").read(), "TITLE": html.escape(title),
+    values = {**workspace.page_values(), "TITLE": html.escape(title),
               "SUMMARY": html.escape(" · ".join(summary)),
               "DATA_JSON": script_json({"title": title, "pieces": pieces}), "LABELS_JSON": script_json(labels)}
     values.update({"L." + k: html.escape(v) for k, v in labels.items()})

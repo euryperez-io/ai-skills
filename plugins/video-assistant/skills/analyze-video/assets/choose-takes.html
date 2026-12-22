@@ -1,40 +1,10 @@
 <!doctype html>
-<html lang="en">
+<html lang="{{L.lang}}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Choose takes · {{TITLE}}</title>
-<!-- Every text of this page lives in this template: translate it here (the labels below, the page and the TEXT block
-     of the script) to show the page in another language. -->
-<!-- Labels the scripts write (scripts/labels.py reads them); {take} and {count} are filled in by them. -->
-<meta name="label-favorite" content="My favorite"><meta name="label-note" content="Note"><meta name="label-take" content="Take">
-<meta name="label-play" content="Play {take}">
-<meta name="label-enlarge" content="Enlarge {take}">
-<meta name="label-swipe" content="{count} takes · swipe →">
-<meta name="label-discarded-one" content="{count} discarded take (see why)">
-<meta name="label-discarded-many" content="{count} discarded takes (see why)">
-<meta name="label-sentences-one" content="{count} sentence">
-<meta name="label-sentences-many" content="{count} sentences">
-<meta name="label-takes-one" content="{count} take">
-<meta name="label-takes-many" content="{count} takes">
-<!-- Reasons and warnings score-takes.py and cuts.py write into sentences.json; {take} and {reason} are filled in by them. -->
-<meta name="label-reason-exact" content="says the exact sentence">
-<meta name="label-reason-faithful" content="the most faithful to the sentence">
-<meta name="label-reason-no-stumbles" content="no stumbles">
-<meta name="label-reason-expressive" content="more expressive">
-<meta name="label-reason-energy" content="more energy">
-<meta name="label-reason-closes" content="closes the voice well">
-<meta name="label-reason-keeps-up" content="keeps the voice up">
-<meta name="label-reason-balanced" content="the most balanced">
-<meta name="label-reason-changes-word" content="although it changes some word">
-<meta name="label-reason-best-exact" content="the best exact one is {take}">
-<meta name="label-reason-holds-pause" content="it is the one that holds the pause still">
-<meta name="label-reason-still-eyes" content="keeps the eyes still at the end">
-<meta name="label-reason-by-voice" content="{reason} (by voice it was {take})">
-<meta name="label-warning-no-pause" content="no take holds the pause still: it is cut when the voice ends">
-<meta name="label-warning-eyes-all" content="the eyes move before the last word ends in every take: the whole word is kept">
-<meta name="label-warning-eyes-favorite" content="{take} moves the eyes at the end; the ones that do not sound worse">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2315171C'/%3E%3Cpolygon points='12,9 24,16 12,23' fill='%234F8CFF'/%3E%3C/svg%3E">
+<title>{{L.heading}} · {{TITLE}}</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='{{ICON_BG}}'/%3E%3Cpolygon points='12,9 24,16 12,23' fill='{{ICON_ACCENT}}'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="/_brand/fonts/fonts.css">
 <style>
 {{BASE_STYLES}}
@@ -210,19 +180,19 @@
   <div class="pv-topbar__inner">
     <div class="pv-brand">
       <div class="pv-kicker">
-        <span class="pv-kicker__tag">Choose takes</span>
+        <span class="pv-kicker__tag">{{L.heading}}</span>
         <span>{{SUMMARY}}</span>
       </div>
       <h1 class="pv-title">{{TITLE}}</h1>
     </div>
     <div class="pv-topbar__right">
-      <div class="pv-seg" role="group" aria-label="Playback speed">
+      <div class="pv-seg" role="group" aria-label="{{L.speed}}">
         <button type="button" class="pv-seg__btn is-active" data-speed="1" aria-pressed="true">1×</button>
         <button type="button" class="pv-seg__btn" data-speed="1.25" aria-pressed="false">1.25×</button>
       </div>
       <div class="save-pill" id="save-top" data-state="idle" role="status" aria-live="polite">
         <span class="save-pill__icon" aria-hidden="true"><span class="save-pill__dot"></span></span>
-        <span class="save-pill__text">Connecting…</span>
+        <span class="save-pill__text">{{L.connecting}}</span>
       </div>
     </div>
   </div>
@@ -230,24 +200,24 @@
 
 <div class="pv-error-banner" id="error-banner" role="alert">
   <div class="pv-error-banner__box">
-    <span id="error-banner-msg">A selection could not be saved on the server.</span>
-    <button type="button" class="pv-btn pv-btn--sm" id="banner-retry">Retry saving</button>
+    <span id="error-banner-msg">{{L.banner}}</span>
+    <button type="button" class="pv-btn pv-btn--sm" id="banner-retry">{{L.retry_saving}}</button>
   </div>
 </div>
 
 <div class="pv-layout">
-  <aside class="pv-rail" aria-label="Sentences">
-    <div class="pv-rail__head">Sentences ({{TOTAL_SENTENCES}})</div>
+  <aside class="pv-rail" aria-label="{{L.sentences}}">
+    <div class="pv-rail__head">{{L.sentences}} ({{TOTAL_SENTENCES}})</div>
     {{NAVIGATION}}
   </aside>
 
   <main>
     <details class="pv-intro">
-      <summary>How to choose the takes</summary>
-      <p>Each sentence comes with my favorite marked, chosen for fluency, pauses, energy, pitch expressiveness and how the voice closes. Listen to two or three and change any you are not convinced by. From the local link each selection saves itself, and the page says "Saved" only once the server confirms it is on disk; if you opened the page as a file, press "Copy choice" when you finish and paste it to me in the chat.</p>
+      <summary>{{L.intro_title}}</summary>
+      <p>{{L.intro}}</p>
     </details>
 
-    <nav class="pv-jump-strip" aria-label="Jump to a sentence">
+    <nav class="pv-jump-strip" aria-label="{{L.jump}}">
       {{NAVIGATION}}
     </nav>
 
@@ -261,17 +231,17 @@
       <div class="pv-dock__status">
         <div class="save-pill" id="save-dock" data-state="idle" aria-hidden="true">
           <span class="save-pill__icon"><span class="save-pill__dot"></span></span>
-          <span class="save-pill__text">Connecting…</span>
+          <span class="save-pill__text">{{L.connecting}}</span>
         </div>
         <span class="pv-chip" id="progress-chip">0 / {{TOTAL_SENTENCES}}</span>
       </div>
       <div class="pv-dock__actions">
-        <button type="button" class="pv-btn pv-btn--ghost pv-btn--sm pv-dock__toggle" id="dock-toggle" aria-expanded="false">Summary</button>
-        <button type="button" class="pv-btn pv-btn--primary" id="cp">Copy choice</button>
+        <button type="button" class="pv-btn pv-btn--ghost pv-btn--sm pv-dock__toggle" id="dock-toggle" aria-expanded="false">{{L.summary_toggle}}</button>
+        <button type="button" class="pv-btn pv-btn--primary" id="cp">{{L.copy}}</button>
       </div>
     </div>
     <div class="pv-dock__summary">
-      <label class="sr-only" for="res">Your choice</label>
+      <label class="sr-only" for="res">{{L.your_choice}}</label>
       <textarea id="res" class="pv-dock__textarea" readonly></textarea>
     </div>
   </div>
@@ -280,8 +250,8 @@
 <div class="pv-modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
   <div class="pv-modal__panel">
     <div class="pv-modal__head">
-      <h2 class="pv-modal__title" id="modal-title">Enlarged view</h2>
-      <button type="button" class="pv-btn pv-btn--sm" id="modal-close">Close</button>
+      <h2 class="pv-modal__title" id="modal-title">{{L.enlarged}}</h2>
+      <button type="button" class="pv-btn pv-btn--sm" id="modal-close">{{L.close}}</button>
     </div>
     <video id="modal-video" class="pv-modal__video" controls playsinline></video>
   </div>
@@ -289,28 +259,9 @@
 
 <script>
 (() => {
-  // Texts the script writes on the page
-  const TEXT = {
-    saving: "Saving…",
-    savingClip: (clip, take) => `Saving ${clip} · ${take}…`,
-    saved: take => `Saved · ${take}`,
-    savedClip: (clip, take) => `Saved · ${clip}: ${take}`,
-    errorClip: (clip, reason) => `Could not save ${clip}: ${reason}`,
-    errorPending: (clip, reason) => `Could not save ${clip} (${reason})`,
-    errorShort: "Not saved",
-    networkShort: "Network error",
-    noServer: "no connection with the server",
-    retry: "Retry",
-    ready: "Autosave on",
-    restored: n => `Autosave on (${n} restored)`,
-    stateFailed: "Could not read the saved choices · use \"Copy choice\"",
-    offline: "Local file · use \"Copy choice\"",
-    copied: "Copied ✓",
-    copy: "Copy choice",
-    summary: "Summary",
-    hide: "Hide",
-    enlarged: "Enlarged view"
-  };
+  // Interface texts come from LABELS in scripts/labels.py (or the piece's labels.json)
+  const L = {{LABELS_JSON}};
+  const fill = (text, values) => text.replace(/\{(\w+)\}/g, (all, key) => key in values ? values[key] : all);
 
   const res = document.getElementById("res");
   const progressChip = document.getElementById("progress-chip");
@@ -356,7 +307,7 @@
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "save-pill__retry";
-      btn.textContent = TEXT.retry;
+      btn.textContent = L.retry;
       btn.addEventListener("click", retryFailed);
       el.append(btn);
     }
@@ -410,8 +361,8 @@
     if (!live) return;
     const name = shown(inputFor(clip, choice)) || choice;
     failed.delete(clip);
-    setSectionStatus(clip, "saving", TEXT.saving);
-    setGlobalStatus("saving", TEXT.savingClip(clip, name));
+    setSectionStatus(clip, "saving", L.saving);
+    setGlobalStatus("saving", fill(L.saving_clip, { clip, take: name }));
     if (inflight.has(clip)) { queued.set(clip, choice); return; }
     inflight.add(clip);
     let reason = null, network = false;
@@ -426,7 +377,7 @@
       try { data = await r.json(); } catch (_) {}
       if (!(r.ok && data && data.ok === true && data.choice === choice)) reason = (data && data.error) || `HTTP ${r.status}`;
     } catch (_) {
-      reason = TEXT.noServer;
+      reason = L.no_server;
       network = true;
     }
     inflight.delete(clip);
@@ -436,17 +387,17 @@
       return saveChoice(clip, next);
     }
     if (reason === null) {
-      setSectionStatus(clip, "saved", TEXT.saved(name));
+      setSectionStatus(clip, "saved", fill(L.saved, { take: name }));
       if (failed.size > 0) {
         const [fc, ft] = [...failed.entries()][0];
-        setGlobalStatus("error", TEXT.errorPending(fc, ft.reason), true);
+        setGlobalStatus("error", fill(L.error_pending, { clip: fc, reason: ft.reason }), true);
       } else if (inflight.size === 0) {
-        setGlobalStatus("saved", TEXT.savedClip(clip, name));
+        setGlobalStatus("saved", fill(L.saved_clip, { clip, take: name }));
       }
     } else {
       failed.set(clip, { choice, reason });
-      setSectionStatus(clip, "error", network ? TEXT.networkShort : TEXT.errorShort);
-      setGlobalStatus("error", TEXT.errorClip(clip, reason), true);
+      setSectionStatus(clip, "error", network ? L.network_error : L.not_saved);
+      setGlobalStatus("error", fill(L.error_clip, { clip, reason }), true);
     }
   }
 
@@ -493,22 +444,22 @@
           if (i) {
             i.checked = true;
             restored++;
-            setSectionStatus(clip, "saved", TEXT.saved(shown(i)));
+            setSectionStatus(clip, "saved", fill(L.saved, { take: shown(i) }));
           }
         }
         upd();
         if (failed.size || inflight.size) return;
-        setGlobalStatus(restored > 0 ? "saved" : "idle", restored > 0 ? TEXT.restored(restored) : TEXT.ready);
+        setGlobalStatus(restored > 0 ? "saved" : "idle", restored > 0 ? fill(L.restored, { count: restored }) : L.autosave);
       })
       .catch(() => {
         restoreFailed = true;
-        setGlobalStatus("error", TEXT.stateFailed, true);
+        setGlobalStatus("error", L.not_saved_copy, true);
       });
   }
   if (live) {
     restoreChoices();
   } else {
-    setGlobalStatus("offline", TEXT.offline);
+    setGlobalStatus("offline", L.offline);
   }
 
   let cpTimer = null;
@@ -520,9 +471,9 @@
         res.select();
         document.execCommand("copy");
       }
-      cpBtn.textContent = TEXT.copied;
+      cpBtn.textContent = L.copied;
       clearTimeout(cpTimer);
-      cpTimer = setTimeout(() => { cpBtn.textContent = TEXT.copy; }, 1800);
+      cpTimer = setTimeout(() => { cpBtn.textContent = L.copy; }, 1800);
     } catch (_) {
       dock.classList.add("is-expanded");
       res.select();
@@ -532,7 +483,7 @@
   dockToggle.addEventListener("click", () => {
     const open = dock.classList.toggle("is-expanded");
     dockToggle.setAttribute("aria-expanded", String(open));
-    dockToggle.textContent = open ? TEXT.hide : TEXT.summary;
+    dockToggle.textContent = open ? L.hide : L.summary_toggle;
   });
 
   document.querySelectorAll("[data-speed]").forEach(btn => {
@@ -612,7 +563,7 @@
       e.stopPropagation();
       const v = btn.closest(".take-card").querySelector("video");
       document.querySelectorAll("video[src]").forEach(unload);
-      modalTitle.textContent = btn.dataset.title || TEXT.enlarged;
+      modalTitle.textContent = btn.dataset.title || L.enlarged;
       modalVideo.src = v.dataset.src;
       modalVideo.poster = v.poster || v.dataset.poster || "";
       modalVideo.playbackRate = speed;

@@ -14,12 +14,14 @@
 //   BLOB_READ_WRITE_TOKEN     Vercel Blob read/write token, used with the `vercel` CLI.
 //   BUFFER_MEDIA              optional: r2 or vercel forces a store; by default R2 when the two R2 variables are set
 //                             and credentials or wrangler are available, otherwise Vercel Blob.
-//   BUFFER_TIMEZONE          IANA zone of "YYYY-MM-DD HH:MM" times when --tz is not given. Scheduling with
+//   BUFFER_TIMEZONE           IANA zone of "YYYY-MM-DD HH:MM" times when --tz is not given. Scheduling with
 //                             --at needs one of the two; reads fall back to the machine's zone for display.
 //   BUFFER_SECONDARY_TIMEZONE optional second IANA zone shown next to the local time in plans.
-//   BUFFER_QUEUE_LIMIT        optional: scheduled posts per channel the account's Buffer plan allows. With it, the
-//                             plan and doctor warn when a queue reaches it; without it, no limit is assumed.
+//   BUFFER_QUEUE_LIMIT        optional: scheduled posts per channel the account's Buffer plan allows. With it, a full
+//                             queue is a problem that stops the plan; without it, the queue is only counted.
 //   BUFFER_YOUTUBE_CATEGORY   optional: YouTube category id used when --category is not given (no built-in default).
+//                             These four win over schedule.timeZone, secondaryTimeZone, queueLimit and
+//                             youtubeCategory in video-assistant.json.
 //   BUFFER_STATE_DIR          folder of the uploaded-media registry (default: <workspace>/.buffer-state).
 //   WORKSPACE_ROOT            the user's workspace (default: the nearest folder with video-assistant.json up to the
 //                             repository root, otherwise the current directory).
@@ -54,8 +56,8 @@ const STATE_DIR = path.dirname(REGISTRY);
 const ENDPOINT = process.env.BUFFER_API_URL || 'https://api.buffer.com';
 // Scheduled posts per channel allowed by the account's plan; null when the user has not declared it.
 const QUEUE_LIMIT = (() => {
-  const v = (process.env.BUFFER_QUEUE_LIMIT || '').trim(); if (!v) return null;
-  if (!/^[1-9]\d*$/.test(v)) { console.error('buffer: BUFFER_QUEUE_LIMIT must be a positive integer; ignoring it'); return null; }
+  const v = String(process.env.BUFFER_QUEUE_LIMIT || (config.schedule?.queueLimit ?? '')).trim(); if (!v) return null;
+  if (!/^[1-9]\d*$/.test(v)) { console.error('buffer: the queue limit (BUFFER_QUEUE_LIMIT or schedule.queueLimit) must be a positive integer'); process.exit(2); }
   return Number(v);
 })();
 const queueCount = (n) => QUEUE_LIMIT ? `${n}/${QUEUE_LIMIT}` : String(n);
@@ -89,12 +91,13 @@ const SECRETS = ['BUFFER_API_KEY', 'BLOB_READ_WRITE_TOKEN', 'CLOUDFLARE_API_TOKE
 const redact = (s) => { let r = String(s); for (const name of SECRETS) { const v = (process.env[name] || '').trim(); if (v) r = r.split(v).join(`[${name}]`); } return r; };
 
 // ---------- time zones ----------
-// Zone used to read and write "YYYY-MM-DD HH:MM" times. Scheduling requires an explicit one (--tz or BUFFER_TIMEZONE).
-export function configuredTz(flags = {}) { return (flags.tz && flags.tz !== true ? String(flags.tz) : '') || process.env.BUFFER_TIMEZONE || null; }
-export function requireTz(flags = {}) { return configuredTz(flags) || fail('no time zone for "YYYY-MM-DD HH:MM": pass --tz <IANA zone> or set BUFFER_TIMEZONE (for example America/New_York)'); }
+// Zone used to read and write "YYYY-MM-DD HH:MM" times. Scheduling requires an explicit one (--tz, BUFFER_TIMEZONE
+// or schedule.timeZone).
+export function configuredTz(flags = {}) { return (flags.tz && flags.tz !== true ? String(flags.tz) : '') || process.env.BUFFER_TIMEZONE || config.schedule?.timeZone || null; }
+export function requireTz(flags = {}) { return configuredTz(flags) || fail('no time zone for "YYYY-MM-DD HH:MM": pass --tz <IANA zone>, or set schedule.timeZone in video-assistant.json or BUFFER_TIMEZONE (for example America/New_York)'); }
 // For display only: configured zone, else the machine's zone.
 export function displayTz(flags = {}) { return configuredTz(flags) || Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; }
-const SECONDARY_TZ = process.env.BUFFER_SECONDARY_TIMEZONE || null;
+const SECONDARY_TZ = process.env.BUFFER_SECONDARY_TIMEZONE || config.schedule?.secondaryTimeZone || null;
 
 // ---------- GraphQL ----------
 let lastRate = null;
@@ -169,7 +172,7 @@ export function wallToUtc(str, tz) {
   if (/[zZ]$|[+-]\d\d:?\d\d$/.test(s)) { const d = new Date(s); if (isNaN(d)) fail(`invalid date: ${s}`); return d; }
   const m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{1,2}):(\d{2})$/.exec(s);
   if (!m) fail(`date "${s}" is not in the YYYY-MM-DD HH:MM format`);
-  if (!tz) fail(`no time zone to read "${s}": pass --tz or set BUFFER_TIMEZONE`);
+  if (!tz) fail(`no time zone to read "${s}": pass --tz or set schedule.timeZone or BUFFER_TIMEZONE`);
   try { new Intl.DateTimeFormat('en-US', { timeZone: tz }); } catch { fail(`unknown time zone: ${tz}`); }
   const guess = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]);
   let d = new Date(guess - tzOffsetMs(new Date(guess), tz));
@@ -378,18 +381,18 @@ export async function buildPost(flags) {
   if (!flags.draft) {
     const sched = await listPosts({ channelIds: [ch.id], status: ['scheduled'] }, 100);
     queue = { scheduled: sched.length, limit: QUEUE_LIMIT };
-    if (QUEUE_LIMIT && sched.length >= QUEUE_LIMIT) warnings.push(`the ${svc} queue already has ${sched.length} scheduled posts and BUFFER_QUEUE_LIMIT is ${QUEUE_LIMIT}: Buffer may reject this one`);
+    if (QUEUE_LIMIT && sched.length >= QUEUE_LIMIT && mode !== 'shareNow') problems.push(`the ${svc} queue is full: ${sched.length} of ${QUEUE_LIMIT} scheduled posts (schedule.queueLimit or BUFFER_QUEUE_LIMIT)`);
     const d = (await gql('query($i:DailyPostingLimitsInput!){dailyPostingLimits(input:$i){limit sent scheduled isAtLimit}}', { i: { channelIds: [ch.id], date: (dueAt || new Date()).toISOString() } })).dailyPostingLimits[0];
     daily = d; if (d?.isAtLimit) problems.push(`${svc} already reached its daily limit (${d.limit}) that day`);
   }
 
   // Metadata
   const metadata = {};
-  const category = String(flags.category && flags.category !== true ? flags.category : process.env.BUFFER_YOUTUBE_CATEGORY || '').trim();
+  const category = String(flags.category && flags.category !== true ? flags.category : process.env.BUFFER_YOUTUBE_CATEGORY || config.schedule?.youtubeCategory || '').trim();
   if (svc === 'instagram') metadata.instagram = { type, shouldShareToFeed: flags['no-feed'] ? false : true, ...(flags['first-comment'] ? { firstComment: String(flags['first-comment']) } : {}), ...(flags.ai ? { isAiGenerated: true } : {}) };
   if (svc === 'youtube') {
     // Buffer documents categoryId as required when creating a YouTube post; there is no built-in default.
-    if (!category) problems.push('YouTube needs a category id: pass --category <id> or set BUFFER_YOUTUBE_CATEGORY (for example 22 People & Blogs, 26 Howto & Style, 28 Science & Technology)');
+    if (!category) problems.push('YouTube needs a category id: pass --category <id> or set schedule.youtubeCategory or BUFFER_YOUTUBE_CATEGORY (for example 22 People & Blogs, 26 Howto & Style, 28 Science & Technology)');
     else if (!/^\d+$/.test(category)) problems.push(`--category "${category}" is not a numeric YouTube category id`);
   }
   if (svc === 'youtube') metadata.youtube = { title: String(flags.title || ''), ...(category ? { categoryId: category } : {}), privacy: flags.privacy || 'public', ...(flags.ai ? { isAiGenerated: true } : {}), ...(flags['made-for-kids'] ? { madeForKids: true } : {}) };
@@ -516,7 +519,7 @@ async function cmdPostDelete(id, flags) {
 // ---------- read commands ----------
 async function cmdDoctor(flags) {
   const a = await account(); const org = await organization(); const list = await channels(); const tz = configuredTz(flags);
-  const report = { account: { time_zone: a.timezone, organization: org.id, organizations: a.organizations.length, channels: list.length }, configured_time_zone: tz || '(none: set BUFFER_TIMEZONE or pass --tz when scheduling)', channels: [], quota: lastRate, warnings: [] };
+  const report = { account: { time_zone: a.timezone, organization: org.id, organizations: a.organizations.length, channels: list.length }, configured_time_zone: tz || '(none: set schedule.timeZone or BUFFER_TIMEZONE, or pass --tz when scheduling)', channels: [], quota: lastRate, warnings: [] };
   for (const c of list) {
     const sched = (await listPosts({ channelIds: [c.id], status: ['scheduled'] }, 100, 'id')).length;
     report.channels.push({ service: c.service, name: c.name, id: c.id, type: c.descriptor, ok: !c.isDisconnected && !c.isLocked, disconnected: c.isDisconnected, locked: c.isLocked, queue_paused: c.isQueuePaused, time_zone: c.timezone, scheduled: queueCount(sched), phone_with_notifications: c.hasActiveMemberDevice });

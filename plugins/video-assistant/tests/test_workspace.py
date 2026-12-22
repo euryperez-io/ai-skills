@@ -222,6 +222,81 @@ else:
         self.assertIn("No take says row 03", out)
         self.assertIn("Matches no row: DJI_0003_D.MP4 take 4", out)
 
+    def test_takes_page(self):
+        piece = self.root / "social/piece"
+        rec, analysis, takes = piece / "source/recording", piece / "edit/analysis", piece / "edit/takes"
+        for folder in (rec, analysis, takes):
+            folder.mkdir(parents=True)
+        self.command("ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=s=64x64:d=2", "-f", "lavfi", "-i", "anullsrc",
+                     "-t", "2", "-shortest", rec / "a.mp4")
+        (analysis / "takes.json").write_text(json.dumps(
+            [dict(file="a.mp4", take=1, start=0.2, end=1.5, text="Hello </script>", words=[])]))
+        run = [sys.executable, SKILLS / "analyze-video/scripts/choose-takes.py", rec, analysis, takes]
+        self.command(*run)
+        page = (takes / "choose-takes.html").read_text()
+        self.assertIn('<html lang="en">', page)
+        self.assertIn("How to choose the takes", page)
+        self.assertNotIn("{{", page)
+        self.assertNotIn("color-scheme: light", page)
+        self.config(colors={"background": "#FFFFFF", "accent": "#112233"})
+        (takes / "labels.json").write_text(json.dumps({"lang": "es", "take": "Toma", "heading": "Elige las tomas"}))
+        self.command(*run)
+        page = (takes / "choose-takes.html").read_text()
+        for text in ('<html lang="es">', "<span>Toma 1</span>", 'value="Take 1"', "Elige las tomas", "--ds-bg: #FFFFFF",
+                     "--ds-accent: #112233", "color-scheme: light", "fill='%23112233'"):
+            self.assertIn(text, page)
+        for js in re.findall(r"<script>(.*?)</script>", page, re.S):
+            (self.root / "page.js").write_text(js)
+            self.command("node", "--check", "page.js")
+        (takes / "labels.json").write_text(json.dumps({"tkae": "Toma"}))
+        result = subprocess.run(run, cwd=self.root, env=self.env, capture_output=True, text=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("unknown keys tkae", result.stderr)
+
+    def test_settings(self):
+        context = SKILLS / "analyze-video/scripts/video_context.py"
+        read = """
+import sys; sys.path.insert(0, sys.argv[1])
+import video_context as w
+print(w.language(), "|", w.vocabulary("Tahini"), "|", *w.pitch_range(), "|", w.color("accent"))"""
+        for name in ("WHISPER_LANGUAGE", "WHISPER_VOCABULARY", "VOICE_PITCH_RANGE"):
+            self.env.pop(name, None)
+        read = [sys.executable, "-c", read, context.parent]
+        self.assertEqual(self.command(*read).strip(), "auto | Tahini | 60.0 500.0 | #4F8CFF")
+        self.config(transcription={"language": "es", "vocabulary": ["Crumb", "biga"], "pitchRange": [80, 300]},
+                    colors={"accent": "#E76D34"}, schedule={"timeZone": "Europe/London"})
+        self.assertEqual(self.command(*read).strip(), "es | Crumb, biga, Tahini | 80.0 300.0 | #E76D34")
+        self.assertEqual(self.command(sys.executable, context, "get", "schedule.timeZone").strip(), "Europe/London")
+        self.assertEqual(self.command(sys.executable, context, "get", "flow.reviewSkill").strip(), "")
+        self.env.update(WHISPER_LANGUAGE="fr", WHISPER_VOCABULARY="One, Two", VOICE_PITCH_RANGE="70-200")
+        self.assertEqual(self.command(*read).strip(), "fr | One, Two, Tahini | 70.0 200.0 | #E76D34")
+        for bad in ({"colors": {"accent": "orange"}}, {"colors": {"acent": "#E76D34"}}):
+            self.config(**bad)
+            self.assertNotEqual(subprocess.run(read, cwd=self.root, env=self.env, capture_output=True).returncode, 0)
+
+    def test_queue_and_zone(self):
+        # A stub answers the few queries of a plan: one Instagram channel with two scheduled posts.
+        mock = self.root / "mock.mjs"
+        mock.write_text("""globalThis.fetch = async (url, options) => {
+          const q = JSON.parse(options.body).query, post = id => ({node:{id, status:'scheduled', dueAt:'2027-01-02T12:00:00Z'}});
+          return Response.json({data: /posts\\(/.test(q) ? {posts:{edges:[post('a'), post('b')], pageInfo:{hasNextPage:false}}}
+            : /channels\\(/.test(q) ? {channels:[{id:'c1', name:'me', service:'instagram', type:'business', isQueuePaused:false}]}
+            : /dailyPostingLimits/.test(q) ? {dailyPostingLimits:[]}
+            : {account:{id:'1', email:'a@b.c', timezone:'UTC', organizations:[{id:'o1', name:'o'}]}}});};""")
+        cli = ["node", "--import", mock, SKILLS / "buffer-api/scripts/buffer.mjs", "post", "create", "--channel", "instagram",
+               "--text", "Hi", "--image-url", "https://example.com/a.jpg", "--at", "2030-01-02 12:00"]
+        for name in ("BUFFER_TIMEZONE", "BUFFER_QUEUE_LIMIT"):
+            self.env.pop(name, None)
+        def run(**schedule):
+            self.config(schedule=schedule)
+            return subprocess.run(cli, cwd=self.root, env=self.env, capture_output=True, text=True)
+        self.assertIn("schedule.timeZone", run().stderr)
+        free, full = run(timeZone="Europe/Madrid", queueLimit=3), run(timeZone="Europe/Madrid", queueLimit=2)
+        self.assertNotIn("queue is full", free.stdout, free.stderr)
+        self.assertIn("2030-01-02T11:00", free.stdout)
+        self.assertIn("queue is full: 2 of 2", full.stdout)
+        self.assertEqual(full.returncode, 2)
+
     def test_analysis_and_launchers(self):
         self.config(names={"takes.json": "attempts.json", "sentences.json": "lines.json",
                            "choose-takes.html": "pick.html", "sounds.json": "audio.json",

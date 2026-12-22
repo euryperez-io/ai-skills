@@ -5,15 +5,13 @@
 # goes on well past its last transcribed word, or whose text repeats a sentence, holds repetitions said less than 0.6 s
 # apart: it is split again with a 0.25 s gap and each part is transcribed on its own.
 # Usage: takes.sh <folder_or_video> <output_dir> [language] [vocabulary]
-#   language and vocabulary work as in transcribe.sh ($WHISPER_LANGUAGE, $WHISPER_VOCABULARY, $TRANSCRIBE_COMMAND).
+#   language and vocabulary work as in transcribe.sh, like $TRANSCRIBE_COMMAND.
 # Output: takes.md (table file | take | time | duration | text) and takes.json (with word times relative to the clip and
 # the language of each take), with the takes numbered across all the files. Transcribing take by take keeps Whisper from
 # merging repetitions or inventing text in silences.
 set -euo pipefail
 if [ "$#" -lt 2 ]; then sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'; exit 1; fi
-src="$1"; out="$2"; lang="${3:-${WHISPER_LANGUAGE:-auto}}"; vocab="${4:-}"
-base="${WHISPER_VOCABULARY:-}"
-vocab="$base${base:+${vocab:+, }}$vocab"
+src="$1"; out="$2"; lang="${3:-}"; vocab="${4:-}"
 here="$(cd "$(dirname "$0")" && pwd)"
 deps="$(python3 "$here/whisper.py" --uv-args)"     # the uv dependencies of the transcription backend this computer uses
 mkdir -p "$out"; out="$(cd "$out" && pwd)"
@@ -24,6 +22,7 @@ sys.path.insert(0, here)
 import numpy as np
 from vad import speech_segments
 from whisper import transcribe, workspace
+lang, vocab = lang or workspace.language(), workspace.vocabulary(vocab)
 MEDIA = (".mp4", ".mov", ".m4v", ".m4a", ".wav", ".mp3")
 files = sorted(f for f in glob.glob(os.path.join(src, "*")) if f.lower().endswith(MEDIA)) if os.path.isdir(src) else [src]
 MIN_VOICE, BEFORE, AFTER = 0.35, 0.25, 0.15   # minimum speech stretch and air before and after each take (s)

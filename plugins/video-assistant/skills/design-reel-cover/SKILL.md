@@ -43,7 +43,7 @@ Check these when the skill is invoked, before doing anything else. Check that en
 | `U2NET_HOME` | No | Another folder for rembg's models | `export U2NET_HOME=<folder>` |
 | `cwebp` | No | Archiving the photos and cutouts of the approved cover as WebP; without it they are archived as PNG | `brew install webp`; on Linux, `sudo apt install webp` |
 | `BRAND_DIR` | No | The brand folder whose `assets/fonts/fonts.css` `compare.sh` loads. Default `./brand-guide` from where the scripts run | `export BRAND_DIR=<path to brand-guide>` |
-| `COMPARE_BG`, `COMPARE_INK`, `COMPARE_FONT`, `COMPARE_GRID_LABEL` | No | Background, text and outline color, label font and grid caption of the comparison sheet. Defaults: a neutral dark sheet (`#15171C`, `#F3F1EC`, Helvetica, "In the grid") | Export them with values from `brand-guide/visual-identity.md` and the caption in the user's language |
+| `COMPARE_BG`, `COMPARE_INK`, `COMPARE_FONT`, `COMPARE_GRID_LABEL` | No | Background, text and outline color, label font and grid caption of the comparison sheet. Defaults: the `background` and `text` of `colors` in `video-assistant.json` or a neutral dark sheet, Helvetica and "In the grid" | Export them only to change one sheet; the caption, in the user's language |
 
 ## When the cover is made
 

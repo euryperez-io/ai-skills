@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # Full analysis of a video: metadata, transcription, shots and contact sheet.
 # Usage: analyze.sh <video|audio> <output_dir> [language] [vocabulary]
-#   language and vocabulary work as in transcribe.sh ($WHISPER_LANGUAGE, $WHISPER_VOCABULARY).
+#   language and vocabulary work as in transcribe.sh.
 # Leaves in <output_dir>: analysis.md, transcript.{txt,srt,json}, words.json and frames/contact.png
 # An audio file (no video stream) gets the metadata and the transcript only: no shots, no frames.
 set -euo pipefail
 if [ "$#" -lt 2 ]; then sed -n '2,6p' "$0" | sed 's/^# \{0,1\}//'; exit 1; fi
 here="$(cd "$(dirname "$0")" && pwd)"
-video="$1"; out="$2"; lang="${3:-${WHISPER_LANGUAGE:-auto}}"; vocab="${4:-}"
+video="$1"; out="$2"; lang="${3:-}"; vocab="${4:-}"
 mkdir -p "$out"; out="$(cd "$out" && pwd)"
 meta="$(ffprobe -v error -show_entries format=duration:stream=codec_type,codec_name,width,height,r_frame_rate -of compact=p=0 "$video")"
 dur="$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$video")"

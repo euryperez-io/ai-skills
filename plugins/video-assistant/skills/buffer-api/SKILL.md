@@ -24,14 +24,14 @@ Check these when the skill is invoked, before doing anything else. Check that en
 | Node.js 18 or later | Yes | Running the CLI | `brew install node` or the installer at https://nodejs.org |
 | A Buffer account with its channels connected | Yes | Every operation | Sign up at https://buffer.com and connect the channels (for example Instagram, TikTok and YouTube) in Buffer |
 | `BUFFER_API_KEY` | Yes | Every API call. Never printed | Create a personal key at https://publish.buffer.com/settings/api and export it as `BUFFER_API_KEY` from the shell profile or a secret manager, never from a file in the workspace or a repository |
-| `BUFFER_TIMEZONE` | No | The IANA zone of `--at "YYYY-MM-DD HH:MM"` when `--tz` is not passed. There is no default: without it or `--tz`, `--at` fails. Reads fall back to the machine's zone for display | `export BUFFER_TIMEZONE=<IANA zone>`, for example `America/New_York` |
+| `schedule.timeZone`, or `BUFFER_TIMEZONE` | No | The IANA zone of `--at "YYYY-MM-DD HH:MM"` when `--tz` is not passed. There is no default: without any of them, `--at` fails. Reads fall back to the machine's zone for display | In `video-assistant.json`: `"schedule": {"timeZone": "America/New_York"}`; the variable wins over it |
 | A media store: Cloudflare R2 or Vercel Blob | No | Uploading and deleting local media (`--file` and `--files` with `--check` or `--yes`, `media put`, `media del`, `media cleanup`, `post delete` of a post with uploaded media). Buffer only takes public URLs, so not needed with `--url`, also under `--check`. An uploaded file is public at its URL until it is deleted: upload only what is going to be published | One of the two rows below. With both configured, R2 is used; `BUFFER_MEDIA=r2` or `vercel` forces one |
 | `BUFFER_R2_BUCKET`, `BUFFER_R2_PUBLIC_URL` and curl 7.84+ (optional `wrangler` login) | No | Uploads to Cloudflare R2: the bucket's name and its public base URL. `BUFFER_R2_PREFIX` (default `buffer/`) is the key prefix inside the bucket | Create an R2 bucket and give it public access, preferably through a custom domain (Cloudflare rate-limits the `r2.dev` URL and meant it for development); `npm install -g wrangler` and `wrangler login`, or export `CLOUDFLARE_API_TOKEN` (with R2 edit permission) and `CLOUDFLARE_ACCOUNT_ID`; then `export BUFFER_R2_BUCKET=<bucket>` and `export BUFFER_R2_PUBLIC_URL=https://<public host>/` |
 | `BLOB_READ_WRITE_TOKEN`, curl 7.84+ and the `vercel` CLI | No | Uploads to Vercel Blob, when R2 is not configured | Create a Blob store in a Vercel project (Storage › Blob), copy its read/write token and export it as `BLOB_READ_WRITE_TOKEN`; `npm install -g vercel` |
 | `ffprobe` | No | Duration, size and codec checks of local videos in the plan | `brew install ffmpeg` (it includes `ffprobe`); on Linux, `sudo apt install ffmpeg` |
-| `BUFFER_YOUTUBE_CATEGORY` | No | The YouTube category id of a Short when `--category` is not passed. There is no built-in default: without either, a YouTube post is blocked, because Buffer requires a category to create it | `export BUFFER_YOUTUBE_CATEGORY=<id>`, with the id of the category the channel publishes in (for example 22 People & Blogs, 26 Howto & Style, 28 Science & Technology) |
-| `BUFFER_QUEUE_LIMIT` | No | How many scheduled posts per channel the account's Buffer plan allows. With it, the plan and `doctor` warn when a queue reaches it; without it, no limit is assumed and Buffer itself rejects a post over the plan's limit | `export BUFFER_QUEUE_LIMIT=<number>`, with the figure of the account's plan (see "Plan limits" in [api.md](references/api.md)) |
-| `BUFFER_SECONDARY_TIMEZONE` | No | A second IANA zone shown next to the local time in plans | `export BUFFER_SECONDARY_TIMEZONE=<IANA zone>` |
+| `schedule.youtubeCategory`, or `BUFFER_YOUTUBE_CATEGORY` | No | The YouTube category id of a Short when `--category` is not passed. There is no built-in default: without any of them, a YouTube post is blocked, because Buffer requires a category to create it | The id of the category the channel publishes in (for example 22 People & Blogs, 26 Howto & Style, 28 Science & Technology) |
+| `schedule.queueLimit`, or `BUFFER_QUEUE_LIMIT` | No | How many scheduled posts per channel the account's Buffer plan allows. With it, a full queue blocks the plan; without it, the queue is counted and Buffer itself rejects a post over the plan's limit | The figure of the account's plan (see "Plan limits" in [api.md](references/api.md)) |
+| `schedule.secondaryTimeZone`, or `BUFFER_SECONDARY_TIMEZONE` | No | A second IANA zone shown next to the local time in plans | An IANA zone |
 | `BUFFER_STATE_DIR` | No | Folder of the uploaded-media registry (`media.json`). Default `<workspace>/.buffer-state` | Export it to use another folder; either way, add the folder to the workspace's `.gitignore` |
 | `WORKSPACE_ROOT` | No | The user's workspace. Default: the nearest folder with `video-assistant.json` from the current one up to the repository root, otherwise the current directory | `export WORKSPACE_ROOT=<path to the workspace>` |
 | `BUFFER_API_URL` | No | API endpoint override. Default `https://api.buffer.com` | Leave it unset except to test against another endpoint |
@@ -76,9 +76,9 @@ key · 4 rate limit.
   (`social/<YYYY-MM-DD-slug>/piece.md`) or without the user
   having seen the exact text, the file and the time.
 - The time is always written as `YYYY-MM-DD HH:MM` in the zone given by
-  `--tz` or `BUFFER_TIMEZONE`, and the CLI converts it to UTC. When
+  `--tz` or the configured one, and the CLI converts it to UTC. When
   presenting the plan, show the local time with its zone, and the secondary
-  zone if `BUFFER_SECONDARY_TIMEZONE` is set.
+  zone if there is one.
 - Never print or log the key or a media store token. If one appears in an
   output, it is a bug: fix it in `buffer.mjs` before continuing.
 - Keep a single API key and no MCP: every key and MCP connection of an
@@ -116,8 +116,7 @@ buffer post create … --yes                                                    
   when it is installed.
 - YouTube: `--title` required (100 characters, no `<` or `>`),
   `--privacy public|unlisted|private` (public by default), `--category
-  <id>` or `BUFFER_YOUTUBE_CATEGORY` (required: one of the two, the CLI
-  imposes no category), `--made-for-kids` to flag the video as made for
+  <id>` or the configured one (required: the CLI imposes no category), `--made-for-kids` to flag the video as made for
   kids. Only Shorts of up to 3 minutes. Schedule one Short a day per
   channel: YouTube can reject a second one at publishing time (pitfalls in
   [safe-operations.md](references/safe-operations.md)).
@@ -131,10 +130,9 @@ buffer post create … --yes                                                    
 The plan shows channel, mode, time (local with its zone, UTC and the
 optional secondary zone), media with duration and codec, cover, YouTube
 category and privacy, text and its length, the channel's scheduled posts
-(with the limit when `BUFFER_QUEUE_LIMIT` is set) and daily limit, and lists
+(with the limit when `schedule.queueLimit` is set) and daily limit, and lists
 problems (blocking) and warnings. A queue at the declared limit is a
-warning, not a problem: the limit is the user's figure, and Buffer has the
-last word.
+problem: tell the user which posts fill it before anything else is prepared.
 
 ## Edit, delete and clean up
 

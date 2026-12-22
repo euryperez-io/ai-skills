@@ -17,7 +17,8 @@ Read `video-assistant.json` in the workspace root before using any skill. Script
     "hooks": "guides/openings.md", "concepts": "guides/concepts.md",
     "research": "operations/sources.md", "integration": "operations/video.md",
     "workMedia": "/mnt/media", "bufferRegistry": "operations/buffer-media.json",
-    "pieceResearch": "notes/research.md"
+    "pieceResearch": "notes/research.md", "reports": "dossiers",
+    "icons": "brand/kit/icons", "textures": "brand/kit/textures"
   },
   "names": {
     "piece.md": "record.md", "script.md": "draft.md", "source": "originals",
@@ -29,6 +30,9 @@ Read `video-assistant.json` in the workspace root before using any skill. Script
     "For recording": "Recording notes", "Speaker": "Presenter"
   },
   "fillerPhrases": ["remember to subscribe"],
+  "transcription": {"language": "en", "vocabulary": ["Crumb Theory", "biga"], "pitchRange": [80, 350]},
+  "colors": {"background": "#1B1A17", "text": "#F6EFE4", "accent": "#E76D34"},
+  "schedule": {"timeZone": "Europe/London", "queueLimit": 10, "youtubeCategory": "26"},
   "tokens": {"--font-display": "--font-title", "--font-text": "--font-body",
              "--bg-rgb": [24, 30, 42], "--accent-rgb": [231, 109, 52]},
   "commands": {
@@ -39,12 +43,13 @@ Read `video-assistant.json` in the workspace root before using any skill. Script
 }
 ```
 
-- **paths** locates resources from the root. Read the relevant guides, including integration instructions, before planning. A specific file wins over its parent folder. `hooks` replaces `editorial/hook-references.md`. Optional `concepts` and `integration` point to reference material and operating instructions. `workMedia` is an optional scratch folder. `tokens` replaces the template’s example CSS. `pieceResearch` is relative to each piece (default `research.md`). Keep `bufferRegistry` (default `.buffer-state/media.json`) out of git. `BUFFER_STATE_DIR` overrides it with that directory’s `media.json`.
+- **paths** locates resources from the root. Read the relevant guides, including integration instructions, before planning. A specific file wins over its parent folder. `hooks` replaces `editorial/hook-references.md`. Optional `concepts` and `integration` point to reference material and operating instructions. `workMedia` is an optional scratch folder. `tokens` replaces the template’s example CSS. `pieceResearch` is relative to each piece (default `research.md`); research that belongs to no piece goes in `reports` (default `reports/`, created when it is missing). `icons` and `textures` default to `assets/icons/` and `assets/textures/` under the brand. Keep `bufferRegistry` (default `.buffer-state/media.json`) out of git. `BUFFER_STATE_DIR` overrides it with that directory’s `media.json`.
 - **names** replaces individual workspace folder or file names everywhere in the layout, including examples in references. Use `cover-` for the cover prefix and `-archive.mp4`, `-light.mp4` or `-buffer.mp4` for export suffixes. Keep plugin files, URLs, HyperFrames internals and JSON data keys unchanged. For existing projects compare schemas before writing. Convert a copy of incompatible data and verify choices, cuts and approvals against the originals.
 - **fields** replaces record labels, section names and status words literally, including `Caption`, `Buffer`, `Source` and `Hook`. Use English keys from the script template (including `For recording` and its columns `Clip`, `Part`, `Speaker`, `Sentence` and `How to say it` in any order) for script pages. Map `open`, `none`, `Round`, `chosen` and `Chosen hook` for spoken cues and hook choices. `fillerPhrases` extends the transcription filter with literal phrases. **tokens** maps CSS roles to local custom properties or RGB triples for `--bg-rgb` and `--accent-rgb`. Link the kit stylesheets and alias the roles in compositions.
 - **cover** controls expression ranking and cropping. Defaults are `{"interval":0.5,"count":3,"minEye":0.018,"mouth":0.06,"smile":0.25,"size":[1080,1920],"faceHeight":0.32,"centerY":0.38}`. Sample interval is in seconds. Minimum eye opening and target lip gap are fractions of face width. Smile weights mouth width. Face height and vertical center are fractions of the output height.
 - **paths.sfxPool** points to a folder with an [effects index](skills/find-video-audio/references/sources-and-licenses.md). **audio.openverseEnv** names an environment variable containing JSON with `client_id` and `client_secret`. **audio.openverseFile** names an external JSON file with the same keys. The variable takes precedence. Omit both for anonymous access. [Credentials](skills/find-video-audio/references/sources-and-licenses.md#credentials) says how to register an application and check it is verified.
 - **commands** replaces the corresponding example commands. Use a single executable for Chrome and a CLI prefix for HyperFrames. Executables containing a slash resolve from the root. Quote paths with spaces inside CLI prefixes. Use a wrapper for shell logic. Environment overrides win. The transcription command prints Whisper JSON and the matte command writes numbered masks. The agent runs music and other optional tools as documented by the workspace.
+- **transcription**, **colors** and **schedule** set the transcription's language, vocabulary and pitch range, the colors of the pages and contact sheets, and the time zones, queue limit and YouTube category of the schedule. README.md has each key, its default and the environment variable that wins over it. Dates and times are always given to the user in `schedule.timeZone`.
 - **flow** is unset by default. `scriptCritic` names who critiques every script before the user sees it and how to reach it; `schedule` set to `true` takes a piece with its cover and caption approved on to `schedule-social-piece`, on the user's yes. Without them there is no critique step and the piece ends with its cover and caption approved.
 
 ## Layout
@@ -70,7 +75,7 @@ editorial/
 operations/
   research-policy.md      what must be verified and how
   review-and-approval.md  what needs the user's approval before going out
-reports/                  research dossiers and decision reports, as YYYY-MM-DD-<slug>.md
+reports/                  research that belongs to no piece, as YYYY-MM-DD-<slug>.md (paths.reports)
 social/
   AGENTS.md               piece conventions for this workspace
   index.md                one row per piece: date, piece (link `YYYY-MM-DD-slug/piece.md`), type, pillar, hook (template code), channels, cover concept
@@ -104,7 +109,7 @@ social/YYYY-MM-DD-slug/
   edit/
     analysis/<video>/     transcripts, words.json (a list of {word, start, end}), contact sheets (analyze-video)
     analysis/takes.json   every take of a sentence-by-sentence recording, transcribed, with its language (analyze-video)
-    takes/                sentence-by-sentence takes: sentences.json (a take from another file names it in take_file), choose-takes.html
+    takes/                sentence-by-sentence takes: sentences.json (a take from another file names it in take_file), choose-takes.html, labels.json
     candidates/           sounds.json, choose-sounds.html, labels.json, sfx/, music/, each file with its .license.json receipt (find-video-audio)
     script/               review-script.html, record-script.html, script-state.json (the hook chosen on the page), labels.json (write-short-video-script)
     cuts.json             the cut list of a single-take recording; a segment may name its own file (edit-short-video)

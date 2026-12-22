@@ -19,11 +19,12 @@
 //
 // Rules: only schedules sections with "Status: approved" and "Schedule: YYYY-MM-DD HH:MM"; never invents
 // captions or titles. Time zone of the schedule, first match wins: a zone written in the field
-// ("2026-11-10 19:00 (Europe/London)"), "- Time zone:" in the piece record header, BUFFER_TIMEZONE.
+// ("2026-11-10 19:00 (Europe/London)"), "- Time zone:" in the piece record header, BUFFER_TIMEZONE,
+// schedule.timeZone in video-assistant.json.
 // Without any of them the channel is blocked.
 //
-// The YouTube category is "- Category: <id>" in the YouTube section; without it buffer.mjs falls back to
-// BUFFER_YOUTUBE_CATEGORY, and with neither the channel is blocked.
+// The YouTube category is "- Category: <id>" in the YouTube section; without it, BUFFER_YOUTUBE_CATEGORY or
+// schedule.youtubeCategory; with none the channel is blocked.
 //
 // When the sibling edit-short-video skill has its compressed-audio test, a video is only scheduled once the user
 // listened to that exact export through it (edit/compressed-audio.json); without that skill, the plan warns.
@@ -39,7 +40,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { getPost, fmtLocal, displayTz, parseArgs, WORKSPACE, configFile, config } from '../../buffer-api/scripts/buffer.mjs';
+import { getPost, fmtLocal, configuredTz, displayTz, parseArgs, WORKSPACE, configFile, config } from '../../buffer-api/scripts/buffer.mjs';
 
 const ROOT = WORKSPACE;
 const SCRIPTS = path.dirname(fileURLToPath(import.meta.url));
@@ -103,7 +104,7 @@ function readPiece(dir) {
   const slug = path.basename(dir).replace(/^\d{4}-\d{2}-\d{2}-/, '');
   // Header = everything before the first "## " section.
   const header = text.split(/^## /m)[0];
-  const pieceTz = field(header, 'Time zone') || process.env.BUFFER_TIMEZONE || null;
+  const pieceTz = field(header, 'Time zone') || configuredTz();
   const channels = Object.fromEntries(Object.keys(CHANNELS).map(k => [k, readChannel(text, k, pieceTz)]).filter(([, v]) => v));
   return { file, text, title: (/^# (.+)$/m.exec(text) || [])[1] || slug, slug, channels, ai: yes(field(header, 'AI')) };
 }
@@ -261,12 +262,12 @@ function prepare(dir, flags) {
     const problems = [];
     if (!flags.now) {
       if (!ch.when) problems.push('missing "- Schedule: YYYY-MM-DD HH:MM" in the section');
-      else if (!ch.tz) problems.push('no time zone: write it in the field ("YYYY-MM-DD HH:MM (Area/City)"), add "- Time zone: Area/City" to the piece record header or set BUFFER_TIMEZONE');
+      else if (!ch.tz) problems.push('no time zone: write it in the field ("YYYY-MM-DD HH:MM (Area/City)"), add "- Time zone: Area/City" to the piece record header or set schedule.timeZone in video-assistant.json');
     }
     if (ch.tz && !validTz(ch.tz)) problems.push(`unknown time zone: ${ch.tz}`);
     if (!ch.caption.trim()) problems.push('missing caption');
     if (key === 'youtube' && !ch.title) problems.push('missing "- Title:" in the YouTube section');
-    if (key === 'youtube' && !ch.category && !(process.env.BUFFER_YOUTUBE_CATEGORY || '').trim()) problems.push('missing "- Category: <YouTube category id>" in the YouTube section (or set BUFFER_YOUTUBE_CATEGORY)');
+    if (key === 'youtube' && !ch.category && !String(process.env.BUFFER_YOUTUBE_CATEGORY || config.schedule?.youtubeCategory || '').trim()) problems.push('missing "- Category: <YouTube category id>" in the YouTube section (or set schedule.youtubeCategory in video-assistant.json)');
     const v = findVideo(dir, f.slug, key); const warnings = [];
     const images = v ? null : carouselSlides(dir);
     if (!v && !images) problems.push(`no video in ${fileName('export')}/ (expected ${f.slug}-${CHANNELS[key].suffixes[0]}.mp4) and no slides in ${fileName('slides')}/ (01.png…)`);

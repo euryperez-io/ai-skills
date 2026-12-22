@@ -22,10 +22,9 @@ Usage: choose-takes.py <recording_dir> <analysis_dir> <output_dir> [title]
 - If the row has "favorite" and "reason" (from score-takes.py), marks it with a label and leaves it selected;
   "chosen", when it already exists, takes precedence over the favorite. "discarded" ({"Take N": reason}) is listed
   under the row, so the user can ask for a take back.
-- Every string of the page comes from the template (../assets/choose-takes.html): the labels of each row are its
-  <meta name="label-..."> tags, read through labels.py. A take keeps its key "Take N" as the value saved in
-  sentences.json and is shown with the template's word for "Take". The page inlines ../assets/preview-base.css, the
-  styles it shares with the sounds and b-roll pages.
+- Every text of the page is in labels.py, in English, or in <output_dir>/labels.json for another language. A take keeps
+  its key "Take N" as the value saved in sentences.json and is shown with the page's word for "Take". The page inlines
+  ../assets/preview-base.css, the styles it shares with the sounds and b-roll pages, with the workspace's colors.
 """
 import difflib, html, json, os, re, subprocess, sys, unicodedata
 import video_context as workspace
@@ -33,11 +32,13 @@ import video_context as workspace
 if len(sys.argv) < 4: sys.exit(__doc__)
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import labels
 from labels import label, take_name
 NO_VOICE = "(no voice or noise)"                       # written by takes.sh
 rec, analysis_dir, out = sys.argv[1:4]
 title = sys.argv[4] if len(sys.argv) > 4 else os.path.basename(os.path.abspath(os.path.join(out, "../..")))
 os.makedirs(out, exist_ok=True)
+labels.load(out)
 takes = json.load(open(os.path.join(analysis_dir, workspace.name("takes.json")), encoding="utf-8"))
 T = {(x["file"], x["take"]): x for x in takes}
 def take_file(row, k):
@@ -46,7 +47,7 @@ def take_file(row, k):
     return row.get("take_file", {}).get(str(k), row["file"])
 def plural(name, n):
     """Label <name>-one or <name>-many with {count} filled in."""
-    return label(f"{name}-{'one' if n == 1 else 'many'}", count=n)
+    return label(f"{name}_{'one' if n == 1 else 'many'}", count=n)
 MATCH, SHARE, WHOLE = 0.5, 0.6, 0.75   # least similarity of a take to its sentence, or least share of the take's words
                                        # found in it; least share of a row a take covers to say it whole
 def words(s):
@@ -173,7 +174,6 @@ if not os.path.exists(sj):
 rows = json.load(open(sj, encoding="utf-8"))
 workspace.check_choices(rows, "takes")
 template = open(os.path.join(HERE, "../assets/choose-takes.html"), encoding="utf-8").read()
-styles = open(os.path.join(HERE, "../assets/preview-base.css"), encoding="utf-8").read()
 FAVORITE, NOTE = html.escape(label("favorite")), html.escape(label("note"))
 cj = os.path.join(out, ".proxies.json")                 # which cut each proxy has, to redo it if it changes
 PROXY_VERSION = 2                                       # proxy format (faststart + WebP poster); a proxy in another format is redone
@@ -257,9 +257,9 @@ for f in rows:
         + f'<div class="takes-row">{"".join(cards)}</div>{discarded_html}</section>')
 json.dump(cache, open(cj, "w", encoding="utf-8"))
 summary = f"{plural('sentences', len(rows))} · {plural('takes', total_takes)}"
-values = {"BASE_STYLES": styles, "TITLE": html.escape(title), "SUMMARY": html.escape(summary),
+values = {**workspace.page_values(), **labels.page_values(), "TITLE": html.escape(title), "SUMMARY": html.escape(summary),
           "TOTAL_SENTENCES": str(len(rows)), "NAVIGATION": "\n".join(nav), "SECTIONS": "\n".join(sections)}
 # one pass: a sentence or title that happens to contain a placeholder is never replaced
-page = re.sub(r"\{\{([A-Z_]+)\}\}", lambda m: values.get(m.group(1), m.group(0)), template)
+page = re.sub(r"\{\{([A-Z_]+|L\.[a-z_]+)\}\}", lambda m: values.get(m.group(1), m.group(0)), template)
 open(os.path.join(out, workspace.name("choose-takes.html")), "w", encoding="utf-8").write(page)
 print(os.path.join(out, workspace.name("choose-takes.html")))

@@ -6,7 +6,7 @@
 uv run -q --python 3.11 --with librosa python score-takes.py <rec> <takes>
 ```
 
-Measures in each take the fidelity to the text, the longest pause, the pace, the energy, the expressiveness of the pitch and whether the voice drops or stays up at the end according to its `intonation`, and writes the favorite with its reason. The pitch is searched between 60 and 500 Hz, wide enough for any adult or child voice; `VOICE_PITCH_RANGE` narrows it (see Prerequisites in `SKILL.md`). Review the surprising ones, such as a take that lasts twice as long or one that changes words: the reason flags it and names the best exact take.
+Measures in each take the fidelity to the text, the longest pause, the pace, the energy, the expressiveness of the pitch and whether the voice drops or stays up at the end according to its `intonation`, and writes the favorite with its reason. The pitch is searched between 60 and 500 Hz, wide enough for any adult or child voice; `transcription.pitchRange` narrows it (see Prerequisites in `SKILL.md`). Review the surprising ones, such as a take that lasts twice as long or one that changes words: the reason flags it and names the best exact take.
 
 ## 5. Compute the exact cut
 

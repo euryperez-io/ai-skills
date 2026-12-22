@@ -246,7 +246,7 @@ def render_page(template_name, values, labels, out_path):
                  "from it and are served by its serve-choice-page.py)")
     page = read(os.path.join(HERE, "../assets", template_name))
     page = page.replace('fetch("script-state.json",', 'fetch(' + script_json(workspace.name("script-state.json")) + ',')
-    values = dict(values, BASE_STYLES=read(STYLES), LABELS_JSON=script_json(labels), HOOK_LABEL=script_json(workspace.field("Hook")))
+    values = dict(values, **workspace.page_values(), LABELS_JSON=script_json(labels), HOOK_LABEL=script_json(workspace.field("Hook")))
     values.update({"L." + k: html.escape(v) for k, v in labels.items()})
     placeholder = re.compile(r"\{\{([A-Za-z_.]+)\}\}")
     missing = sorted(set(placeholder.findall(page)) - set(values))

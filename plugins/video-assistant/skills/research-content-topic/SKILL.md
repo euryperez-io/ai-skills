@@ -53,7 +53,7 @@ Confidence scale:
 
 ## Recommend the content
 
-Save the recommendation as a Markdown file and answer in the chat with its path, the thesis and the recommended angle. If the research serves one piece that already has a folder, use `paths.pieceResearch` relative to that folder (default `research.md`), creating parent directories as needed; otherwise save it in the workspace's `reports/` folder as `reports/YYYY-MM-DD-<slug>.md`, with the date the research was done. The file contains:
+Save the recommendation as a Markdown file and answer in the chat with its path, the thesis and the recommended angle. If the research serves one piece that already has a folder, use `paths.pieceResearch` relative to that folder (default `research.md`), creating parent directories as needed; otherwise save it in `paths.reports` (default `reports/`, which you create when it is missing) as `YYYY-MM-DD-<slug>.md`, with the date the research was done. The file contains:
 
 ```markdown
 ## Editorial recommendation

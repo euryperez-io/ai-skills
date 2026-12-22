@@ -84,5 +84,5 @@
   (Instagram type and feed, YouTube title, category and privacy, AI flags),
   changing only what was asked; the rehearsal lists what it keeps.
 - On a plan that caps scheduled posts per channel, that cap runs out long
-  before the request quota. Declare it in `BUFFER_QUEUE_LIMIT` so the plan
-  and `doctor` warn about it.
+  before the request quota. Declare it in `schedule.queueLimit` so the plan
+  stops, and `doctor` warns, at a full queue.

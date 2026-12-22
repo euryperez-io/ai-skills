@@ -52,7 +52,7 @@ metadata{thumbnailOffset}}` or `image{url, metadata{altText}}`), `metadata`
 reference marks `youtube.title` and `youtube.categoryId` as required on
 create and optional on edit, where an omitted value keeps the existing one
 (read 2026-11-20); the CLI sends the category from `--category` or
-`BUFFER_YOUTUBE_CATEGORY` and blocks a YouTube post that has neither. Mutations return a union: success (`PostActionSuccess`,
+`schedule.youtubeCategory` and blocks a YouTube post that has neither. Mutations return a union: success (`PostActionSuccess`,
 `DeletePostSuccess`, `Idea`) or an error with `message`.
 
 ## Plan limits
@@ -61,8 +61,8 @@ Every limit below depends on the account's Buffer plan and Buffer changes
 them: read the linked page, or the account's settings, before relying on a
 figure. The CLI assumes none of them. It reads the request quota from the
 `RateLimit` header of every response and warns with fewer than 15 requests
-remaining in any window, and it warns about a full queue only against the
-figure the user declares in `BUFFER_QUEUE_LIMIT`.
+remaining in any window, and it stops at a full queue only against the
+figure the user declares in `schedule.queueLimit`.
 
 - **API requests** ([API limits guide](https://developers.buffer.com/guides/api-limits.html)):
   three windows, 15 minutes, 24 hours and 30 days. For the Free,
