@@ -2,6 +2,19 @@
 
 All notable changes to the video-assistant plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.7.1] - 2026-12-22
+
+### Added
+
+- `flow` in `video-assistant.json`, unset by default: `flow.scriptCritic` names a critic every script goes to before the user sees it, and `flow.schedule` set to `true` takes the piece on to scheduling with `schedule-social-piece`, on the user's yes, once its cover and caption are approved. Without it the piece ends with its cover and caption approved.
+
+### Changed
+
+- Scripts are written one at a time, never several in parallel.
+- Only the music bed the user chose goes into the mix: a music row without their pick is asked, not filled with the favorite.
+- Tokens are saved by the order of reading, never by a script choosing which frames the agent looks at.
+- The question for the piece's main color or background is skipped when the user already gave it for that piece.
+
 ## [1.7.0] - 2026-12-22
 
 ### Added
