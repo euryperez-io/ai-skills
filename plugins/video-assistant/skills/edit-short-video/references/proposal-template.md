@@ -12,7 +12,7 @@ File: `social/<piece>/edit/proposal.md`. It is what the user reads before any re
 - Screen layout: visuals around the creator | split view 2a (subtitle at the seam) | split view 2b (subtitle below the face) | full-frame scenes (visual video); split view sections inside the to-camera video (which); why
 - Color: <the piece's main color or background, when the brand guide sets one per piece; dark or light variant, when it defines both>
 - Script: `script.md` (yes or no); Hook: <type and line>
-- Speed: <normal | 110 %, or the speed the brand guide sets>
+- Speed: <normal | 110 % with its close alternative (108 or 112 %) for the user to choose | the speed the brand guide sets>
 
 ## Proposed cut
 

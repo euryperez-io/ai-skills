@@ -68,6 +68,8 @@ Typical preparation:
 scripts/prepare-sfx.sh in.mp3 out.wav
 # Music: starting level -31 LUFS (17 dB under a voice at -14) for the mix
 ffmpeg -y -i in.mp3 -af "loudnorm=I=-31:TP=-6:LRA=11" -ar 48000 -b:a 256k out.mp3
+# Music as AAC: -vn, because an MP3 with cover art carries it as a video stream and the .m4a container refuses it
+ffmpeg -y -i in.mp3 -vn -c:a aac -b:a 256k -ar 48000 out.m4a
 # Multi-hit sound: the instant of each hit, written to out.hits.json
 scripts/hit-times.sh out.wav
 ```

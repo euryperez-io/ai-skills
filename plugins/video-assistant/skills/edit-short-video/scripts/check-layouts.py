@@ -129,11 +129,17 @@ samples = []        # (section, time in the composition or None, image path or N
 if a.video:
     if not os.path.exists(a.video):
         stop(f"file not found: {a.video}")
-    r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", a.video],
-                       capture_output=True, text=True)
-    try:
-        duration = float(r.stdout.strip()) * a.speed            # in composition time
-    except ValueError:
+    # the video stream's duration: the container's also counts the audio, which the AAC encoder of
+    # final-encode.sh leaves about 67 ms longer, and that tail is no stretch of the composition
+    duration = None
+    for entry in (["-select_streams", "v:0", "-show_entries", "stream=duration"], ["-show_entries", "format=duration"]):
+        r = subprocess.run(["ffprobe", "-v", "error", *entry, "-of", "csv=p=0", a.video], capture_output=True, text=True)
+        try:
+            duration = float(r.stdout.strip().splitlines()[0]) * a.speed      # in composition time
+            break
+        except (ValueError, IndexError):
+            continue          # a WebM or MKV stream has no duration of its own: the container's is the next best
+    if duration is None:
         stop(f"cannot read the duration of {a.video}")
     order = sorted(sections, key=lambda s: s["start"])
     tol = 1.5 / 30 * a.speed

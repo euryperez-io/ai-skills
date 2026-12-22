@@ -5,8 +5,17 @@ The whole composition is built at normal speed (the timings of `cut.json`, subti
 ```bash
 <skill-dir>/scripts/final-encode.sh renders/final.mp4 ../../export/<slug>-<channel>.mp4 --speed 1.1   # pieces over the speed-up threshold
 <skill-dir>/scripts/final-encode.sh renders/final.mp4 ../../export/<slug>-<channel>.mp4               # normal speed
-<skill-dir>/scripts/check-render.sh ../../export/<slug>-<channel>.mp4
+<skill-dir>/scripts/check-render.sh ../../export/<slug>-<channel>.mp4 ../layouts.json ../tests/layouts --cut cut.json --speed 1.1 --references ../tests/layouts/approved
 ```
+
+The review render of step 6 goes through the same script, so the user watches the final speed and level, into the piece's tests and never into `export/`, which only the final render writes after the user's yes:
+
+```bash
+<skill-dir>/scripts/final-encode.sh renders/review.mp4 ../tests/review/<slug>-review.mp4 [--speed 1.1]
+<skill-dir>/scripts/check-render.sh ../tests/review/<slug>-review.mp4 ../layouts.json ../tests/layouts --cut cut.json [--speed 1.1] --references ../tests/layouts/approved
+```
+
+`check-render.sh` takes the layout gate's options as "The run" of `references/quality-control.md` gives them (`--speed` only when the piece is sped up, `--bg` with a dark brand background).
 
 `final-encode.sh` measures the loudness of the audio already at its final speed, normalizes it in a second pass to -14 LUFS with a true peak target of -1.5 dBTP, encodes with the export preset of `references/quality-control.md` and ends by measuring the file with `loudness.sh`; it exits with 1 if the result is out of range. The target is -1.5 and not the -1 dBTP limit because AAC raises the peaks a little after normalizing. Linear `loudnorm` alone does not hold the peak when the gain it needs pushes a transient (a cut hit, a sting) over the target, and the file can come out above 0 dBTP: a limiter at about -3 dBFS, run at 192 kHz so it catches inter-sample peaks, keeps it under -1 at the cost of a few tenths of a LUFS. `atempo` changes the speed without changing the pitch of the voice. A video at or under the speed-up threshold (default 30 s, see "Speed" in `SKILL.md`) is not sped up, and neither is a visual video without voice, which is built at its final pace. The review render goes through the same script, so what the user reviews has the final speed and level.
 

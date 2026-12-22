@@ -24,6 +24,8 @@ GSAP traps in HyperFrames:
 - A full-screen overlay that starts visible triggers a lint error: its initial state goes inside the `fromTo`, not in the CSS.
 - Positions are computed once when the composition loads, never with `getBoundingClientRect()` during a tween, and before creating any tween: a `fromTo` paints its start state at once (scale, `y`), so measuring after it gives shifted positions. When they depend on text, build inside `document.fonts.ready` and register the timeline at the end.
 - A function-based value that reads the element's current style (`opacity: (i, el) => el.style.opacity`) gets the start state the `fromTo` already applied: keep the target in a `data-` attribute.
+- `clipPath` is always animated with `fromTo`, with both strings written whole in the same form (`inset(1115px 0px 0px 0px round 80px 80px 0px 0px)` to `inset(0px 0px 0px 0px round 0px 0px 0px 0px)`). A `to` starts from the value GSAP reads back from the browser, not from the string in the style, and the two do not interpolate as written: a split view card that grows to full camera stops about 10 px short and leaves a strip of the background.
+- An element that GSAP moves or scales with `to` or `set` has no `transform` in its CSS (a `translate(-50%,-50%)` that centers it, a `scale` at rest): GSAP replaces the whole CSS transform, and `check` fails with `gsap_css_transform_conflict`. Write that start state in a `fromTo` (`xPercent:-50,yPercent:-50`, `scale`) and leave `transform` out of the element's CSS; `transform-origin` stays.
 
 ## See also
 
