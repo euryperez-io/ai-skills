@@ -132,8 +132,10 @@ elif 'api.openverse.org' in url:
               creator='Artist', license='by', license_version='3.0', filetype='mp32',
               license_url='https://creativecommons.org/licenses/by/3.0/',
               url='https://audio.example/song', foreign_landing_url='https://example.org/song'))
-else:
+elif '-o' in sys.argv:
     shutil.copy('hit.wav', sys.argv[sys.argv.index('-o') + 1])
+else:
+    print(os.environ.get('PAGE', ''))
 """)
         self.assertIn("hit.wav", self.command(*search, "sfx", "dry hit CC0"))
         self.assertEqual(self.command(*search, "credentials"), "anonymous\n")
@@ -162,7 +164,17 @@ else:
         receipt = json.loads((self.root / f"tracks/{uid}.license.json").read_text())
         self.assertIn("Artist", receipt["credit"])
         self.assertIn("CC BY 3.0", receipt["credit"])
+        self.assertEqual(receipt["source_check"], "unreadable")
         self.assertTrue((self.root / f"tracks/{uid}.mp3").exists())
+        self.env["PAGE"] = '<a href="https://creativecommons.org/licenses/by-nc/3.0/">license</a>'
+        other = uid[:-1] + "2"
+        refused = subprocess.run([*search, "music", other, "--download", "tracks"], cwd=self.root, env=self.env,
+                                 capture_output=True, text=True)
+        self.assertEqual(refused.returncode, 1)
+        self.assertIn("another license", refused.stderr)
+        self.assertFalse((self.root / f"tracks/{other}.mp3").exists())
+        self.env["PAGE"] = '<a href="https://creativecommons.org/licenses/by/3.0/">license</a>'
+        self.assertIn("matches", self.command(*search, "music", other, "--download", "tracks"))
 
     def test_examples(self):
         for doc in ["CONVENTIONS.md", "skills/edit-short-video/references/visual-video/json-builder.md"]:

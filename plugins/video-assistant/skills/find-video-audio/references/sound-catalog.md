@@ -44,7 +44,15 @@ Each role has one fixed file chosen by the user, with the role written in the no
 | Figure counter | Brief ticking or roll | the counter's duration | 10 dB | "counter ticking", "slot tick", "number roll" | Small figures: only the final hit |
 | Typed text appearing (a note, a message, a list, code) | Brief keys | 200 to 400 ms, 3 to 6 keystrokes | 10 to 12 dB | "keyboard typing short", "mechanical keyboard few keys", "typewriter keys short" | If the element already enters with a whoosh |
 
+## Choosing the brand's sounds
+
+The motif, the system sounds and the closing sound (`closing.sound`) are chosen by ear: two or three candidates for each one on the choice page, over a real stretch of a piece. The chosen one is registered in `inventory.md` with its role and written in "Sound identity" of `brand-guide/motion.md`; from then on it is used as it is. Without an approved closing sound there is none: never invent it.
+
 ## Semantic sounds (change per piece)
+
+- **Pending is neutral.** A task, a payment or a message that waits sounds neutral: neither success nor error, which say how it ended.
+- **An avalanche goes down.** When many messages or notifications arrive in a row, the first plays at its level and each following one lower, with varied intervals and samples, and the voice always on top.
+- **One interface style per piece.** Clicks, toggles, notifications and errors come from one style and one pack, so everything sounds like one product.
 
 | Situation | Sound | Search | Note |
 |---|---|---|---|
@@ -55,6 +63,7 @@ Each role has one fixed file chosen by the user, with the role written in the no
 | Reveal, surprising fact | Short riser plus hit | "riser short", "whoosh impact", "drum hit reveal", "dramatic sting" | The riser ends exactly on the hit |
 | Comic turn, broken expectation | Record scratch, sad trombone, crickets | "record scratch", "sad trombone", "crickets" | Only humor or a self-aware turn |
 | Sketch punchline | Comedy boom, a short deadpan reaction, music cut dry | "comedy boom", "bass drop short", "deadpan reaction" | One per sketch; the dry music cut needs no file |
+| Pending, in review, no answer yet | A short neutral tone | "soft tick", "neutral notification", "ui info" | Never a success chime or an error buzzer |
 | Waiting, loading, rendering, time passing | Clock, ticking, loading | "clock ticking", "loading", "elevator music short" (humor), "hourglass" | It lasts as long as the wait on screen |
 | Thinking, doubt, "hmm" | Thoughtful "Hmm" | "thinking hmm", "crickets", "question mark sound" | Humor and light opinion |
 | Alert, warning, risk | Brief alarm | "alert short", "warning beep", "alarm short" | Never a long alarm; only once |
@@ -124,6 +133,6 @@ The formats are the workspace's own (`editorial/`); these rows are common ones. 
 
 ## Search terms
 
-Use these terms in the local index and Openverse.
+Use these terms in the local index, Openverse and the catalogs without an API; for interface sounds, `scripts/uisfx.py list`.
 
 Always have the top three results reviewed by listening.
