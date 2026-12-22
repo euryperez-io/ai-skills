@@ -22,6 +22,7 @@ class Workspace(unittest.TestCase):
         self.root = Path(temp.name)
         self.env = dict(os.environ, WORKSPACE_ROOT=temp.name, BUFFER_API_KEY="test",
                         BUFFER_STATE_DIR=str(self.root / ".state"), BUFFER_API_URL="http://127.0.0.1:1")
+        self.env.pop("BASH_ENV", None)    # it would bring back the variables a test removes
 
     def config(self, **groups):
         (self.root / "video-assistant.json").write_text(json.dumps(groups))

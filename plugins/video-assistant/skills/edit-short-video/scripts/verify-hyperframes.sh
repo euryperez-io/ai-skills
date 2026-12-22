@@ -9,7 +9,7 @@
 # Usage: verify-hyperframes.sh [--accept]
 #   --accept records the new version after the user looked at the frame differences and approved them.
 # Exit codes: 0 verified or recorded; 1 the new version fails (keep working with the verified one: unset HYPERFRAMES_CLI);
-#   2 frames differ beyond the threshold (show the side-by-side images to the user). Needs npx, uv, ffmpeg and ffprobe.
+#   2 frames differ beyond the threshold (show the side-by-side images to the user). Needs npx, uv, curl, ffmpeg and ffprobe.
 set -euo pipefail
 case "${1:-}" in -h|--help) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 0;; esac
 skill=$(cd "$(dirname "$0")/.." && pwd)
@@ -33,7 +33,7 @@ record() {
 }
 if [ "$new" = "$old" ]; then echo "HyperFrames $new: verified"; exit 0; fi
 if [ "${1:-}" = "--accept" ]; then record; exit 0; fi
-for tool in npx uv ffmpeg ffprobe; do
+for tool in npx uv curl ffmpeg ffprobe; do
   command -v "$tool" >/dev/null || { echo "Cannot check HyperFrames $new: $tool is missing on this machine. Unset HYPERFRAMES_CLI to use $old."; exit 1; }
 done
 
@@ -41,10 +41,21 @@ work=$(mktemp -d "${TMPDIR:-/tmp}/hf-verify.XXXXXX")
 echo "HyperFrames changed from $old to $new: checking the recipes in $work"
 # The template's fonts are declared with local system faces, so the test needs no network and both versions render the
 # same fallback; a family used without @font-face is a check error.
+# GSAP is downloaded once for both copies: a browser that cannot reach its CDN draws the scenes without animation, and the
+# comparison would blame the version.
+gsap=$(sed -n 's/.*<script src="\(https:[^"]*gsap[^"]*\)".*/\1/p' "$skill/assets/visual-video/index.html")
+curl -q -fsSL --max-time 60 -o "$work/gsap.min.js" "$gsap" \
+  || { echo "Could not download GSAP ($gsap); the comparison was not made."; exit 1; }
 families=$(sed -n 's/.*--font-\(display\|text\):"\([^"]*\)".*/\2/p' "$skill/assets/visual-video/assets/brand.css")
 for v in old new; do
   cp -R "$skill/assets/visual-video" "$work/$v"
   mkdir -p "$work/$v/assets/fonts"
+  cp "$work/gsap.min.js" "$work/$v/assets/"
+  python3 -I - "$work/$v/index.html" "$gsap" <<'PY'
+import pathlib, sys
+page = pathlib.Path(sys.argv[1])
+page.write_text(page.read_text(encoding="utf-8").replace(sys.argv[2], "assets/gsap.min.js"), encoding="utf-8")
+PY
   while IFS= read -r f; do
     [ -n "$f" ] && printf '@font-face{font-family:"%s";font-weight:100 900;src:local("DejaVu Sans"),local("Helvetica"),local("Arial")}\n' "$f"
   done <<< "$families" > "$work/$v/assets/fonts/fonts.css"
