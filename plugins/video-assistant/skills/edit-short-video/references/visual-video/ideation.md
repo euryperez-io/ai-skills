@@ -1,6 +1,6 @@
 # Ideation of a visual-only video
 
-Step 5 of the process, required when nobody speaks or appears: the images are the piece, so the user chooses them before anything is built. In voice-over or to camera it is optional, and the same method serves.
+Step 5 of the process. When nobody speaks or appears the images are the whole piece, so the user chooses them before anything is built; they can skip it, but recommend not to, because changing them later means building the piece again. In voice-over or to camera the same method serves.
 
 ## The rules of the kind
 

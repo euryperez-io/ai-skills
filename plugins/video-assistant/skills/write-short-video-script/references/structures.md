@@ -89,7 +89,7 @@ Nobody is on camera: motion graphics scenes, b-roll and generated images carry t
 
 - When the creator narrates, the narration carries the message and each scene shows the thing being named. On-screen text is the subtitles plus what the voice does not say (a figure, a date, a label).
 - With no narration, the script is what gets written on screen: one idea per screen, a headline of up to 5 words and at most one supporting line of up to 7, written to be read once (budget in `pacing.md`). The music marks the rhythm.
-- In visual only, the visual idea is the piece: it has to be understood without voice, and it is chosen before the building (step 5 of the process). A screenshot of the product appears only where it proves something.
+- In visual only, the visual idea is the piece: it has to be understood without voice, and it is better chosen before the building (step 5 of the process). A screenshot of the product appears only where it proves something.
 - Every beat is a scene with one lead visual that does something: a figure that counts, a document with its key line marked, a label that gets struck out, steps that get their check. A beat with nothing to show is cut or merged.
 - The hook is frame 0: the headline and its image are understood in silence in about a second. No title card.
 - If the brand guide defines an illustrated character of the creator, it is their only presence, usually at the close next to the CTA. It is not a talking avatar and does not lip-sync.

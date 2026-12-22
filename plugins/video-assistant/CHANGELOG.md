@@ -2,6 +2,18 @@
 
 All notable changes to the video-assistant plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.8.1] - 2026-12-22
+
+### Added
+
+- **Camera only** is a kind of video of its own, chosen in step 1: someone speaks on camera, with no b-roll, graphics or screenshots.
+- `PROCESS.md`, the list of steps and the progress of a piece say in which steps a web page opens (4, 6, 7, 9 and, with visuals built before the recording, 10), what for and whether the user answers on it or in the chat. When one of those steps starts, the message announces the page with its address.
+
+### Changed
+
+- Step 5, Visual direction, is skipped without asking in camera only, and the progress says why. In visual only the user can skip it too; the agent recommends not to and says why. A step the user skipped is not offered again in the edit proposal.
+- A visual-only piece gets the review page of its script without the recording page.
+
 ## [1.8.0] - 2026-12-22
 
 ### Added
