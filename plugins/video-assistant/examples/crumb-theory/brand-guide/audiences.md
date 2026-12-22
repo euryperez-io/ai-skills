@@ -1,6 +1,6 @@
 # Audiences
 
-Who Crumb Theory makes videos for and how to explain things to them. Read by `recommend-video-hook`, `write-short-video-script` and `research-content-topic`.
+Who Crumb Theory makes videos for and how to explain things to them. Read by `recommend-video-hook`, `write-short-video-script`, `write-caption` and `research-content-topic`.
 
 ## Primary audience
 

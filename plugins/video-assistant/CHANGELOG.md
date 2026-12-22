@@ -2,6 +2,21 @@
 
 All notable changes to the video-assistant plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.9.0] - 2026-12-22
+
+### Added
+
+- Every script gets four looks before anyone sees it, whether it sells or not: what would make each person leave and what they would change, with only what improves the text applied. The script critic takes them too, when the workspace has one.
+- A script answers something its audience asks or lives through, taken from comments, messages or the audience file. When none of them says it, it is asked together with the other questions of the plan. The caption starts from the same thing.
+- One sentence of the script settles the doubt that would make the viewer leave, without making it longer.
+- The ten hooks have at least four different reasons to keep watching, and each one says which. A test of two hooks changes the reason, not only the template, and so do the cover options.
+- For pieces that sell: comments are sorted into doubts, objections and intentions to buy, the script, the hook and the caption promise only what the buyer can check before paying (in the demo, a trial or a sample), and the main objection is answered with proof.
+
+### Changed
+
+- The CTA of the script is the one action the piece is after, and the caption asks for the same one (on LinkedIn, a genuine question). It can be a follow; asking for likes stays out.
+- In a demo, the sentence with the benefit falls when the result is already on screen, and the edit keeps it that way.
+
 ## [1.8.1] - 2026-12-22
 
 ### Added
