@@ -90,7 +90,7 @@ Delivery
 40. The final render is the approved review: `scripts/compare-renders.py` says "Equal". If it does not, look at each stretch, fix what was not asked for and tell the user the rest.
 
 Visual video
-41. Visual only: the six checks of "Check before each render" in `references/visual-video/ideation.md`.
+41. Visual only: the seven checks of "Check before each render" in `references/visual-video/ideation.md`.
 32. The hook builds from frame 0: its first block and first word are on screen on frame 0, the headline and the lead visual are complete within about 2 s, and nothing stays half entered after that.
 33. `scripts/verify-scenes.py` exits with 0 on the project: every scene starts on its word (with voice-over) or holds its reading time without dragging (without voice: 0.3 s per word read, up to 12 words per scene), and stays on screen through the next scene's transition.
 34. Every scene has one lead visual that acts once and then stays still, after its words focused in and before its accent lit up; only the closing scene may be text only. Scene changes are camera or depth moves (from behind, to the side, or one object becoming the next, at most once), each with its sound, never a fade.

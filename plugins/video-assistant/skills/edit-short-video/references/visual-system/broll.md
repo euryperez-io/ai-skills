@@ -1,6 +1,7 @@
 # B-roll and screen
 
 - It enters at the second the line names what it shows; lasts 3 to 5 s per clip or per block (in event recaps, shots of 0.7 to 1.5 s grouped in a 3 to 5 s block; below about 0.7 s the shot is not perceived: if they do not fit, remove a shot and spread its time among the others, instead of shortening them); L cut on entry and J cut on exit with the creator's audio continuous.
+- B-roll built or generated to fill the screen follows "The level" of `references/visual-video/ideation.md`, and is checked on its frames before the user sees them.
 - Mandatory function from a closed list: illustrate, show the demo, compare, establish the location, cover a cut with the same idea.
 - Modes: full screen; floating screenshot (80 to 90 % width, radius 16 to 24, shadow blur 40 to 60 at 25 %, enters with scale 96 to 100 % in 300 ms); picture in picture (the creator in a window of 25 to 35 % of the width, bottom left of the safe zone, radius 16 to 24); split screen only for before and after with large elements.
 - Screenshots: zoom into the relevant region until the text is at 36 px or more on the canvas (if it does not get there, crop more or replace with a card with the fact); screenshots at 2x; never the whole desktop cropped. In pieces that show code, commands or data in lines, they go in their own window with 8 to 10 visible lines and the line being discussed highlighted.

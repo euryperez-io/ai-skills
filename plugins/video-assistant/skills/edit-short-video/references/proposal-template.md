@@ -70,7 +70,7 @@ In a visual video:
   | 2 | "..." | 13 | the label becomes the source window, line marked, 0.6 | as an object | 4.8 |
 
   The duration of a scene follows `references/visual-video/without-voice.md`, and `scripts/verify-scenes.py` checks it once the project is built.
-- **Layer map.** One row per scene: its lead visual and what it does, its text, how it arrives (from behind, from the side or as an object) and its sounds.
+- **Layer map.** One row per scene: its central image, with its planes, its light and the camera move that leads to the next one; its lead visual and what it does, its text, how it arrives (from behind, from the side or as an object) and its sounds.
 - **Space map.** Not part of the proposal: it runs at the visual test, on frames of the built composition.
 - **Subtitles.** With voice-over, the same section without the face: default position, sections where a key phrase replaces the subtitle. Without voice: "none".
 - **Showpiece effects.** Only giant typography and the dynamic zoom into a window apply; the others need the creator on camera.

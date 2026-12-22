@@ -50,7 +50,7 @@ Each candidate is scored from 0 to 2 on each criterion (maximum 16). Recommend o
 | Open unknown | The line already answers itself | A weak doubt remains | The how or the why of something already named stays open, and the video closes it |
 | Aligned layers | They contradict each other | Two out of three | What is seen, read and said name the same thing |
 | Truth | Promise the video does not keep or data without a source | True with a pending nuance | Verified and delivered in the video |
-| Creator's voice | Generic creator template | Neutral | The creator would say it as is on camera |
+| Creator's voice | Generic creator template | Neutral, or no voice guide or samples to compare with | The creator would say it as is on camera |
 | Speed to value | Value arrives late | Arrives past the middle | A proof or answer before second 10 |
 
 What each criterion rests on, to settle a doubtful score:

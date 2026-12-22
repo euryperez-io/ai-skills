@@ -11,12 +11,12 @@ With the direct approach, the default ("The approach of the script" in the plugi
 | Hook | The idea or the concrete problem, readable in silence | 0 to 3 s |
 | Promise | What to do or what is gained | 3 to 8 s |
 | Beats | Two or three units of new information (the cause, what to do, the proof, the limit), each with a concrete example | 8 to 52 s |
-| Re-hook | Example, figure, next step, limit, demo; restate the idea halfway | About every 15 to 20 s (see below) |
+| Re-hook | Example, figure, next step, limit, demo; from 45 s, restate the idea halfway | About every 15 to 20 s (see below) |
 | Payoff | Delivers what the hook promised, in a sentence that can be used | The 3 to 5 s before the CTA |
 | CTA | By default one sentence, right after the payoff; the video ends with it | Last 2 to 3 s |
 | Cut | Hard, no goodbye or outro | Last frame |
 
-The most useful beat goes first, and each one answers what the viewer asks at that point: why it happens, what to do, how they know it works, when it does not. A list or a set of steps is fine as such; it needs no plot to hold it together.
+The most useful beat goes first, after the cause when what to do is not understood without it, and each one answers what the viewer asks at that point: why it happens, what to do, how they know it works, when it does not. A list or a set of steps is fine as such; it needs no plot to hold it together.
 
 **Re-hook cadence.** MrBeast's memo plans a "re-engagement" around minute 3 and another around minute 6 of a long video. Scaled to a 60 second piece, that gives a re-hook about every 15 to 20 seconds: two or three in a minute. It is an inference used as a starting recommendation, not data. Place the re-hooks where the account's retention curves show people leaving, and never add one that brings no new information.
 
@@ -33,6 +33,8 @@ To explain an idea, a mental model or a decision.
 5. Beat 3: the proof that it works (a test, a figure, a before and after).
 6. Nuance: the limit or the case where it does not apply, in one sentence.
 7. Payoff: the reusable rule or the experiment the person can do today.
+
+Under 45 s, what stays is the hook with its promise, the cause in one sentence, what to do and the payoff. The proof is seen instead of told, and the nuance stays only when leaving it out would mislead.
 
 ### Tool or product demo
 

@@ -15,7 +15,7 @@ Write everything the user reads (chat, questions, files), including every hook, 
 
 The lengths, counts and thresholds in this skill are recommendations to start from, not measured laws, and its style rules are defaults: the brand guide and the workspace instructions win when they say otherwise. The lengths counted in words assume a language written with spaces between words.
 
-For a wider search, agree on 12 to 15 alternatives and carry that count through the plan and the script. When the audience needs help solving a problem, name the obstacle without assuming who caused it: in a piece that sells or is made for a client, the hook states the problem as the person lives it, with no blame, no "POV:" and no reproach ("stop wasting money").
+For a wider search, agree on 12 to 15 alternatives and carry that count through the plan and the script. When the audience needs help solving a problem, name the obstacle without assuming who caused it. In a piece that sells or is made for a client, the hook states the problem as the person lives it, with no blame, no "POV:" and no reproach ("stop wasting money").
 
 ## Prerequisites
 
@@ -124,4 +124,4 @@ If the user asks to test variants, propose two hooks with different templates fo
 - Separate fact, inference and opinion: a data hook requires a source; a contrarian hook requires the script to support the stance with evidence.
 - Do not promise in the hook something the script does not demonstrate. When in doubt, lower the promise, do not raise the script.
 - Humor in the hook only if it does not sacrifice clarity at second 3. In sketches, the hook is the premise in action, not a joke beforehand.
-- This skill does not publish, schedule or approve anything. The final hook is approved by the user.
+- This skill does not publish, schedule or approve anything. The final hook is approved by the user or, when they asked to go on without them, by whoever decides in their place ("Without the user" in `PROCESS.md`).

@@ -9,6 +9,18 @@ Step 5 of the process, required when nobody speaks or appears: the images are th
 - **The approach of the piece holds here too.** With the direct one, the default, the first frame already shows the idea or the problem, and its text names it: the direction gives it an image, not a plot, and nobody plays a character in it. A metaphor works when it shows how the thing works and the text says what it is.
 - **The b-roll is the lead.** Scenes, objects and places built, generated or filmed for this piece fill the frame. A screenshot of a product appears only where it proves something, for as long as the proof takes.
 
+## The level
+
+Every direction starts from **one central image that tells the idea by itself**, without sound or text, in a space the camera can go through. For example, a library at night with a single lamp on: the camera goes in between the shelves, finds the idea on the lit table and comes out to a room where more lamps are on. The image has:
+
+- **Planes of depth:** something in front, the subject and something behind, that cover each other as the camera moves.
+- **Light with intention:** it comes from somewhere, and it falls on what matters.
+- **A camera move that leads from one idea to the next:** it enters, goes through, turns or comes out, and each scene starts where the previous one left it.
+- **The brand's colors** in the light, the materials and the background, not only in the text.
+- **The text and the product's interface inside the scene:** on a wall, a window or a screen, with its perspective and its light.
+
+Flat shapes, icons or cards over a plain color are a direction only when the brand guide or the user asks for them. The same level holds for the full-screen scenes built or generated for a piece with voice-over or to camera. Generated images follow what the workspace sets for them (tool, style, limits) and, without it, `generate-ai-images`.
+
 ## 1. Six to eight directions
 
 Each one is a different idea of how to show the piece, not a different color for the same one. The workspace's own guide (`paths.ideation`) wins over this method. First write what the eye must understand in each beat, in one sentence ("everything is measured in the same unit", not "beat 3"), and ask what it looks like when it happens. Vary the way of showing it, with at least the thing itself, one literal object, one everyday object with a single change, one visual wordplay and one scene:
@@ -23,14 +35,14 @@ Each one is a different idea of how to show the piece, not a different color for
 | Mechanism | How it works inside, in section or taken apart, in 3D |
 | Contrast | Two worlds that share the frame until one wins |
 | Material | Everything made of the same thing: paper, clay, threads, light |
-| Type | The words are the objects: they weigh, break, cover and open |
+| Type | The words are the objects of the scene: they weigh, break, cover, open and cast a shadow |
 
 Two directions that share the way, the object and the light count as one. For each one write, in four lines: the idea in a sentence, what is seen in the hook, what turns it halfway and how it closes. Filter only when all are written: the first idea is almost never the one that is remembered. Judge them with these criteria and say which ones fail:
 
 - It is understood without voice and without reading: the image alone tells what the piece is about.
 - It belongs to this idea: with another topic it would not work.
 - It has something that evolves, so each scene starts from the previous one. One world that grows is remembered; ten different graphics are not.
-- It has depth: a camera that moves for a reason, a light with direction, objects in front and behind.
+- It reaches "The level": the four lines name its central image, its planes, its light and its camera move.
 - Very visual does not mean physical effects: drops, impacts, shake or 3D with weight go in one or two moments.
 - The whole audience knows the reference, not one country.
 - It can be built well with the tools and the time there are. What cannot is said now.
@@ -42,7 +54,7 @@ In a news piece, the thing itself wins over a metaphor: the product, the figure,
 Compose four frames of each of the three best directions, at 1080x1920, with the real text, the brand fonts and colors and the images they would have: **hook**, **turn**, **strongest moment** and **close**. Build them with HyperFrames (`snapshot`), with the images generated or filmed for the test (`generate-ai-images` when it is installed). A description, a sketch, a moodboard or a stock image with text over it is not a frame.
 
 - Every frame shown is a frame of the proposal. A capture of the source video, of a reference or of another piece is never shown as if it were the proposal; if it helps to explain, its label says what it is.
-- The frames pass the check below before the user sees them.
+- **A visual critic looks at them before the user does:** a new session that gets only the frames and the brand's colors, or the agent itself when it cannot open one. For each frame it says what the image tells without reading it, its planes of depth, where the light comes from and what it falls on, where the camera goes next, and whether the text and the interface live in the scene. A frame that fails one of them, or the check below, is made again; it is never shown with an excuse.
 - 3D objects: these frames are also their approval. Animate only what was approved in still.
 
 Show the three side by side, one row per direction, with its idea in a sentence and the recommended one first with its reason. The user chooses one, or mixes; record it in `script.md` with the frames, saved in `edit/tests/ideation/`, and only then build.
@@ -60,7 +72,7 @@ It stops the scroll without sound: one image nobody expects, already moving, wit
 
 ## Check before each render
 
-Take one frame per scene, one inside each transition and the first and the last one, look at them all at full size and go on only when the six are true. In the review, tell the user the result in one line.
+Take one frame per scene, one inside each transition and the first and the last one, look at them all at full size and go on only when the seven are true. In the review, tell the user the result in one line.
 
 1. Nobody on camera in any frame, close included.
 2. No text cut by the edge, by its box or by an object once it has landed.
@@ -68,3 +80,4 @@ Take one frame per scene, one inside each transition and the first and the last 
 4. It is understood without sound: someone who sees only the frames, in order, tells what it is about and what it concludes. Ask a new session that has not seen the script, when the agent can open one, and compare its answer with the payoff.
 5. The images are of this piece: none comes from the source video as it was.
 6. A screenshot of a product is there because it proves something.
+7. Every frame keeps "The level" of the approved ones: depth, light, the camera that leads to the next idea, and the text and the interface inside the scene.

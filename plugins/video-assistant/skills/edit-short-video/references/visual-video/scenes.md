@@ -1,6 +1,6 @@
 # Scenes
 
-The layout is full-frame scenes: one scene on screen at a time over a backdrop that lasts the whole piece, so the frame is never empty and never jumps to black. Two scenes share the screen only while a transition runs.
+The layout is full-frame scenes: one scene on screen at a time over a backdrop that lasts the whole piece, so the frame is never empty and never jumps to black. The backdrop is a place with depth and light, in the brand's colors, that the camera goes through ("The level" in `references/visual-video/ideation.md`); a plain color only when the brand guide or the user asks for it. Two scenes share the screen only while a transition runs.
 
 - **One lead per scene.** Each scene has one lead visual and the text that goes with it; the rest is at rest or out. If a scene has two ideas, it is two scenes.
 - **A visual in every scene, not only text.** The lead visual shows the thing the scene is about and acts once: a number climbing to its final value, a tag crossed out with one stroke, one line of a document getting highlighted, steps ticked off in turn, a bar filling up, a real screenshot zooming into its key sentence, a product image with a slow push-in, a muted b-roll clip in a card. After it acts it stays still. The closing scene is the one scene that may be text only.
