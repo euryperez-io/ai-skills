@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Extracts candidate frames from a video and builds a contact sheet with the time of each one.
+# Extracts candidate frames from a video and builds a contact sheet with the number and the time of each one.
 # Usage: frames.sh <video> <output_dir> [t1 t2 ...]   (seconds; without times, takes 12 evenly spread samples)
 # The sheet is rendered with headless Chrome: $CHROME_BIN; else Google Chrome at its macOS path; else google-chrome,
 # google-chrome-stable, chromium or chromium-browser from the PATH. On Linux it runs with --no-sandbox, because many
@@ -37,12 +37,13 @@ dur="$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$video")"
 if [ "$#" -eq 0 ]; then
   set -- $(python3 -c "d=float('$dur');n=12;print(' '.join(f'{d*(i+0.5)/n:.2f}' for i in range(n)))")
 fi
-cells=""
+cells=""; i=0
 for t in "$@"; do
+  i=$((i + 1))
   f="$out/f_${t}.png"
   ffmpeg -v error -y -ss "$t" -i "$video" -frames:v 1 "$f"
   ffmpeg -v error -y -i "$f" -vf scale=360:-2 "$out/s_${t}.jpg"
-  cells="$cells<figure><img src=\"s_${t}.jpg\"><figcaption>${t}s</figcaption></figure>"
+  cells="$cells<figure><img src=\"s_${t}.jpg\"><figcaption>${i} · ${t}s</figcaption></figure>"
 done
 n="$#"; cols=$(( n < 6 ? n : 6 )); rows=$(( (n + cols - 1) / cols ))
 w=$(( cols * 380 + 20 )); h=$(( rows * 660 + 20 ))
