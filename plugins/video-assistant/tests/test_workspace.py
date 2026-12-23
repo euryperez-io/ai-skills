@@ -584,12 +584,20 @@ syncBuiltinESMExports();""")
         self.assertNotEqual(result.returncode, 0, result.stdout)
         return result.stdout + result.stderr
 
-    def with_numpy(self, *args):
-        """Runs a script that needs numpy, as its usage line says."""
+    def with_numpy(self, *args, packages=("numpy",)):
+        """Runs a script that needs numpy, or other packages, as its usage line says."""
         if not shutil.which("uv"):
             self.skipTest("uv is not installed")
         self.env.setdefault("UV_CACHE_DIR", str(Path.home() / ".cache/uv"))
-        return ("uv", "run", "-q", "--python", "3.11", "--with", "numpy", "python", *args)
+        return ("uv", "run", "-q", "--python", "3.11", *(part for name in packages for part in ("--with", name)), "python", *args)
+
+    def beat(self, name, seconds, then="anull"):
+        """Music with a beat at 120 BPM: a kick and a hat, a note on each bar, and a soft chord 30 dB under them in the gaps."""
+        kick = "0.8*sin(2*PI*55*t)*exp(-16*mod(t,0.5))*(1+0.5*lt(mod(t,2),0.5))"
+        hat, note = "0.2*(2*random(0)-1)*exp(-50*mod(t+0.25,0.5))", "0.2*sin(2*PI*330*t)*exp(-7*mod(t,2))"
+        chord = "0.012*(sin(2*PI*110*t)+sin(2*PI*277*t)+sin(2*PI*660*t)+sin(2*PI*1320*t)+sin(2*PI*2640*t))"
+        self.command("ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", f"aevalsrc='{kick}+{hat}+{note}+{chord}':s=48000:d={seconds}", "-af", then,
+                     "-ar", "48000", name)
 
     def clip(self, name, *filters, seconds=3, tone=440):
         self.command("ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", f"color=#14161c:size=540x960:rate=30:duration={seconds}",
@@ -626,11 +634,26 @@ syncBuiltinESMExports();""")
 
     def test_music_reaches_the_end(self):
         check = EDIT / "verify-music-end.py"
-        for name, end in (("soft", "afade=t=out:st=3:d=2"), ("cut", "anull"), ("early", "afade=t=out:st=2:d=1.5")):
-            self.command("ffmpeg", "-v", "error", "-f", "lavfi", "-i", "sine=duration=5", "-af", end, f"{name}.wav")
-        self.command(*self.with_numpy(check, "soft.wav"))
-        self.assertIn("still sounds", self.refused(*self.with_numpy(check, "cut.wav")))
-        self.assertIn("silence", self.refused(*self.with_numpy(check, "early.wav")))
+        fade = "afade=t=out:st=8:d=2"
+        leveled = "loudnorm=I={}:TP=-3:LRA=11,asetnsamples=480"        # loudnorm ends with one block of 3 s, and volume acts on whole blocks
+        for level in (-17, -31):                         # alone, and under a voice
+            for change, why in ((fade, None), ("anull", "cut, not faded"), ("afade=t=out:st=9.7:d=0.3", "cut, not faded"),
+                                ("afade=t=out:st=7.6:d=2", "silence at 9."), (f"volume=0:enable='between(t,8.8,9.1)',{fade}", "silence at 8."),
+                                (f"volume=-15dB:enable='lt(t,9)',{fade}", "rises"), (f"volume=-18dB:enable='gte(t,8.8)',{fade}", "falls")):
+                with self.subTest(level=level, change=change):
+                    self.beat("bed.wav", 10, f"{leveled.format(level)},{change}")
+                    run = self.with_numpy(check, "bed.wav")
+                    self.assertIn(why, self.refused(*run)) if why else self.command(*run)
+        # The brand's sound over the end of the music is not a jump; without music under it, what is left is silence.
+        self.command("ffmpeg", "-v", "error", "-f", "lavfi", "-i", "sine=frequency=700:duration=0.8", "-af", "afade=t=out:st=0.2:d=0.6", "logo.wav")
+        self.config(closing={"sound": "logo.wav"})
+        for under, why in ((fade, None), ("volume=0:enable='gte(t,8.7)'", "silence")):
+            self.beat("music.wav", 10, f"{leveled.format(-31)},{under}")
+            self.command("ffmpeg", "-v", "error", "-y", "-i", "music.wav", "-i", "logo.wav", "-filter_complex",
+                         "[1:a]adelay=8700:all=1[l];[0:a][l]amix=inputs=2:duration=first:normalize=0", "closing.wav")
+            run = self.with_numpy(check, "closing.wav")
+            self.assertIn(why, self.refused(*run)) if why else self.command(*run)
+        self.config()
         # The bed of a visual video dies on its last frame, and a track shorter than the piece is not repeated from its start.
         for track, fits in (("long", True), ("short", False)):
             self.command("ffmpeg", "-v", "error", "-f", "lavfi", "-i", f"sine=duration={30 if fits else 1}", f"{track}.wav")
@@ -641,6 +664,19 @@ syncBuiltinESMExports();""")
                 self.command(*self.with_numpy(check, "project/assets/music/bed.wav"))
             else:
                 self.assertIn("music-loop.py", self.refused(*build))
+
+    def test_looped_music_fades_once(self):
+        # The loop leaves the final fade to the mix: two fades one over the other would end before the piece.
+        self.beat("song.wav", 9)
+        loop = SKILLS / "find-video-audio/scripts/music-loop.py"
+        report = json.loads(self.command(*self.with_numpy("-I", loop, "song.wav", "--bpm", "120", "--length", "14", "--out", "bed.wav",
+                                                          packages=("librosa", "soundfile"))))
+        self.assertGreater(report["repeats"], 0)
+        check = EDIT / "verify-music-end.py"
+        self.assertIn("cut, not faded", self.refused(*self.with_numpy(check, "bed.wav")))
+        (self.root / "spec.json").write_text(json.dumps({"music": "bed.wav", "lufs": -31, "scenes": [{"text": "One idea"}, {"text": "Its close"}]}))
+        self.command(sys.executable, EDIT / "build-visual.py", "spec.json", "project")
+        self.command(*self.with_numpy(check, "project/assets/music/bed.wav"))
 
     def test_cutout_edge(self):
         # A white person on black who moves; an ear that shows in a single frame is the jump.
@@ -654,6 +690,7 @@ syncBuiltinESMExports();""")
         check = EDIT / "check-cutout.py"
         self.command(*self.with_numpy(check, "steady.webm"))
         self.assertIn("frame 7", self.refused(*self.with_numpy(check, "blinks.webm")))
+        self.assertIn("16 px or more", self.refused(*self.with_numpy(check, "steady.webm", "--box", "250,200,8,300")))
         # A matte command that loses half of the person in one frame: the cutout keeps its frames and does not blink.
         matte = self.root / "matte.py"
         matte.write_text("""import subprocess, sys

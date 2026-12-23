@@ -20,11 +20,12 @@ All notable changes to the video-assistant plugin. The format follows [Keep a Ch
 - Labels come from the visual world of the piece, without a box; the generic card (rounded box, side bar, pill) goes in only when the brand guide or the user asks for it. In a visual video, `pill` is still the key of that label.
 - The strongest shot of the material opens the piece and the title never covers it. A title is clean typography or an object of the scene, never 3D by default, and the scenery never covers what has to be read.
 - The brand's text color over its accent wins over any contrast check.
-- The length of a music bed goes from its entry to the last frame, and `music-loop.py` fades it over 2 s instead of 0.4 s.
+- The length of a music bed goes from its entry to the last frame, and only the mix fades it, over 2 s or more.
 - `build-visual.py` stops when the music is shorter than the piece instead of repeating it from its start.
 
 ### Removed
 
+- `--fade` of `music-loop.py`: the mix makes the only final fade.
 - Cutting the music dead, also as the punchline of a sketch.
 - The advice to prove a claim with a test, a before and after or a demo of the creator's own, in the research, the script, the hooks and the cover.
 

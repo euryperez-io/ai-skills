@@ -60,7 +60,7 @@ body{font-family:var(--font-text),Helvetica,Arial,sans-serif;color:var(--text)}
 .lock i{position:absolute;left:40px;width:180px;height:180px;border:28px solid;border-radius:90px 90px 0 0}
 .lock b{position:absolute;inset:130px 0 0;background:currentColor;border-radius:24px}
 .calendar{background:var(--light);color:var(--ink);border-radius:24px;overflow:hidden;text-align:center;font:700 190px/1.2 var(--font-display)}
-.calendar span{display:block;background:var(--accent);padding:16px 70px;font:700 55px/1 var(--font-text)}
+.calendar span{display:block;background:var(--accent);color:var(--on-accent);padding:16px 70px;font:700 55px/1 var(--font-text)}
 .shot-in video,.shot-in img{display:block;width:100%}
 .shot .frame{position:absolute;border:6px solid var(--accent);border-radius:14px;box-shadow:0 0 0 9999px rgba(var(--bg-rgb),.35);opacity:0}
 .steps{display:flex;flex-direction:column;gap:26px;align-self:stretch}
@@ -88,23 +88,24 @@ body{font-family:var(--font-text),Helvetica,Arial,sans-serif;color:var(--text)}
   <!-- Scene 1, the hook: complete on screen within 2 s, its first block and first word already there on frame 0 -->
   <div id="s1" class="scene clip" data-start="0" data-duration="3.8" data-track-index="3" data-visual-seconds="0.6">
     <div class="stage">
-      <div class="kicker">Kitchen test</div>
+      <div class="kicker">Baking basics</div>
       <h1 class="headline read words">A cup of flour is <em>not</em> a weight</h1>
       <div id="s1-lead" class="strike" data-act="1.3" data-kind="strike">1 cup<i></i></div>
     </div>
   </div>
 
-  <!-- Scene 2, the source: the struck label becomes the window ("object"), where the real log has its key line marked -->
+  <!-- Scene 2, the source: the struck label becomes the window ("object"), where the real document of a third party has its
+       key line marked and its name on screen ("Proof" in PROCESS.md). The mill and its figures are invented for the example -->
   <div id="s2" class="scene clip" data-start="3.1" data-duration="5.3" data-track-index="2" data-visual-seconds="0.6" data-transition="object">
     <div class="stage">
       <div class="win lead">
-        <div class="bar"><i></i><i></i><i></i><span>test-log.txt</span></div>
+        <div class="bar"><i></i><i></i><i></i><span>flour-weights.pdf</span></div>
         <div class="rows">
           <div class="row dim"><b>Spooned and leveled</b><b>124 g</b></div>
           <div id="s2-lead" class="row read" data-act="1.1" data-kind="mark"><span class="mark"></span><b>Scooped from the bag</b><b>158 g</b></div>
         </div>
       </div>
-      <p class="note read">One scale, one morning, five cups.</p>
+      <p class="note read">Source: Example Mill, weight chart.</p>
     </div>
   </div>
 

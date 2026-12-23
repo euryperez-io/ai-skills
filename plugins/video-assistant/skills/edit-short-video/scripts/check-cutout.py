@@ -5,8 +5,8 @@ Usage: uv run -q --python 3.11 --with numpy python check-cutout.py <cutout.webm>
 
 Each pair of consecutive masks is aligned first, so the movement of the head does not count, and what is left between
 the two is the jump: the side, in pixels of the 1080-wide canvas, of the widest square that fits in it. By default it
-measures the head, from the top of the person down a quarter of the frame; --box, in pixels of the cutout, measures
-another area (hands move too much for this check). It prints the frames that fail, to be looked at. A fast turn of the
+measures the head, from the top of the person down a quarter of the frame; --box, in pixels of the cutout and at least
+16 each side, measures another area (hands move too much for this check). It prints the frames that fail, to be looked at. A fast turn of the
 head can fail with a good mask: look at it before cutting again.
 Exit code 0 passes, 1 a jump is above --max or a frame has no person, 2 the cutout could not be read.
 """
@@ -86,8 +86,8 @@ try:
     box = [int(n) for n in args.box.split(",")] if args.box else None
 except ValueError:
     box = []
-if box is not None and (len(box) != 4 or min(box) < 0 or not box[2] or not box[3] or box[0] + box[2] > w or box[1] + box[3] > h):
-    stop(f"--box is x,y,w,h inside the {w}x{h} cutout")
+if box is not None and (len(box) != 4 or min(box) < 0 or min(box[2:]) < 16 or box[0] + box[2] > w or box[1] + box[3] > h):
+    stop(f"--box is x,y,w,h inside the {w}x{h} cutout, 16 px or more each side")
 count, before, jumps, empty = 0, None, [], []
 for mask in masks(w, h, codec):
     zone = mask[box[1]:box[1] + box[3], box[0]:box[0] + box[2]] if box else mask

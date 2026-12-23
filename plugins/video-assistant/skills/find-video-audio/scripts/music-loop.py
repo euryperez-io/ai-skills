@@ -2,7 +2,7 @@
 """Turns a song into a music bed of any length that loops without audible cuts, for a piece longer than the track.
 
 Usage: uv run -q --with librosa --with soundfile python -I music-loop.py <song> --bpm <N> --length <seconds>
-       --out <bed.wav> [--crossfade 0.3] [--fade 2] [--beats-per-bar 4]
+       --out <bed.wav> [--crossfade 0.3] [--beats-per-bar 4]
 
 How it loops: it finds the song's body (after the intro and before the ending, which in many tracks and generated
 songs is a fade of several seconds) and lays a bar grid on it: beats tracked near the given BPM (folded when the
@@ -13,10 +13,10 @@ followed its end, so the attacks after both points must line up (lag of 20 ms or
 The bed plays the song from its start to the end of that stretch and then repeats the stretch; at each join, the
 audio that would have followed fades out while the start of the stretch fades in (--crossfade seconds), so the period
 stays exactly on the grid. The fade is linear, with constant gain, because both sides are the same music on the same
-beat: an equal-power fade would add up to 3 dB at the join. The bed is cut to --length with a final fade (--fade;
-about 3 s if the piece itself loops), and if its peak would pass -1 dBFS the whole bed is lowered to it (`gain_db` in
-the report), so nothing clips when it is written; its level against the voice is set later in the mix. The output is
-a 48 kHz, 24-bit WAV; the song is never written over.
+beat: an equal-power fade would add up to 3 dB at the join. The bed is cut to --length, and if its peak would pass
+-1 dBFS the whole bed is lowered to it (`gain_db` in the report), so nothing clips when it is written. Its level
+against the voice and its final fade are set later in the mix, and only there: two fades one over the other leave the
+end silent. The output is a 48 kHz, 24-bit WAV; the song is never written over.
 
 It prints a JSON report with the loop points, the bars, the repeats and the join measurements: `join_ok` false means
 no stretch held and the best one was used anyway, so the song is a poor candidate for a loop. The agent cannot hear:
@@ -144,13 +144,12 @@ def main():
     p.add_argument("--length", type=float, required=True, help="seconds of the bed: from where the music enters to the last frame of the video")
     p.add_argument("--out", required=True)
     p.add_argument("--crossfade", type=float, default=0.3)
-    p.add_argument("--fade", type=float, default=2, help="final fade in seconds (about 3 if the piece loops)")
     p.add_argument("--beats-per-bar", type=int, default=4)
     a = p.parse_args()
     if not os.path.isfile(a.song):
         p.error("song not found: %s" % a.song)
-    if a.bpm <= 0 or a.length <= 0 or a.crossfade < 0 or a.fade < 0 or a.beats_per_bar < 1:
-        p.error("--bpm and --length must be positive, --crossfade and --fade zero or more, --beats-per-bar 1 or more")
+    if a.bpm <= 0 or a.length <= 0 or a.crossfade < 0 or a.beats_per_bar < 1:
+        p.error("--bpm and --length must be positive, --crossfade zero or more, --beats-per-bar 1 or more")
     if os.path.exists(a.out) and os.path.samefile(a.out, a.song):
         p.error("--out is the song itself: the bed goes to a new file and the song stays as is")
     if os.path.dirname(a.out):
@@ -183,9 +182,6 @@ def main():
         total += s_out - s_in
         repeats += 1
     bed = np.concatenate(pieces)[:target]
-    fade = min(int(a.fade * sr), len(bed))
-    if fade:
-        bed[-fade:] *= np.linspace(1, 0, fade, dtype=np.float32)[:, None]
     if sr != 48000:
         bed = np.stack([librosa.resample(bed[:, c], orig_sr=sr, target_sr=48000) for c in range(bed.shape[1])],
                        axis=1)

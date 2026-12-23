@@ -91,17 +91,17 @@ scripts/hit-times.sh out.wav
 The whole file is never repeated: most tracks have an intro and an ending (often a fade to silence of several seconds), and repeating them leaves a gap and an intro in the middle of the video. `scripts/music-loop.py` loops only the body, on whole bars:
 
 ```bash
-uv run -q --with librosa --with soundfile python -I scripts/music-loop.py <track> --bpm <N> --length <seconds> --out social/<piece>/edit/candidates/music/<name>-bed.wav [--fade 3]
+uv run -q --with librosa --with soundfile python -I scripts/music-loop.py <track> --bpm <N> --length <seconds> --out social/<piece>/edit/candidates/music/<name>-bed.wav
 ```
 
-- `--bpm` is the track's tempo (from its page, `music-profile.py`); the script tracks the beat near it and folds half or double tempo. `--length` goes from where the music enters to the last frame of the video, never beyond it, so the final fade ends with the picture. `--fade` is that fade (2 s by default; about 3 s if the piece itself loops).
+- `--bpm` is the track's tempo (from its page, `music-profile.py`); the script tracks the beat near it and folds half or double tempo. `--length` goes from where the music enters to the last frame of the video, never beyond it. The bed comes out without a final fade: the mix makes it, once ("Levels by time").
 - It keeps the longest stretch of whole bars inside the body (4-bar phrases first, then 2) whose join holds, joins it with a 0.3 s constant-gain crossfade, keeps the peak under -1 dBFS and writes a 48 kHz WAV. The track itself is never written over.
 - Its JSON report gives the loop points, the bars, the repeats and the join measurements. `join_ok` false means no stretch held: the bed is discarded and another track is chosen. Every bed goes on the choice page so the user hears the join.
 
 ### Levels by time
 
-The bed enters the mix after the hook, at a fixed volume, with its levels by time already applied: louder in the gaps without voice, about 17 dB under the voice while it talks. With `edit-short-video` installed, its "Music bed" recipe does this inside the composition. Otherwise, one ffmpeg volume expression on the bed, in seconds from when the music enters (here 28 % until `<t1>`, 18 % until `<t2>` and 5 % under the voice from then on):
+The bed enters the mix after the hook, at a fixed volume, with its levels by time already applied: louder in the gaps without voice, about 17 dB under the voice while it talks. With `edit-short-video` installed, its "Music bed" recipe does this inside the composition. Otherwise, one ffmpeg command on the bed, in seconds from when the music enters: here 28 % until `<t1>`, 18 % until `<t2>` and 5 % under the voice from then on, and the final fade, from the last word (`<w>`) to the last frame (`<length>`), 2 s or more (3 s if the piece itself loops):
 
 ```bash
-ffmpeg -y -i bed.wav -af "volume='if(lt(t,<t1>),0.28,if(lt(t,<t2>),0.18,0.05))':eval=frame,aresample=48000" -ac 2 bed-levels.wav
+ffmpeg -y -i bed.wav -af "volume='if(lt(t,<t1>),0.28,if(lt(t,<t2>),0.18,0.05))':eval=frame,afade=t=out:st=<w>:d=<length minus w>,aresample=48000" -ac 2 bed-levels.wav
 ```

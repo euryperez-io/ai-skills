@@ -31,7 +31,7 @@ The source of truth for the finish and for every number; the other files point t
 | File | Holds | Read |
 |---|---|---|
 | `format.md` | What a visual video is, its two variants, what changes from a talking-head piece, and its proposal, visual test and review | Every step of a visual video |
-| `ideation.md` | The rules of a visual-only video, its 6 to 8 directions, the three shown as frames, the text as part of the scene, the check before each render | Before the script's screens or the proposal of a visual-only video, and before each of its renders |
+| `ideation.md` | The rules of a visual-only video, its 6 to 8 directions, the three shown as frames, the place of the text, the check before each render | Before the script's screens or the proposal of a visual-only video, and before each of its renders |
 | `scenes.md` | One lead per scene, the visual that acts, sources, transitions, hook, close, text on a scene | Proposal, build and renders of a visual video |
 | `template.md` | The base template in `assets/visual-video/`, the attributes its script reads, a source that zooms, the chain inside a scene, tracks, `check` warnings | Build of a visual video |
 | `json-builder.md` | `build-visual.py` and its scene spec | Build of a visual video |
@@ -51,10 +51,10 @@ The source of truth for the finish and for every number; the other files point t
 | `text.md` | Subtitles, beat headline, label, giant typography | Build |
 | `camera.md` | Punch-ins and emphasis zoom with sound, cut hits, `verify-sfx.py`, picture in picture | Build and renders |
 | `screens.md` | Floating screenshot and window, dynamic zoom, magnifier on a document, parallax | Build, when the piece uses one |
-| `cutout.md` | Brand background with the creator cut out and the cutout engines, the split view card and head, split view with b-roll on top, graphics behind the creator, fixing a cutout | Build, when the piece has a cutout |
-| `special-effects.md` | Freeze with depth, closing gesture over the lens, a real object in 3D, props that follow a face | Build, when the piece uses one |
+| `cutout.md` | Brand background with the creator cut out and the cutout engines, the split view card and head, split view with b-roll on top, graphics behind the creator, fixing a cutout, `check-cutout.py` | Build, when the piece has a cutout |
+| `special-effects.md` | Freeze with depth, closing gesture over the lens, a real object in 3D, letters in a scene, props that follow a face | Build, when the piece uses one |
 | `visuals-before-recording.md` | Building the visuals on a stand-in and the b-roll page | When the visuals go ahead of the recording |
-| `music-bed.md` | Building and placing the music bed | Build, when there is music |
+| `music-bed.md` | Building and placing the music bed, `verify-music-end.py` | Build and renders, when there is music |
 | `speed-and-encode.md` | `final-encode.sh`, b-roll at the inverse of the speed, sections at different speeds | Build, review render and final render |
 | `design-variants.md` | Showing two or three real variants of a detail | When a detail has to be decided |
 | `render.md` | `check`, `snapshot`, render and review commands, render problems, known `check` warnings | Build, review render and final render |
