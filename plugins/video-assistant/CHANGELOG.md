@@ -2,6 +2,23 @@
 
 All notable changes to the video-assistant plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.13.0] - 2026-12-23
+
+### Added
+
+- News is a format of its own: the hook gives the news, and the rest explains what it is, what it does, who can use it and its limit. A lesson, a technique or a stance goes in only when the user asks for it, also in the angle the research recommends.
+- The review of a script reads its screens or beats in a row: each one leads to the next, about a single problem or fact. The script critic marks it too.
+- The examples of a script are as big as what the piece promises.
+
+### Changed
+
+- The beats of a script follow one thread. The most useful one goes first only in a list, whose order is free.
+- In every kind of video with a visual direction, the user chooses among two or three shown as images, never from a description or with a single option.
+
+### Removed
+
+- The rule that a piece about an announcement needs a stance.
+
 ## [1.12.0] - 2026-12-23
 
 ### Added

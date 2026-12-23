@@ -37,6 +37,8 @@ Read the workspace files of the table that exist, for what each one is used for.
 3. Separate the editorial question from a generic information search.
 4. Flag which part the creator can support with documented experience and which needs external sources.
 
+When the idea is a news item, the thesis is the news: what was announced, what it is, what it does, who can use it and its limit. The audience ends up understanding it. What a company says of its own product is told as its claim. A lesson, a technique or a stance is not the angle unless the user asks for it.
+
 ## Research
 
 1. Create a short map of questions.
