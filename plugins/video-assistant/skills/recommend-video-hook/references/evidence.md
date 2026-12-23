@@ -72,7 +72,7 @@ Practitioner opinion, except where it says otherwise. Kallaway's findings come f
 - Creators and agencies name worn-out openings: "stop scrolling", "nobody's talking about this" and "I was today years old" ([Muthership podcast, 2026-07-10](https://share.transistor.fm/s/2173a763)); the ring-light testimonial, forced enthusiasm, the talking head that opens with a list of tips and the vague before and after ([Pixis, 2026-03-25](https://pixis.ai/blog/ugc-in-2026-whats-working-whats-stale-and-how-to-refresh-your-hook-library/), a vendor blog). When many creators open the same way, the viewer recognizes it as selling.
 - The same vendor lists as still working the contrarian opening that changes the frame, the recognizable scene before the product, the genuine reaction, social proof in the third person and the direct diagnosis.
 - What wears out is the line, not the mechanism. There is no independent study on how long a formula lasts, and the figures that circulate have no source. Some guides advise changing formula every few posts; that advice has no data behind it and this skill does not use it: it recommends the hook that works best for the piece, whatever type the previous ones used.
-- The way out is to open with the strongest point of the video itself, said with its concrete detail. Asking for generic "hook lists" gives every creator the same ones.
+- The way out is to open with the strongest point of the video itself. Asking for generic "hook lists" gives every creator the same ones.
 
 ## Technical audiences
 

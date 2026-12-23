@@ -2,6 +2,16 @@
 
 All notable changes to the video-assistant plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.12.0] - 2026-12-23
+
+### Added
+
+- Every script comes with a brief "Effectiveness review", in `script.md` and in the chat: the techniques it uses, in which sentence or screen, and what the four looks corrected. A piece that does not sell is checked for whether it hooks and convinces, without forcing a sale.
+
+### Changed
+
+- Hooks start from the central idea of the piece. A concrete example enters only when it is stronger than the idea; the rubric no longer takes a point from a hook for saying the idea without one, and on a tie the idea goes first.
+
 ## [1.11.1] - 2026-12-23
 
 ### Changed
