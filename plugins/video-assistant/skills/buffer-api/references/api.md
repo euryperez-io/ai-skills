@@ -41,11 +41,13 @@ never requests or prints the account's email.
 | `aggregatedPostMetrics` | `metrics aggregate` |
 | `Post.metrics` | `metrics post` |
 | `ideas`, `createIdea` | `ideas list`, `ideas create` |
+| `POST https://uploads.buffer.com/uploads` (upload service, not GraphQL) | `media put` and every local file, when Buffer is the media store |
 
 `CreatePostInput` used: `channelId`, `mode` (`addToQueue`, `shareNext`,
 `shareNow`, `customScheduled` with `dueAt` ISO UTC), `schedulingType`
-(`automatic` or `notification`), `text`, `assets` (`video{url,
-metadata{thumbnailOffset}}` or `image{url, metadata{altText}}`), `metadata`
+(`automatic` or `notification`), `text`, `assets` (`video{url | id,
+metadata{thumbnailOffset}}` or `image{url | id, metadata{altText}}`; `id` is
+the asset of a direct upload), `metadata`
 (`instagram{type, shouldShareToFeed, isAiGenerated, firstComment}`,
 `youtube{title, categoryId, privacy, isAiGenerated, madeForKids}`,
 `tiktok{isAiGenerated, title}`), `saveToDraft`, `aiAssisted`. Buffer's
@@ -73,6 +75,11 @@ figure the user declares in `schedule.queueLimit`.
   carries one `RateLimit` policy per window, with `r` (requests remaining)
   and `t` (seconds until the window resets). Over a limit the API answers
   429 with `Retry-After`, and a 429 does not consume quota.
+- **Direct uploads** ([hosting media guide](https://developers.buffer.com/guides/hosting-media.html),
+  read 2026-12-23): 30 per minute and 300 per hour per account, counted apart
+  from the API requests. No page of the documentation says whether the Free
+  plan includes them: on that plan, try one file with `media put` before
+  counting on it.
 - **API keys:** the API limits guide gives 1, 3 and 5 keys for those plans
   and the [pricing page](https://buffer.com/pricing) gives 5 on every
   plan; the account's settings show the real figure.
@@ -90,21 +97,36 @@ figure the user declares in `schedule.queueLimit`.
 
 ## Media
 
-- No upload endpoint: Buffer receives a public URL and downloads it when the
-  post is created (reads duration and size) and again when publishing. A URL
-  that expires or is deleted before then makes the publication fail.
-- Where the CLI uploads local files (`blobPut`): Cloudflare R2 when
+- A post takes each file by a public URL or by the id of an asset uploaded to
+  Buffer. Buffer downloads a URL when the post is created (reads duration and
+  size) and again when publishing, so one that expires or is deleted before
+  then makes the publication fail. An uploaded asset is already in Buffer.
+- Where the CLI uploads local files: Cloudflare R2 when
   `BUFFER_R2_BUCKET` and `BUFFER_R2_PUBLIC_URL` are set. Use curl with
   `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` or a Wrangler login. Send
   the file’s content type. Verify HTTP 200 and exact Content-Length before
-  registration and delete failed uploads. The fallback is Vercel Blob (`vercel blob
-  put --access public`) with `BLOB_READ_WRITE_TOKEN`. `BUFFER_MEDIA=r2|vercel`
-  forces one. Each upload gets a unique name and is public at its URL until
-  it is deleted. The registry records the store and the key of each file,
+  registration and delete failed uploads. Then Vercel Blob (`vercel blob
+  put --access public`) when `BLOB_READ_WRITE_TOKEN` is set. With neither,
+  Buffer itself (next point). `BUFFER_MEDIA=r2|vercel|buffer`
+  forces one. An upload to R2 or Vercel gets a unique name and is public at
+  its URL until it is deleted. The registry records the store and the key of each file,
   so `media del` and `media cleanup` delete it from where it lives once its
   posts are sent, freeing the space. A JPEG in a public R2 bucket behind a
   custom domain answers 200 with its content type and full size, with or
   without a browser user agent (checked 2026-12-09).
+- Direct upload ([hosting media guide](https://developers.buffer.com/guides/hosting-media.html),
+  read 2026-12-23): one `POST` with the whole file and the API key, up to
+  100 MB (104,857,600 bytes) per file; a bigger one needs a resumable tus
+  client, which the CLI does not have. Images go up to 40 MB and GIFs to
+  15 MB. The CLI checks size and format (JPEG, PNG, WebP, GIF, MP4, MOV, M4V)
+  before sending anything. The key needs the `assets:write` permission,
+  chosen when it is created: keys created before 2026-12-03 lack it and are
+  replaced, not edited (`403` with `insufficient_scope`). The answer gives the
+  asset's id, which the registry keeps as `buffer:<id>`. Buffer deletes an
+  asset 7 days after its upload if no post, draft or idea uses it, and nothing
+  can delete it earlier: `media del` and `media cleanup` only take it out of
+  the registry, and after 6 days without a post the CLI uploads the file
+  again.
 - Instagram ([Buffer's Instagram guide](https://support.buffer.com/articles/using-instagram-with-buffer-YSjg2dXFV8)):
   a Reel of 5 seconds to 15 minutes and up to 300 MB; a Story video of 3 to
   60 seconds. The CLI checks the Reel figures. A carousel takes up to 20
