@@ -625,10 +625,29 @@ async function cmdMedia(sub, rest, flags) {
   }
   fail('usage: buffer media list | put <file> | del <url> [--yes] | cleanup [--posts id,id] [--yes]');
 }
+// Tokens of the GraphQL specification. The first group holds what the server skips: white space, commas, the BOM and
+// comments. U+0085, U+2028 and U+2029 end no comment there, but other readers take them for a line break: not certain.
+const TOKEN = /([\t\n\r ,\uFEFF]+|#[^\n\r\u0085\u2028\u2029]*)|"""(?:\\"""|(?!\\""")[^])*?"""|(?!""")"(?:[^"\\\n\r]|\\(?:["\\/bfnrt]|u[\da-fA-F]{4}|u\{[\da-fA-F]+\}))*"|\.\.\.|[!$&():=@[\]{|}]|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?|[_A-Za-z]\w*/y;
+// A document of queries, and fragments for them, once the content of every bracket is taken out.
+const READS = /^(?:(?:(?:query (?:[^\W\d]\w* )?(?:\(\) )?|fragment (?!on )[^\W\d]\w* on [^\W\d]\w* )(?:@ [^\W\d]\w* (?:\(\) )?)*)?\{\} )+$/;
+// True only when the whole document is certainly read-only. A mutation, a subscription, a schema definition or anything
+// it cannot read (an unknown character, an open string or bracket) makes it false.
+export function isReadOnly(doc) {
+  const open = []; let top = '';
+  for (TOKEN.lastIndex = 0; TOKEN.lastIndex < doc.length;) {
+    const m = TOKEN.exec(doc); if (!m) return false;
+    const [t, skipped] = m; const closes = { '(': ')', '[': ']', '{': '}' }[t];
+    if (skipped) continue;
+    if (closes) { if (!open.length) top += t; open.push(closes); }
+    else if (/^[)\]}]$/.test(t)) { if (open.pop() !== t) return false; if (!open.length) top += `${t} `; }
+    else if (!open.length) top += `${t} `;
+  }
+  return !open.length && READS.test(top) && /(?:^|\} )(?:query |\{)/.test(top);
+}
 async function cmdRaw(query, flags) {
-  const q = query ||(flags.file ? fs.readFileSync(String(flags.file), 'utf8') : fail('usage: buffer raw \'query{…}\' [--vars \'{…}\'] (mutations with --yes)'));
+  const q = query ||(flags.file ? fs.readFileSync(String(flags.file), 'utf8') : fail('usage: buffer raw \'query{…}\' [--vars \'{…}\'] (without --yes, only read-only queries are sent)'));
   const vars = flags.vars ? JSON.parse(String(flags.vars)) : {};
-  if (/^\s*mutation/i.test(q) && !flags.yes) { out({ plan: { mutation: q, variables: vars } }); log('rehearsal: this is a mutation; repeat with --yes'); return; }
+  if (!flags.yes && !isReadOnly(q)) { out({ plan: { document: q, variables: vars } }); log('rehearsal: nothing was sent, because this is not certainly a read-only query; --yes sends it'); return; }
   out(await gql(q, vars));
 }
 
@@ -647,7 +666,8 @@ const HELP = `buffer: Buffer API CLI (see SKILL.md)
   metrics post <id> · metrics aggregate [--channel x] [--since d] [--until d]
   ideas list · ideas create --title … [--text …] --yes
   media list · media put <file> · media del <url> --yes · media cleanup [--posts id,id] [--yes]
-  raw 'query{…}' [--vars '{…}']
+  raw 'query{…}' [--vars '{…}'] (without --yes, only what is certainly a read-only query is sent)
+  --check rules over --yes in every command.
 
 Environment: BUFFER_API_KEY (required for API calls); to upload local media, BUFFER_R2_BUCKET and
   BUFFER_R2_PUBLIC_URL (Cloudflare R2 via curl or wrangler; BUFFER_R2_PREFIX, default buffer/) or BLOB_READ_WRITE_TOKEN
@@ -667,6 +687,8 @@ async function main() {
   const { pos, flags } = parseArgs(process.argv.slice(2)); const [c1, c2, ...rest] = pos;
   const extra = pos[1 + (c1 === 'raw' && flags.file ? 0 : WORDS[`${c1} ${c2}`] ?? WORDS[c1] ?? Infinity)];
   if (extra !== undefined) fail(`unexpected "${extra}" in ${c1}: --yes and the other on-off flags take no value, or true or false (buffer help)`);
+  // Only post create validates on the server; with --check the other commands that take --yes stay a rehearsal.
+  if (flags.check && flags.yes) { delete flags.yes; log('--check rules over --yes: nothing will be published, edited or deleted'); }
   switch (c1) {
     case 'whoami': { const a = await account(); out({ id: a.id, time_zone: a.timezone, organization: (await organization()).id, organizations: a.organizations.map(o => ({ id: o.id, name: o.name, channels: o.channelCount })), quota: lastRate }); break; }
     case 'doctor': await cmdDoctor(flags); break;
