@@ -4,8 +4,8 @@
 //
 //   schedule plan <piece> [--channels instagram,tiktok,youtube] [--check] [--now]
 //       Reads piece.md, prepares each channel's media (a video with the cover stuck on as the first frames on
-//       Instagram, TikTok and YouTube; or, for a carousel without video, the approved slides slides/01.png… as
-//       JPEG in export/ for Instagram) and shows the `buffer post create` plan. --check validates on the server
+//       Instagram, TikTok and YouTube; or, for a carousel, the approved slides slides/01.png… as JPEG for
+//       Instagram) and shows the `buffer post create` plan. --check validates on the server
 //       with a temporary draft. Schedules nothing.
 //   schedule run <piece> [--channels …] [--now] --yes
 //       Schedules each channel and writes "Status: scheduled (…)" and "Buffer: <id>" in piece.md. --now publishes
@@ -15,7 +15,7 @@
 //   schedule sync [<piece>] [--write]
 //       Checks in Buffer the scheduled posts of the piece records; with --write it moves the sent ones to
 //       "published (date)" with the link, writes "error in Buffer (date): …" in the ones that failed and cleans up
-//       the media of the published ones.
+//       the media of the published ones: with a piece, only the files of its posts.
 //
 // Rules: only schedules sections with "Status: approved" and "Schedule: YYYY-MM-DD HH:MM"; never invents
 // captions or titles. Time zone of the schedule, first match wins: a zone written in the field
@@ -40,7 +40,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { getPost, fmtLocal, configuredTz, displayTz, parseArgs, WORKSPACE, configFile, config } from '../../buffer-api/scripts/buffer.mjs';
+import { getPost, fmtLocal, wallToUtc, configuredTz, displayTz, parseArgs, WORKSPACE, configFile, config } from '../../buffer-api/scripts/buffer.mjs';
 
 const ROOT = WORKSPACE;
 const SCRIPTS = path.dirname(fileURLToPath(import.meta.url));
@@ -126,14 +126,19 @@ function writeFields(file, key, fields) {
 
 // ---------- files ----------
 const ls = (d) => fs.existsSync(d) ? fs.readdirSync(d).filter(f => !f.startsWith('.')).map(f => path.join(d, f)) : [];
+const ends = (file, suffix) => file.toLowerCase().endsWith(fileName(suffix).toLowerCase());
+const exportedVideos = (dir) => ls(path.join(dir, fileName('export'))).filter(f =>
+  /\.(mp4|mov)$/i.test(f) && !ends(f, '-buffer.mp4') && !ends(f, '-light.mp4'));
+// Named after the piece and one of these suffixes, or after the piece alone with ''.
+const isNamed = (file, slug, suffixes) => suffixes.some(s => new RegExp(`^${literal(slug)}${s && `-${s}`}\\.(mp4|mov)$`, 'i').test(path.basename(file)));
+function namedVideo(dir, slug, key) {
+  const ex = exportedVideos(dir);
+  for (const s of [...CHANNELS[key].suffixes, '']) { const hit = ex.find(f => isNamed(f, slug, [s])); if (hit) return { file: hit }; }
+  return null;
+}
 function findVideo(dir, slug, key) {
-  const ends = (file, suffix) => file.toLowerCase().endsWith(fileName(suffix).toLowerCase());
-  const ex = ls(path.join(dir, fileName('export'))).filter(f =>
-    /\.(mp4|mov)$/i.test(f) && !ends(f, '-buffer.mp4') && !ends(f, '-light.mp4'));
-  const name = (f) => path.basename(f).toLowerCase();
-  for (const s of CHANNELS[key].suffixes) { const hit = ex.find(f => new RegExp(`^${slug}-${s}\\.(mp4|mov)$`).test(name(f))); if (hit) return { file: hit }; }
-  const plain = ex.find(f => new RegExp(`^${slug}\\.(mp4|mov)$`).test(name(f))); if (plain) return { file: plain };
-  const others = ex.filter(f => !ends(f, '-archive.mp4'));
+  const named = namedVideo(dir, slug, key); if (named) return named;
+  const ex = exportedVideos(dir); const others = ex.filter(f => !ends(f, '-archive.mp4'));
   if (others.length === 1) return { file: others[0] };
   const arch = ex.find(f => ends(f, '-archive.mp4'));
   if (arch) return { file: arch, warning: `only the archive copy ${path.basename(arch)} exists (recompressed); better export ${slug}-${CHANNELS[key].suffixes[0]}.mp4` };
@@ -162,14 +167,23 @@ function toJpeg(src, out) {
   if (r.status !== 0) die(`could not convert ${path.relative(ROOT, src)} to JPEG: ${(r.stderr || '').trim().slice(-300)}`);
 }
 
-// Carousel: the approved slides slides/01.png… become export/01.jpg… (regenerated when a PNG changes), because
-// Instagram only takes JPEG images. Slides already in JPEG are used as they are.
-function carouselSlides(dir) {
-  const all = ls(path.join(dir, fileName('slides'))).filter(f => /^\d{2}\.(png|jpe?g)$/i.test(path.basename(f))).sort();
-  const pngs = all.filter(f => /\.png$/i.test(f)); const src = pngs.length ? pngs : all;
-  if (!src.length) return null;
+// The approved slides of a carousel in order: slides/01.png, 02.jpg…, PNG and JPEG mixed or not.
+const slideFiles = (dir) => ls(path.join(dir, fileName('slides'))).filter(f => /^\d{2}\.(png|jpe?g)$/i.test(path.basename(f))).sort();
+// A missing number would publish the carousel without that slide, and a repeated one leaves unclear which file is approved.
+function slideProblems(files) {
+  const byNumber = {}; for (const f of files) (byNumber[Number(path.basename(f).slice(0, 2))] ||= []).push(path.basename(f));
+  const problems = []; const where = `${fileName('slides')}/`; const two = (n) => String(n).padStart(2, '0');
+  const last = Math.max(...Object.keys(byNumber)); const missing = [];
+  for (let n = byNumber[0] ? 0 : 1; n <= last; n++) if (!byNumber[n]) missing.push(two(n));
+  if (missing.length) problems.push(`${where} goes up to ${two(last)} and has no ${missing.join(', ')}: add the missing slides or number them in a row`);
+  for (const [n, names] of Object.entries(byNumber)) if (names.length > 1) problems.push(`slide ${two(n)} is repeated in ${where} (${names.join(', ')}): leave only the approved file`);
+  return problems;
+}
+// PNG slides become export/01.jpg… (regenerated when a PNG changes), because Instagram only takes JPEG images. Slides
+// already in JPEG are used as they are.
+function carouselSlides(dir, files) {
   fs.mkdirSync(path.join(dir, fileName('export')), { recursive: true });
-  return src.map(f => {
+  return files.map(f => {
     if (!/\.png$/i.test(f)) return f;
     const out = path.join(dir, fileName('export'), path.basename(f).replace(/\.png$/i, '.jpg'));
     if (!newer(out, f)) toJpeg(f, out);
@@ -253,7 +267,9 @@ function channelArgs(dir, f, ch, media, flags) {
 
 function prepare(dir, flags) {
   const f = readPiece(dir);
-  const wanted = flags.channels ? String(flags.channels).split(',').map(s => s.trim().toLowerCase()) : Object.keys(f.channels);
+  // Each channel once, also when the list repeats it: twice would create two posts.
+  const wanted = flags.channels ? [...new Set(String(flags.channels).split(',').map(s => s.trim().toLowerCase()))] : Object.keys(f.channels);
+  const slides = slideFiles(dir);
   const items = []; const skipped = [];
   for (const key of wanted) {
     if (!CHANNELS[key]) die(`unknown channel: ${key} (instagram, tiktok, youtube)`, 2);
@@ -267,11 +283,21 @@ function prepare(dir, flags) {
       else if (!ch.tz) problems.push('no time zone: write it in the field ("YYYY-MM-DD HH:MM (Area/City)"), add "- Time zone: Area/City" to the piece record header or set schedule.timeZone in video-assistant.json');
     }
     if (ch.tz && !validTz(ch.tz)) problems.push(`unknown time zone: ${ch.tz}`);
+    else if (!flags.now && ch.when && ch.tz) { try { wallToUtc(ch.when, ch.tz); } catch (e) { problems.push(e.message); } }
     if (key === 'youtube' && !ch.title) problems.push('missing "- Title:" in the YouTube section');
     if (key === 'youtube' && !ch.category && !String(process.env.BUFFER_YOUTUBE_CATEGORY || config.schedule?.youtubeCategory || '').trim()) problems.push('missing "- Category: <YouTube category id>" in the YouTube section (or set schedule.youtubeCategory in video-assistant.json)');
-    const v = findVideo(dir, f.slug, key); const warnings = [];
+    // On Instagram the approved slides are the piece unless a video carries its name. Beside any other video nothing
+    // says which of the two is approved, so the plan stops instead of choosing.
+    const carousel = key === 'instagram' && slides.length && !namedVideo(dir, f.slug, key);
+    const v = carousel ? null : findVideo(dir, f.slug, key); const warnings = [];
     if (!ch.caption.trim() && !f.noCaption && !(story && v)) problems.push(`missing caption (if the user said the piece goes without one, mark step 14 as [-] in the progress of ${RECORD})`);
-    const images = v ? null : carouselSlides(dir);
+    let images = !v && slides.length ? slides : null;
+    if (carousel) {
+      const wrong = slideProblems(slides); const channelNames = Object.values(CHANNELS).flatMap(c => c.suffixes);
+      const loose = exportedVideos(dir).filter(x => !isNamed(x, f.slug, channelNames)).map(x => path.basename(x));
+      if (loose.length) wrong.push(`${fileName('slides')}/ has a carousel and ${fileName('export')}/ a video without the name of the piece (${loose.join(', ')}): to publish the video, name it ${f.slug}-instagram.mp4; to publish the carousel, take the video out of ${fileName('export')}/`);
+      if (wrong.length) problems.push(...wrong); else images = carouselSlides(dir, slides);
+    } else if (key === 'instagram' && slides.length) warnings.push(`${fileName('slides')}/ also has a carousel: what is scheduled is the video`);
     if (!v && !images) problems.push(`no video in ${fileName('export')}/ (expected ${f.slug}-${CHANNELS[key].suffixes[0]}.mp4) and no slides in ${fileName('slides')}/ (01.png…)`);
     else if (v?.warning) warnings.push(v.warning);
     if (v) { const a = compressedAudioCheck(dir, v.file); if (a.problem) problems.push(a.problem); if (a.warning) warnings.push(a.warning); }
@@ -297,8 +323,9 @@ async function cmdPlan(dir, flags, execute) {
   if (!flags.now) {
     const full = [];
     for (const it of items) {
-      const q = bufferCli(['queue', '--channel', it.key]).objs.flat()[0];
-      const [used, limit] = String(q?.scheduled ?? '').split('/').map(Number);
+      const r = bufferCli(['queue', '--channel', it.key]); const q = r.objs.flat()[0];
+      if (r.status !== 0 || !q) die(`Buffer did not give the ${it.key} queue (${r.stderr.split('\n').pop() || 'empty answer'}): nothing was prepared or scheduled on any channel`, r.status || 1);
+      const [used, limit] = String(q.scheduled ?? '').split('/').map(Number);
       if (limit && used >= limit) full.push({ channel: it.key, queue: q.scheduled, posts: (q.posts || []).map(p => `${p.time} ${p.text}`) });
     }
     if (full.length) { console.log(JSON.stringify({ piece: f.title, full_queues: full, skipped }, null, 2)); die('a queue is full: nothing was prepared or scheduled on any channel', 2); }
@@ -365,7 +392,9 @@ async function cmdSync(arg, flags) {
   }
   console.log(JSON.stringify(report, null, 2));
   if (!report.length) log('no scheduled posts in the piece records');
-  if (flags.write && anySent) { const r = bufferCli(['media', 'cleanup', '--yes']); log(`media cleanup: ${JSON.stringify(r.objs.find(o => 'deleted' in o) || {})}`); }
+  // For one piece, only the files its posts used; for all of them, the whole registry.
+  const only = arg ? ['--posts', Object.values(readPiece(dirs[0]).channels).map(ch => ch.bufferId).filter(Boolean).join(',')] : [];
+  if (flags.write && anySent) { const r = bufferCli(['media', 'cleanup', ...only, '--yes']); log(`media cleanup: ${JSON.stringify(r.objs.find(o => 'deleted' in o) || {})}`); }
   else if (!flags.write && report.some(r => r.status === 'sent')) log('repeat with --write to update the piece records and clean up the media');
 }
 
@@ -380,9 +409,8 @@ Environment: BUFFER_API_KEY; to upload media, BUFFER_R2_BUCKET and BUFFER_R2_PUB
   BUFFER_SECONDARY_TIMEZONE, BUFFER_QUEUE_LIMIT, BUFFER_YOUTUBE_CATEGORY (when the YouTube section has no
   "- Category:"), BUFFER_STATE_DIR, WORKSPACE_ROOT (default: the folder with video-assistant.json), BUFFER_API_URL, BUFFER_ORGANIZATION.`;
 
-const { pos, flags } = parseArgs(process.argv.slice(2));
-const cmd = pos[0];
 try {
+  const { pos, flags } = parseArgs(process.argv.slice(2)); const cmd = pos[0];
   if (!cmd || cmd === 'help' || flags.help) { console.log(USAGE); }
   else if (cmd === 'plan') await cmdPlan(pieceDir(pos[1] || die('missing the piece', 2)), flags, false);
   else if (cmd === 'run') { if (!flags.yes) die('run really schedules: add --yes after approval (or use plan to rehearse)', 2); await cmdPlan(pieceDir(pos[1] || die('missing the piece', 2)), flags, true); }

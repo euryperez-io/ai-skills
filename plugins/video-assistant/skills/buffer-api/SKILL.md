@@ -83,7 +83,12 @@ key · 4 rate limit.
 - The time is always written as `YYYY-MM-DD HH:MM` in the zone given by
   `--tz` or the configured one, and the CLI converts it to UTC. When
   presenting the plan, show the local time with its zone, and the secondary
-  zone if there is one.
+  zone if there is one. It refuses a date or time that does not exist and
+  an hour the clock change skips or repeats: for one that happens twice, ask
+  the user which and give it with `--tz UTC`.
+- On-off flags (`--yes`, `--check`, `--draft`, `--notify`, `--ai`…) are on
+  when present; `--yes=false` and `--yes false` leave them off, and any value
+  other than true or false is an error.
 - Never print or log the key or a media store token. If one appears in an
   output, it is a bug: fix it in `buffer.mjs` before continuing.
 - Keep a single API key and no MCP: every key and MCP connection of an
@@ -150,7 +155,8 @@ problem: tell the user which posts fill it before anything else is prepared.
 - `buffer media cleanup` shows which uploaded files can be deleted: those
   whose posts are all sent or deleted, and those that have gone more than
   24 h without a post. It keeps any file with a pending post or a post with
-  an error. Deletes with `--yes`.
+  an error. Deletes with `--yes`. `--posts <id>,<id>` limits it to the files
+  those posts use.
 
 ## Metrics and ideas
 

@@ -67,9 +67,10 @@ schedule plan 2026-11-02-example-piece            # rehearsal per channel, prepa
 schedule plan 2026-11-02-example-piece --check    # also validates on the server (temporary drafts)
 schedule run 2026-11-02-example-piece --yes       # schedules and records in piece.md
 schedule sync --write                              # marks published with link, records errors and cleans up the media
+schedule sync 2026-11-02-example-piece --write     # the same for one piece: it touches no other piece's media
 ```
 
-`--channels instagram,tiktok` limits the channels; `--type post|story`
+`--channels instagram,tiktok` limits the channels (one written twice counts once); `--type post|story`
 asks Buffer for another Instagram type for a video (a video is a Reel by
 default; validate another type with `plan --check`, since Buffer decides
 whether it accepts it; a Story needs no caption and no cover); `--force` creates another post even if the section
@@ -102,7 +103,9 @@ Caption:
   (`2026-11-10 19:00 (Europe/London)`), `- Time zone: <IANA zone>` in the
   record's header (before the first `##` section), or
   `schedule.timeZone` (the `BUFFER_TIMEZONE` variable wins over it). Without
-  any of them that channel is blocked.
+  any of them that channel is blocked. So is a date or time that does not
+  exist, and an hour the clock change skips or repeats: for one that happens
+  twice, ask the user which and write it in UTC (`2026-10-25 00:30 (UTC)`).
 - `Caption:` is required too, unless step 14 is marked `[-]` in the progress
   of `piece.md`. The `Alt text:` of a carousel is not sent: tell the user to
   paste it in the app.
@@ -140,12 +143,17 @@ Caption:
      `-youtube`), if it does not exist `export/<slug>.mp4`, and otherwise
      the only video in `export/`. An `-archive.mp4` copy is only used as a
      last resort, with a warning.
-   - Carousel: with no video in `export/`, the approved slides
-     `slides/01.png`, `02.png`… are the piece. They are converted to
-     `export/01.jpg`… (JPEG at quality 92, regenerated when a PNG changes,
-     because Instagram only takes JPEG images) and go as one Instagram post
-     (`--files`, `--type post`) whose cover is slide 1. Slides already in
-     JPEG go as they are.
+   - Carousel: the approved slides `slides/01.png`, `02.jpg`… (PNG, JPEG or
+     both), numbered in a row. A missing or repeated number blocks the
+     channel. The PNG ones are converted to `export/01.jpg`… (JPEG at quality
+     92, regenerated when a PNG changes, because Instagram only takes JPEG
+     images) and the JPEG ones go as they are, all in one Instagram post
+     (`--files`, `--type post`) whose cover is slide 1.
+   - With slides and a video, Instagram gets the video only when it is named
+     `<slug>-instagram.mp4` or `<slug>.mp4`. Beside a video with any other
+     name (one named for another channel does not count) the channel is
+     blocked: ask the user which one goes, then name the video that way or
+     take it out of `export/`.
 3. For a video, on every channel it generates
    `export/<slug>-<channel>-buffer.mp4` (or `<slug>-social-buffer.mp4` if
    several share video and cover) with `cover-<channel>.png|jpg` stuck on
@@ -178,7 +186,9 @@ Caption:
    post stays in Buffer with that status: reschedule it with
    `buffer post edit <id> --at "YYYY-MM-DD HH:MM" --tz <zone> --yes` and
    write `scheduled (…)` and the new `- Schedule:` back in the record); and
-   it deletes the media of the posts already published.
+   it deletes the media of the posts already published. With a piece, only
+   the files its own posts used; without one, everything
+   `buffer media cleanup` marks.
 
 ## Flow with the user
 
@@ -186,7 +196,8 @@ Caption:
    posts already scheduled plus the pieces of this plan must fit in
    `schedule.queueLimit`. Without room, nothing is prepared: tell the user
    which posts fill it and ask which one goes or waits. `plan` and `run`
-   check it again for all the channels before touching any of them.
+   check it again for all the channels before touching any of them, and
+   stop there when Buffer does not answer for one (exit 4: rate limit).
 2. For a video, before proposing the schedule, tell the user that on
    every channel the cover is stuck on as the first 2 frames of the
    video (a barely noticeable flash at the start and on every loop, see

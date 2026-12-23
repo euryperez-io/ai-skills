@@ -1,0 +1,259 @@
+"""Publishing against a fake Buffer on this machine: nothing here reaches the real one."""
+import hashlib
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import tempfile
+import threading
+import unittest
+
+SKILLS = Path(__file__).resolve().parents[1] / "skills"
+BUFFER = SKILLS / "buffer-api/scripts/buffer.mjs"
+SCHEDULE = SKILLS / "schedule-social-piece/scripts/schedule.mjs"
+CHANNELS = ("instagram", "tiktok", "youtube")
+
+
+class FakeBuffer(BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+    def do_POST(self):
+        body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        status, data = self.answer(body["query"], body["variables"].get("i") or {})
+        reply = json.dumps({"data": data}).encode()
+        self.send_response(status)
+        self.send_header("Content-Length", str(len(reply)))
+        self.end_headers()
+        self.wfile.write(reply)
+
+    def answer(self, query, given):
+        buffer = self.server
+        if "dailyPostingLimits" in query:
+            return 200, {"dailyPostingLimits": []}
+        if "createPost" in query:
+            if len(buffer.created) == buffer.creates_until_limit:
+                return 429, None
+            post = {"id": f"new{len(buffer.created) + 1}", "status": "scheduled", "dueAt": given.get("dueAt"),
+                    "channel": given["channelId"], "mode": given["mode"], "schedulingType": "automatic",
+                    "assets": [next(iter(a.values()))["url"] for a in given["assets"]]}
+            buffer.created.append(post)
+            return 200, {"createPost": {"__typename": "PostActionSuccess", "post": post}}
+        if "deletePost" in query:
+            buffer.deleted.append(given["id"])
+            return 200, {"deletePost": {"__typename": "DeletePostSuccess", "id": given["id"]}}
+        if "posts(" in query:
+            buffer.refused_queues -= 1
+            return (429, None) if buffer.refused_queues >= 0 else (200, {"posts": {"edges": [], "pageInfo": {"hasNextPage": False}}})
+        if "post(" in query:
+            return 200, {"post": {"id": given["id"], "status": buffer.status.get(given["id"], "sent"), "text": "",
+                                  "channelService": "instagram", "schedulingType": "automatic", "externalLink": "https://example.com/p",
+                                  "dueAt": "2026-01-02T12:00:00Z", "sentAt": "2026-01-02T12:00:00Z"}}
+        if "channels(" in query:
+            return 200, {"channels": [{"id": s, "name": f"my {s}", "service": s, "hasActiveMemberDevice": True} for s in CHANNELS]}
+        return 200, {"account": {"id": "a", "timezone": "UTC", "organizations": [{"id": "o", "name": "o"}]}}
+
+
+class Publishing(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        self.buffer = ThreadingHTTPServer(("127.0.0.1", 0), FakeBuffer)
+        self.buffer.created, self.buffer.deleted, self.buffer.status = [], [], {}
+        self.buffer.refused_queues, self.buffer.creates_until_limit = 0, None
+        threading.Thread(target=self.buffer.serve_forever, daemon=True).start()
+        self.addCleanup(self.buffer.server_close)
+        self.addCleanup(self.buffer.shutdown)
+        # The upload, its check and the conversion to JPEG are stand-ins that only touch the test's folder.
+        self.stand_in("vercel", """echo "$2 $(basename "$3")" >> uploads.log
+[ "$2" = put ] && wc -c < "$3" | tr -d ' ' > "size-$(basename "$3")" && echo "https://x.public.blob.vercel-storage.com/$(basename "$3")"
+exit 0""")
+        self.stand_in("curl", 'for url; do :; done; printf "200:%s" "$(cat "size-$(basename "$url")")"')
+        self.stand_in("uv", 'while [ $# -gt 2 ]; do shift; done; cp "$1" "$2"')
+        self.stand_in("sips", 'while [ $# -gt 3 ]; do shift; done; cp "$1" "$3"')
+        own = re.compile("BUFFER_|CLOUDFLARE_|BLOB_|BASH_ENV$|.*_proxy$", re.IGNORECASE)
+        self.env = {k: v for k, v in os.environ.items() if not own.match(k)}
+        self.env.update(WORKSPACE_ROOT=temp.name, PATH=f"{self.root / 'bin'}{os.pathsep}{os.environ['PATH']}",
+                        BUFFER_API_KEY="test", BLOB_READ_WRITE_TOKEN="test", BUFFER_STATE_DIR=".state",
+                        BUFFER_API_URL=f"http://127.0.0.1:{self.buffer.server_port}")
+
+    def stand_in(self, name, script):
+        file = self.root / "bin" / name
+        file.parent.mkdir(exist_ok=True)
+        file.write_text(f"#!/bin/sh\n{script}\n")
+        file.chmod(0o700)
+
+    def run_cli(self, cli, *args):
+        return subprocess.run(["node", cli, *args], cwd=self.root, env=self.env, capture_output=True, text=True)
+
+    def schedule(self, *args):
+        return self.run_cli(SCHEDULE, *args)
+
+    def piece(self, *channels, slides=(), when="2030-01-02 12:00 (UTC)"):
+        """An approved piece without a cover: a carousel with these slides or, without them, a video."""
+        folder = self.root / "social/item"
+        for name in ("export", "slides", "edit"):
+            (folder / name).mkdir(parents=True, exist_ok=True)
+        for old in (folder / "slides").iterdir():
+            old.unlink()
+        for name in slides:
+            (folder / "slides" / name).write_text(name)
+        if not slides:
+            self.video(folder, "item.mp4")
+        record = "# Item\n\n## Progress\n\n- [-] 13 Cover: none\n"
+        for name, heading in zip(CHANNELS, ("Instagram", "TikTok", "YouTube")):
+            if name in channels:
+                record += (f"\n## {heading}\n\n- Status: approved\n- Schedule: {when}\n- Title: Item\n- Category: 22\n\n"
+                           "Caption:\n\n```\nHi\n```\n")
+        (folder / "piece.md").write_text(record)
+        return folder
+
+    def video(self, folder, name):
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=gray:s=90x160:r=5:d=6",
+                        folder / "export" / name], check=True)
+        (folder / "edit/compressed-audio.json").write_text(json.dumps({
+            "export": f"export/{name}", "listened": "2030-01-01",
+            "sha1": hashlib.sha1((folder / "export" / name).read_bytes()).hexdigest()}))
+
+    def test_a_switch_obeys_its_value(self):
+        self.piece("instagram", slides=["01.jpg"])
+        post = ("post", "create", "--channel", "instagram", "--url", "https://example.com/a.jpg", "--text", "Hi",
+                "--at", "2030-01-02 12:00", "--tz", "UTC")
+        for off in (["--yes=false"], ["--yes", "false"], ["--yes=no"], ["--yes=0"], []):
+            done = self.run_cli(BUFFER, *post, *off)
+            self.assertIn("rehearsal", done.stderr, off)
+            self.assertEqual(self.schedule("run", "item", *off).returncode, 2, off)
+            self.run_cli(BUFFER, "post", "delete", "old", *off)
+        unclear = self.run_cli(BUFFER, *post, "--yes=maybe")
+        self.assertEqual((unclear.returncode, self.schedule("run", "item", "--yes=maybe").returncode), (2, 2))
+        self.assertIn("--yes takes no value", unclear.stderr)
+        self.assertEqual((self.buffer.created, self.buffer.deleted), ([], []))
+
+        self.run_cli(BUFFER, *post, "--yes=true")
+        self.run_cli(BUFFER, "post", "delete", "--yes", "old")
+        self.assertEqual((len(self.buffer.created), self.buffer.deleted), (1, ["old"]))
+        self.assertEqual(self.schedule("run", "item", "--now=false", "--yes").returncode, 0)
+        self.assertEqual(self.buffer.created[1]["mode"], "customScheduled")
+        self.schedule("run", "item", "--force=false", "--yes")
+        self.assertEqual(len(self.buffer.created), 2)
+
+    def test_a_repeated_channel_is_scheduled_once(self):
+        folder = self.piece("instagram", slides=["01.jpg"])
+        done = self.schedule("run", "item", "--channels", "instagram, Instagram", "--yes")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(len(self.buffer.created), 1)
+        self.assertIn("- Buffer: new1\n", (folder / "piece.md").read_text())
+
+    def test_the_sync_of_a_piece_cleans_only_its_files(self):
+        old = "2026-01-01T00:00:00Z"
+        files = {"own": ["mine"], "shared": ["mine", "waiting"], "other-sent": ["theirs"], "unused": []}
+        def reset():
+            (self.root / ".state").mkdir(exist_ok=True)
+            (self.root / ".state/media.json").write_text(json.dumps({"blobs": [
+                {"url": f"https://x/{name}", "store": "vercel", "uploadedAt": old, "postIds": posts} for name, posts in files.items()]}))
+            for name, post in (("item", "mine"), ("second", "waiting")):
+                (self.root / "social" / name).mkdir(parents=True, exist_ok=True)
+                (self.root / "social" / name / "piece.md").write_text(
+                    f"# {name}\n## Instagram\n- Status: scheduled (2026-01-02 12:00, UTC).\n- Buffer: {post}\n")
+        def left():
+            return {b["url"].split("/")[-1] for b in json.loads((self.root / ".state/media.json").read_text())["blobs"]}
+        self.buffer.status = {"waiting": "scheduled"}
+        reset()
+        self.assertEqual(self.schedule("sync", "item", "--write=false").returncode, 0)
+        self.assertEqual(left(), set(files))
+        done = self.schedule("sync", "item", "--write")
+        self.assertIn('{"deleted":1}', done.stderr)
+        self.assertEqual(left(), {"shared", "other-sent", "unused"})
+        reset()
+        self.schedule("sync", "--write")
+        self.assertEqual(left(), {"shared"})
+        self.assertEqual(self.run_cli(BUFFER, "media", "cleanup", "--posts", "--yes").returncode, 2)
+
+    def test_a_carousel_goes_whole(self):
+        self.piece("instagram", slides=["01.png", "02.jpg", "03.png"])
+        done = self.schedule("run", "item", "--yes")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        sent = [re.sub(r"buffer-(\d+)-.*", r"\1", url.split("/")[-1]) for url in self.buffer.created[0]["assets"]]
+        self.assertEqual(sent, ["01", "02", "03"])
+        for slides, message in ((["01.png", "03.png"], "goes up to 03 and has no 02"), (["02.jpg"], "has no 01"),
+                                (["01.png", "02.jpg", "02.png"], "slide 02 is repeated in slides/ (02.jpg, 02.png)")):
+            self.piece("instagram", slides=slides)
+            done = self.schedule("run", "item", "--yes")
+            self.assertEqual(done.returncode, 2)
+            self.assertIn(message, done.stdout)
+        self.assertEqual(len(self.buffer.created), 1)
+
+    def test_a_carousel_beside_a_video(self):
+        folder = self.piece("instagram", slides=["01.jpg", "02.jpg"])
+        plan = lambda: self.schedule("plan", "item")
+        for name in ("draft.mp4", "item-archive.mp4"):
+            self.video(folder, name)    # listened, and the piece needs no cover: only the doubt can stop it
+            done = plan()
+            self.assertEqual(done.returncode, 2)
+            self.assertIn(f"without the name of the piece ({name})", done.stdout)
+            (folder / "export" / name).unlink()
+        self.video(folder, "item-tiktok.mp4")
+        self.assertIn("2 in social/item/slides", json.loads(plan().stdout)["results"][0]["slides"])
+        self.video(folder, "item-instagram.mp4")
+        result = json.loads(plan().stdout)["results"][0]
+        self.assertTrue(result["video"].endswith("item-instagram.mp4"))
+        self.assertIn("also has a carousel", " ".join(result["warnings"]))
+
+    def test_times_that_do_not_exist(self):
+        probe = f"import {{ wallToUtc }} from {json.dumps(BUFFER.as_uri())}; " + """
+          console.log(JSON.stringify(JSON.parse(process.argv[1]).map(args => {
+            try { return wallToUtc(...args).toISOString().slice(0, 16); } catch (e) { return e.message; } })));"""
+        cases = [
+            (["2027-03-14 02:30", "America/New_York"], "does not exist in America/New_York"),
+            (["2027-03-28 02:30", "Europe/Madrid"], "does not exist in Europe/Madrid"),
+            (["2027-10-31 02:30", "Europe/Madrid"], "happens twice in Europe/Madrid: the clock goes back that day. "
+                                                    "Give it in UTC: 2027-10-31 00:30 or 2027-10-31 01:30"),
+            (["2027-02-30 10:00", "Europe/Madrid"], "not a real date"),
+            (["2027-02-30T10:00Z", "Europe/Madrid"], "not a real date"),
+            (["2027-13-05 10:00", "Europe/Madrid"], "not a real date"),
+            (["2027-01-10 25:70", "Europe/Madrid"], "not a real time"),
+            (["2027-03-14 02:30", "America/Santo_Domingo"], "2027-03-14T06:30"),
+            (["2027-03-28 01:59", "Europe/Madrid"], "2027-03-28T00:59"),
+            (["2027-03-28 03:00", "Europe/Madrid"], "2027-03-28T01:00"),
+            (["2027-10-31 03:00", "Europe/Madrid"], "2027-10-31T02:00"),
+            (["2028-02-29 19:00", "Asia/Kolkata"], "2028-02-29T13:30"),
+            # Havana moves its clock at midnight, where a range of days starts
+            (["2027-03-14 00:00", "America/Havana", False], "2027-03-14T05:00"),
+        ]
+        done = subprocess.run(["node", "--input-type=module", "-e", probe, json.dumps([args for args, _ in cases])],
+                              cwd=self.root, env=self.env, capture_output=True, text=True, check=True)
+        for (args, expected), answer in zip(cases, json.loads(done.stdout)):
+            self.assertIn(expected, answer, args)
+        # A piece says it before anything is scheduled on any channel.
+        folder = self.piece("instagram", "tiktok")
+        record = folder / "piece.md"
+        head, tiktok = record.read_text().split("## TikTok")
+        record.write_text(head + "## TikTok" + tiktok.replace("2030-01-02 12:00 (UTC)", "2030-02-30 12:00 (UTC)"))
+        done = self.schedule("run", "item", "--yes")
+        self.assertEqual((done.returncode, self.buffer.created), (2, []))
+        self.assertIn("not a real date", done.stdout)
+
+    def test_nothing_is_scheduled_without_the_queue(self):
+        folder = self.piece(*CHANNELS)
+        self.buffer.refused_queues = len(CHANNELS)    # the ones asked before scheduling; the next would answer
+        done = self.schedule("run", "item", "--yes")
+        self.assertEqual((done.returncode, self.buffer.created), (4, []))
+        self.assertIn("did not give the instagram queue", done.stderr)
+        self.assertFalse((self.root / "uploads.log").exists())
+        # A limit halfway keeps the first channel, recorded, and a second run goes on with the others.
+        self.buffer.refused_queues, self.buffer.creates_until_limit = 0, 1
+        done = self.schedule("run", "item", "--yes")
+        self.assertEqual((done.returncode, len(self.buffer.created)), (4, 1))
+        self.assertIn("already scheduled and recorded", done.stderr)
+        self.buffer.creates_until_limit = None
+        done = self.schedule("run", "item", "--yes")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual([p["channel"] for p in self.buffer.created], list(CHANNELS))
+        self.assertEqual((folder / "piece.md").read_text().count("- Status: scheduled"), 3)
+
+
+if __name__ == "__main__":
+    unittest.main()

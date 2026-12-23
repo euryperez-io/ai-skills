@@ -71,12 +71,24 @@ const out = (o) => console.log(typeof o === 'string' ? o : JSON.stringify(o, nul
 const rel = (p) => path.relative(WORKSPACE, p);
 
 // ---------- arguments ----------
+// On-off flags: present or absent. A written value is obeyed ("--yes=false" and "--yes false" leave it out) and any
+// other one stops the command, because several of these publish or delete.
+const SWITCHES = new Set(['yes', 'check', 'now', 'force', 'write', 'draft', 'notify', 'ai', 'no-feed', 'made-for-kids', 'help']);
+const ON = /^(true|yes|on|1)$/i; const OFF = /^(false|no|off|0)$/i;
 export function parseArgs(argv) {
   const pos = []; const flags = {};
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    if (a.startsWith('--')) { const eq = a.indexOf('='); const k = eq > 0 ? a.slice(2, eq) : a.slice(2); const v = eq > 0 ? a.slice(eq + 1) : undefined; if (v !== undefined) flags[k] = v; else if (argv[i + 1] !== undefined && !argv[i + 1].startsWith('--')) flags[k] = argv[++i]; else flags[k] = true; }
-    else pos.push(a);
+    if (!a.startsWith('--')) { pos.push(a); continue; }
+    const eq = a.indexOf('='); const k = eq > 0 ? a.slice(2, eq) : a.slice(2); let v = eq > 0 ? a.slice(eq + 1) : undefined; const next = argv[i + 1];
+    if (SWITCHES.has(k)) {
+      if (v === undefined && (ON.test(next) || OFF.test(next))) v = argv[++i];
+      if (v === undefined || ON.test(v)) flags[k] = true;
+      else if (OFF.test(v)) delete flags[k];
+      else fail(`--${k} takes no value, or true or false; not "${v}"`);
+    } else if (v !== undefined) flags[k] = v;
+    else if (next !== undefined && !next.startsWith('--')) flags[k] = argv[++i];
+    else flags[k] = true;
   }
   return { pos, flags };
 }
@@ -166,18 +178,24 @@ function tzOffsetMs(date, tz) {
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }).formatToParts(date).filter(x => x.type !== 'literal').map(x => [x.type, Number(x.value)]));
   return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - date.getTime();
 }
-// "2026-11-10 19:00" in time zone tz → Date (UTC). Also accepts ISO with an explicit zone.
-export function wallToUtc(str, tz) {
-  const s = String(str).trim();
+// "2026-11-10 19:00" in time zone tz → Date (UTC). Also accepts ISO with an explicit zone. A date that does not exist
+// is refused, and so is an hour the clock change skips or repeats, unless `exact` is false (the edge of a range).
+export function wallToUtc(str, tz, exact = true) {
+  const s = String(str).trim(); const date = /^(\d{4})-(\d{2})-(\d{2})(?=[ T])/.exec(s);
+  if (date && new Date(Date.UTC(date[1], date[2] - 1, date[3])).toISOString().slice(0, 10) !== date[0]) fail(`"${s}" is not a real date`);
   if (/[zZ]$|[+-]\d\d:?\d\d$/.test(s)) { const d = new Date(s); if (isNaN(d)) fail(`invalid date: ${s}`); return d; }
   const m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{1,2}):(\d{2})$/.exec(s);
   if (!m) fail(`date "${s}" is not in the YYYY-MM-DD HH:MM format`);
   if (!tz) fail(`no time zone to read "${s}": pass --tz or set schedule.timeZone or BUFFER_TIMEZONE`);
   try { new Intl.DateTimeFormat('en-US', { timeZone: tz }); } catch { fail(`unknown time zone: ${tz}`); }
-  const guess = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]);
-  let d = new Date(guess - tzOffsetMs(new Date(guess), tz));
-  d = new Date(guess - tzOffsetMs(d, tz));
-  return d;
+  if (m[4] > 23 || m[5] > 59) fail(`"${s}" is not a real time`);
+  const wall = Date.UTC(m[1], m[2] - 1, m[3], m[4], m[5]);
+  // The instants that hour can be, with the offsets of the day before and the day after: they differ around a clock change.
+  const possible = [...new Set([-864e5, 864e5].map(shift => wall - tzOffsetMs(new Date(wall + shift), tz)))].sort((a, b) => a - b);
+  const instants = possible.filter(t => t + tzOffsetMs(new Date(t), tz) === wall);
+  if (exact && !instants.length) fail(`"${s}" does not exist in ${tz}: the clock skips that hour that day. Choose another time`);
+  if (exact && instants.length > 1) fail(`"${s}" happens twice in ${tz}: the clock goes back that day. Give it in UTC: ${instants.map(t => fmtLocal(t, 'UTC')).join(' or ')}`);
+  return new Date(instants[0] ?? possible.at(-1));
 }
 export function fmtLocal(date, tz = displayTz()) {
   if (!date) return null; const d = new Date(date);
@@ -548,7 +566,7 @@ async function cmdPostsList(flags) {
   const filter = {}; const tz = displayTz(flags);
   if (flags.status) filter.status = String(flags.status).split(',');
   if (flags.channel) filter.channelIds = [(await resolveChannel(flags.channel)).id];
-  if (flags.since) filter.dueAt = { start: wallToUtc(`${flags.since} 00:00`, tz).toISOString() };
+  if (flags.since) filter.dueAt = { start: wallToUtc(`${flags.since} 00:00`, tz, false).toISOString() };
   const posts = await listPosts(filter, Number(flags.limit) || 20);
   out(posts.map(p => ({ id: p.id, channel: p.channelService, status: p.status, time: fmtLocal(p.dueAt || p.sentAt, tz), sent: fmtLocal(p.sentAt, tz), link: p.externalLink, text: (p.text || '').split('\n')[0].slice(0, 80), error: p.error?.message })));
 }
@@ -557,7 +575,7 @@ async function cmdMetrics(sub, rest, flags) {
   if (sub === 'post') { const p = await getPost(rest[0] || fail('usage: buffer metrics post <id>'), METRIC_FIELDS); out({ id: p.id, channel: p.channelService, sent: p.sentAt, link: p.externalLink, updated: p.metricsUpdatedAt, metrics: Object.fromEntries((p.metrics || []).map(m => [m.type, m.value])) }); return; }
   if (sub === 'aggregate') {
     const tz = displayTz(flags);
-    const end = flags.until ? wallToUtc(`${flags.until} 23:59`, tz) : new Date(); const start = flags.since ? wallToUtc(`${flags.since} 00:00`, tz) : new Date(end - 7 * 864e5);
+    const end = flags.until ? wallToUtc(`${flags.until} 23:59`, tz, false) : new Date(); const start = flags.since ? wallToUtc(`${flags.since} 00:00`, tz, false) : new Date(end - 7 * 864e5);
     if (Date.now() - start > 31 * 864e5) log('warning: the range starts more than 31 days ago; how far back the aggregate reaches depends on the Buffer plan');
     const i = { organizationId: await orgId(), startDateTime: start.toISOString(), endDateTime: end.toISOString(), ...(flags.channel ? { channelIds: [(await resolveChannel(flags.channel)).id] } : {}) };
     const d = (await gql('query($i:AggregatedPostMetricsInput!){aggregatedPostMetrics(input:$i){metrics{type name value unit} metricsUpdatedAt}}', { i })).aggregatedPostMetrics;
@@ -589,8 +607,12 @@ async function cmdMedia(sub, rest, flags) {
     blobDel(u); out({ deleted: u }); return;
   }
   if (sub === 'cleanup') {
-    const reg = registry(); const plan = [];
-    for (const b of reg.blobs) {
+    // --posts limits it to the files those posts use; without it, the whole registry.
+    if (flags.posts === true || flags.posts === '') fail('--posts needs the ids of the posts, separated by commas');
+    const only = flags.posts && String(flags.posts).split(',').map(s => s.trim());
+    const plan = [];
+    for (const b of registry().blobs) {
+      if (only && !blobPosts(b).some(id => only.includes(id))) continue;
       if (!blobPosts(b).length) { const ageH = (Date.now() - new Date(b.uploadedAt)) / 36e5; plan.push({ ...b, action: ageH > 24 ? 'delete (no post for more than 24 h)' : 'keep (recently uploaded, no post)', del: ageH > 24 }); continue; }
       const sts = [];
       for (const id of blobPosts(b)) { try { sts.push((await getPost(id)).status); } catch (e) { sts.push(/NotFound|not found/i.test(e.message) ? 'deleted' : `unknown (${e.message.slice(0, 60)})`); } }
@@ -601,7 +623,7 @@ async function cmdMedia(sub, rest, flags) {
     if (!flags.yes) { if (plan.some(p => p.del)) log('rehearsal: repeat with --yes to delete the marked ones'); return; }
     let n = 0; for (const p of plan.filter(x => x.del)) { blobDel(p.url); n++; } out({ deleted: n }); return;
   }
-  fail('usage: buffer media list | put <file> | del <url> [--yes] | cleanup [--yes]');
+  fail('usage: buffer media list | put <file> | del <url> [--yes] | cleanup [--posts id,id] [--yes]');
 }
 async function cmdRaw(rest, flags) {
   const q = rest.join(' ') || (flags.file ? fs.readFileSync(String(flags.file), 'utf8') : fail('usage: buffer raw \'query{…}\' [--vars \'{…}\'] (mutations with --yes)'));
@@ -624,7 +646,7 @@ const HELP = `buffer: Buffer API CLI (see SKILL.md)
   post edit <id> [--at … --tz …] [--text …|--text-file f] --yes · post delete <id> --yes
   metrics post <id> · metrics aggregate [--channel x] [--since d] [--until d]
   ideas list · ideas create --title … [--text …] --yes
-  media list · media put <file> · media del <url> --yes · media cleanup [--yes]
+  media list · media put <file> · media del <url> --yes · media cleanup [--posts id,id] [--yes]
   raw 'query{…}' [--vars '{…}']
 
 Environment: BUFFER_API_KEY (required for API calls); to upload local media, BUFFER_R2_BUCKET and
