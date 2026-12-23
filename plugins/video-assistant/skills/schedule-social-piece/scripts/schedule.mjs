@@ -417,14 +417,15 @@ try {
   if (!cmd || cmd === 'help' || flags.help) { console.log(USAGE); }
   // Every command takes one piece at most. A word left over is usually the value of an on-off flag ("--yes maybe").
   else if (pos.length > 2) die(`unexpected "${pos[2]}": --yes and the other on-off flags take no value, or true or false`, 2);
+  // --check rules over --yes and --write: run only validates, like plan, and sync only reads.
   else if (cmd === 'plan') await cmdPlan(pieceDir(pos[1] || die('missing the piece', 2)), flags, false);
-  else if (cmd === 'run') { if (!flags.yes) die('run really schedules: add --yes after approval (or use plan to rehearse)', 2); await cmdPlan(pieceDir(pos[1] || die('missing the piece', 2)), flags, true); }
+  else if (cmd === 'run') { if (!flags.yes) die('run really schedules: add --yes after approval (or use plan to rehearse)', 2); await cmdPlan(pieceDir(pos[1] || die('missing the piece', 2)), flags, !flags.check); }
   else if (cmd === 'cover') {
     const dir = pieceDir(pos[1] || die('missing the piece', 2)); const f = readPiece(dir); const key = String(flags.channel === undefined || flags.channel === true ? 'instagram' : flags.channel).toLowerCase();
     if (!CHANNELS[key]) die(`unknown channel: ${key} (instagram, tiktok, youtube)`, 2);
     const v = findVideo(dir, f.slug, key) || die(`no video in ${fileName('export')}/`, 2); const c = findCover(dir, key) || die(`no ${fileName('cover-')}${key}.png/jpg`, 2);
     console.log(JSON.stringify({ ...coverVideo(dir, f.slug, key, v.file, c.file), warnings: [v.warning, c.warning].filter(Boolean) }, (k, val) => typeof val === 'string' && val.startsWith(ROOT) ? path.relative(ROOT, val) : val, 2));
   }
-  else if (cmd === 'sync') await cmdSync(pos[1], flags);
+  else if (cmd === 'sync') await cmdSync(pos[1], { ...flags, write: flags.write && !flags.check });
   else die(`unknown command: ${cmd}\n${USAGE}`, 2);
 } catch (e) { die(e.message, e.code); }

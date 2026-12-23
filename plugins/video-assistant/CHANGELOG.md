@@ -36,6 +36,8 @@ All notable changes to the video-assistant plugin. The format follows [Keep a Ch
 
 ### Fixed
 
+- `buffer raw` without `--yes` sends only what is certainly a read-only query. Before, a mutation after a comment, a fragment or another operation was sent.
+- `--check` rules over `--yes` and `--write` in `buffer` and `schedule`: with both, nothing is scheduled, edited or deleted. Before, `schedule run --check --yes` scheduled.
 - A channel written twice in `--channels` creates one post, not two.
 - `schedule sync <piece> --write` deletes only the uploaded files of that piece's posts.
 - A carousel with PNG and JPEG slides goes whole, instead of only with the PNG ones, and a missing or repeated slide number blocks it.
