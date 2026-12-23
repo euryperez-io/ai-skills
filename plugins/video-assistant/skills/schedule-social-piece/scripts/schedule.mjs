@@ -412,6 +412,8 @@ Environment: BUFFER_API_KEY; to upload media, BUFFER_R2_BUCKET and BUFFER_R2_PUB
 try {
   const { pos, flags } = parseArgs(process.argv.slice(2)); const cmd = pos[0];
   if (!cmd || cmd === 'help' || flags.help) { console.log(USAGE); }
+  // Every command takes one piece at most. A word left over is usually the value of an on-off flag ("--yes maybe").
+  else if (pos.length > 2) die(`unexpected "${pos[2]}": --yes and the other on-off flags take no value, or true or false`, 2);
   else if (cmd === 'plan') await cmdPlan(pieceDir(pos[1] || die('missing the piece', 2)), flags, false);
   else if (cmd === 'run') { if (!flags.yes) die('run really schedules: add --yes after approval (or use plan to rehearse)', 2); await cmdPlan(pieceDir(pos[1] || die('missing the piece', 2)), flags, true); }
   else if (cmd === 'cover') {

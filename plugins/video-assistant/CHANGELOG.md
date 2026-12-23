@@ -10,7 +10,8 @@ All notable changes to the video-assistant plugin. The format follows [Keep a Ch
 
 ### Changed
 
-- `--yes=false` and `--yes false` leave the flag off in `buffer` and `schedule`, like `--now`, `--force`, `--write` and the other on-off flags. Any value other than true or false is an error. Before, every value counted as yes.
+- `--yes=false` and `--yes false` leave the flag off in `buffer` and `schedule`, like `--now`, `--force`, `--write` and the other on-off flags. Any other value is an error, written as `--yes=maybe` or as `--yes maybe`. Before, every value counted as yes.
+- `buffer` and `schedule` stop at a word the command does not take, instead of ignoring it and going on. `buffer raw` takes the query as one quoted word.
 - A date or time that does not exist is refused instead of moved to another one, and so is an hour the clock change skips or repeats.
 - When a piece has slides and a video without its name in `export/`, Instagram is blocked until the video is named or taken out, instead of going with the video.
 
