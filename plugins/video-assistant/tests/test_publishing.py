@@ -24,6 +24,7 @@ class FakeBuffer(BaseHTTPRequestHandler):
 
     def do_POST(self):
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        self.server.sent.append(body["query"])
         status, data = self.answer(body["query"], body["variables"].get("i") or {})
         reply = json.dumps({"data": data}).encode()
         self.send_response(status)
@@ -39,7 +40,7 @@ class FakeBuffer(BaseHTTPRequestHandler):
             if len(buffer.created) == buffer.creates_until_limit:
                 return 429, None
             post = {"id": f"new{len(buffer.created) + 1}", "status": "scheduled", "dueAt": given.get("dueAt"),
-                    "channel": given["channelId"], "mode": given["mode"], "schedulingType": "automatic",
+                    "channel": given["channelId"], "mode": given["mode"], "schedulingType": "automatic", "draft": given.get("saveToDraft", False),
                     "assets": [next(iter(a.values()))["url"] for a in given["assets"]]}
             buffer.created.append(post)
             return 200, {"createPost": {"__typename": "PostActionSuccess", "post": post}}
@@ -71,7 +72,7 @@ class Publishing(unittest.TestCase):
         self.root = Path(temp.name)
         self.buffer = ThreadingHTTPServer(("127.0.0.1", 0), FakeBuffer)
         self.buffer.created, self.buffer.deleted, self.buffer.status = [], [], {}
-        self.buffer.edited, self.buffer.ideas = [], []
+        self.buffer.edited, self.buffer.ideas, self.buffer.sent = [], [], []
         self.buffer.refused_queues, self.buffer.creates_until_limit = 0, None
         threading.Thread(target=self.buffer.serve_forever, daemon=True).start()
         self.addCleanup(self.buffer.server_close)
@@ -226,6 +227,72 @@ exit 0""")
         self.assertEqual(changes()[:4], (2, ["old"], ["old", "raw"], ["Idea"]))
         self.assertEqual([word for word in changes()[4] if word in ("one", "two")], ["one", "two"])
         self.assertTrue(changes()[5])
+
+    def test_check_rules_over_yes(self):
+        """Written together, in any order, they validate or rehearse: nothing is published, edited or deleted."""
+        folder = self.piece("instagram", slides=["01.jpg"])
+        registry = self.root / ".state/media.json"
+        registry.parent.mkdir()
+        blobs = json.dumps({"blobs": [{"url": "https://x/one", "store": "vercel", "postIds": ["old"], "uploadedAt": "2026-01-01T00:00:00Z"},
+                                      {"url": "https://x/two", "store": "vercel", "postIds": [], "uploadedAt": "2026-01-01T00:00:00Z"}]})
+        registry.write_text(blobs)
+        self.buffer.status = {"old": "scheduled"}
+        record = (folder / "piece.md").read_text()
+        create = ("post", "create", "--channel", "instagram", "--url", "https://example.com/a.jpg", "--text", "Hi",
+                  "--at", "2030-01-02 12:00", "--tz", "UTC")
+        for cli, args in ((BUFFER, create), (BUFFER, ("post", "edit", "old", "--text", "New")), (BUFFER, ("post", "delete", "old")),
+                          (BUFFER, ("ideas", "create", "--title", "Idea")), (BUFFER, ("media", "del", "https://x/two")),
+                          (BUFFER, ("media", "cleanup")), (BUFFER, ("raw", "mutation{archive{id}}")), (SCHEDULE, ("run", "item"))):
+            for flags in (("--check", "--yes"), ("--yes", "--check")):
+                with self.subTest(args=(*args, *flags)):
+                    done = self.run_cli(cli, *args, *flags)
+                    self.assertEqual(done.returncode, 0, done.stderr)
+                    # Only the temporary drafts are created, and each one is deleted.
+                    self.assertEqual([p["id"] for p in self.buffer.created if p["draft"]], self.buffer.deleted)
+                    self.assertEqual([p["id"] for p in self.buffer.created if not p["draft"]], [])
+                    self.assertEqual((self.buffer.edited, self.buffer.ideas), ([], []))
+                    self.assertNotIn("mutation{archive{id}}", self.buffer.sent)
+                    self.assertLessEqual({"https://x/one", "https://x/two"}, {b["url"] for b in json.loads(registry.read_text())["blobs"]})
+                    self.assertEqual((folder / "piece.md").read_text(), record)
+        self.assertEqual(len(self.buffer.deleted), 4)
+
+        # sync has no --yes: its --write gives way to --check too.
+        sent = record.replace("Status: approved", "Status: scheduled (2026-01-02 12:00, UTC).\n- Buffer: gone")
+        (folder / "piece.md").write_text(sent)
+        self.assertEqual(self.schedule("sync", "item", "--write", "--check").returncode, 0)
+        self.assertEqual((folder / "piece.md").read_text(), sent)
+
+    def test_raw_sends_only_certain_reads_without_yes(self):
+        """Whatever is not certainly a read-only query stops: the server would run it."""
+        bom, write, read = "\ufeff", "mutation{archive{id}}", "{account{id}}"
+        deep = 'query A($i:X={a:"}",b:[1,-2.5e3]},$s:String="mutation")@live(if:true){note(input:$i,text:"\\"}{ # no")@skip(if:false){...F id}}'
+        reads = [read, f"query{read}", f"  \n\t,, query {read}", f"{bom}{read}", f"# mutation\r\n{read}", f"query mutation{read}",
+                 f"{read}#{write}", 'fragment F on Post{id} query B{posts{...F}}', f"query A{read} query B{read}", deep,
+                 f"{deep} fragment F on Post @live{{id mutation}}", '{note(text:"""a \\""" } mutation{b} "quoted" """){id}}', '{note(text:"" t:"\\u00e9"){id}}']
+        stops = [write, f"# note\n{write}", f"#\r{write}", f"\n\t ,,{write}", f"{bom}{write}", f"{bom} # a\n,{bom}{write}", f"query A{read}{write}",
+                 f"{read},{write}", f"{read}# end\n{write}", f"fragment F on Post{{id}} {write}", f"fragment F on Post{{id}}#\n,mutation M{{archive{{...F}}}}",
+                 f"query A{read} mutation B{{archive{{id}}}} query C{read}", f'{{note(text:"\\"){{id}}}}{write}', f'{{note(text:""){{id}}}}{write}',
+                 f'{{note(text:"""a \\"""){{id}}}} """){{id}}}}{write}', f'{{note(text:"{{"){{id}}}}{write}', f'"""query"""{write}',
+                 "subscription{posts{id}}", f"MUTATION{read}", f"Query{read}", f"# a\u2028{write}\n{read}", f"\u00a0{read}", f"\u2028{write}",
+                 f"query A mutation{read}", f"query A B{read}", f"query 1{read}", "query", "{account{id}", "{account{id}}}", "{account(a:[1){id}}", '{note(text:"a){id}}',
+                 '{note(text:"""a){id}}', "fragment F on Post{id}", f"fragment on on Post{{id}} {read}", "type A{id:ID}", f"extend{read}", "#", ",", f"{read}\0",
+                 f"{read};{write}", f"{read}\u200b{write}"]
+        file = self.root / "document.graphql"
+        for document in [*reads, *stops]:
+            # A NUL cannot travel as an argument.
+            for given in (["--file", file], [document])[:1 if "\0" in document else 2]:
+                with self.subTest(document=document, given=given[0]):
+                    file.write_bytes(document.encode())
+                    self.buffer.sent.clear()
+                    done = self.run_cli(BUFFER, "raw", *given)
+                    self.assertEqual(done.returncode, 0, done.stderr)
+                    self.assertEqual(self.buffer.sent, [document] if document in reads else [])
+                    self.assertEqual("rehearsal" in done.stderr, document not in reads)
+        self.buffer.sent.clear()
+        for given in (["--yes", "--file", file], [f"# note\n{write}", "--yes"]):
+            file.write_text(write)
+            self.assertEqual(self.run_cli(BUFFER, "raw", *given).returncode, 0)
+        self.assertEqual(self.buffer.sent, [write, f"# note\n{write}"])
 
     def test_a_repeated_channel_is_scheduled_once(self):
         folder = self.piece("instagram", slides=["01.jpg"])
