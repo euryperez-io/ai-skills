@@ -308,7 +308,7 @@ print(w.language(), "|", w.vocabulary("Tahini"), "|", *w.pitch_range(), "|", w.c
             : /dailyPostingLimits/.test(q) ? {dailyPostingLimits:[]}
             : {account:{id:'1', email:'a@b.c', timezone:'UTC', organizations:[{id:'o1', name:'o'}]}}});};""")
         cli = ["node", "--import", mock, SKILLS / "buffer-api/scripts/buffer.mjs", "post", "create", "--channel", "instagram",
-               "--text", "Hi", "--image-url", "https://example.com/a.jpg", "--at", "2030-01-02 12:00"]
+               "--text", "Hi", "--url", "https://example.com/a.jpg", "--at", "2030-01-02 12:00"]
         for name in ("BUFFER_TIMEZONE", "BUFFER_QUEUE_LIMIT"):
             self.env.pop(name, None)
         def run(**schedule):

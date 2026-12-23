@@ -228,6 +228,34 @@ exit 0""")
         self.assertEqual([word for word in changes()[4] if word in ("one", "two")], ["one", "two"])
         self.assertTrue(changes()[5])
 
+    def test_an_unknown_option_stops_the_command(self):
+        """Ignored, "--dry-run --yes" would publish or delete. It stops before anything reaches Buffer."""
+        folder = self.piece("instagram", slides=["01.jpg"])
+        record = (folder / "piece.md").read_text()
+        create = ("post", "create", "--channel", "instagram", "--url", "https://example.com/a.jpg", "--text", "Hi",
+                  "--at", "2030-01-02 12:00", "--tz", "UTC")
+        writes = [(BUFFER, create), (BUFFER, ("post", "edit", "old", "--text", "New")), (BUFFER, ("post", "delete", "old")),
+                  (BUFFER, ("ideas", "create", "--title", "Idea")), (BUFFER, ("media", "put", "a.jpg")), (BUFFER, ("media", "del", "https://x/one")),
+                  (BUFFER, ("media", "cleanup")), (BUFFER, ("raw", "mutation{archive{id}}")), (SCHEDULE, ("run", "item"))]
+        wrong = [(cli, (*write, *options), "--dry-run") for cli, write in writes
+                 for options in (["--dry-run", "--yes"], ["--dry-run", "--yes=true"], ["--dry-run=true", "--yes"], ["--dry-run"])]
+        # Before the id, it takes the id as its value; an option of another command is unknown in this one too.
+        wrong += [(BUFFER, ("post", "delete", "--dry-run", "old", "--yes"), "--dry-run"), (BUFFER, ("post", "--dry-run", "delete", "old", "--yes"), "--dry-run"),
+                  (BUFFER, ("post", "edit", "old", "--text", "New", "--title", "New", "--yes"), "--title"), (BUFFER, ("queue", "--chanel", "tiktok"), "--chanel"),
+                  (SCHEDULE, ("run", "item", "--channel", "tiktok", "--yes"), "--channel"), (SCHEDULE, ("plan", "item", "--yes"), "--yes"),
+                  (SCHEDULE, ("sync", "item", "--write", "--dry-run"), "--dry-run")]
+        for cli, args, option in wrong:
+            with self.subTest(args=args):
+                done = self.run_cli(cli, *args)
+                self.assertEqual((done.returncode, self.buffer.sent), (2, []))
+                self.assertIn(f"unknown option {option}", done.stderr)
+        for cli, write in writes:
+            with self.subTest(help=write):
+                done = self.run_cli(cli, *write, "--help", "--yes")
+                self.assertEqual((done.returncode, self.buffer.sent), (0, []))
+        self.assertFalse((self.root / "uploads.log").exists())
+        self.assertEqual((folder / "piece.md").read_text(), record)
+
     def test_check_rules_over_yes(self):
         """Written together, in any order, they validate or rehearse: nothing is published, edited or deleted."""
         folder = self.piece("instagram", slides=["01.jpg"])

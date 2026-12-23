@@ -92,6 +92,12 @@ export function parseArgs(argv) {
   }
   return { pos, flags };
 }
+// An option the command does not take stops it: ignored, "--dry-run --yes" would publish or delete.
+export function checkOptions(command, flags, options) {
+  const takes = options.split(' ').filter(Boolean).map(k => `--${k}`);
+  const unknown = Object.keys(flags).map(k => `--${k}`).filter(k => !takes.includes(k));
+  if (unknown.length) fail(`unknown option ${unknown.join(', ')} in ${command}: it takes ${takes.join(', ') || 'none'}`);
+}
 
 // ---------- credentials ----------
 function apiKey() {
@@ -667,7 +673,7 @@ const HELP = `buffer: Buffer API CLI (see SKILL.md)
   ideas list · ideas create --title … [--text …] --yes
   media list · media put <file> · media del <url> --yes · media cleanup [--posts id,id] [--yes]
   raw 'query{…}' [--vars '{…}'] (without --yes, only what is certainly a read-only query is sent)
-  --check rules over --yes in every command.
+  --check rules over --yes in every command. An option the command does not take stops it.
 
 Environment: BUFFER_API_KEY (required for API calls); to upload local media, BUFFER_R2_BUCKET and
   BUFFER_R2_PUBLIC_URL (Cloudflare R2 via curl or wrangler; BUFFER_R2_PREFIX, default buffer/) or BLOB_READ_WRITE_TOKEN
@@ -682,9 +688,19 @@ Environment: BUFFER_API_KEY (required for API calls); to upload local media, BUF
 // flag ("--yes maybe"): ignoring it would publish or delete.
 const WORDS = { whoami: 0, doctor: 0, channels: 0, queue: 0, posts: 1, post: 2, 'post create': 1, metrics: 1, 'metrics post': 2,
   ideas: 1, media: 1, 'media put': 2, 'media del': 2, raw: 1 };
+// The options each command takes, subcommand included; none when it is not here.
+const OPTIONS = {
+  doctor: 'tz', queue: 'channel tz', posts: 'status channel since limit tz', 'post get': 'tz',
+  'post create': 'channel file files url text text-file at tz mode type title privacy category made-for-kids first-comment thumb-offset alt-text ai notify draft no-feed check yes',
+  'post edit': 'at tz text text-file check yes', 'post delete': 'tz check yes', 'metrics aggregate': 'channel since until tz',
+  'ideas create': 'title text services check yes', 'media put': '', 'media del': 'check yes', 'media cleanup': 'posts check yes', raw: 'file vars check yes',
+};
 
 async function main() {
   const { pos, flags } = parseArgs(process.argv.slice(2)); const [c1, c2, ...rest] = pos;
+  if (flags.help) { console.log(HELP); return; }
+  const name = `${c1} ${c2}` in OPTIONS ? `${c1} ${c2}` : c1;
+  if (c1 in WORDS) checkOptions(name, flags, OPTIONS[name] || '');
   const extra = pos[1 + (c1 === 'raw' && flags.file ? 0 : WORDS[`${c1} ${c2}`] ?? WORDS[c1] ?? Infinity)];
   if (extra !== undefined) fail(`unexpected "${extra}" in ${c1}: --yes and the other on-off flags take no value, or true or false (buffer help)`);
   // Only post create validates on the server; with --check the other commands that take --yes stay a rehearsal.
