@@ -46,6 +46,12 @@ class FakeBuffer(BaseHTTPRequestHandler):
         if "deletePost" in query:
             buffer.deleted.append(given["id"])
             return 200, {"deletePost": {"__typename": "DeletePostSuccess", "id": given["id"]}}
+        if "editPost" in query:
+            buffer.edited.append(given["id"])
+            return 200, {"editPost": {"__typename": "PostActionSuccess", "post": {"id": given["id"], "status": "scheduled"}}}
+        if "createIdea" in query:
+            buffer.ideas.append(given["content"]["title"])
+            return 200, {"createIdea": {"__typename": "Idea", "id": "idea"}}
         if "posts(" in query:
             buffer.refused_queues -= 1
             return (429, None) if buffer.refused_queues >= 0 else (200, {"posts": {"edges": [], "pageInfo": {"hasNextPage": False}}})
@@ -65,6 +71,7 @@ class Publishing(unittest.TestCase):
         self.root = Path(temp.name)
         self.buffer = ThreadingHTTPServer(("127.0.0.1", 0), FakeBuffer)
         self.buffer.created, self.buffer.deleted, self.buffer.status = [], [], {}
+        self.buffer.edited, self.buffer.ideas = [], []
         self.buffer.refused_queues, self.buffer.creates_until_limit = 0, None
         threading.Thread(target=self.buffer.serve_forever, daemon=True).start()
         self.addCleanup(self.buffer.server_close)
@@ -177,6 +184,48 @@ exit 0""")
         self.assertEqual(listen(own, "--check").returncode, 0)
         self.assertEqual(set(blocked()), {"instagram"})
         self.assertRegex(blocked()["instagram"], "changed after its compressed-audio test")
+
+    def test_a_word_left_over_stops_the_command(self):
+        """The value of a switch that is neither on nor off arrives as one more word, and ignoring it would publish."""
+        folder = self.piece("instagram", slides=["01.jpg"])
+        registry = self.root / ".state/media.json"
+        registry.parent.mkdir()
+        registry.write_text(json.dumps({"blobs": [{"url": f"https://x/{name}", "store": "vercel", "postIds": [],
+                                                   "uploadedAt": "2026-01-01T00:00:00Z"} for name in ("one", "two")]}))
+        self.buffer.status = {"old": "scheduled"}
+        record = (folder / "piece.md").read_text()
+        def changes():
+            log = self.root / "uploads.log"
+            return (len(self.buffer.created), self.buffer.edited, self.buffer.deleted, self.buffer.ideas,
+                    log.read_text().split() if log.exists() else [], (folder / "piece.md").read_text() != record)
+        create = ("post", "create", "--channel", "instagram", "--url", "https://example.com/a.jpg", "--text", "Hi",
+                  "--at", "2030-01-02 12:00", "--tz", "UTC")
+        delete = ("raw", "mutation($i:DeletePostInput!){deletePost(input:$i){__typename}}", "--vars", '{"i":{"id":"raw"}}')
+        writes = [(BUFFER, create), (BUFFER, ("post", "edit", "old", "--text", "New")), (BUFFER, ("post", "delete", "old")),
+                  (BUFFER, ("ideas", "create", "--title", "Idea")), (BUFFER, ("media", "del", "https://x/one")),
+                  (BUFFER, ("media", "cleanup")), (BUFFER, delete), (SCHEDULE, ("run", "item"))]
+        wrong = [(cli, (*write, *words)) for cli, write in writes
+                 for words in (["--yes", "maybe"], ["--yes", "falso", "--yes"], ["extra", "--yes"], ["--yes", ""])]
+        wrong += [(BUFFER, ("post", "delete", "--yes", "maybe", "old")), (BUFFER, (*create, "--draft", "maybe", "--yes")),
+                  (BUFFER, (*create, "--check", "maybe")), (SCHEDULE, ("run", "--yes", "maybe", "item")),
+                  (SCHEDULE, ("run", "item", "--now", "maybe", "--yes")), (SCHEDULE, ("sync", "item", "--write", "maybe"))]
+        for cli, args in wrong:
+            with self.subTest(args=args):
+                done = self.run_cli(cli, *args)
+                self.assertEqual((done.returncode, changes()), (2, (0, [], [], [], [], False)))
+                self.assertIn("unexpected", done.stderr)
+
+        # The same orders without that word, with the switch before the id or the piece too.
+        for cli, args in ((BUFFER, (*create, "--yes")), (BUFFER, ("post", "edit", "--yes", "old", "--text", "New")),
+                          (BUFFER, ("post", "delete", "--yes", "old")), (BUFFER, ("ideas", "create", "--yes", "--title", "Idea")),
+                          (BUFFER, ("media", "del", "--yes", "https://x/one")), (BUFFER, ("media", "cleanup", "--yes")),
+                          (BUFFER, ("raw", "--yes", *delete[1:])), (SCHEDULE, ("run", "--yes", "item"))):
+            with self.subTest(args=args):
+                done = self.run_cli(cli, *args)
+                self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(changes()[:4], (2, ["old"], ["old", "raw"], ["Idea"]))
+        self.assertEqual([word for word in changes()[4] if word in ("one", "two")], ["one", "two"])
+        self.assertTrue(changes()[5])
 
     def test_a_repeated_channel_is_scheduled_once(self):
         folder = self.piece("instagram", slides=["01.jpg"])
