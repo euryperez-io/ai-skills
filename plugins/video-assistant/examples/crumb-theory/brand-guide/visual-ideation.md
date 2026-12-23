@@ -1,6 +1,6 @@
 # Visual ideation
 
-An optional brainstorm, in text, of how a piece could look before anyone proposes visuals: the "Visual" column of a script, the layer map of an edit proposal or a cover concept. Offered by `write-short-video-script`, `edit-short-video` and `design-reel-cover`; it happens only if the user wants it, either on request or after a skill offers it. Otherwise the skill goes straight to its visual proposal.
+An optional brainstorm of how a piece could look before anyone proposes visuals: the "Visual" column of a script, the layer map of an edit proposal or a cover concept. Offered by `write-short-video-script`, `edit-short-video` and `design-reel-cover`; it happens only if the user wants it, either on request or after a skill offers it. Otherwise the skill goes straight to its visual proposal.
 
 ## Why it exists
 
@@ -33,6 +33,7 @@ Reference example: for "double-acting baking powder releases gas twice, once whe
 ## Presenting
 
 - Put all the directions in the chat, sorted under their categories with a single line apiece; the user picks from the full set, not a shortlist.
+- Show the two or three best as images. A direction is never approved from its description or as the only option.
 - Flag your pick and give its reason in a sentence. When the pick is a world for the whole piece, sketch beat by beat where it shows up.
 - Never ask for a choice before the directions are visible in the chat.
 - Write the chosen direction into the document that holds the piece's visuals: `script.md`, the edit `proposal.md`, or `piece.md` under `## Cover`.

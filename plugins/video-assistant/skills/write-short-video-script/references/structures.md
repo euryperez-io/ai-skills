@@ -16,7 +16,7 @@ With the direct approach, the default ("The approach of the script" in the plugi
 | CTA | By default one sentence, right after the payoff; the video ends with it | Last 2 to 3 s |
 | Cut | Hard, no goodbye or outro | Last frame |
 
-The most useful beat goes first, after the cause when what to do is not understood without it, and each one answers what the viewer asks at that point: why it happens, what to do, how they know it works, when it does not. A list or a set of steps is fine as such; it needs no plot to hold it together.
+The beats follow one thread: each one answers what the previous one leaves the viewer asking (what it costs, why it happens, what to do, how they know it works, when it does not). The thread is the reasoning, not a plot. In a list, whose order is free, the most useful item goes first.
 
 **Re-hook cadence.** MrBeast's memo plans a "re-engagement" around minute 3 and another around minute 6 of a long video. Scaled to a 60 second piece, that gives a re-hook about every 15 to 20 seconds: two or three in a minute. It is an inference used as a starting recommendation, not data. Place the re-hooks where the account's retention curves show people leaving, and never add one that brings no new information.
 
@@ -35,6 +35,16 @@ To explain an idea, a mental model or a decision.
 7. Payoff: the reusable rule or the experiment the person can do today.
 
 Under 45 s, what stays is the hook with its promise, the cause in one sentence, what to do and the payoff. The proof is seen instead of told, and the nuance stays only when leaving it out would mislead.
+
+### News
+
+An announcement or a release, told so that anyone understands it. That is what makes it educational; a technique, a lesson or a stance goes in only when the user asks for it.
+
+1. Hook: the news in one line (who and what), over the thing itself.
+2. What it is, with the source and its date on screen long enough to read.
+3. What it does or what changes, with the strongest fact or case of the announcement.
+4. Who can use it, since when, and its limit or what is still unknown.
+5. Payoff: what changes with it, as a fact and in one sentence, never as advice. Then the CTA.
 
 ### Tool or product demo
 
@@ -94,15 +104,7 @@ Nobody is on camera: motion graphics scenes, b-roll and generated images carry t
 - The hook is frame 0: the headline and its image are understood in silence in about a second. No title card.
 - If the brand guide defines an illustrated character of the creator, it is their only presence, usually at the close next to the CTA. It is not a talking avatar and does not lip-sync.
 
-An announcement or a finding, the most common case:
-
-1. Hook: the news or the result in one headline over the thing itself (the product, the figure, what changed).
-2. Proof: where it comes from, with the source and its date on screen long enough to read.
-3. Beat: what it changes for this audience, with one concrete case.
-4. Stance: what to do with it, or what is still unknown. Without a stance the piece is only a headline.
-5. Payoff and CTA on the closing screen.
-
-Other shapes that fit the format: a comparison (the two things side by side, then the verdict), steps (one screen per step, arriving from the side), a single figure explained (the number, what it measures, what it means for the viewer), and the visual explainer, built like the educational talking head with the idea shown instead of told: each beat is a transformation of the same object or place (it fills, splits or changes state), not a new scene.
+The most common case is an announcement, which follows "News" above. Other shapes that fit the format: a comparison (the two things side by side, then the verdict), steps (one screen per step, arriving from the side), a single figure explained (the number, what it measures, what it means for the viewer), and the visual explainer, built like the educational talking head with the idea shown instead of told: each beat is a transformation of the same object or place (it fills, splits or changes state), not a new scene.
 
 ### A piece that sells or is made for a client
 
@@ -160,7 +162,7 @@ What does not re-hook: a cut without new content, a zoom, a sound effect, anothe
 | Beats that add nothing new | There is no reason to stay |
 | Not keeping the hook's promise | Sinks the second half and erodes trust |
 | Signaling the end ("and that's it", logo, goodbye) | People leave as soon as the ending is announced; go from the payoff to the one-sentence CTA and cut |
-| Having no stance | Shares come from identifiable opinions |
+| Having no stance, except in a news piece | Shares come from identifiable opinions |
 | Long lists or several jokes in a row | Stacking non-progressive content tires; one playful moment at a time |
 | Over-editing to cover a weak script | Cuts and graphics do not fix weak content (`pacing.md`) |
 | Bad audio | Immediate cause of drop-off and loss of credibility, especially on LinkedIn |

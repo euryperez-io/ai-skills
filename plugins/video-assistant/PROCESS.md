@@ -10,7 +10,7 @@ Each step ends with something delivered. When it needs the user, it waits for th
 | 2 | Research | Claims, figures and news checked against their sources; the angle | `research.md` | Nothing; **choose** the angle when two are equally good | No | research-content-topic |
 | 3 | Plan and hook | Payoff, beats and 10 ranked hooks | The approved plan and `hooks.md` | **Approve** the plan and **choose** the hook | No | write-short-video-script, recommend-video-hook |
 | 4 | Script | The script written, reviewed and, with a critic configured, criticized | `script.md`, with its effectiveness review | **Approve** it | **Review** the script and the hooks. The hook is changed on the page, the script is approved in the chat | write-short-video-script |
-| 5 | Visual direction | 6 to 8 directions for how the piece looks | The chosen direction in `script.md` | **Choose** one, or skip it. With camera only it does not apply | No | write-short-video-script, edit-short-video |
+| 5 | Visual direction | 6 to 8 directions for how the piece looks, the two or three best as images | The chosen direction in `script.md` | **Choose** one, or skip it. With camera only it does not apply | No | write-short-video-script, edit-short-video |
 | 6 | Recording | The script clip by clip and its recording page | The files in `source/recording/` | **Record** | **Read** while recording, clip by clip. Nothing to answer | write-short-video-script |
 | 7 | Takes | Every take transcribed, matched to its sentence, cut and audited | The chosen takes in `sentences.json` | **Choose** the best take of each sentence | **Choose** the takes, on the page | analyze-video |
 | 8 | Edit proposal | The cut, the layers of each beat, the b-roll and the sound plan | `proposal.md` and the space map | **Approve** it, and **choose** the main color or background first when the brand guide admits several | No | edit-short-video |
@@ -18,7 +18,7 @@ Each step ends with something delivered. When it needs the user, it waits for th
 | 10 | Visual test | The project built and its key frames | The approved frames | **Approve** them | **Review** the visuals, only when they are built before the recording. Answered in the chat | edit-short-video |
 | 11 | Review render | The whole video, reviewed before it is shown | The review render | **Watch** it and **approve** it, or ask for each change with its second | No | edit-short-video |
 | 12 | Final render | The master, the light version and the audio as the platforms compress it | The files in `export/` | **Confirm** the final render and **listen** to the compressed audio | No | edit-short-video |
-| 13 | Cover | Ten frames, then the designs on the chosen one | The covers of each channel | **Choose** the frame, and the background color or image when the design uses one, and **approve** the cover | No | design-reel-cover |
+| 13 | Cover | Ten frames, then two or three designs on the chosen one, as images | The covers of each channel | **Choose** the frame, the design, and its background color or image when it uses one, and **approve** the cover | No | design-reel-cover |
 | 14 | Caption | A caption per channel, and the alternative text of photos and carousels | The captions in `piece.md` | **Approve** them | No | write-caption |
 | 15 | Publication | The plan of each channel, then the post in its queue or published | The links in `piece.md` | **Authorize** it | No | schedule-social-piece, or the workspace's own way |
 
@@ -59,7 +59,7 @@ However it is published, the same contract holds, also for the workspace's own s
 
 `script.approach` in `video-assistant.json` says how a piece is told, in its hook, script, on-screen text, cover and caption:
 
-- **Direct** (`"direct"`, the default). First the idea or the concrete problem, then what to do or what is gained, and the action. It speaks to the person who watches, in sentences understood the first time. No characters, imagined scenes, opening metaphors, suspense, or closing lines that sound good and say nothing. A real case fits as proof, in one sentence, without becoming the structure. Direct removes the detour, never the warmth, the humor or the concrete examples.
+- **Direct** (`"direct"`, the default). First the idea or the concrete problem, then what to do or what is gained, and the action. A news piece gives the news and explains it, with no lesson or stance the user did not ask for. It speaks to the person who watches, in sentences understood the first time. No characters, imagined scenes, opening metaphors, suspense, or closing lines that sound good and say nothing. A real case fits as proof, in one sentence, without becoming the structure. Direct removes the detour, never the warmth, the humor or the concrete examples.
 - **Story** (`"story"`). A story is the thread of the piece: someone in a situation, what goes wrong, what changes.
 
 With `direct`, a piece is a story only when the user asks for it (a sketch is one), or when it is offered as an alternative that says why it wins in this piece; it is never the recommended option. The approach agreed for the piece goes in "Concept" of `script.md`, and every review checks the piece against it.
