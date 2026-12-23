@@ -2,9 +2,9 @@
 
 Devices and rubric for writing and scoring hooks. The templates and the table that says which template each spoken formula (`V1` to `V23`) executes are in `hook-templates.md`; the formulas themselves, with their slots, example and failure, are in the cards of `hooks/`. The evidence is in `evidence.md`.
 
-**Hyper-specificity.** The more concrete the detail, the more the person recognizes themselves: talking to one person in a precise situation ("if you've ever reread your own email three times after sending it…") beats talking to an audience ("if you worry about how you write at work…"). The detail goes in the sentence that names the problem; it does not build a scene around it.
+**Idea before example.** The hook says the central idea of the piece, in a line no other video could open with. "The dough decides when to bake, not the clock" beats "My ciabatta needed twenty more minutes", which makes the idea look smaller. An example that is stronger than the idea (step 1 of "Choose the hook" in `SKILL.md`) goes in that same line; it does not build a scene around it.
 
-A well-known formula is not a problem. The problem is generic execution: no concrete subject, no real data, no contrast or with a promise the video does not keep. Copy the structure, never the content. Write the formulas in the language of the video.
+A well-known formula is not a problem. The problem is generic execution: a line that could open any video on the topic, with no contrast or with a promise the video does not keep. Copy the structure, never the content. Write the formulas in the language of the video.
 
 ## Where an angle comes from
 
@@ -45,7 +45,7 @@ Each candidate is scored from 0 to 2 on each criterion (maximum 16). Recommend o
 | Criterion | 0 | 1 | 2 |
 |---|---|---|---|
 | Topic clear in 1 to 2 s | It is unclear what it is about | It can be guessed | Clear without audio |
-| Specificity | Generic | Something concrete | Concrete subject, action and result |
+| Specificity | Could open any video on the topic | Says part of this piece's idea, or an example that makes it look smaller | Says this piece's idea, or an example stronger than it |
 | Contrast or tension | None | Implicit | Explicit: before and after, a belief and the fact, a cost and a gain |
 | Open unknown | The line already answers itself | A weak doubt remains | The how or the why of something already named stays open, and the video closes it |
 | Aligned layers | They contradict each other | Two out of three | What is seen, read and said name the same thing |
@@ -58,7 +58,7 @@ What each criterion rests on, to settle a doubtful score:
 | Criterion | What raises it |
 |---|---|
 | Topic clear in 1 to 2 s | It is understood without sound. TikTok asks for the proposition within 3 seconds; jargon in the first line loses people |
-| Specificity | The line has a subject, an action and a result; a time or a proof goes in the second line. "Before building it" or "in 90 days" beats "how to grow" |
+| Specificity | The line has a subject, an action and a result, and no other piece could open with it. An example or a figure adds nothing by itself; a time or a proof goes in the second line |
 | Contrast or tension | The before and the after, not only the after; something familiar with something unexpected |
 | Open unknown | The person almost knows the answer. A confident statement usually beats a roundabout question; a question holds if the person answers it alone or the answer arrives in under 2 seconds |
 | Aligned layers | The on-screen text repeats the words that are spoken, over the object they name |

@@ -78,7 +78,7 @@ Cards for D1 to D4. How to read the fields, the general length rule and the evid
   - People follow authority as a shortcut (Cialdini, *Influence*, 1984; cited as a known framework, the book was not consulted). Theory.
   - Recommended by [Hootsuite (2024-01-29)](https://blog.hootsuite.com/social-media-hooks/) and shown in [vidIQ (updated 2026-02-05)](https://vidiq.com/blog/post/viral-video-hooks-youtube-shorts/). Practitioner opinion.
   - Developers respond to technical essays by engineers and distrust excessive promises ([Heavybit, 2023-06-29](https://www.heavybit.com/library/article/developer-marketing-mistakes)). Practitioner opinion.
-- **Score:** Inference: wins "Specificity" when the work is countable; risks "Open unknown" and "Speed to value" when the credential takes the first seconds, and "Truth" if the figure cannot be shown.
+- **Score:** Inference: wins "Specificity" when what the work showed is the piece's idea; risks "Open unknown" and "Speed to value" when the credential takes the first seconds, and "Truth" if the figure cannot be shown.
 
 ## D4. Social proof or achieved result
 

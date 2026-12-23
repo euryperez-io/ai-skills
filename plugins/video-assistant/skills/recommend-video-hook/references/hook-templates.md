@@ -2,7 +2,7 @@
 
 A template is a hook mechanism with a code (`A1` to `F3`) and a name. It is the unit the skill chooses and records in the piece (`- Hook: C4 X versus Y: "..."`). This index is always read. The full card of each template (why it works, structure with its spoken formulas, when to use it, example, first frame, mistakes, evidence and score) is in the file of its group: open only the ones the piece needs.
 
-There is no canonical list of hook types: guides name the same mechanisms differently, and this list joins them by mechanism. The examples are invented for several niches (cooking, fitness, home, money, software) and only show the structure: they describe nobody's experience and are not copied into a recommendation. The final line comes from the concrete payoff of the piece.
+There is no canonical list of hook types: guides name the same mechanisms differently, and this list joins them by mechanism. The examples are invented for several niches (cooking, fitness, home, money, software) and only show the structure: they describe nobody's experience and are not copied into a recommendation. The final line comes from the central idea of the piece and its payoff.
 
 ## Combination rule
 
@@ -103,7 +103,7 @@ A4, A6, C3, D3, D4, E2, F1 and F2 have no spoken formula: their card gives the s
 **How to rank:**
 
 1. Leave out what the approach leaves out ("Direct or narrative"), then score every candidate with the rubric and sort by score.
-2. On a tie, the template that comes first in the row of the piece's format goes first.
+2. On a tie, a hook with the idea goes before one with an example; then the template that comes first in the row of the piece's format.
 3. If the tie remains, the one with stronger evidence in the table above; then the one whose payoff can be seen in frame 0.
 4. Adjust to the goal. To reach people who do not follow the account, prefer what people send to others: identifiable opinions and surprising results (C1, B4), and with the story approach real moments (E1). To be saved: steps and checklists (B2, B3). Both come from a vendor's review of 200 Reels (CreatorsJet, no link recorded), and matching them to templates is an inference. To speak to a niche: D1, knowing that it reduces reach outside it.
 5. For a technical audience, B1, C2, C4 with its trade-off and D2 with recognition humor go before anything that depends on urgency, a superlative or a secret ("Technical audiences" in `evidence.md`).
@@ -132,7 +132,7 @@ Evidence labels in the cards, from stronger to weaker: **randomized trials**, **
 
 ## Worn-out or well-executed formulas
 
-A well-known formula ("nobody tells you this", "stop doing", "POV:") is not forbidden: audiences recognize it and it keeps working when the execution is concrete and true. What sounds worn out is generic execution:
+A well-known formula ("nobody tells you this", "stop doing", "POV:") is not forbidden: audiences recognize it and it keeps working when the line says this piece's idea and is true. What sounds worn out is generic execution:
 
 - "Stop scrolling" without a concrete problem behind it.
 - "Nobody's talking about this", "why is no one talking about this?"

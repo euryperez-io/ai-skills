@@ -75,7 +75,7 @@ Cards for B1 to B4. How to read the fields, the general length rule and the evid
   - Recommended for technology and tutorials ([OpusClip, 2025-11-11](https://www.opus.pro/blog/youtube-shorts-hook-formulas)). Practitioner opinion of a vendor.
   - A list of tips by a talking head is named among the worn-out openings of product videos ([Pixis, 2026-03-25](https://pixis.ai/blog/ugc-in-2026-whats-working-whats-stale-and-how-to-refresh-your-hook-library/)). Practitioner opinion of a vendor: the number needs a subject only this piece has.
   - Jeff Su opened with "AI agents explained in three steps": 879 K views on 2026-11-02, no link recorded. Case of V6.
-- **Score:** Inference: wins "Topic clear in 1 to 2 s" and "Specificity" when the subject is concrete; risks "Contrast or tension" and "Open unknown": without a second line that singles out one item, nothing is left open.
+- **Score:** Inference: wins "Topic clear in 1 to 2 s" and "Specificity" when the line says the idea the items share; risks "Contrast or tension" and "Open unknown": without a second line that singles out one item, nothing is left open.
 
 ## B4. Surprising data point
 
