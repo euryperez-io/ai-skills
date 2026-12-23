@@ -13,7 +13,7 @@ All notable changes to the video-assistant plugin. The format follows [Keep a Ch
 ### Changed
 
 - The beats of a script follow one thread. The most useful one goes first only in a list, whose order is free.
-- In every kind of video with a visual direction, the user chooses among two or three shown as images, never from a description or with a single option.
+- In every kind of video with a visual direction, and in covers, the user chooses among two or three shown as images, never from a description or with a single option. Before that choice only those samples are composed; the whole piece comes after it.
 
 ### Removed
 

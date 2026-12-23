@@ -18,7 +18,7 @@ Each step ends with something delivered. When it needs the user, it waits for th
 | 10 | Visual test | The project built and its key frames | The approved frames | **Approve** them | **Review** the visuals, only when they are built before the recording. Answered in the chat | edit-short-video |
 | 11 | Review render | The whole video, reviewed before it is shown | The review render | **Watch** it and **approve** it, or ask for each change with its second | No | edit-short-video |
 | 12 | Final render | The master, the light version and the audio as the platforms compress it | The files in `export/` | **Confirm** the final render and **listen** to the compressed audio | No | edit-short-video |
-| 13 | Cover | Ten frames, then the designs on the chosen one | The covers of each channel | **Choose** the frame, and the background color or image when the design uses one, and **approve** the cover | No | design-reel-cover |
+| 13 | Cover | Ten frames, then two or three designs on the chosen one, as images | The covers of each channel | **Choose** the frame, the design, and its background color or image when it uses one, and **approve** the cover | No | design-reel-cover |
 | 14 | Caption | A caption per channel, and the alternative text of photos and carousels | The captions in `piece.md` | **Approve** them | No | write-caption |
 | 15 | Publication | The plan of each channel, then the post in its queue or published | The links in `piece.md` | **Authorize** it | No | schedule-social-piece, or the workspace's own way |
 
