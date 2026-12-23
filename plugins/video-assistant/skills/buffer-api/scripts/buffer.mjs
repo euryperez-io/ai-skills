@@ -625,8 +625,8 @@ async function cmdMedia(sub, rest, flags) {
   }
   fail('usage: buffer media list | put <file> | del <url> [--yes] | cleanup [--posts id,id] [--yes]');
 }
-async function cmdRaw(rest, flags) {
-  const q = rest.join(' ') || (flags.file ? fs.readFileSync(String(flags.file), 'utf8') : fail('usage: buffer raw \'query{…}\' [--vars \'{…}\'] (mutations with --yes)'));
+async function cmdRaw(query, flags) {
+  const q = query ||(flags.file ? fs.readFileSync(String(flags.file), 'utf8') : fail('usage: buffer raw \'query{…}\' [--vars \'{…}\'] (mutations with --yes)'));
   const vars = flags.vars ? JSON.parse(String(flags.vars)) : {};
   if (/^\s*mutation/i.test(q) && !flags.yes) { out({ plan: { mutation: q, variables: vars } }); log('rehearsal: this is a mutation; repeat with --yes'); return; }
   out(await gql(q, vars));
@@ -658,8 +658,15 @@ Environment: BUFFER_API_KEY (required for API calls); to upload local media, BUF
   BUFFER_STATE_DIR (default <workspace>/.buffer-state), WORKSPACE_ROOT (default: the folder with video-assistant.json),
   BUFFER_API_URL (default https://api.buffer.com), BUFFER_ORGANIZATION (id or name; default: the account's first).`;
 
+// How many words each command takes after its name, subcommand included. One left over is usually the value of an on-off
+// flag ("--yes maybe"): ignoring it would publish or delete.
+const WORDS = { whoami: 0, doctor: 0, channels: 0, queue: 0, posts: 1, post: 2, 'post create': 1, metrics: 1, 'metrics post': 2,
+  ideas: 1, media: 1, 'media put': 2, 'media del': 2, raw: 1 };
+
 async function main() {
   const { pos, flags } = parseArgs(process.argv.slice(2)); const [c1, c2, ...rest] = pos;
+  const extra = pos[1 + (c1 === 'raw' && flags.file ? 0 : WORDS[`${c1} ${c2}`] ?? WORDS[c1] ?? Infinity)];
+  if (extra !== undefined) fail(`unexpected "${extra}" in ${c1}: --yes and the other on-off flags take no value, or true or false (buffer help)`);
   switch (c1) {
     case 'whoami': { const a = await account(); out({ id: a.id, time_zone: a.timezone, organization: (await organization()).id, organizations: a.organizations.map(o => ({ id: o.id, name: o.name, channels: o.channelCount })), quota: lastRate }); break; }
     case 'doctor': await cmdDoctor(flags); break;
@@ -676,7 +683,7 @@ async function main() {
     case 'metrics': await cmdMetrics(c2, rest, flags); break;
     case 'ideas': await cmdIdeas(c2, flags); break;
     case 'media': await cmdMedia(c2, rest, flags); break;
-    case 'raw': await cmdRaw([c2, ...rest].filter(Boolean), flags); break;
+    case 'raw': await cmdRaw(c2, flags); break;
     case undefined: case 'help': case '--help': console.log(HELP); break;
     default: fail(`unknown command: ${c1}\n${HELP}`);
   }
