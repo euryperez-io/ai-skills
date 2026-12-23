@@ -2,6 +2,28 @@
 
 All notable changes to the video-assistant plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.10.0] - 2026-12-23
+
+### Added
+
+- `buffer media cleanup --posts <id>,<id>` limits the cleanup to the files those posts use.
+
+### Changed
+
+- `--yes=false` and `--yes false` leave the flag off in `buffer` and `schedule`, like `--now`, `--force`, `--write` and the other on-off flags. Any other value is an error, written as `--yes=maybe` or as `--yes maybe`. Before, every value counted as yes.
+- `buffer` and `schedule` stop at a word the command does not take, instead of ignoring it and going on. `buffer raw` takes the query as one quoted word.
+- A date or time that does not exist is refused instead of moved to another one, and so is an hour the clock change skips or repeats.
+- When a piece has slides and a video without its name in `export/`, Instagram is blocked until the video is named or taken out, instead of going with the video.
+
+### Fixed
+
+- `buffer raw` without `--yes` sends only what is certainly a read-only query. Before, a mutation after a comment, a fragment or another operation was sent.
+- `--check` rules over `--yes` and `--write` in `buffer` and `schedule`: with both, nothing is scheduled, edited or deleted. Before, `schedule run --check --yes` scheduled.
+- A channel written twice in `--channels` creates one post, not two.
+- `schedule sync <piece> --write` deletes only the uploaded files of that piece's posts.
+- A carousel with PNG and JPEG slides goes whole, instead of only with the PNG ones, and a missing or repeated slide number blocks it.
+- When Buffer does not answer for a queue, `schedule run` stops before scheduling on any channel.
+
 ## [1.9.0] - 2026-12-22
 
 ### Added

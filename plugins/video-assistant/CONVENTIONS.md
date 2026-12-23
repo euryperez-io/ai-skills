@@ -125,7 +125,7 @@ social/YYYY-MM-DD-slug/
     compressed-audio.json the approved listening of the export as the platforms compress it: export, sha1, generated, files, moments, listened (edit-short-video; schedule-social-piece reads it)
     project/              the HyperFrames project: clip.mp4 or voice.wav, cut.json and assets/ (sfx/, music/)
     tests/                test renders, frame reviews and compressed-audio/
-  slides/                 approved carousel slides 01.png, 02.png… (schedule-social-piece converts them to export/01.jpg…)
+  slides/                 approved carousel slides 01.png, 02.png… numbered in a row, one file each, PNG or JPEG (schedule-social-piece converts the PNG ones to export/01.jpg…)
   cover-src/              cover sources: frames/, generated/ (design-reel-cover)
   export/<slug>-<channel>.mp4   the deliverables; for a carousel, 01.jpg…
 ```

@@ -57,10 +57,10 @@ key · 4 rate limit.
 ## Rules
 
 - Reads need no confirmation. Every write (creating, editing or deleting
-  posts, creating ideas, `media del`, `media cleanup`, `raw mutation`) is
-  first rehearsed without `--yes`, the full plan is presented to the user
-  and authorized, run once with `--yes` and verified with a read (`post
-  get`, `queue`). A plan that carries a caption or other long text is
+  posts, creating ideas, `media del`, `media cleanup`, `raw` with anything
+  that is not certainly a read-only query) is first rehearsed without
+  `--yes`, the full plan is presented to the user and authorized, run once
+  with `--yes` and verified with a read (`post get`, `queue`). A plan that carries a caption or other long text is
   approved in the chat, right below the plan, because a structured question
   dialog can hide the chat; a short one can go through the agent's
   structured question tool (for example `AskUserQuestion`).
@@ -76,6 +76,8 @@ key · 4 rate limit.
   without a post, so the real run reuses it instead of uploading it again
   (`media cleanup` deletes it after 24 h if nothing used it). It can be used
   without approval to validate on the server, reporting that it was done.
+  It rules over `--yes`: a command with both publishes, edits and deletes
+  nothing.
 - Scheduling is a deferred public action: whatever enters the queue goes out
   on its own at its time. Never schedule without an approved piece record
   (`social/<YYYY-MM-DD-slug>/piece.md`) or without the user
@@ -83,7 +85,12 @@ key · 4 rate limit.
 - The time is always written as `YYYY-MM-DD HH:MM` in the zone given by
   `--tz` or the configured one, and the CLI converts it to UTC. When
   presenting the plan, show the local time with its zone, and the secondary
-  zone if there is one.
+  zone if there is one. It refuses a date or time that does not exist and
+  an hour the clock change skips or repeats: for one that happens twice, ask
+  the user which and give it with `--tz UTC`.
+- On-off flags (`--yes`, `--check`, `--draft`, `--notify`, `--ai`…) are on
+  when present; `--yes=false` and `--yes false` leave them off, and any value
+  other than true or false is an error.
 - Never print or log the key or a media store token. If one appears in an
   output, it is a bug: fix it in `buffer.mjs` before continuing.
 - Keep a single API key and no MCP: every key and MCP connection of an
@@ -150,7 +157,8 @@ problem: tell the user which posts fill it before anything else is prepared.
 - `buffer media cleanup` shows which uploaded files can be deleted: those
   whose posts are all sent or deleted, and those that have gone more than
   24 h without a post. It keeps any file with a pending post or a post with
-  an error. Deletes with `--yes`.
+  an error. Deletes with `--yes`. `--posts <id>,<id>` limits it to the files
+  those posts use.
 
 ## Metrics and ideas
 
