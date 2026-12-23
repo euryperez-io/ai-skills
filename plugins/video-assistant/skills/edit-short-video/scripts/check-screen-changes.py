@@ -59,7 +59,7 @@ if args.overlaps:
     try:
         declared = json.load(open(args.overlaps, encoding="utf-8"))
         for d in declared:
-            if not (float(d["start"]) < float(d["end"]) and str(d["reason"]).strip()):
+            if not (float(d["start"]) < float(d["end"]) and isinstance(d["reason"], str) and d["reason"].strip()):
                 raise ValueError("each one needs start, a later end and its reason")
     except (OSError, ValueError, KeyError, TypeError) as e:
         stop(f"{args.overlaps}: {e!r}")
@@ -116,9 +116,9 @@ def other_screen(now, power, frame, sparse):
 def seen_at(t):
     """How much of another screen shows in this frame, and how much of the frame is not that screen."""
     before, after = max(0, t - SPAN), min(total - 1, t + SPAN)
-    moved = np.abs(blocks[before] - blocks[after]).max(1) > 10
+    moved, either = np.abs(blocks[before] - blocks[after]).max(1) > 10, drawn[before] | drawn[after]
     sparse = moved.mean() < CHANGE
-    if sparse and (moved.mean() < SPARSE or moved[drawn[before] | drawn[after]].mean() < MOST):
+    if sparse and (moved.mean() < SPARSE or (moved & either).sum() < MOST * either.sum()):
         return 0, 0
     now = zones(gray[t])
     power, best = energy(now, now), (0, 0)

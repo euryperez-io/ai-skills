@@ -198,9 +198,10 @@ exit 0""")
         self.assertIn("has not listened", listen(own, "--check").stderr)
         self.assertRegex(blocked()["tiktok"], "not listened and approved")
         tests = json.loads(state.read_text())
-        tests["exports"]["export/item-tiktok.mp4"]["measured"] = {"date": "2026-01-02", "measures": {"words": 8}}
-        state.write_text(json.dumps(tests))
-        self.assertEqual(blocked(), {})
+        for measured in (True, {"date": "2026-01-02"}, {"measures": {"words": 8}}, {"date": "2026-01-02", "measures": {"words": 8}}):
+            tests["exports"]["export/item-tiktok.mp4"]["measured"] = measured
+            state.write_text(json.dumps(tests))
+            self.assertEqual(set(blocked()), set() if measured is not True and len(measured) == 2 else {"tiktok"})
         self.assertIn("accepted by measurements on 2026-01-02: nobody has listened", self.schedule("plan", "item").stdout)
         self.assertEqual(listen(own, "--listened").returncode, 0)
         self.assertEqual([listen(f, "--check").returncode for f in (folder / "export/item.mp4", own)], [0, 0])

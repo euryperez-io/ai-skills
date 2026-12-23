@@ -213,7 +213,7 @@ function compressedAudioCheck(dir, file) {
         const same = Object.values(tests).filter((t) => t.sha1 === sha1);
         if (!same.length) res.problem = tests[path.relative(dir, file)] ? `the export changed after its compressed-audio test: ${fix}` : `the export has no compressed-audio listening: ${fix}`;
         else if (!same.some((t) => t.listened)) {
-          const byMeasures = same.find((t) => t.measured);
+          const byMeasures = same.find((t) => t.measured?.date && t.measured.measures instanceof Object);
           if (byMeasures) res.warning = `the compressed audio was accepted by measurements on ${byMeasures.measured.date}: nobody has listened to it`;
           else res.problem = `the compressed-audio test is not listened and approved: ${fix}`;
         }

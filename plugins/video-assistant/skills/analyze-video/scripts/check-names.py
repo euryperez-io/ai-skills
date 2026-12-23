@@ -2,12 +2,13 @@
 """Finds a pause inside the name of a company or a product in a voice recording, which a synthetic or cloned voice makes
 where the name joins two words ("Crumb… Theory").
 
-Usage: uv run -q --python 3.11 --with numpy python check-names.py <audio> <words.json> [--names "Name One, Name Two"]
+Usage: uv run -q --python 3.11 --with numpy python check-names.py <audio> <words.json or cut.json> [--names "One, Two"]
          [--pause S] [--under DB]
 
-<words.json> is the transcript with word times of that audio (transcribe.sh). The names are the ones of --names or, without
-it, "transcription.vocabulary" in video-assistant.json. A name is found however the transcript splits it ("CrumbTheory",
-"Crumb Theory"), and whatever its accents and capitals.
+<words.json> is the transcript with word times of that audio (transcribe.sh); cut.json, the one written with a voice.wav.
+The names are the ones of --names or, without it, "transcription.vocabulary" in video-assistant.json. A name is found
+however the transcript splits it ("CrumbTheory", "Crumb Theory"), and whatever its accents and capitals. Where one name
+starts with another, the longer one counts.
 A pause is a stretch inside the name, with voice before and after it, that stays --under DB (18) below the level of the
 voice for --pause S (0.06) or longer: a consonant that closes the mouth is shorter or not that quiet.
 Exit code 0 every name found is said in one go; 1 one has a pause: say it again, with the spelling or the reading that
@@ -49,7 +50,10 @@ wanted = {letters(n): n for n in names if letters(n)}
 if not wanted:
     stop('no names: pass --names or set "transcription.vocabulary" in video-assistant.json')
 try:
-    words = [(w["word"], float(w["start"]), float(w["end"])) for w in json.load(open(args.words, encoding="utf-8"))]
+    said = json.load(open(args.words, encoding="utf-8"))
+    if isinstance(said, dict):               # cut.json
+        said = [{"word": w["w"], "start": w["t0"], "end": w["t1"]} for segment in said["segments"] for w in segment["words"]]
+    words = [(w["word"], float(w["start"]), float(w["end"])) for w in said]
 except (OSError, ValueError, KeyError, TypeError) as e:
     stop(f"{args.words}: {e!r}")
 raw = subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-i", args.audio, "-ac", "1", "-ar", str(RATE), "-f", "f32le", "-"],
@@ -76,16 +80,17 @@ def pause_in(start, end):
 
 found = paused = 0
 for i in range(len(words)):
-    said = ""
+    said = name = ""
     for j in range(i, min(i + 6, len(words))):
         said += letters(words[j][0])
-        if said in wanted:
-            found += 1
-            when, length = pause_in(words[i][1], words[j][2])
-            bad = length >= args.pause
-            paused += bad
-            print(f"{'FAIL' if bad else 'ok  '} {words[i][1]:.2f} s: {wanted[said]}" + (f", a pause of {length:.2f} s inside, at {when:.2f} s" if bad else ""))
-            break
+        if said in wanted and said != name:
+            name, end = said, words[j][2]
+    if name:
+        found += 1
+        when, length = pause_in(words[i][1], end)
+        bad = length >= args.pause
+        paused += bad
+        print(f"{'FAIL' if bad else 'ok  '} {words[i][1]:.2f} s: {wanted[name]}" + (f", a pause of {length:.2f} s inside, at {when:.2f} s" if bad else ""))
 if not found:
     stop("none of the names is in the transcript: check how it writes them and pass them with --names")
 sys.exit(1 if paused else 0)

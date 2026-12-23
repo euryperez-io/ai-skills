@@ -31,8 +31,8 @@ class Workspace(unittest.TestCase):
     def config(self, **groups):
         (self.root / "video-assistant.json").write_text(json.dumps(groups))
 
-    def command(self, *args):
-        result = subprocess.run(args, cwd=self.root, env=self.env, capture_output=True, text=True)
+    def command(self, *args, cwd=None):
+        result = subprocess.run(args, cwd=cwd or self.root, env=self.env, capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         return result.stdout
 
@@ -829,11 +829,17 @@ esac"""}.items():
         self.env["TRANSCRIBE_COMMAND"] = f"python3 -c 'print(open(\"{said}\").read())'"
         test, state = [sys.executable, EDIT / "compressed-audio-test.py", "piece"], self.root / "piece/edit/compressed-audio.json"
         sha = hashlib.sha1((self.root / "piece/export/final.mp4").read_bytes()).hexdigest()
-        state.write_text(json.dumps({"exports": {"export/final.mp4": {"sha1": sha, "files": ["edit/tests/low.mp4"], "listened": None}}}))
+        untested = json.dumps({"exports": {"export/final.mp4": {"sha1": sha, "files": ["edit/tests/low.mp4"], "listened": None}}})
+        state.write_text(untested)
 
         tone("piece/edit/tests/low.mp4", "-af", "volume=enable='between(t,2,3)':volume=0.05")
         self.assertRegex(self.refused(*test, "--measured"), "not accepted: .*level changes at second 2")
         self.assertIn("has not listened", self.refused(*test, "--check"))
+
+        for part in (True, {"date": "2026-01-02"}, {"measures": {"words": 8}}):
+            state.write_text(json.dumps({"exports": {"export/final.mp4": {"sha1": sha, "listened": None, "measured": part}}}))
+            self.assertIn("has not listened", self.refused(*test, "--check"))
+        state.write_text(untested)
 
         tone("piece/edit/tests/low.mp4", "-b:a", "48k")
         self.assertIn("not by ear", self.command(*test, "--measured"))
@@ -842,6 +848,13 @@ esac"""}.items():
         self.assertIsNone(kept["listened"])
         self.assertEqual(set(kept["measured"]), {"date", "measures"})
         self.assertEqual((kept["measured"]["measures"]["words"], kept["measured"]["measures"]["files"][0]["words"]), (8, 1.0))
+
+        # Without any sound there is nothing to measure.
+        tone("piece/export/final.mp4", "-af", "volume=0")
+        shutil.copy(self.root / "piece/export/final.mp4", self.root / "piece/edit/tests/low.mp4")
+        state.write_text(untested.replace(sha, hashlib.sha1((self.root / "piece/export/final.mp4").read_bytes()).hexdigest()))
+        self.assertIn("no sound", self.refused(*test, "--measured"))
+        self.assertNotIn("measured", state.read_text())
 
     def test_double_image(self):
         """A clean cut between two screens passes; a fade shows both at once and has to be asked for by the piece."""
@@ -862,10 +875,10 @@ esac"""}.items():
         video("small-fade.mp4", "[0][1]xfade=transition=fade:duration=0.4:offset=1.6")
         self.command(*self.with_numpy(check, "small-cut.mp4"))
         self.assertIn("two screens at once", self.refused(*self.with_numpy(check, "small-fade.mp4")))
-        for reason, passes in (("the series intro dissolves over the shot", True), ("", False)):
+        for reason in ("the series intro dissolves over the shot", "", None, False):
             (self.root / "overlaps.json").write_text(json.dumps([{"start": 1.5, "end": 2.1, "reason": reason}]))
             run = self.with_numpy(check, "fade.mp4", "--overlaps", "overlaps.json")
-            self.assertIn("series intro", self.command(*run)) if passes else self.refused(*run)
+            self.assertIn("series intro", self.command(*run)) if reason else self.assertIn("needs start", self.refused(*run))
 
     def test_another_brand(self):
         """What a piece must not carry comes from what each workspace declares, and the brand a piece is about is expected."""
@@ -891,9 +904,20 @@ esac"""}.items():
         self.assertRegex(said, "#4286F2 in .* is a color of Rye & Co")
         record.write_text("# Item\n- Status: draft\n- Brands: Rye & Co\n")
         self.assertIn("the piece is about Rye & Co", self.command(*check))
+        for folder, here in (("social/item", "."), ("social/item/edit/project", "."), ("social/item/edit", "project")):
+            self.assertIn("the piece is about Rye & Co", self.command(*check[:-1], here, cwd=self.root / folder))
         record.write_text("# Item\n")
         page.write_text('<style>b{color:#E76D34;background:#222}</style><audio src="own.wav"></audio>')
         self.assertIn("none of another brand", self.command(*check))
+        # An icon as build-visual.py writes it, and what only looks like a color: a number of five digits and an entity.
+        outline = "M10 10" + "".join(f"L{n * 7 % 90} {n * 13 % 90}" for n in range(20)) + "Z"
+        for file in ("other/sounds/mark.svg", "social/item/edit/project/s1.svg"):
+            (self.root / file).write_text(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 99 99"><path d="{outline}"/></svg>')
+        (self.root / "other/video-assistant.json").write_text(json.dumps({"identity": {"name": "Rye & Co", "logos": ["sounds/mark.svg"], "colors": ["#4285F4", "#8217"]}}))
+        page.write_text('<b>Order #88221, it&#8217;s ready</b>')
+        self.assertIn("none of another brand", self.command(*check))
+        page.write_text('<div style="mask-image:url(&quot;s1.svg&quot;)"></div>')
+        self.assertIn("s1.svg is the logo of Rye & Co", self.refused(*check))
         self.config(identity={"name": "Crumb Theory", "others": ["missing"]})
         self.assertIn("UNREAD missing", self.refused(*check))
 
@@ -907,6 +931,13 @@ esac"""}.items():
         self.assertIn("Crumb Theory", self.command(*self.with_numpy(check, "joined.wav", "words.json")))
         self.assertRegex(self.refused(*self.with_numpy(check, "paused.wav", "words.json")), r"Crumb Theory, a pause of 0\.\d+ s inside")
         self.assertIn("none of the names", self.refused(*self.with_numpy(check, "joined.wav", "words.json", "--names", "Sourdough")))
+        # A name that starts with another one is checked whole, and the words can come from the cut of the voice.
+        self.assertRegex(self.refused(*self.with_numpy(check, "paused.wav", "words.json", "--names", "Crumb, Crumb Theory")), "Crumb Theory, a pause")
+        (self.root / "source/recording").mkdir(parents=True)
+        shutil.copy(self.root / "paused.wav", self.root / "source/recording")
+        (self.root / "cuts.json").write_text(json.dumps({"file": "paused.wav", "segments": [{"start": 0, "end": 2.5}]}))
+        self.command(sys.executable, EDIT / "build-cut.py", "single", ".", "cuts.json", "--voice-only", "--words", "words.json")
+        self.assertRegex(self.refused(*self.with_numpy(check, "edit/project/voice.wav", "edit/project/cut.json")), "Crumb Theory, a pause")
 
     def test_hook_list_and_presenter(self):
         (self.root / "script.md").write_text("# Test\n- Hook: B2 Direct promise: \"Bread in one bowl.\"\n## For recording\n"

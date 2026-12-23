@@ -22,6 +22,7 @@ Exit code 0 nothing of another brand; 1 something is; 2 a brand or a file could 
 """
 import argparse
 import glob
+import html
 import json
 import os
 from pathlib import Path
@@ -131,7 +132,7 @@ def draws_alike(a, b):
 
 # ---------- colors ----------
 def rgb(value):
-    if m := re.fullmatch(r"#([0-9a-fA-F]{3,8})", value.strip()):
+    if m := re.fullmatch(r"#([0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})", value.strip()):
         h = m[1] if len(m[1]) > 4 else "".join(c * 2 for c in m[1])
         return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
     if m := re.match(r"rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)", value.strip()):
@@ -186,7 +187,7 @@ own = declared(root)
 if not own or not own.get("others"):
     print('check-brand: nothing to compare with: "identity" in video-assistant.json names no "others"')
     sys.exit(0)
-piece = Path(args.piece)
+piece = Path(args.piece).resolve()
 if not piece.is_dir():
     stop(f"folder not found: {piece}")
 
@@ -217,7 +218,7 @@ pages = [p for p in project.rglob("*") if p.suffix in (".html", ".css", ".js", "
          and p.stat().st_size < 3e6]
 used, colors, outlines = set(), {}, {}
 for page in pages:
-    text = page.read_text(encoding="utf-8", errors="replace")
+    text = html.unescape(page.read_text(encoding="utf-8", errors="replace"))
     for name in re.findall(r"""["'(]([^"'()<>\n]+\.(?:wav|mp3|m4a|ogg|flac|png|jpe?g|webp|svg))(?:[?#][^"')]*)?["')]""", text, re.I):
         used.update(f.resolve() for f in (page.parent / name, project / name) if f.is_file())
     if page.suffix in (".html", ".css"):

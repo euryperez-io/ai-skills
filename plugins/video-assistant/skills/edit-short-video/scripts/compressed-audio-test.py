@@ -153,6 +153,8 @@ def sound_of(path):
     loud, peak = re.search(r"I:\s*(-?[\d.]+|-inf) LUFS", summary), re.search(r"Peak:\s*(-?[\d.]+|-inf) dBFS", summary)
     if done.returncode or not loud or not peak:
         fail(f"could not measure the audio of {path}")
+    if not math.isfinite(float(loud[1])) or not math.isfinite(float(peak[1])):
+        fail(f"{path} has no sound: there is nothing to accept")
     samples = array.array("h", done.stdout[:len(done.stdout) // 2 * 2])
     if sys.byteorder == "big":
         samples.byteswap()
@@ -209,10 +211,11 @@ if args.listened or args.measured or args.check:
     if test.get("sha1") != sha1(video):
         fail("the deliverable changed after the test: run it again and listen again")
     if args.check:
+        record = test.get("measured")
         if test.get("listened"):
             print(f"approved by ear on {test['listened']}: {video}")
-        elif test.get("measured"):
-            print(f"accepted by measurements on {test['measured']['date']}, nobody has listened to it: {video}")
+        elif isinstance(record, dict) and record.get("date") and isinstance(record.get("measures"), dict):
+            print(f"accepted by measurements on {record['date']}, nobody has listened to it: {video}")
         else:
             fail("the user has not listened to it and approved it yet: --listened (or --measured, if they asked to go on without listening)")
         sys.exit(0)
