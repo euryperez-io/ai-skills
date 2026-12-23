@@ -59,10 +59,14 @@ However it is published, the same contract holds, also for the workspace's own s
 
 `script.approach` in `video-assistant.json` says how a piece is told, in its hook, script, on-screen text, cover and caption:
 
-- **Direct** (`"direct"`, the default). First the idea or the concrete problem, then what to do or what is gained, and the action. A news piece gives the news and explains it, with no lesson or stance the user did not ask for. It speaks to the person who watches, in sentences understood the first time. No characters, imagined scenes, opening metaphors, suspense, or closing lines that sound good and say nothing. A real case fits as proof, in one sentence, without becoming the structure. Direct removes the detour, never the warmth, the humor or the concrete examples.
+- **Direct** (`"direct"`, the default). First the idea or the concrete problem, then what to do or what is gained, and the action. A news piece gives the news and explains it, with no lesson or stance the user did not ask for. It speaks to the person who watches, in sentences understood the first time. No characters, imagined scenes, opening metaphors, suspense, or closing lines that sound good and say nothing. A real case fits as proof, in one sentence, without becoming the structure. Direct removes the detour, never the warmth, the humor or the concrete examples. Names and titles say what the thing is, also those of a guide or a resource.
 - **Story** (`"story"`). A story is the thread of the piece: someone in a situation, what goes wrong, what changes.
 
 With `direct`, a piece is a story only when the user asks for it (a sketch is one), or when it is offered as an alternative that says why it wins in this piece; it is never the recommended option. The approach agreed for the piece goes in "Concept" of `script.md`, and every review checks the piece against it.
+
+## Proof
+
+What a piece presents as proof, in the voice, on screen, in the hook, the cover or the caption, is data from the official source or real work by others, with the source on screen. Nothing made for the piece is ever proof: a before and after of its own, "a test we ran", a screen built or generated for it. It may illustrate, and it is said as what it is. The creator's experience is told as an experience, not as what proves a claim. Without proof, the claim is lowered or comes out; no proof is produced for it.
 
 ## Show it and keep it
 

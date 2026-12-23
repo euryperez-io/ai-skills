@@ -26,7 +26,7 @@ Both lists are Hormozi's, from [notes on *$100M Leads*](https://www.maxmednik.co
 | P7 | Turn the camera to reveal | From selfie to the object, synced with the key word |
 | P8 | Imperfect first frame | Keep the natural second before "being ready" |
 | P9 | POV or "When…" headline (narrative) | Camera at eye level and "POV:" on screen, or a "When…" line: the text sets the scene in zero seconds |
-| P10 | Before and after | The transformation at the start, in split screen or with a cut |
+| P10 | Before and after | A real transformation, with its source, at the start, in split screen or with a cut |
 | P11 | Sound with gesture | An SFX synced with the gesture or with the entry of the text |
 | P12 | Voice contrast | Start mid-sentence, drop or raise the tone |
 | P13 | Movement in the first 2 seconds | A zoom, a gesture, a cut, an object entering or a change of shot, so the frame is never still |

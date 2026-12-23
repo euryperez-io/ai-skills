@@ -2,6 +2,32 @@
 
 All notable changes to the video-assistant plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.15.0] - 2026-12-23
+
+### Added
+
+- "Proof" in `PROCESS.md`: what a piece presents as proof is data from the official source or real work by others, with the source on screen. Nothing made for the piece (a before and after of its own, "a test we ran", a built screen) is.
+- `scripts/verify-music-end.py`: measures on the bed and on the exported file that the music goes down little by little and dies on the last frame, without a cut, a jump or a silence before it.
+- `scripts/check-cutout.py`: measures how far the edge of the head jumps between frames in a cutout, and fails above 6 px.
+- Phones on screen look like one in use, every click has its reaction and leaves its new state, and labels over someone else's footage are short and carry the author's handle.
+- Hooks: an affirmative headline that reads as a question in capitals is rewritten. Scripts: a figure of cost or improvement says compared with what, examples are told by what they achieve, and names and titles say what the thing is.
+- 3D letters seen from above get a camera that comes down until they read clean, and an object in front of a word is whole or the letters show complete.
+
+### Changed
+
+- An educational piece says early what the viewer loses or gains, before how anything works inside, with a single example from the problem to the solution and nothing its audience already knows.
+- `cutout.py` cuts the head apart at full resolution and steadies the mask over three frames in the `portrait` and `command` engines, which take about twice as long.
+- Labels come from the visual world of the piece, without a box; the generic card (rounded box, side bar, pill) goes in only when the brand guide or the user asks for it. In a visual video, `pill` is still the key of that label.
+- The strongest shot of the material opens the piece and the title never covers it. A title is clean typography or an object of the scene, never 3D by default, and the scenery never covers what has to be read.
+- The brand's text color over its accent wins over any contrast check.
+- The length of a music bed goes from its entry to the last frame, and `music-loop.py` fades it over 2 s instead of 0.4 s.
+- `build-visual.py` stops when the music is shorter than the piece instead of repeating it from its start.
+
+### Removed
+
+- Cutting the music dead, also as the punchline of a sketch.
+- The advice to prove a claim with a test, a before and after or a demo of the creator's own, in the research, the script, the hooks and the cover.
+
 ## [1.14.0] - 2026-12-23
 
 ### Added

@@ -2,7 +2,7 @@
 """Turns a song into a music bed of any length that loops without audible cuts, for a piece longer than the track.
 
 Usage: uv run -q --with librosa --with soundfile python -I music-loop.py <song> --bpm <N> --length <seconds>
-       --out <bed.wav> [--crossfade 0.3] [--fade 0.4] [--beats-per-bar 4]
+       --out <bed.wav> [--crossfade 0.3] [--fade 2] [--beats-per-bar 4]
 
 How it loops: it finds the song's body (after the intro and before the ending, which in many tracks and generated
 songs is a fade of several seconds) and lays a bar grid on it: beats tracked near the given BPM (folded when the
@@ -141,10 +141,10 @@ def main():
     p = argparse.ArgumentParser(description="Loops a song into a music bed of a given length, on whole bars.")
     p.add_argument("song")
     p.add_argument("--bpm", type=float, required=True)
-    p.add_argument("--length", type=float, required=True, help="seconds of the bed")
+    p.add_argument("--length", type=float, required=True, help="seconds of the bed: from where the music enters to the last frame of the video")
     p.add_argument("--out", required=True)
     p.add_argument("--crossfade", type=float, default=0.3)
-    p.add_argument("--fade", type=float, default=0.4, help="final fade in seconds (about 3 if the piece loops)")
+    p.add_argument("--fade", type=float, default=2, help="final fade in seconds (about 3 if the piece loops)")
     p.add_argument("--beats-per-bar", type=int, default=4)
     a = p.parse_args()
     if not os.path.isfile(a.song):

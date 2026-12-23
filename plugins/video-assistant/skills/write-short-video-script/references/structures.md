@@ -24,13 +24,13 @@ The beats follow one thread: each one answers what the previous one leaves the v
 
 ### Educational talking head
 
-To explain an idea, a mental model or a decision.
+To explain an idea, a mental model or a decision: one lesson, one idea per screen and a single example that goes from the problem to the solution. What this audience already knows is not explained.
 
 1. Hook: result first, direct promise, common mistake or real question.
-2. Promise: what to do about it, or what is gained.
-3. Beat 1: the cause, in one sentence, with an example on screen.
-4. Beat 2: what to do, shown while it is explained.
-5. Beat 3: the proof that it works (a test, a figure, a before and after).
+2. Promise: what the viewer loses or gains, before how anything works inside, and what to do about it.
+3. Beat 1: the cause, in one sentence, with the example on screen. How it works inside comes in only as far as it changes what the viewer does.
+4. Beat 2: what to do, shown on the same example, with the contrast said plainly ("every Monday" against "once").
+5. Beat 3: the proof that it works ("Proof" in the plugin's `PROCESS.md`).
 6. Nuance: the limit or the case where it does not apply, in one sentence.
 7. Payoff: the reusable rule or the experiment the person can do today.
 
@@ -50,7 +50,7 @@ An announcement or a release, told so that anyone understands it. That is what m
 
 PAS structure (pain, agitate, solve) without sounding like a sale.
 
-1. Hook: the result working at second 0, or before and after in split screen.
+1. Hook: the result working at second 0.
 2. Pain: the concrete friction the tool removes, in a sentence the audience recognizes.
 3. Demo: show the main path while narrating; each step on screen is a beat. Inside the demo, the sentence with a benefit falls when its result is already on screen, never before; the opening promise is not affected. Only what is needed to understand; not a full tutorial.
 4. Limit: what it does not do, what it cost, when it is not a good fit. Saying what something cannot do is what gives the demo credibility.
@@ -72,7 +72,7 @@ Separate fact, inference and opinion from the second sentence on. No provoking f
 
 ### Build in public
 
-What was learned first, then the project that proves it.
+What was learned first, then the project it comes from, told as the creator's experience.
 
 1. Hook: the result, the figure or the decision, with the work on screen.
 2. The problem it solves, in a sentence.
@@ -113,7 +113,7 @@ Its argument comes before the plan (whose problem, what it costs them, what chan
 1. Hook: the problem as the person lives it, or the result they want, naming the situation and never blaming them. No "POV:" and no reproach ("you're doing it wrong", "stop wasting money").
 2. Cost: what the problem takes from them, with a concrete case. Problem and cost take about 8 to 10 seconds.
 3. Solution: what changes with the offer, shown working. Promise only what the buyer can check before paying: in the demo they are offered or, without one, in a trial, a sample or a real result.
-4. Proof: a real result, a client who agreed to appear or the product doing it. Never an invented figure or testimonial.
+4. Proof: the real result of a client who agreed to appear, or the real product doing it. Never an invented figure or testimonial, nor a screen built for the piece.
 5. Objection: the main one, answered in a sentence with its proof.
 6. CTA: one concrete action, with where and how ("write to us by message with the date of your event"), never "find out more". When it asks for a demo, it names what they will check in it.
 

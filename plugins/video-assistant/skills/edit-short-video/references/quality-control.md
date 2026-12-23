@@ -9,13 +9,13 @@ No frame, preview, render or deliverable reaches the user before this gate passe
 - **The sections.** `edit/layouts.json` lists every section of the piece with its layout (`split`, `full-camera`, `graphic-only`, `around`, `cutout` or `scene`) and its times in the composition, written from the approved layer map; a split section also declares where its subtitle goes (its box at the seam, or `false` below the face); at the visual test each section names its `snapshot` frame in `image` instead. The format is in `scripts/check-layouts.py --help`.
 - **The run.** On a render, `scripts/check-render.sh <render> edit/layouts.json edit/tests/layouts --cut edit/project/cut.json [--speed S] [--bg "<dark background>"] --references edit/tests/layouts/approved` checks the strips and the layouts together, with a frame of every take of every section (at least one every 4 s); `--speed` is the speed `final-encode.sh` applied, for the deliverable, and `--cut none` is for a video without a cut (the stand-in of visuals built before the recording). At the visual test, `uv run -q --python 3.11 --with numpy --with pillow --with "rembg[cpu]" --with "mediapipe<0.10.22" python <skill-dir>/scripts/check-layouts.py edit/layouts.json edit/tests/layouts --bg "<dark background>"`. Exit code 0 passes; 1 is a failing frame; 2 means something could not be measured or compared (a layout without its approved frame in `--references`), which is not a pass either.
 - **What it measures.** On the creator's real silhouette: present where a layout has them and absent in graphic only; the head never cut by a straight line (a box or a card edge), also on every frame of a change of mode into or out of split view, where the head leaves and enters whole with its card; in split view, the head sticking out at least 100 px above the edge (the floor of the check; the design's 150 to 250 px is checked by eye against the reference), the card reaching both sides of the frame and the hair 40 px or more from the subtitle at the seam. These checks catch the usual failures, not every one.
-- **What the eye checks.** `edit/tests/layouts/layouts.png` sets each layout's frames next to its approved references: the piece's own, which are the frames of each layout the user approved at the visual test, saved as `edit/tests/layouts/approved/<layout>.jpg` (`split.jpg`, `full-camera.jpg`…) and passed with `--references edit/tests/layouts/approved` on every later run, and the plugin's in `assets/layout-references/` for split view, full camera and graphic only. Each frame has the structure of its reference (positions, spacing, what sticks out of the card and what hides, the subtitle centered in the seam, the pill on the window's corner), the creator whole, and the safe zone, the button column and the subtitle floor clear (drawn on every frame). `layouts.md` holds the measurements and this checklist, ticked before showing.
+- **What the eye checks.** `edit/tests/layouts/layouts.png` sets each layout's frames next to its approved references: the piece's own, which are the frames of each layout the user approved at the visual test, saved as `edit/tests/layouts/approved/<layout>.jpg` (`split.jpg`, `full-camera.jpg`…) and passed with `--references edit/tests/layouts/approved` on every later run, and the plugin's in `assets/layout-references/` for split view, full camera and graphic only. Each frame has the structure of its reference (positions, spacing, what sticks out of the card and what hides, the subtitle centered in the seam, the label on the window's corner), the creator whole, and the safe zone, the button column and the subtitle floor clear (drawn on every frame). `layouts.md` holds the measurements and this checklist, ticked before showing.
 
 ## Render review
 
 Composition, before rendering:
 
-- `check` with no errors. A lint error can switch off the layout and overlap audits, which then report 0 samples as if everything were fine.
+- `check` with no errors, except the known one of `references/hyperframes/render.md`. A lint error can switch off the layout and overlap audits, which then report 0 samples as if everything were fine.
 - Overlap warnings are reviewed one by one. What is intentional is marked with `data-layout-allow-overlap` on the specific block, so that any new warning is a real problem.
 
 Image, on the render:
@@ -30,6 +30,7 @@ Audio, measured on the render:
 - First syllable of each line: the level of the first 0.3 s of each take matches that of the voice clip without effects or music. If a cut hit raises or masks it, shorten its tail so it ends before the first syllable.
 - `scripts/verify-sfx.py` clean: every effect at least 6 dB under the voice in a word it overlaps, at least 10 dB for cut hits. A run that reports no effects checked is a failure, not a pass.
 - Survives the platforms' compression. Instagram, TikTok and YouTube can serve a low-bitrate HE-AAC stream (weak connection, mobile data, the first seconds after publishing), and a voice with dense effects under it (a marker stroke, a scratch, several hits in a row) comes out garbled there even when the render sounds clean. On the deliverable, `python3 scripts/compressed-audio-test.py social/<piece>` encodes it as HE-AAC at 48 and 32 kbps (with a light video to find each moment) and lists the moments with effects; both files go to the user in the conversation, as they are, with those seconds; the user listens to the opening and every one of those moments, because the damage is audible but no measurement here catches it. A damaged moment gets its effects lowered under that speech (6 dB is usually enough), the deliverable is encoded again and the listening repeats. The user's approval is recorded with `--listened` in `edit/compressed-audio.json`, tied to that exact file by its SHA-1; without it the piece is not scheduled or published, and a deliverable that changes afterwards needs the test again. With several deliverables, each one has its own test and approval (`--export <file>`).
+- The music reaches the end: `uv run -q --python 3.11 --with numpy python scripts/verify-music-end.py <deliverable> --from <second where the last word ends>` exits with 0.
 - Music present throughout the video: the lows below 80 Hz of the render (`-af "lowpass=f=80,lowpass=f=80,volumedetect"`) stay above those of the voice master without music (`clip.mp4`, or `voice.wav`) in every window of about 5 s from when the music enters. A window equal to the master is a window without music. A piece without voice has no master to compare with: there, `ffmpeg -i <deliverable> -af silencedetect=noise=-50dB:d=0.5 -f null -` reports no silence.
 
 ## Binary criteria
@@ -60,14 +61,14 @@ Density
 17. Dynamic zoom: the window fills the width and does not cut text.
 
 Legibility and composition
-18. No text below 36 px on the 1080 canvas (labels, job titles, code and screenshots included); supporting text does not look tiny or compete with its headline.
+18. No text that has to be read below 36 px on the 1080 canvas (labels, job titles, code and screenshots included); supporting text does not look tiny or compete with its headline.
 19. The accent color does not saturate the screen (judged case by case); balanced lines, no single word alone on the last line of a headline or a punchline.
-20. No shape or graphic element touches a text; every text sits at least 20 px inside its own box (card, tile, pill, screen) and never runs out of it; no text covers the creator's face or gets in the way of reading by crossing their body; no hand, shoulder, head or object of the shot covers a text while it has to be read; no dead space in cards and brand backgrounds.
+20. No shape or graphic element touches a text; every text sits at least 20 px inside its own box (card, tile, screen) and never runs out of it; no text covers the creator's face or gets in the way of reading by crossing their body; no hand, shoulder, head, object or scenery covers a text while it has to be read, and an object that passes in front of a word does it whole, with a clean edge; no dead space in cards and brand backgrounds.
 
 Sound
 21. Voice and final mix between -16 and -14 LUFS integrated, with the true peak at -1 dBTP or lower: `scripts/loudness.sh` exits with 0 on `clip.mp4` and on the deliverable.
 22. Every punch-in, shot cut, zoom and card entry carries a sound; no sound on a cut without a change; never two identical sounds in a row; no SFX masks a syllable (`verify-sfx.py` clean; cut hits attack on the cut frame).
-23. Music silent during the hook and entering right after it, about 17 dB below the voice, without lyrics, present with no gaps or restarts from when it enters; license recorded in `piece.md`.
+23. Music silent during the hook and entering right after it, about 17 dB below the voice, without lyrics, present with no gaps or restarts from when it enters to the last frame, where it dies softly (`scripts/verify-music-end.py`), never cut dead; license recorded in `piece.md`.
 
 Color
 24. All clips in Rec. 709; no HDR clip without `--sdr`.
@@ -80,9 +81,10 @@ Cuts and framing
 
 Message
 42. The piece keeps its approach ("Concept" of `script.md`; direct when it says nothing). With the direct one, these are failures in the voice, the headlines and the graphics: an invented scene, a character, an opening metaphor that hides what the video is about, suspense, a closing line that says nothing.
+43. Proof on screen is data of the official source or real work by others, with the source visible; nothing made for the piece is presented as proof.
 
 Delivery
-29. The hook is spectacular: slow push-in, one or two zoom hits (never one per word), its shot changes as effect transitions on the camera shots too, all with impactful sounds that stay under the voice, the piece's world or darkened b-roll moving from frame 0, the hook word at double size in the accent and the rest on dark background pills without covering the gesture, and an exit that leads to the next shot (or a still hook declared as the sketch's joke). Unless the brand guide or `closing.scene` defines them: no logo or card before the hook, no logo as a signature and no closing card. If the piece belongs to a series with a defined intro, the intro goes right after the hook and matches the one in the series plan. The piece ends on the payoff and the call to action the script closes with, and the cut is hard.
+29. The hook is spectacular: slow push-in, one or two zoom hits (never one per word), its shot changes as effect transitions on the camera shots too, all with impactful sounds that stay under the voice, the piece's world or darkened b-roll moving from frame 0, the hook word at double size in the accent and the rest legible over the image without a box and without covering the gesture, the strongest shot of the material opening the piece with no title over it, and an exit that leads to the next shot (or a still hook declared as the sketch's joke). Unless the brand guide or `closing.scene` defines them: no logo or card before the hook, no logo as a signature and no closing card. If the piece belongs to a series with a defined intro, the intro goes right after the hook and matches the one in the series plan. The piece ends on the payoff and the call to action the script closes with, and the cut of the image is hard.
 30. Duration within what is recommended for the platform.
 31. Correct export preset (below) and file in `social/<piece>/export/`.
 38. The zone of each platform the piece goes to: `scripts/space-map.py` with `"platforms"` in `space.json`. Every warning is fixed or justified in the proposal.
@@ -95,7 +97,14 @@ Visual video
 33. `scripts/verify-scenes.py` exits with 0 on the project: every scene starts on its word (with voice-over) or holds its reading time without dragging (without voice: 0.3 s per word read, up to 12 words per scene), and stays on screen through the next scene's transition.
 34. Every scene has one lead visual that acts once and then stays still, after its words focused in and before its accent lit up; only the closing scene may be text only. Scene changes are camera or depth moves (from behind, to the side, or one object becoming the next, at most once), each with its sound, never a fade.
 35. A fact that rests on a source shows the source in the brand window, with its key sentence marked and its origin and date legible on the phone.
-36. The piece closes on the payoff and the call to action, held for its reading time, then the hard cut; nothing after it. When the brand guide defines a closing screen or `closing.scene` is set, it is that screen, and its character or mascot, if it has one, appears only there, without distortion and still after its entry.
+36. The piece closes on the payoff and the call to action, held for its reading time, then the hard cut of the image; nothing after it. When the brand guide defines a closing screen or `closing.scene` is set, it is that screen, and its character or mascot, if it has one, appears only there, without distortion and still after its entry.
+
+Built scenes and labels
+44. Every phone looks like one in use, and every click has its reaction and leaves its new state (`references/visual-system/generated-scenes.md`).
+45. No label is the generic card (rounded box, side bar, pill) unless the brand guide or the user asked for it.
+
+Cutout
+46. `scripts/check-cutout.py` exits with 0 on every cutout, and its edge was looked at frame by frame.
 
 Layouts
 37. The layout gate passes on the deliverable: every section in its approved layout and like its reference, the creator's head whole and, in split view, sticking out of a full-width card; no section on a substitute the user did not approve.
@@ -113,6 +122,7 @@ A check that does not apply to a format is not run on it: every script below exi
 | `scripts/space-map.py` | Before the proposal is presented, on frames of the recording | At the visual test, on `"image"` frames of the composition | At the visual test, on `"image"` frames of the composition |
 | `scripts/verify-scenes.py` | Not run: the composition has no scenes | Scenes on their words, subtitles present | Reading time of each scene, music present, no subtitles |
 | `scripts/verify-sfx.py` | Effects against the voice of `clip.mp4` | Effects against the voice of `voice.wav` | Not run: there is no voice to mask |
+| `scripts/check-cutout.py` | Every cutout of the creator | Not run: no camera take | Not run |
 | `scripts/check-clips.sh` | Prepared b-roll | Prepared b-roll, if any | Prepared b-roll, if any |
 | `check`, `snapshot`, frame sheets, `scripts/check-render.sh` | Yes | Yes | Yes |
 | Layout gate (`scripts/check-layouts.py`) | Every frame and render shown, and the deliverable | Not run: its scenes have no camera layout; each one is checked at the visual test | Not run, the same way |
@@ -120,6 +130,7 @@ A check that does not apply to a format is not run on it: every script below exi
 | First syllable of each line | Yes | Yes, against `voice.wav` | Not applicable |
 | `scripts/compressed-audio-test.py`, listened by the user | Yes | Yes | Yes: music and effects can garble too |
 | Music present | Lows against `clip.mp4` | Lows against `voice.wav` | `silencedetect` reports no silence |
+| `scripts/verify-music-end.py`, on the bed and on the deliverable | Yes, if it has music | Yes, if it has music | Yes |
 | `scripts/compare-renders.py`, on the final render | Yes | Yes | Yes |
 | `scripts/verify-closing.py`, with `closing` configured | Yes | Yes | Yes |
 | Transcript of the export | Yes | Yes | Not run: `piece.md` records the scenes and their durations |
@@ -137,8 +148,8 @@ A check that does not apply to a format is not run on it: every script below exi
 | 32 to 36 | Not applicable | Apply | Apply |
 | 38 to 40 | Apply | Apply | Apply |
 | 41 | Not applicable | Not applicable | Applies |
-| 42 | Applies | Applies | Applies |
-| 37 | Applies | Not applicable | Not applicable |
+| 42 to 45 | Apply | Apply | Apply |
+| 37, 46 | Apply, 46 when there is a cutout | Not applicable | Not applicable |
 
 ## Export preset (one file for the four platforms)
 
@@ -154,7 +165,7 @@ When the piece is delivered to someone else, or goes by email or a messaging app
 - **Master:** the preset above.
 - **Light version:** `<slug>-light.mp4`, at 720x1280 capped at 1.9 Mbps, about 11 MB per minute even with a lot of animation, and sharp on the phone: `ffmpeg -i final.mp4 -vf "scale=720:1280:flags=lanczos" -c:v libx264 -preset slow -crf 23 -maxrate 1900k -bufsize 3800k -pix_fmt yuv420p -color_primaries bt709 -color_trc bt709 -colorspace bt709 -c:a aac -b:a 128k -movflags +faststart final-light.mp4`. Without `-bufsize`, x264 ignores the `-maxrate` cap. Check that it lasts the same as the master: an interrupted encode leaves a short file that looks valid.
 - **Thumbnail:** `<slug>-thumbnail.jpg`, the approved cover or, without one, the hook complete. Without it, the chat shows whatever frame 0 is.
-- **Final fade:** this version is watched on its own and forwarded, so instead of the hard cut it ends with 2.5 to 3 s of fade of image, music and room tone, after the last word and with the call to action still legible when it starts.
+- **Final fade:** this version is watched on its own and forwarded, so the image does not cut hard either: it ends with 2.5 to 3 s of fade of image, music and room tone, after the last word and with the call to action still legible when it starts.
 - **3:4 crop:** many apps show the preview at 3:4. Only for this route, inspect a centered 1080x1440 crop of the master (`crop=1080:1440:0:240`; as a copy, `crop=1080:1440:0:240,scale=720:960:flags=lanczos` in the light preset): the first and last frame with the title and the object whole, the face, the captions, the logos and every layout change. What falls outside is recomposed. The vertical master stays.
 
 ## Platform limits (verified on 2026-10-27)

@@ -32,7 +32,7 @@ Set `lang` to the language of the piece. Every visible layer is a `.clip` with i
 | 2 | The creator's cutout; in a visual video, the second, fourth and every even scene |
 | 3 | B-roll (full screen, picture in picture); in a visual video, the first, third and every odd scene |
 | 4 | Subtitles |
-| 5 to 9 | Headlines, pills, windows and other graphics |
+| 5 to 9 | Headlines, labels, windows and other graphics |
 | 10 and 11 | SFX (11 for a sound that overlaps another) |
 | 12 | Music |
 

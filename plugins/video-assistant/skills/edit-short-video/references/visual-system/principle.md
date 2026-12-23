@@ -8,7 +8,7 @@ An effect earns its place when it points at what is being said (a color, an arro
 
 Base rules:
 
-- Closed system: the display font for headlines and figures, the text font for subtitles, pills and labels; brand palette; text sizes only from the scale in `references/visual-system/typography.md`, one value per role in each piece; same margins throughout the piece.
+- Closed system: the display font for headlines and figures, the text font for subtitles and labels; brand palette; text sizes only from the scale in `references/visual-system/typography.md`, one value per role in each piece; same margins throughout the piece.
 - At most two simultaneous graphic elements besides the creator. Animated subtitle and animated key term never at the same time.
 - Every cut, zoom, b-roll and effect exists because it changes the information. If its function cannot be named, it is removed.
 - Sections of the creator to camera without graphics are part of the design.

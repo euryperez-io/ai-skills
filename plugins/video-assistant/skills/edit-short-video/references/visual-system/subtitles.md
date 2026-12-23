@@ -7,7 +7,7 @@ The rules counted in words (subtitle blocks, headline lengths) assume a language
 - The block's key word in the accent, fixed from when it appears; never word-by-word animation or karaoke.
 - Entry 100 to 150 ms with fade and 8 px rise; exit 100 ms. No bounce, no scale.
 - Centered; semi-transparent dark background box. If the box covers something important, a 3 to 4 px outline instead of a box.
-- Text read without the support of the voice (headlines, lists, the screens of a visual video): 0.3 s per word read, in blocks of up to 12 words (a headline of 5 and a support of 7). A kicker, a pill or a label is glanced at and adds no time. Longer than that, a short screen feels slow. A language written without spaces between words sets its own ceiling in characters per second (`verify-scenes.py --cps`). Subtitles follow speech even if the creator speaks faster: then blocks of 3 to 4 words; each block lasts as long as its words, minimum 0.5 s.
+- Text read without the support of the voice (headlines, lists, the screens of a visual video): 0.3 s per word read, in blocks of up to 12 words (a headline of 5 and a support of 7). A kicker or a label is glanced at and adds no time. Longer than that, a short screen feels slow. A language written without spaces between words sets its own ceiling in characters per second (`verify-scenes.py --cps`). Subtitles follow speech even if the creator speaks faster: then blocks of 3 to 4 words; each block lasts as long as its words, minimum 0.5 s.
 - Always burned in, no emojis and no all-caps text; human review of names and figures. When publishing, also turn on the app's automatic captions.
 
 ## See also

@@ -15,7 +15,7 @@ The source of truth for the finish and for every number; the other files point t
 | `zones.md` | Canvas, safe zone and how it was measured, button column, subtitle limit, no logo | Proposal, space map, build and renders |
 | `typography.md` | Type scale per role, and legibility and composition (36 px minimum, balance, space around text) | Proposal, space map, build and renders |
 | `subtitles.md` | Subtitle blocks, position, key word, motion, reading time of text read without voice; word limits in languages without spaces | Proposal, space map, build and renders |
-| `on-screen-text.md` | Text that does not repeat the voice, key phrases, credential, headlines, pills, lists, figures, quotes, humor label | Proposal, and build when there is text |
+| `on-screen-text.md` | Text that does not repeat the voice, key phrases, credential, headlines, labels, lists, figures, quotes, humor label | Proposal, and build when there is text |
 | `broll.md` | B-roll timing, functions and modes, screenshots, photos in motion, b-roll behind a cutout | Proposal and build, when there is b-roll or a screenshot |
 | `generated-scenes.md` | Screens, chats, documents and data built instead of recorded, and their reference screenshots | Proposal and build, when a scene is built |
 | `showpiece-effects.md` | Brand background with the creator cut out, giant typography, dynamic zoom, parallax | Proposal, and build when the piece has one |
@@ -48,7 +48,7 @@ The source of truth for the finish and for every number; the other files point t
 | `clearer-voice.md` | Treating a voice recorded in a b-roll | Proposal and build, when a b-roll voice must be heard |
 | `cut-master.md` | `clip.mp4` and `cut.json` with `build-cut.py`, the cut list, `verify-cut.py`, and the voice level | Proposal, build and renders |
 | `composition.md` | The base `index.html` and the track convention | Build (a visual video follows its track convention) |
-| `text.md` | Subtitles, beat headline, pill, giant typography | Build |
+| `text.md` | Subtitles, beat headline, label, giant typography | Build |
 | `camera.md` | Punch-ins and emphasis zoom with sound, cut hits, `verify-sfx.py`, picture in picture | Build and renders |
 | `screens.md` | Floating screenshot and window, dynamic zoom, magnifier on a document, parallax | Build, when the piece uses one |
 | `cutout.md` | Brand background with the creator cut out and the cutout engines, the split view card and head, split view with b-roll on top, graphics behind the creator, fixing a cutout | Build, when the piece has a cutout |

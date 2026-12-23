@@ -383,7 +383,7 @@ with page['ThreadingHTTPServer'](('127.0.0.1', 0), handler) as server:
         self.config(names={"cut.json": "timeline.json"}, paths={"tokens": "kit.css"},
                     tokens={"--font-text": "--font-body"})
         (self.root / "kit.css").write_text(":root{--font-body:serif}")
-        self.command("ffmpeg", "-v", "error", "-f", "lavfi", "-i", "sine=duration=1", "music.wav")
+        self.command("ffmpeg", "-v", "error", "-f", "lavfi", "-i", "sine=duration=30", "music.wav")
         out = self.root / "project"
         spec = {"music": "music.wav", "scenes": [{"text": "A < B"}, {"text": "C", "transition": "side"}]}
         for voiced in (False, True):
@@ -529,7 +529,7 @@ else:
             (self.root / d).mkdir()
         (self.root / "fonts/fonts.css").write_text(":root{--font-body:serif}")
         (self.root / "design/tokens.css").write_text('@import url("../fonts/fonts.css");')
-        self.command("ffmpeg", "-v", "error", "-f", "lavfi", "-i", "sine=duration=1", "bed.wav")
+        self.command("ffmpeg", "-v", "error", "-f", "lavfi", "-i", "sine=duration=30", "bed.wav")
         (self.root / "spec.json").write_text(json.dumps({"music":"bed.wav",
             "scenes":[{"text":"Blue sky", "emphasis":"sky"}],
             "sounds":[{"file":"bed.wav","scene":1,"duration":0.1,"offset":-1}]}))
@@ -597,7 +597,7 @@ syncBuiltinESMExports();""")
                      "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-c:a", "aac", name)
 
     def test_reading_time(self):
-        self.command("ffmpeg", "-v", "error", "-f", "lavfi", "-i", "sine=duration=1", "bed.wav")
+        self.command("ffmpeg", "-v", "error", "-f", "lavfi", "-i", "sine=duration=30", "bed.wav")
         verify = [sys.executable, EDIT / "verify-scenes.py", "project"]
         for words, fits in ((12, True), (13, False)):
             (self.root / "spec.json").write_text(json.dumps({"music": "bed.wav", "scenes": [{"text": "One idea"}, {"text": " ".join(["word"] * words)}]}))
@@ -609,7 +609,7 @@ syncBuiltinESMExports();""")
 
     def test_scene_kinds(self):
         self.command("ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=gray:size=800x600", "-frames:v", "1", "shot.png")
-        self.command("ffmpeg", "-v", "error", "-f", "lavfi", "-i", "sine=duration=1", "bed.wav")
+        self.command("ffmpeg", "-v", "error", "-f", "lavfi", "-i", "sine=duration=30", "bed.wav")
         scenes = [{"text": "Before", "kind": "strike", "label": "Three hours"},
                   {"text": "Now", "kind": "check", "items": ["Mix", "Rest"]},
                   {"text": "Water", "kind": "fill", "value": 0.7, "ends": ["Dry", "Wet"]},
@@ -623,6 +623,48 @@ syncBuiltinESMExports();""")
         for wrong in ({"kind": "fill", "value": 7}, {"kind": "zoom", "image": "shot.png", "box": [80, 0, 30, 40]}):
             (self.root / "spec.json").write_text(json.dumps({"music": "bed.wav", "scenes": [{"text": "Look", **wrong}]}))
             self.assertIn("Scene 1", self.refused(sys.executable, EDIT / "build-visual.py", "spec.json", "wrong"))
+
+    def test_music_reaches_the_end(self):
+        check = EDIT / "verify-music-end.py"
+        for name, end in (("soft", "afade=t=out:st=3:d=2"), ("cut", "anull"), ("early", "afade=t=out:st=2:d=1.5")):
+            self.command("ffmpeg", "-v", "error", "-f", "lavfi", "-i", "sine=duration=5", "-af", end, f"{name}.wav")
+        self.command(*self.with_numpy(check, "soft.wav"))
+        self.assertIn("still sounds", self.refused(*self.with_numpy(check, "cut.wav")))
+        self.assertIn("silence", self.refused(*self.with_numpy(check, "early.wav")))
+        # The bed of a visual video dies on its last frame, and a track shorter than the piece is not repeated from its start.
+        for track, fits in (("long", True), ("short", False)):
+            self.command("ffmpeg", "-v", "error", "-f", "lavfi", "-i", f"sine=duration={30 if fits else 1}", f"{track}.wav")
+            (self.root / "spec.json").write_text(json.dumps({"music": f"{track}.wav", "scenes": [{"text": "One idea"}, {"text": "Its close"}]}))
+            build = (sys.executable, EDIT / "build-visual.py", "spec.json", "project")
+            if fits:
+                self.command(*build)
+                self.command(*self.with_numpy(check, "project/assets/music/bed.wav"))
+            else:
+                self.assertIn("music-loop.py", self.refused(*build))
+
+    def test_cutout_edge(self):
+        # A white person on black who moves; an ear that shows in a single frame is the jump.
+        person = "drawbox=x=250:y=200:w=200:h=760:color=white:t=fill"
+        ear = "drawbox=x=450:y=300:w=30:h=40:color=white:t=fill:enable='eq(n,7)'"
+        move = "crop=540:960:20+2*n:0"
+        for name, drawn in (("steady", (person, move)), ("blinks", (person, ear, move))):
+            self.command("ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=gray:size=540x960:rate=30:duration=0.5", "-f", "lavfi",
+                         "-i", "color=black:size=700x960:rate=30:duration=0.5", "-filter_complex",
+                         f"[1:v]{','.join(drawn)},format=gray[m];[0:v][m]alphamerge", "-c:v", "libvpx-vp9", "-pix_fmt", "yuva420p", f"{name}.webm")
+        check = EDIT / "check-cutout.py"
+        self.command(*self.with_numpy(check, "steady.webm"))
+        self.assertIn("frame 7", self.refused(*self.with_numpy(check, "blinks.webm")))
+        # A matte command that loses half of the person in one frame: the cutout keeps its frames and does not blink.
+        matte = self.root / "matte.py"
+        matte.write_text("""import subprocess, sys
+lost = "drawbox=x=iw/2:y=0:w=iw/2:h=ih:color=black:t=fill:enable='eq(n,3)'"
+subprocess.run(["ffmpeg", "-v", "error", "-i", sys.argv[1], "-vf", "format=gray," + lost, sys.argv[2] + "/m_%05d.png"], check=True)
+""")
+        self.env["PORTRAIT_MATTE_CMD"] = f"{sys.executable} {matte}"
+        self.command("ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=black:size=700x960:rate=30:duration=0.4", "-vf", f"{person},{move}",
+                     "-pix_fmt", "yuv420p", "take.mp4")
+        self.command(sys.executable, EDIT / "cutout.py", "take.mp4", "cutout.webm", "--engine", "command")
+        self.assertIn("12 frames", self.command(*self.with_numpy(check, "cutout.webm")))
 
     def test_compare_renders(self):
         box = "drawbox=x=100:y=300:w=200:h=100:color=white:t=fill"

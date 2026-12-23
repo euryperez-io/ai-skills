@@ -39,7 +39,7 @@ Each role has one fixed file chosen by the user, with the role written in the no
 | Element exit | Shorter and quieter whoosh | about 290 ms | 12 dB | "whoosh out short", "swish reverse" | If it exits with a fade, nothing |
 | Block transition, dynamic zoom | Air riser that lands on the motif | about 0.75 s of audible rise plus the landing; align the landing with the end of the movement | 6 to 8 dB | "whoosh transition", "cinematic whoosh", "riser short" | One per block |
 | List item being built | Short pop | about 280 ms with some body | 10 dB | "tick", "ui click soft", "pop short", "bubble pop" | Lists of more than five items: alternate tick and silence |
-| Pill, label, pinned term | Soft pop | 80 to 150 ms | 10 to 12 dB | "pop soft", "ui pop", "bloop" | If a whoosh already played in the same second |
+| Label, pinned term | Soft pop | 80 to 150 ms | 10 to 12 dB | "pop soft", "ui pop", "bloop" | If a whoosh already played in the same second |
 | Animated underline | Quick stroke | 150 to 250 ms, marker-like | 12 dB | "marker swipe", "pen stroke", "swipe short" | Optional; often better in silence |
 | Figure counter | Brief ticking or roll | the counter's duration | 10 dB | "counter ticking", "slot tick", "number roll" | Small figures: only the final hit |
 | Typed text appearing (a note, a message, a list, code) | Brief keys | 200 to 400 ms, 3 to 6 keystrokes | 10 to 12 dB | "keyboard typing short", "mechanical keyboard few keys", "typewriter keys short" | If the element already enters with a whoosh |
@@ -62,7 +62,7 @@ The motif, the system sounds and the closing sound (`closing.sound`) are chosen 
 | Notification, message, something arrived | Notification pop | "notification pop", "message tone", "ping" | A generic tone, never the notification sound of a real app |
 | Reveal, surprising fact | Short riser plus hit | "riser short", "whoosh impact", "drum hit reveal", "dramatic sting" | The riser ends exactly on the hit |
 | Comic turn, broken expectation | Record scratch, sad trombone, crickets | "record scratch", "sad trombone", "crickets" | Only humor or a self-aware turn |
-| Sketch punchline | Comedy boom, a short deadpan reaction, music cut dry | "comedy boom", "bass drop short", "deadpan reaction" | One per sketch; the dry music cut needs no file |
+| Sketch punchline | Comedy boom, a short deadpan reaction | "comedy boom", "bass drop short", "deadpan reaction" | One per sketch |
 | Pending, in review, no answer yet | A short neutral tone | "soft tick", "neutral notification", "ui info" | Never a success chime or an error buzzer |
 | Waiting, loading, rendering, time passing | Clock, ticking, loading | "clock ticking", "loading", "elevator music short" (humor), "hourglass" | It lasts as long as the wait on screen |
 | Thinking, doubt, "hmm" | Thoughtful "Hmm" | "thinking hmm", "crickets", "question mark sound" | Humor and light opinion |
@@ -99,7 +99,7 @@ Music (`media/audio/music/<mood>/`), one folder per mood: `light`, `bright-neutr
 |---|---|
 | Shot cut, punch-in, emphasis zoom | `sfx/hits-and-impacts` |
 | Element entrance and exit, block transition | `sfx/whoosh-and-transitions`, `sfx/risers` |
-| List item, pill | `sfx/snaps`, `sfx/pops-and-bubbles` |
+| List item, label | `sfx/snaps`, `sfx/pops-and-bubbles` |
 | Animated underline | `sfx/strokes-and-sweeps` |
 | Figure counter, typed text, click, screenshot, machine at work | `sfx/interface-keyboard-screenshot` |
 | Money | `sfx/money` |
@@ -128,7 +128,7 @@ The formats are the workspace's own (`editorial/`); these rows are common ones. 
 | Demo (a tool, a product, a technique) | Restrained, with pulse | 95 to 120 | Clean synths, light percussion | 17 dB under the voice |
 | Opinion | Minimal or none | 70 to 90 if any | Pads, distant piano | 19 to 21 dB under the voice |
 | Progress log (a build in public, a challenge, a behind-the-scenes series) | Optimistic, with forward motion | 100 to 120 | Guitar or keys with pulse | 17 dB under the voice |
-| Sketch | Whatever the premise asks for; can be cliche on purpose | free | the joke's (soap opera, suspense, epic) | 13 to 15 dB under the voice, and cut dry at the punchline |
+| Sketch | Whatever the premise asks for; can be cliche on purpose | free | the joke's (soap opera, suspense, epic) | 13 to 15 dB under the voice |
 | Dense explanation, sensitive topic | None | | | |
 
 ## Search terms

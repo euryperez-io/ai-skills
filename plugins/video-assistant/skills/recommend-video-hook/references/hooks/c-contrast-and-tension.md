@@ -89,7 +89,7 @@ Cards for C1 to C4. How to read the fields, the general length rule and the evid
   - "Same [X], two [Y], [opposite results]."
   - **V8, X versus Y:** "[A] versus [B]" / "When to use [A], [B] and [C]." Example: "I own a blender, a food processor and a stick blender, and each one wins at one thing." Fails when the verdict is hidden or is "it depends".
   - **V22, a long span, compressed:** "[A long stretch of real work] in [the length of this video]", or a big result in an unexpectedly short time. Example: "Eight months of learning to sew, in forty seconds." Fails when the span was not really lived, or there is nothing to show for it.
-- **Use it when:** Both options are tested under the same conditions, or the before was recorded.
+- **Use it when:** The official source or someone else's real work compares both under the same conditions. A comparison made for the piece only illustrates ("Proof" in the plugin's `PROCESS.md`).
 - **Not when:** The comparison is unfair, its method is not visible or the before is vague.
 - **Spoken example:** "Same dough, two ovens, opposite results." Then: "And the cheaper one won."
 - **On-screen text:** "Same dough, two ovens"

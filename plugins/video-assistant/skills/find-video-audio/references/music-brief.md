@@ -22,7 +22,7 @@ Format: <educational | demo | opinion | progress log | sketch | another format o
 - Has music? <yes | no> · Reason: <...>
 - Mood: <bright neutral | restrained with pulse | optimistic | comic suspense | another>
 - Energy: <low | medium | high> · BPM: <range> · Instrumentation: <...> · No lyrics
-- Duration needed: <N> s · Change points: <t1 lifts, t2 cuts dry>
+- Duration needed: <N> s · Change points: <t1 lifts, t2 drops>
 - Candidates: <file, source, license, attribution>
 
 ### Pending
@@ -54,7 +54,7 @@ They are measurements, not listening: the user confirms the profile by ear befor
 - Mood in two words and a functional reference ("explanation background, not the lead"), not an artist.
 - Choose BPM by format and brand preference.
 - Instrumentation by exclusion: "no heavy drums, no vocals, no brass".
-- Structure: the groove from the first second, so the voice comes in within 1 s, a stable body and an ending that allows a dry cut or a 400 ms fade. A lift where the piece turns is made with the levels of the bed ("Levels by time"), not asked of the track.
+- Structure: the groove from the first second, so the voice comes in within 1 s, a stable body and no ending of its own before the video's: the bed's final fade makes it. A lift where the piece turns is made with the levels of the bed ("Levels by time"), not asked of the track.
 - Duration: the video's plus 2 s of margin.
 
 ## Generated music
@@ -94,7 +94,7 @@ The whole file is never repeated: most tracks have an intro and an ending (often
 uv run -q --with librosa --with soundfile python -I scripts/music-loop.py <track> --bpm <N> --length <seconds> --out social/<piece>/edit/candidates/music/<name>-bed.wav [--fade 3]
 ```
 
-- `--bpm` is the track's tempo (from its page, `music-profile.py`); the script tracks the beat near it and folds half or double tempo. `--length` is the video's duration plus 2 s. `--fade` is the final fade (0.4 s by default; about 3 s if the piece itself loops).
+- `--bpm` is the track's tempo (from its page, `music-profile.py`); the script tracks the beat near it and folds half or double tempo. `--length` goes from where the music enters to the last frame of the video, never beyond it, so the final fade ends with the picture. `--fade` is that fade (2 s by default; about 3 s if the piece itself loops).
 - It keeps the longest stretch of whole bars inside the body (4-bar phrases first, then 2) whose join holds, joins it with a 0.3 s constant-gain crossfade, keeps the peak under -1 dBFS and writes a 48 kHz WAV. The track itself is never written over.
 - Its JSON report gives the loop points, the bars, the repeats and the join measurements. `join_ok` false means no stretch held: the bed is discarded and another track is chosen. Every bed goes on the choice page so the user hears the join.
 

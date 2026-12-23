@@ -43,7 +43,7 @@ When the idea is a news item, the thesis is the news: what was announced, what i
 
 1. Create a short map of questions.
 2. Look for primary evidence, in its current form: a source that has been revised or replaced does not count.
-3. Try the method, the product or the example yourself when that is reasonable.
+3. Look for proof that the piece can show: data from the official source or real work by others ("Proof" in the plugin's `PROCESS.md`). Trying the method yourself helps to understand it and is never the proof.
 4. Look for counterarguments and for the conditions under which the claim stops holding.
 5. Record each claim with its source, the date of the source or of the day it was checked, its confidence (scale below) and the condition under which it holds.
 6. Do not invent a personal experience to fill a gap.

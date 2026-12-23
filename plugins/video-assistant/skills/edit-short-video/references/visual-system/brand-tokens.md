@@ -4,15 +4,15 @@ The rules of the editing system name colors and fonts by role. Map each role to 
 
 | Role | What it is for | Token in the project CSS |
 |---|---|---|
-| Dark background | Brand background, subtitle box, pills of the hook, card shadows, darkening | `--bg` (and `--bg-rgb`) |
+| Dark background | Brand background, subtitle box, card shadows, darkening | `--bg` (and `--bg-rgb`) |
 | Deep ink | Window bars, depth layers, window background when `--code-bg` is not set | `--ink` |
-| On accent | Text on the accent color | `--on-accent` |
+| On accent | Text on the accent color, the one the brand sets, above any contrast check: if it reads badly, the text gets larger or heavier, and the accent is never darkened | `--on-accent` |
 | Mid tone | Neutral glow, texture strokes | `--mid` |
-| Accent | Key words, giant typography, pills, highlights, the glow of the key point | `--accent` (and `--accent-rgb`); a logo-only variant of the accent, if the brand has one, stays inside the logo |
+| Accent | Key words, giant typography, labels, highlights, the glow of the key point | `--accent` (and `--accent-rgb`); a logo-only variant of the accent, if the brand has one, stays inside the logo |
 | Light neutral | Window dots, text inside windows | `--light` |
 | White | Subtitles, headlines: the brand's text color on dark backgrounds, pure white unless the brand sets another | `--text` |
 | Display font | Headlines and figures | `--font-display` |
-| Text font | Subtitles, pills and labels | `--font-text` |
+| Text font | Subtitles and labels | `--font-text` |
 | Monospace (optional) | Code, commands or data in lines, in pieces that show them | `--font-mono`: the brand's monospace, or a system monospace stack if the brand sets none |
 | Window background (optional) | Windows with code or data and card windows | `--code-bg` |
 | Logo, texture, icons | Brand background, arrows and pointers | files in `brand-guide/assets/logo/`, `textures/` and `icons/`, when the brand has them |
