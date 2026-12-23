@@ -2,6 +2,23 @@
 
 All notable changes to the video-assistant plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.16.0] - 2026-12-23
+
+### Added
+
+- `scripts/check-screen-changes.py`: looks at every change of screen of a finished video and fails when two screens are seen at once. A dissolve the piece asks for is declared in `edit/overlaps.json` with its reason.
+- `scripts/check-brand.py` and `"identity"` in `video-assistant.json`: each workspace declares its brand's sounds, logos and colors, and the other brands its pieces must not be mistaken for. The check fails when a sound, a logo or a color of a piece is another brand's, also a sound with the same notes in another timbre. A piece about a brand names it in `piece.md` (`- Brands:`).
+- `compressed-audio-test.py --measured`, for a user who asks to go on without listening: it compares the compressed files with the deliverable and records an acceptance by measurements, with its figures and apart from `listened`. `schedule-social-piece` takes it and says in the plan that nobody listened.
+- `buffer` uploads media to Buffer itself, up to 100 MB per file, when the workspace has no store of its own (or with `BUFFER_MEDIA=buffer`). The key needs the `assets:write` permission, which keys created before 2026-12-03 lack. Buffer's documentation does not say whether its free plan includes these uploads.
+- `check-names.py` in `analyze-video`: finds a pause inside the name of a company or a product in a synthetic or cloned voice, which has to say it in one go.
+- News scripts: the company announces, and in a test, a demo or an example what acts is the model or the product.
+
+### Changed
+
+- A change of scene in the visual template is a clean cut or a camera move: no screen turns transparent over the next one.
+- A media store is optional for `schedule-social-piece`, and `check-setup` no longer reports one as missing.
+- The brand motif plays only in the moments that "Sound identity" gives it, the success sound included.
+
 ## [1.15.0] - 2026-12-23
 
 ### Added

@@ -50,7 +50,7 @@ Other steps that may not apply: step 2 with nothing to verify, step 13 or 14 whe
 However it is published, the same contract holds, also for the workspace's own skill:
 
 - Only a channel with its cover and its caption approved goes out, unless the user said it goes without one, which the progress records. A Story needs neither.
-- Every vertical video needs its compressed audio listened to: `edit/compressed-audio.json` holds the user's listening of that exact file, and `compressed-audio-test.py --check` of `edit-short-video` exits with 0.
+- Every vertical video needs its compressed audio approved: `edit/compressed-audio.json` holds the user's listening of that exact file or, when they asked to go on without listening, the measurements that accepted it, and `compressed-audio-test.py --check` of `edit-short-video` exits with 0. An acceptance by measurements is never recorded or told as a listening.
 - The whole plan is shown (account, files, duration, cover, full caption, time) and waits for an explicit yes.
 - It is published once, never what is already out. If it fails halfway, read what went out before trying again.
 - The date and the link go in `piece.md` after opening the link.

@@ -1,6 +1,11 @@
 # With voice-over
 
 1. **Recording.** One audio file (or a video whose image is ignored) in `source/recording/`, read in one go from the script. When a sentence goes wrong the creator repeats it and keeps going; a second of silence before each repetition makes the cut easy to find. A takes flow that measures the face does not apply to a voice recording.
+   With a synthetic or cloned voice, the name of a company or a product is said in one go, without a pause where it joins two words ("Crumb… Theory"). When it has one, that sentence is generated again with the name spelled the way that voice joins it; the spelling is written with the voice's settings in the workspace, and the subtitles keep the real name. `check-names.py` of the `analyze-video` skill finds the pause:
+
+   ```bash
+   uv run -q --python 3.11 --with numpy python <analyze-video>/scripts/check-names.py <voice> <its words.json> --names "Name One, Name Two"
+   ```
 2. **Analysis.** A word-level transcript of the recording, `words.json` (the time of every word; `SKILL.md`, "Prerequisites", gives its format). The `analyze-video` skill writes it when it is installed.
 3. **Cut.** Write the cut list as for a single take ("Cut" in `SKILL.md`): the best reading of each sentence, without long silences, filler or false starts, the first word on the first frame, and the last segment ending 0.5 s after the last word. Then:
 

@@ -22,6 +22,8 @@ Image, on the render:
 
 - Sheets with one frame per second of the whole video, 60 frames per sheet (`ffmpeg -i <render>.mp4 -vf "fps=1,scale=216:-2,tile=10x6" ../tests/<folder>/sheet-%02d.png` writes as many sheets as the duration needs), all looked at in full, and a full-size crop of every graphic with text, at its moments of change (entries, exits, transitions) and not only mid-scene (`scripts/review-frames.sh` extracts full-size frames at given times).
 - Look for: text covered by another element or touching it (12 px of space minimum), lines without subtitles or loose subtitles, dead space in brand backgrounds, elements that linger into the next idea and objects that cross a text.
+- No double image: `uv run -q --python 3.11 --with numpy python scripts/check-screen-changes.py <render> [--speed S]` exits with 0. It looks at every change of screen and fails when two screens are seen at once, which a fade does where a clean cut belongs. Only what the piece asks for (a dissolve the user approved, the intro of a series) goes in `edit/overlaps.json`, with its seconds and its reason, and is passed with `--overlaps`. It does not see an element that fades over another while the rest of the screen stays: the frames of every change are still looked at.
+- Nothing of another brand: `uv run -q --python 3.11 --with numpy python scripts/check-brand.py social/<piece> [<cover>]` exits with 0. It compares every sound, logo and color of the composition with the ones other brands declare in `"identity"` of their `video-assistant.json`, and fails when one is theirs or can be taken for theirs: a sound with the same notes in another timbre is one. It is replaced, never adjusted until it passes. A piece about another brand names it in `piece.md` (`- Brands:`). Without other brands declared it says so, and the check is by ear and eye.
 - What depends on measurements (text on one line, distance between text and object, size after scaling) is measured, not estimated by eye.
 - The render is watched in motion at phone size.
 
@@ -29,7 +31,8 @@ Audio, measured on the render:
 
 - First syllable of each line: the level of the first 0.3 s of each take matches that of the voice clip without effects or music. If a cut hit raises or masks it, shorten its tail so it ends before the first syllable.
 - `scripts/verify-sfx.py` clean: every effect at least 6 dB under the voice in a word it overlaps, at least 10 dB for cut hits. A run that reports no effects checked is a failure, not a pass.
-- Survives the platforms' compression. Instagram, TikTok and YouTube can serve a low-bitrate HE-AAC stream (weak connection, mobile data, the first seconds after publishing), and a voice with dense effects under it (a marker stroke, a scratch, several hits in a row) comes out garbled there even when the render sounds clean. On the deliverable, `python3 scripts/compressed-audio-test.py social/<piece>` encodes it as HE-AAC at 48 and 32 kbps (with a light video to find each moment) and lists the moments with effects; both files go to the user in the conversation, as they are, with those seconds; the user listens to the opening and every one of those moments, because the damage is audible but no measurement here catches it. A damaged moment gets its effects lowered under that speech (6 dB is usually enough), the deliverable is encoded again and the listening repeats. The user's approval is recorded with `--listened` in `edit/compressed-audio.json`, tied to that exact file by its SHA-1; without it the piece is not scheduled or published, and a deliverable that changes afterwards needs the test again. With several deliverables, each one has its own test and approval (`--export <file>`).
+- A synthetic or cloned voice says every name of a company or a product in one go: `check-names.py` of the `analyze-video` skill, with the voice and its `words.json`, exits with 0. It fails on a pause inside a name, which a transcription does not show because it writes the name whole.
+- Survives the platforms' compression. Instagram, TikTok and YouTube can serve a low-bitrate HE-AAC stream (weak connection, mobile data, the first seconds after publishing), and a voice with dense effects under it (a marker stroke, a scratch, several hits in a row) comes out garbled there even when the render sounds clean. On the deliverable, `python3 scripts/compressed-audio-test.py social/<piece>` encodes it as HE-AAC at 48 and 32 kbps (with a light video to find each moment) and lists the moments with effects; both files go to the user in the conversation, as they are, with those seconds; the user listens to the opening and every one of those moments, because the ear judges what no measurement does: a voice that is understood but sounds bad. A damaged moment gets its effects lowered under that speech (6 dB is usually enough), the deliverable is encoded again and the listening repeats. The user's approval is recorded with `--listened` in `edit/compressed-audio.json`, tied to that exact file by its SHA-1. When the user asks to go on without listening, `--measured` compares the compressed files with the deliverable (its words, loudness, peak, level of every second and length) and, if every figure is within its limit, records them as an acceptance by measurements: `piece.md` and the message to the user say that nobody listened, and `--listened` is never used for it. Without one of the two the piece is not scheduled or published, and a deliverable that changes afterwards needs the test again. With several deliverables, each one has its own test and approval (`--export <file>`).
 - The music reaches the end: `uv run -q --python 3.11 --with numpy python scripts/verify-music-end.py <deliverable> --from <second where the last word ends>` exits with 0.
 - Music present throughout the video: the lows below 80 Hz of the render (`-af "lowpass=f=80,lowpass=f=80,volumedetect"`) stay above those of the voice master without music (`clip.mp4`, or `voice.wav`) in every window of about 5 s from when the music enters. A window equal to the master is a window without music. A piece without voice has no master to compare with: there, `ffmpeg -i <deliverable> -af silencedetect=noise=-50dB:d=0.5 -f null -` reports no silence.
 
@@ -89,6 +92,9 @@ Delivery
 31. Correct export preset (below) and file in `social/<piece>/export/`.
 38. The zone of each platform the piece goes to: `scripts/space-map.py` with `"platforms"` in `space.json`. Every warning is fixed or justified in the proposal.
 39. With `closing` configured, `scripts/verify-closing.py` exits with 0 on the render: the brand's mark whole and in its box, its sound in the mix.
+47. No double image in any change of screen: `scripts/check-screen-changes.py` exits with 0, and whatever `edit/overlaps.json` allows was asked for by the piece.
+48. Every sound, logo and color is this brand's, or of a brand the piece is about: `scripts/check-brand.py` exits with 0.
+49. A synthetic or cloned voice says the names of companies and products without a pause inside: `check-names.py` of `analyze-video` exits with 0.
 40. The final render is the approved review: `scripts/compare-renders.py`, which compares the length, the picture, its colors and the sound, says "Equal". If it does not, look at each stretch, fix what was not asked for and tell the user the rest.
 
 Visual video
@@ -128,9 +134,12 @@ A check that does not apply to a format is not run on it: every script below exi
 | Layout gate (`scripts/check-layouts.py`) | Every frame and render shown, and the deliverable | Not run: its scenes have no camera layout; each one is checked at the visual test | Not run, the same way |
 | `scripts/final-encode.sh` and its `loudness.sh` measurement | Yes, at the speed of the piece | Yes, at the speed of the piece | Yes, without `--speed` |
 | First syllable of each line | Yes | Yes, against `voice.wav` | Not applicable |
-| `scripts/compressed-audio-test.py`, listened by the user | Yes | Yes | Yes: music and effects can garble too |
+| `scripts/compressed-audio-test.py`, listened by the user, or accepted by measurements if they ask to go on without listening | Yes | Yes | Yes: music and effects can garble too |
 | Music present | Lows against `clip.mp4` | Lows against `voice.wav` | `silencedetect` reports no silence |
 | `scripts/verify-music-end.py`, on the bed and on the deliverable | Yes, if it has music | Yes, if it has music | Yes |
+| `scripts/check-screen-changes.py`, on every render shown and on the deliverable | Yes | Yes | Yes |
+| `scripts/check-brand.py`, on the composition and the cover | Yes | Yes | Yes |
+| `check-names.py` of `analyze-video` | Not run: the voice is recorded | With a synthetic or cloned voice, on `voice.wav` and the words of `cut.json` | Not run: there is no voice |
 | `scripts/compare-renders.py`, on the final render | Yes | Yes | Yes |
 | `scripts/verify-closing.py`, with `closing` configured | Yes | Yes | Yes |
 | Transcript of the export | Yes | Yes | Not run: `piece.md` records the scenes and their durations |
@@ -146,7 +155,8 @@ A check that does not apply to a format is not run on it: every script below exi
 | 28 | Applies | Applies to `voice.wav`, without the image clauses | Not applicable |
 | 29 | Applies | Replaced by 32 | Replaced by 32 |
 | 32 to 36 | Not applicable | Apply | Apply |
-| 38 to 40 | Apply | Apply | Apply |
+| 38 to 40, 47, 48 | Apply | Apply | Apply |
+| 49 | Not applicable | Applies, with a synthetic or cloned voice | Not applicable |
 | 41 | Not applicable | Not applicable | Applies |
 | 42 to 45 | Apply | Apply | Apply |
 | 37, 46 | Apply, 46 when there is a cutout | Not applicable | Not applicable |

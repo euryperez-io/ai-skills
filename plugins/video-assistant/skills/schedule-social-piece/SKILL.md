@@ -32,16 +32,16 @@ Check these when the skill is invoked, before doing anything else. Check that en
 |---|---|---|---|
 | The `buffer-api` skill, in the same skills folder as this one | Yes | Every Buffer call: `scripts/schedule.mjs` imports `../buffer-api/scripts/buffer.mjs` and runs it as the `buffer` CLI | Install `buffer-api` of the video-assistant plugin together with this skill, side by side; the two are one tool split in two skills |
 | Node.js 18 or later, a Buffer account with the channels the piece goes to connected (this skill handles Instagram, TikTok and YouTube) and `BUFFER_API_KEY` | Yes | Running the script and talking to Buffer | Prerequisites of the `buffer-api` skill |
-| curl 7.84+ and a media store: Cloudflare R2 (`BUFFER_R2_BUCKET`, `BUFFER_R2_PUBLIC_URL` and Cloudflare credentials or a `wrangler` login) or Vercel Blob (`BLOB_READ_WRITE_TOKEN` and the `vercel` CLI) | Yes | Uploading each video or slide, which Buffer downloads from a public URL until it publishes: `plan --check` and `run` always send local files | Prerequisites of the `buffer-api` skill |
+| curl 7.84+ and a media store: Cloudflare R2 (`BUFFER_R2_BUCKET`, `BUFFER_R2_PUBLIC_URL` and Cloudflare credentials or a `wrangler` login) or Vercel Blob (`BLOB_READ_WRITE_TOKEN` and the `vercel` CLI) | No | Hosting each video or slide until Buffer downloads it to publish: `plan --check` and `run` always send local files. Without a store they are uploaded to Buffer itself, up to 100 MB per video, with a `BUFFER_API_KEY` that has the `assets:write` permission | Prerequisites of the `buffer-api` skill |
 | `ffmpeg` and `ffprobe`, with the `libx264` and `aac` encoders | Yes, for a video | Reading each video and generating the video with the cover stuck on, re-encoded in H.264 and AAC | `brew install ffmpeg`; on Linux, `sudo apt install ffmpeg` (both builds include the two encoders) |
 | `sips` on macOS, or [uv](https://docs.astral.sh/uv/) elsewhere | Yes, for a carousel | Converting the PNG slides to JPEG at quality 92 (Pillow through `uv run`) | `sips` comes with macOS; elsewhere `curl -LsSf https://astral.sh/uv/install.sh \| sh` |
 | The approved piece record `social/<YYYY-MM-DD-slug>/piece.md`, and its video in `export/` or its slides in `slides/` | Yes | What gets scheduled: caption, time, YouTube title, category and privacy, file (see "What the piece record needs") | Written by the earlier stages of the workspace (edit, captions, slides); layout in "A piece folder" of `CONVENTIONS.md` |
 | A time zone for each schedule | Yes, except with `--now` | Reading `- Schedule:`; which zone wins is in "What the piece record needs". Without one, that channel is blocked | Set `schedule.timeZone` in `video-assistant.json`, or write `- Time zone: <IANA zone>` in the header of `piece.md` |
 | A YouTube category for each Short | Yes, for YouTube | Buffer requires a category id to create a YouTube post; without one, that channel is blocked | Write `- Category: <id>` in the YouTube section of `piece.md`, or set `schedule.youtubeCategory` as the workspace default |
 | `cover-<channel>.png` or `.jpg` in the piece folder | Yes, for a video | The cover stuck on as the first frames of a video. Without it the channel is blocked, unless step 13 is marked `[-]` in the progress of `piece.md` (the user said the piece goes without a cover): then the thumbnail is the video's first frame. A Story needs none and gets none | Any approved cover image at the video's aspect ratio (the `design-reel-cover` skill makes one when it is installed) |
-| The compressed-audio test of the `edit-short-video` skill (`scripts/compressed-audio-test.py`), installed beside this one | No | With it, a video is scheduled only once the user listened to that exact export as the platforms serve it at a low bitrate (`edit/compressed-audio.json`). Without it, the plan warns and the user listens to the export at a low bitrate before approving | Install `edit-short-video` of the video-assistant plugin in the same skills folder |
+| The compressed-audio test of the `edit-short-video` skill (`scripts/compressed-audio-test.py`), installed beside this one | No | With it, a video is scheduled only once the user listened to that exact export as the platforms serve it at a low bitrate or, if they asked to go on without listening, once its measurements accepted it (`edit/compressed-audio.json`); the plan says when nobody listened, and so does the agent. Without it, the plan warns and the user listens to the export at a low bitrate before approving | Install `edit-short-video` of the video-assistant plugin in the same skills folder |
 | `social/index.md` | No | Checking after publishing that the piece has its row | Write it following `CONVENTIONS.md` |
-| `schedule.queueLimit`, `schedule.secondaryTimeZone`, `BUFFER_STATE_DIR`, `WORKSPACE_ROOT`, `BUFFER_API_URL`, `BUFFER_ORGANIZATION`, `BUFFER_MEDIA`, `BUFFER_R2_PREFIX` | No | As in `buffer-api`; `WORKSPACE_ROOT` (default as in `buffer-api`) must contain `social/` | Prerequisites of the `buffer-api` skill |
+| `schedule.queueLimit`, `schedule.secondaryTimeZone`, `BUFFER_STATE_DIR`, `WORKSPACE_ROOT`, `BUFFER_API_URL`, `BUFFER_UPLOADS_URL`, `BUFFER_ORGANIZATION`, `BUFFER_MEDIA`, `BUFFER_R2_PREFIX` | No | As in `buffer-api`; `WORKSPACE_ROOT` (default as in `buffer-api`) must contain `social/` | Prerequisites of the `buffer-api` skill |
 
 ## Rules
 
@@ -137,8 +137,9 @@ Caption:
    `- Buffer: <id>`, and blocks if the schedule time or its time zone
    (unless `--now`), the caption, the YouTube title or category, or the
    media (video or slides) is missing. With the compressed-audio test of
-   `edit-short-video` installed, it also blocks a video whose export has no
-   recorded listening, or whose export changed after it.
+   `edit-short-video` installed, it also blocks a video whose export has
+   neither a recorded listening nor an acceptance by measurements, or whose
+   export changed after it.
 2. Media:
    - Video: `export/<slug>-<channel>.mp4` (`-instagram`, `-tiktok`,
      `-youtube`), if it does not exist `export/<slug>.mp4`, and otherwise

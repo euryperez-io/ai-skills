@@ -10,6 +10,7 @@
 
 - By default, no logo, card or presentation before the hook. The first frame is the one the script's hook card describes; the hook text enters at frame 0.
 - **Intro only if the series defines it.** A standalone piece has no intro. Whether the intro exists is decided once per series, when designing it with the user, and stays in its plan (`editorial/series/<series>/series.md`). If the plan defines an intro, every episode carries it, right after the hook and never before, exactly as defined (text, animation and duration), brief (about 4 to 7 s at the final pace) and without redesigning it per episode. If the plan does not define it, no episode carries it.
+- The change into the closing screen is a clean cut or a camera move too, never a fade.
 - By default the video ends on the payoff and the one call to action that follows it, with a hard cut of the image, while the music dies on that last frame (`references/visual-system/sound.md`): no outro, closing card or graphic signature, unless the brand guide defines one or the workspace sets `closing.scene` or `closing.sound`: then every piece ends with them, and `scripts/verify-closing.py <render> [--speed S]` checks that the mark is whole and in its box (`closing.box`) and that the sound is in the mix.
 - A piece delivered to a client or by messaging ends with a fade of the image too ("For a client or by messaging" in `references/quality-control.md`).
 

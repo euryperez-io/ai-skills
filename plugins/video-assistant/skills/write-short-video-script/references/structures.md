@@ -46,6 +46,8 @@ An announcement or a release, told so that anyone understands it. That is what m
 4. Who can use it, since when, and its limit or what is still unknown.
 5. Payoff: what changes with it, as a fact and in one sentence, never as advice. Then the CTA.
 
+Every sentence names who does the thing, on screen and in the caption too. The company announces, releases, opens or prices; in a test, a demo or an example, what acts is the model or the product: "In a demo from the company, the model plays the piano", never "the company plays the piano".
+
 ### Tool or product demo
 
 PAS structure (pain, agitate, solve) without sounding like a sale.

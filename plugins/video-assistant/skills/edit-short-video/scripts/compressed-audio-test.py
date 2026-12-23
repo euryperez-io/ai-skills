@@ -4,16 +4,22 @@
 Usage:
   python3 compressed-audio-test.py social/<piece> [--export FILE]              # writes the listening files and the moments
   python3 compressed-audio-test.py social/<piece> [--export FILE] --listened   # records that the user listened and approves
+  python3 compressed-audio-test.py social/<piece> [--export FILE] --measured   # accepts it by measurements, unheard
   python3 compressed-audio-test.py social/<piece> [--export FILE] --check      # exits 0 only if that file is approved
 
 Instagram, TikTok and YouTube can serve a low-bitrate HE-AAC stream (weak connection, mobile data, the first seconds after
-publishing), and a voice with effects under it can come out garbled there even when the render sounds clean. No
-measurement here catches it: the user listens. The script encodes the deliverable as HE-AAC at 48 and 32 kbps, with a
+publishing), and a voice with effects under it can come out garbled there even when the render sounds clean. The ear
+decides: the user listens. The script encodes the deliverable as HE-AAC at 48 and 32 kbps, with a
 light 720p video to find each moment, in edit/tests/compressed-audio/, lists the moments where an effect plays (read from
 the <audio> elements of edit/project/index.html, except the voice, the music in assets/music/ and the cut hits, whose id
 starts with "s-cut-") and keeps one test per deliverable in edit/compressed-audio.json, tied to the exact file by its SHA-1:
-  {"exports": {"export/<file>.mp4": {"sha1", "generated", "files", "moments": [{"s", "effect"}], "listened"}}}
-"listened" is null until --listened records the date; --listened refuses when the deliverable changed after the test.
+  {"exports": {"export/<file>.mp4": {"sha1", "generated", "files", "moments": [{"s", "effect"}], "listened", "measured"}}}
+"listened" is null until --listened records the date; it only means that the user heard those files.
+--measured is for a user who asks to go on without listening. It compares each compressed file with the deliverable (the
+words a transcription hears in both, with the analyze-video skill, the loudness, the true peak, the level of every second
+and the length), writes "measured": {"date", "measures": {the figures}}, leaves "listened" as it was and, if one is out
+of its limit, accepts nothing. Measures find a lost word, a drop or a clipped peak, not a voice that is understood but sounds bad.
+Both refuse when the deliverable changed after the test, and --check says which of the two approved it.
 Testing a deliverable again replaces its own test and leaves the others as they are. A file with a single test at the top
 level ({"export", "sha1", …}) is read the same way and takes this form the next time it is written.
 Any skill or script that publishes a vertical video runs --check first and stops when it does not exit with 0.
@@ -23,11 +29,15 @@ or a copy a scheduling flow leaves next to it (-buffer.mp4, -archive.mp4).
 HE-AAC encoder, the first one found: ffmpeg's libfdk_aac, ffmpeg's aac_at (macOS), or the fdkaac command.
 Exit code 0 when done, 1 on an error, 2 for wrong arguments.
 """
-import argparse, datetime, glob, hashlib, html, json, os, re, shutil, subprocess, sys, tempfile
+import argparse, array, datetime, difflib, glob, hashlib, html, json, math, os, re, shutil, subprocess, sys, tempfile
 
 from edit_workspace import workspace
 
 VIDEO = ["-vf", "scale=720:1280:flags=lanczos", "-c:v", "libx264", "-preset", "veryfast", "-crf", "24", "-pix_fmt", "yuv420p"]
+TRANSCRIBE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../analyze-video/scripts/transcribe.sh")
+# Limits of --measured against the deliverable: share of its words, loudness in LU, true peak in dBTP, level of a second
+# in dB, length in seconds
+WORDS, LOUDNESS, PEAK, LEVEL, LENGTH = 0.95, 1.0, 0.0, 3.0, 0.15
 
 
 def fail(msg):
@@ -123,11 +133,64 @@ def effect_moments(piece, export_s):
     return sorted(moments)
 
 
+def words_of(path):
+    if not os.path.isfile(TRANSCRIBE):
+        fail("--measured needs the transcription of the analyze-video skill, installed beside this one: without it, the user listens")
+    with tempfile.TemporaryDirectory() as out:
+        done = subprocess.run(["bash", TRANSCRIBE, path, out], capture_output=True, text=True)
+        words = os.path.join(out, workspace.name("words.json"))
+        if done.returncode or not os.path.exists(words):
+            fail(f"could not transcribe {path}: {(done.stderr or done.stdout).strip()[-300:]}")
+        heard = " ".join(w["word"] for w in json.load(open(words, encoding="utf-8")))
+    return re.findall(r"\w+", heard.lower())
+
+
+def sound_of(path):
+    """Loudness, true peak, level of every second and length of the audio of a file."""
+    done = subprocess.run(["ffmpeg", "-nostdin", "-hide_banner", "-i", path, "-vn", "-af", "ebur128=peak=true", "-ac", "1", "-ar", "8000",
+                           "-f", "s16le", "-"], capture_output=True)
+    summary = done.stderr.decode(errors="replace").rpartition("Summary:")[2]
+    loud, peak = re.search(r"I:\s*(-?[\d.]+|-inf) LUFS", summary), re.search(r"Peak:\s*(-?[\d.]+|-inf) dBFS", summary)
+    if done.returncode or not loud or not peak:
+        fail(f"could not measure the audio of {path}")
+    samples = array.array("h", done.stdout[:len(done.stdout) // 2 * 2])
+    if sys.byteorder == "big":
+        samples.byteswap()
+    seconds = [samples[i:i + 8000] for i in range(0, len(samples), 8000)]
+    levels = [20 * math.log10(math.sqrt(sum(x * x for x in s) / len(s)) / 32768 + 1e-6) for s in seconds if len(s) == 8000]
+    return {"lufs": float(loud[1]), "peak": float(peak[1]), "levels": levels, "length": len(samples) / 8000}
+
+
+def measure(video, files):
+    """The figures of each compressed file against the deliverable, and what is out of its limit."""
+    own, spoken, rows, bad = sound_of(video), words_of(video), [], []
+    for path in files:
+        if not os.path.exists(path):
+            fail(f"{path} is missing: run the test again")
+        now = sound_of(path)
+        kept = 1.0
+        if spoken:
+            pairs = difflib.SequenceMatcher(None, spoken, words_of(path), autojunk=False).get_matching_blocks()
+            kept = sum(m.size for m in pairs) / len(spoken)
+        far = max(((abs(a - b), i) for i, (a, b) in enumerate(zip(own["levels"], now["levels"])) if max(a, b) > -45), default=(0, 0))
+        row = {"file": os.path.relpath(path, piece), "words": round(kept, 3) if spoken else None, "lufs": now["lufs"], "peak": now["peak"],
+               "level": round(far[0], 1), "length": round(now["length"] - own["length"], 2)}
+        rows.append(row)
+        print(f"{os.path.basename(path)}: " + (f"{kept:.0%} of the words, " if spoken else "no voice, ") +
+              f"{now['lufs']} LUFS (the deliverable, {own['lufs']}), true peak {now['peak']} dBTP, "
+              f"level at most {row['level']} dB away (second {far[1]}), {row['length']:+} s long")
+        bad += [f"{os.path.basename(path)}: {what}" for what, out in (
+            ("words are lost", kept < WORDS), ("the loudness changes", abs(now["lufs"] - own["lufs"]) > LOUDNESS), ("the peak clips", now["peak"] > PEAK),
+            (f"the level changes at second {far[1]}", far[0] > LEVEL), ("the length changes", abs(row["length"]) > LENGTH)) if out]
+    return {"words": len(spoken), "lufs": own["lufs"], "peak": own["peak"], "files": rows}, bad
+
+
 ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 ap.add_argument("piece")
 ap.add_argument("--export")
 mode = ap.add_mutually_exclusive_group()
 mode.add_argument("--listened", action="store_true")
+mode.add_argument("--measured", action="store_true")
 mode.add_argument("--check", action="store_true")
 args = ap.parse_args()
 piece = args.piece.rstrip("/")
@@ -138,7 +201,7 @@ video = export_of(piece, args.export)
 
 export = os.path.relpath(video, piece)
 
-if args.listened or args.check:
+if args.listened or args.measured or args.check:
     tests = load_tests(state_path)
     test = tests.get(export)
     if not test:
@@ -146,9 +209,20 @@ if args.listened or args.check:
     if test.get("sha1") != sha1(video):
         fail("the deliverable changed after the test: run it again and listen again")
     if args.check:
-        if not test.get("listened"):
-            fail("the user has not listened to it and approved it yet: --listened")
-        print(f"approved by ear on {test['listened']}: {video}")
+        if test.get("listened"):
+            print(f"approved by ear on {test['listened']}: {video}")
+        elif test.get("measured"):
+            print(f"accepted by measurements on {test['measured']['date']}, nobody has listened to it: {video}")
+        else:
+            fail("the user has not listened to it and approved it yet: --listened (or --measured, if they asked to go on without listening)")
+        sys.exit(0)
+    if args.measured:
+        figures, bad = measure(video, [os.path.join(piece, f) for f in test.get("files", [])] or fail("the test has no files: run it again"))
+        if bad:
+            fail("not accepted: " + "; ".join(bad) + ". The user has to listen to it, or the mix changes")
+        test["measured"] = {"date": datetime.date.today().isoformat(), "measures": figures}
+        save_tests(state_path, tests)
+        print(f"accepted by measurements, not by ear: {video}")
         sys.exit(0)
     test["listened"] = datetime.date.today().isoformat()
     save_tests(state_path, tests)
@@ -173,7 +247,7 @@ moments = effect_moments(piece, duration(video))
 tests = load_tests(state_path)
 tests[export] = {"sha1": sha1(video), "generated": datetime.date.today().isoformat(),
                  "files": [os.path.relpath(f, piece) for f in files],
-                 "moments": [{"s": s, "effect": e} for s, e in moments], "listened": None}
+                 "moments": [{"s": s, "effect": e} for s, e in moments], "listened": None, "measured": None}
 save_tests(state_path, tests)
 print("Listen to (the whole opening and every effect under the voice):")
 for f in files:
@@ -181,4 +255,4 @@ for f in files:
 print("  0 to 3 s: the opening")
 for s, e in moments:
     print(f"  {s:5.1f} s: {e}")
-print("With the user's approval by ear: --listened")
+print("With the user's approval by ear: --listened. If the user asks to go on without listening: --measured")

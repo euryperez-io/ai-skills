@@ -815,6 +815,99 @@ esac"""}.items():
         video.write_bytes(b"two")
         self.assertIn("changed after the test", self.refused(*test, "--check"))
 
+    def test_audio_accepted_by_measurements(self):
+        """Without a listening the figures decide, and the record never says that somebody heard it."""
+        def tone(name, *more):
+            self.command("ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=size=90x160:rate=30:duration=4", "-f", "lavfi", "-i",
+                         "sine=frequency=300:duration=4,volume=0.5", *more, "-c:v", "libx264", "-preset", "ultrafast", "-c:a", "aac", name)
+        for folder in ("export", "edit/tests"):
+            (self.root / "piece" / folder).mkdir(parents=True)
+        tone("piece/export/final.mp4")
+        said = self.root / "said.json"
+        said.write_text(json.dumps({"segments": [{"text": "bread", "start": 0, "end": 2, "words": [
+            {"word": w, "start": i / 4, "end": i / 4 + .2} for i, w in enumerate("bread rises slowly in a cold bowl overnight".split())]}]}))
+        self.env["TRANSCRIBE_COMMAND"] = f"python3 -c 'print(open(\"{said}\").read())'"
+        test, state = [sys.executable, EDIT / "compressed-audio-test.py", "piece"], self.root / "piece/edit/compressed-audio.json"
+        sha = hashlib.sha1((self.root / "piece/export/final.mp4").read_bytes()).hexdigest()
+        state.write_text(json.dumps({"exports": {"export/final.mp4": {"sha1": sha, "files": ["edit/tests/low.mp4"], "listened": None}}}))
+
+        tone("piece/edit/tests/low.mp4", "-af", "volume=enable='between(t,2,3)':volume=0.05")
+        self.assertRegex(self.refused(*test, "--measured"), "not accepted: .*level changes at second 2")
+        self.assertIn("has not listened", self.refused(*test, "--check"))
+
+        tone("piece/edit/tests/low.mp4", "-b:a", "48k")
+        self.assertIn("not by ear", self.command(*test, "--measured"))
+        self.assertIn("nobody has listened", self.command(*test, "--check"))
+        kept = json.loads(state.read_text())["exports"]["export/final.mp4"]
+        self.assertIsNone(kept["listened"])
+        self.assertEqual(set(kept["measured"]), {"date", "measures"})
+        self.assertEqual((kept["measured"]["measures"]["words"], kept["measured"]["measures"]["files"][0]["words"]), (8, 1.0))
+
+    def test_double_image(self):
+        """A clean cut between two screens passes; a fade shows both at once and has to be asked for by the piece."""
+        check = EDIT / "check-screen-changes.py"
+        screens = [f"color=#14161c:size=540x960:rate=30:duration=2,format=yuv420p,drawgrid=w={w}:h={h}:t=8:color={c}"
+                   for w, h, c in ((90, 170, "white"), (130, 110, "orange"))]
+        def video(name, join):
+            self.command("ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", screens[0], "-f", "lavfi", "-i", screens[1],
+                         "-filter_complex", join, "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", name)
+        video("cut.mp4", "[0][1]concat=n=2")
+        video("fade.mp4", "[0][1]xfade=transition=fade:duration=0.4:offset=1.6")
+        self.assertIn("no double image", self.command(*self.with_numpy(check, "cut.mp4")))
+        self.assertIn("two screens at once", self.refused(*self.with_numpy(check, "fade.mp4")))
+        # Mostly empty screens: only the drawing in the middle changes.
+        screens[:] = [f"color=#14161c:size=540x960:rate=30:duration=0.03,format=yuv420p,geq=lum='if(between(Y,{top},{top}+130)*gt(sin(X/{x})*sin(Y/{y}),0.2),230,24)'"
+                      ":cb=128:cr=128,loop=59:1" for top, x, y in ((380, 9, 12), (460, 17, 7))]
+        video("small-cut.mp4", "[0][1]concat=n=2")
+        video("small-fade.mp4", "[0][1]xfade=transition=fade:duration=0.4:offset=1.6")
+        self.command(*self.with_numpy(check, "small-cut.mp4"))
+        self.assertIn("two screens at once", self.refused(*self.with_numpy(check, "small-fade.mp4")))
+        for reason, passes in (("the series intro dissolves over the shot", True), ("", False)):
+            (self.root / "overlaps.json").write_text(json.dumps([{"start": 1.5, "end": 2.1, "reason": reason}]))
+            run = self.with_numpy(check, "fade.mp4", "--overlaps", "overlaps.json")
+            self.assertIn("series intro", self.command(*run)) if passes else self.refused(*run)
+
+    def test_another_brand(self):
+        """What a piece must not carry comes from what each workspace declares, and the brand a piece is about is expected."""
+        def notes(name, tones, shape):
+            at = lambda f, start: f"if(gte(t,{start}),exp(-4*(t-{start}))*({shape.format(f=f)}),0)"
+            self.command("ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", f"aevalsrc='0.4*({at(tones[0], 0)}+{at(tones[1], 0.25)})':d=1.2:s=44100", name)
+        rich = "sin(2*PI*{f}*t)+0.3*sin(4*PI*{f}*t)"
+        for folder in ("other/sounds", "social/item/edit/project"):
+            (self.root / folder).mkdir(parents=True)
+        page, record = self.root / "social/item/edit/project/index.html", self.root / "social/item/piece.md"
+        record.write_text("# Item\n- Status: draft\n")
+        notes("other/sounds/sting.wav", (523, 784), rich)
+        notes("social/item/edit/project/same.wav", (523, 784), "sin(2*PI*{f}*t)")
+        notes("social/item/edit/project/own.wav", (440, 330), rich)
+        (self.root / "other/video-assistant.json").write_text(json.dumps({"identity": {"name": "Rye & Co", "sounds": ["sounds"], "colors": ["#4285F4"]}}))
+        check = self.with_numpy(EDIT / "check-brand.py", "social/item")
+        page.write_text('<style>b{color:#4286F2}</style><audio src="same.wav"></audio>')
+        self.assertIn("nothing to compare with", self.command(*check))
+
+        self.config(identity={"name": "Crumb Theory", "colors": ["#E76D34"], "others": ["other", {"name": "Crumb Theory", "colors": ["#4285F4"]}]})
+        said = self.refused(*check)
+        self.assertRegex(said, "same.wav sounds like Rye & Co")
+        self.assertRegex(said, "#4286F2 in .* is a color of Rye & Co")
+        record.write_text("# Item\n- Status: draft\n- Brands: Rye & Co\n")
+        self.assertIn("the piece is about Rye & Co", self.command(*check))
+        record.write_text("# Item\n")
+        page.write_text('<style>b{color:#E76D34;background:#222}</style><audio src="own.wav"></audio>')
+        self.assertIn("none of another brand", self.command(*check))
+        self.config(identity={"name": "Crumb Theory", "others": ["missing"]})
+        self.assertIn("UNREAD missing", self.refused(*check))
+
+    def test_names_said_in_one_go(self):
+        check = SKILLS / "analyze-video/scripts/check-names.py"
+        (self.root / "words.json").write_text(json.dumps([{"word": w, "start": a, "end": b} for w, a, b in
+                                                          (("Try", 0, .4), ("Crumb", .5, 1), ("Theory.", 1, 1.6), ("Now", 1.8, 2.4))]))
+        for name, quiet in (("joined.wav", "between(t,1.65,1.75)"), ("paused.wav", "between(t,0.95,1.06)")):
+            self.command("ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "sine=frequency=180:duration=2.5", "-af", f"volume=enable='{quiet}':volume=0", name)
+        self.config(transcription={"vocabulary": ["Crumb Theory", "biga"]})
+        self.assertIn("Crumb Theory", self.command(*self.with_numpy(check, "joined.wav", "words.json")))
+        self.assertRegex(self.refused(*self.with_numpy(check, "paused.wav", "words.json")), r"Crumb Theory, a pause of 0\.\d+ s inside")
+        self.assertIn("none of the names", self.refused(*self.with_numpy(check, "joined.wav", "words.json", "--names", "Sourdough")))
+
     def test_hook_list_and_presenter(self):
         (self.root / "script.md").write_text("# Test\n- Hook: B2 Direct promise: \"Bread in one bowl.\"\n## For recording\n"
             "| Sentence | Clip | Part | How | Presenter |\n|---|---|---|---|---|\n| Bread in one bowl. | 1 | Hook | Calm | Robin |\n")

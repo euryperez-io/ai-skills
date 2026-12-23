@@ -27,7 +27,8 @@
 // schedule.youtubeCategory; with none the channel is blocked.
 //
 // When the sibling edit-short-video skill has its compressed-audio test, a video is only scheduled once the user
-// listened to that exact export through it (edit/compressed-audio.json); without that skill, the plan warns.
+// listened to that exact export through it, or asked to go on without listening and its measurements passed, which the
+// plan says (edit/compressed-audio.json); without that skill, the plan warns.
 //
 // Environment: same as buffer.mjs (BUFFER_API_KEY, the media store variables, BUFFER_TIMEZONE,
 // BUFFER_SECONDARY_TIMEZONE, BUFFER_QUEUE_LIMIT, BUFFER_YOUTUBE_CATEGORY, BUFFER_STATE_DIR, WORKSPACE_ROOT,
@@ -192,8 +193,9 @@ function carouselSlides(dir, files) {
 }
 
 // The compressed-audio listening of an export (edit-short-video's compressed-audio test, when that skill is
-// installed): platforms can serve a low-bitrate HE-AAC stream where effects under the voice come out garbled, and
-// only listening catches it. A video is scheduled only when the user listened and approved that exact file.
+// installed): platforms can serve a low-bitrate HE-AAC stream where effects under the voice come out garbled. A video is
+// scheduled only when the user listened and approved that exact file, or when it was accepted by measurements, which is
+// never told as a listening: the plan carries it as a warning.
 const listened = new Map();
 function compressedAudioCheck(dir, file) {
   if (!listened.has(file)) {
@@ -201,7 +203,7 @@ function compressedAudioCheck(dir, file) {
     if (!fs.existsSync(AUDIO_TEST)) res.warning = 'no compressed-audio test available (edit-short-video is not installed beside this skill): listen to the export at a low bitrate before approving';
     else {
       const state = path.join(dir, AUDIO_STATE);
-      const fix = `run python3 ${path.relative(ROOT, AUDIO_TEST)} ${path.relative(ROOT, dir)} --export ${path.relative(ROOT, file)} from ${ROOT}, let the user listen and, with their approval, repeat it with --listened`;
+      const fix = `run python3 ${path.relative(ROOT, AUDIO_TEST)} ${path.relative(ROOT, dir)} --export ${path.relative(ROOT, file)} from ${ROOT}, let the user listen and, with their approval, repeat it with --listened (or with --measured, if they asked to go on without listening)`;
       if (!fs.existsSync(state)) res.problem = `the export has no compressed-audio listening: ${fix}`;
       else {
         // One test per export; a file with a single test at the top level is read too.
@@ -210,7 +212,11 @@ function compressedAudioCheck(dir, file) {
         const sha1 = crypto.createHash('sha1').update(fs.readFileSync(file)).digest('hex');
         const same = Object.values(tests).filter((t) => t.sha1 === sha1);
         if (!same.length) res.problem = tests[path.relative(dir, file)] ? `the export changed after its compressed-audio test: ${fix}` : `the export has no compressed-audio listening: ${fix}`;
-        else if (!same.some((t) => t.listened)) res.problem = `the compressed-audio test is not listened and approved: ${fix}`;
+        else if (!same.some((t) => t.listened)) {
+          const byMeasures = same.find((t) => t.measured);
+          if (byMeasures) res.warning = `the compressed audio was accepted by measurements on ${byMeasures.measured.date}: nobody has listened to it`;
+          else res.problem = `the compressed-audio test is not listened and approved: ${fix}`;
+        }
       }
     }
     listened.set(file, res);
@@ -407,8 +413,8 @@ const USAGE = `schedule: schedules an approved piece from social/<piece>/ in Buf
   schedule cover <piece> [--channel instagram|tiktok|youtube]
   schedule sync [<piece>] [--write]
 
-Environment: BUFFER_API_KEY; to upload media, BUFFER_R2_BUCKET and BUFFER_R2_PUBLIC_URL (via curl or wrangler) or
-  BLOB_READ_WRITE_TOKEN (with the vercel CLI); BUFFER_TIMEZONE (when piece.md sets no zone),
+Environment: BUFFER_API_KEY; the media goes to BUFFER_R2_BUCKET and BUFFER_R2_PUBLIC_URL (via curl or wrangler), to
+  BLOB_READ_WRITE_TOKEN (with the vercel CLI) or, with neither, to Buffer itself; BUFFER_TIMEZONE (when piece.md sets no zone),
   BUFFER_SECONDARY_TIMEZONE, BUFFER_QUEUE_LIMIT, BUFFER_YOUTUBE_CATEGORY (when the YouTube section has no
   "- Category:"), BUFFER_STATE_DIR, WORKSPACE_ROOT (default: the folder with video-assistant.json), BUFFER_API_URL, BUFFER_ORGANIZATION.`;
 

@@ -7,8 +7,8 @@ What plays in each situation. Each entry gives the sound type, its character, th
 A brand can have a short motif that repeats, with different timbres, in the important sounds: two notes, the first short and the second 0.22 s later and sustained, which is the rhythm the generators in `scripts/` build. The two notes come from the "Sound identity" section of the workspace's `brand-guide/motion.md` and are passed to every generator; if the brand guide defines none, ask the user before inventing one. Rules:
 
 - The notes never change; what changes is the timbre, the register and the duration depending on the sound. Transposition only if a whole piece uses music in another key and it clashes, and in that case it is noted in `piece.md`.
-- It lives in the important moments: main emphasis hit, block transition and success. Never in the cut hit, the dry hit, the ticks or the pops. At most four appearances per video, or fewer if the brand guide's "Sound identity" sets a lower limit.
-- Typical dressings: main emphasis hit (the motif as a synthesized low bass that takes its attack from the click of the brand's hit), block transition (the same tuned bass when an air riser lands, about 20 dB under the riser) and success (the motif on a bright marimba or bell). With those three the motif covers its moments; do not add more dressings without a piece-specific reason.
+- It lives in the important moments, the ones "Sound identity" gives it among the main emphasis hit, the block transition and success. Never in the cut hit, the dry hit, the ticks or the pops. At most four appearances per video, or fewer if the brand guide's "Sound identity" sets a lower limit.
+- Typical dressings: main emphasis hit (the motif as a synthesized low bass that takes its attack from the click of the brand's hit), block transition (the same tuned bass when an air riser lands, about 20 dB under the riser) and success (the motif on a bright marimba or bell). Do not add more dressings without a piece-specific reason.
 - Generators (they need numpy and ffmpeg: run them with the `python3` that has numpy, or with `uv run -q --with numpy python scripts/<generator>.py …`; every option is written as a WAV plus a "0 ..." file with all of them in a row, for listening):
   - `scripts/tuned-hit-gen.py <output> <hit.wav> <options.tsv>`: the motif as a synthesized low bass with the hit's click on top (only the click is taken from the hit, not its body), in "joined" and "single hit" variants, each normalized to the same peak. `options.tsv`: `name<TAB>note1<TAB>note2` (notes such as E2, A2, F#2).
   - `scripts/motif-gen.py <output> <hit.wav> <level 0-1> <options.tsv>`: motif on a synthesized marimba, alone and over the hit. `<level>` is the motif peak relative to the hit peak (0.5 is 6 dB under it). `options.tsv`: `name<TAB>note1<TAB>note2[<TAB>gap<TAB>ring<TAB>vel1]`.
@@ -48,6 +48,8 @@ Each role has one fixed file chosen by the user, with the role written in the no
 
 The motif, the system sounds and the closing sound (`closing.sound`) are chosen by ear: two or three candidates for each one on the choice page, over a real stretch of a piece. The chosen one is registered in `inventory.md` with its role and written in "Sound identity" of `brand-guide/motion.md`; from then on it is used as it is. Without an approved closing sound there is none: never invent it.
 
+A brand never shares a sound with another: before a candidate is offered, `check-brand.py` of `edit-short-video` (`check-brand.py <piece> <folder of candidates>`) compares it with the sounds the other brands declare, and one that repeats their notes in another timbre is left out. The chosen sound goes into `identity.sounds` of `video-assistant.json`, so the other brands can check theirs against it.
+
 ## Semantic sounds (change per piece)
 
 - **Pending is neutral.** A task, a payment or a message that waits sounds neutral: neither success nor error, which say how it ended.
@@ -58,7 +60,7 @@ The motif, the system sounds and the closing sound (`closing.sound`) are chosen 
 |---|---|---|---|
 | Money, price, cost, income, paying | Cash register, coin, payment chime | "cash register", "ka-ching", "coin drop", "coins", "payment success chime" | A generic chime, never the payment sound of a real platform |
 | Error, mistake, something failing | Error buzzer, error beep, short glitch | "error buzzer", "wrong answer buzzer", "glitch short", "system error beep" | In an educational piece, a soft buzzer; a loud one only in humor |
-| Success, a result that worked, a problem solved | The brand motif in a bright timbre if there is one; a generic ding if not, or if the piece already reached its motif limit | "success chime", "ding", "correct answer" | Short; counts toward the motif appearances per video |
+| Success, a result that worked, a problem solved | The brand motif in a bright timbre if "Sound identity" has a success sound; a generic ding if not, or if the piece already reached its motif limit | "success chime", "ding", "correct answer" | Short; counts toward the motif appearances per video |
 | Notification, message, something arrived | Notification pop | "notification pop", "message tone", "ping" | A generic tone, never the notification sound of a real app |
 | Reveal, surprising fact | Short riser plus hit | "riser short", "whoosh impact", "drum hit reveal", "dramatic sting" | The riser ends exactly on the hit |
 | Comic turn, broken expectation | Record scratch, sad trombone, crickets | "record scratch", "sad trombone", "crickets" | Only humor or a self-aware turn |
@@ -104,7 +106,7 @@ Music (`media/audio/music/<mood>/`), one folder per mood: `light`, `bright-neutr
 | Figure counter, typed text, click, screenshot, machine at work | `sfx/interface-keyboard-screenshot` |
 | Money | `sfx/money` |
 | Error | `sfx/error-and-denial` |
-| Success (the brand motif first, if there is one), rise, magic | `sfx/success-and-bells` |
+| Success (the brand's success sound first, if there is one), rise, magic | `sfx/success-and-bells` |
 | Notification, message | `sfx/notifications-and-calls` |
 | Reveal, drum roll, suspense | `sfx/suspense-and-reveal` |
 | Alert, waiting | `sfx/alert-and-waiting` |
