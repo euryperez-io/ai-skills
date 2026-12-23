@@ -11,9 +11,11 @@ publishing), and a voice with effects under it can come out garbled there even w
 measurement here catches it: the user listens. The script encodes the deliverable as HE-AAC at 48 and 32 kbps, with a
 light 720p video to find each moment, in edit/tests/compressed-audio/, lists the moments where an effect plays (read from
 the <audio> elements of edit/project/index.html, except the voice, the music in assets/music/ and the cut hits, whose id
-starts with "s-cut-") and keeps the state in edit/compressed-audio.json, tied to the exact file by its SHA-1:
-  {"export", "sha1", "generated", "files", "moments": [{"s", "effect"}], "listened"}
+starts with "s-cut-") and keeps one test per deliverable in edit/compressed-audio.json, tied to the exact file by its SHA-1:
+  {"exports": {"export/<file>.mp4": {"sha1", "generated", "files", "moments": [{"s", "effect"}], "listened"}}}
 "listened" is null until --listened records the date; --listened refuses when the deliverable changed after the test.
+Testing a deliverable again replaces its own test and leaves the others as they are. A file with a single test at the top
+level ({"export", "sha1", …}) is read the same way and takes this form the next time it is written.
 Any skill or script that publishes a vertical video runs --check first and stops when it does not exit with 0.
 
 --export is the deliverable to test; without it, the one .mp4 in <piece>/export/ that is not a light version (-light.mp4)
@@ -78,6 +80,21 @@ def sha1(path):
     return h.hexdigest()
 
 
+def load_tests(path):
+    """The tests of the piece by deliverable, with its path relative to the piece."""
+    if not os.path.exists(path):
+        return {}
+    state = json.load(open(path, encoding="utf-8"))
+    if "exports" in state:
+        return state["exports"]
+    return {os.path.normpath(state.pop("export", "")): state}
+
+
+def save_tests(path, tests):
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump({"exports": tests}, f, ensure_ascii=False, indent=1)
+
+
 def duration(path):
     out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", path],
                          capture_output=True, text=True, check=True).stdout
@@ -119,21 +136,22 @@ if not os.path.isdir(piece):
 state_path = os.path.join(piece, workspace.name("edit"), workspace.name("compressed-audio.json"))
 video = export_of(piece, args.export)
 
+export = os.path.relpath(video, piece)
+
 if args.listened or args.check:
-    if not os.path.exists(state_path):
-        fail("run the test first (without --listened) and have the user listen to it")
-    state = json.load(open(state_path, encoding="utf-8"))
-    if os.path.normpath(state.get("export", "")) != os.path.normpath(os.path.relpath(video, piece)):
-        fail(f"the test was made on {state.get('export')}, not on {os.path.relpath(video, piece)}")
-    if state.get("sha1") != sha1(video):
+    tests = load_tests(state_path)
+    test = tests.get(export)
+    if not test:
+        fail(f"{export} has no test: run the test first (without --listened) and have the user listen to it")
+    if test.get("sha1") != sha1(video):
         fail("the deliverable changed after the test: run it again and listen again")
     if args.check:
-        if not state.get("listened"):
+        if not test.get("listened"):
             fail("the user has not listened to it and approved it yet: --listened")
-        print(f"approved by ear on {state['listened']}: {video}")
+        print(f"approved by ear on {test['listened']}: {video}")
         sys.exit(0)
-    state["listened"] = datetime.date.today().isoformat()
-    json.dump(state, open(state_path, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    test["listened"] = datetime.date.today().isoformat()
+    save_tests(state_path, tests)
     print(f"listening recorded for {video}")
     sys.exit(0)
 
@@ -152,10 +170,11 @@ for kbps in (48, 32):
         fail(f"the HE-AAC encode at {kbps} kbps failed: {e}")
     files.append(out)
 moments = effect_moments(piece, duration(video))
-state = {"export": os.path.relpath(video, piece), "sha1": sha1(video), "generated": datetime.date.today().isoformat(),
-         "files": [os.path.relpath(f, piece) for f in files], "moments": [{"s": s, "effect": e} for s, e in moments],
-         "listened": None}
-json.dump(state, open(state_path, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+tests = load_tests(state_path)
+tests[export] = {"sha1": sha1(video), "generated": datetime.date.today().isoformat(),
+                 "files": [os.path.relpath(f, piece) for f in files],
+                 "moments": [{"s": s, "effect": e} for s, e in moments], "listened": None}
+save_tests(state_path, tests)
 print("Listen to (the whole opening and every effect under the voice):")
 for f in files:
     print("  " + f)
