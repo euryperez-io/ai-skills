@@ -591,12 +591,13 @@ syncBuiltinESMExports();""")
         self.env.setdefault("UV_CACHE_DIR", str(Path.home() / ".cache/uv"))
         return ("uv", "run", "-q", "--python", "3.11", *(part for name in packages for part in ("--with", name)), "python", *args)
 
-    def beat(self, name, seconds, then="anull"):
-        """Music with a beat at 120 BPM: a kick and a hat, a note on each bar, and a soft chord 30 dB under them in the gaps."""
+    def beat(self, name, seconds, then="anull", drums=1):
+        """Music with a beat at 120 BPM: a kick and a hat, a note on each bar, and a soft chord 30 dB under them in the gaps.
+        Without drums, only the chord."""
         kick = "0.8*sin(2*PI*55*t)*exp(-16*mod(t,0.5))*(1+0.5*lt(mod(t,2),0.5))"
         hat, note = "0.2*(2*random(0)-1)*exp(-50*mod(t+0.25,0.5))", "0.2*sin(2*PI*330*t)*exp(-7*mod(t,2))"
         chord = "0.012*(sin(2*PI*110*t)+sin(2*PI*277*t)+sin(2*PI*660*t)+sin(2*PI*1320*t)+sin(2*PI*2640*t))"
-        self.command("ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", f"aevalsrc='{kick}+{hat}+{note}+{chord}':s=48000:d={seconds}", "-af", then,
+        self.command("ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", f"aevalsrc='{drums}*({kick}+{hat}+{note})+{chord}':s=48000:d={seconds}", "-af", then,
                      "-ar", "48000", name)
 
     def clip(self, name, *filters, seconds=3, tone=440):
@@ -644,6 +645,9 @@ syncBuiltinESMExports();""")
                     self.beat("bed.wav", 10, f"{leveled.format(level)},{change}")
                     run = self.with_numpy(check, "bed.wav")
                     self.assertIn(why, self.refused(*run)) if why else self.command(*run)
+        # A last chord that dies away falls fast, but it is not a jump.
+        self.beat("bed.wav", 10, f"{leveled.format(-17)},volume='exp(-2.2*max(0,t-8.4))':eval=frame,{fade}", drums=0)
+        self.command(*self.with_numpy(check, "bed.wav"))
         # The brand's sound over the end of the music is not a jump; without music under it, what is left is silence.
         self.command("ffmpeg", "-v", "error", "-f", "lavfi", "-i", "sine=frequency=700:duration=0.8", "-af", "afade=t=out:st=0.2:d=0.6", "logo.wav")
         self.config(closing={"sound": "logo.wav"})

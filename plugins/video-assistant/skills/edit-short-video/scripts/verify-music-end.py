@@ -8,13 +8,14 @@ of the file: a voice inside the stretch hides the music and reads as a jump. Eve
 0.6 s of the first half of the stretch, so a quiet bed under a voice is judged like a loud one. It fails when
 - the sound ends before the picture, or there is a silence before the last 0.15 s,
 - the level jumps up or down: two neighboring stretches of 0.6 s that differ in all the bands of the sound at once (a
-  beat moves some of them, a change of volume moves them all); under the brand's sound (`closing.sound` in
-  video-assistant.json, searched at --speed, the one final-encode.sh applied) nothing is compared,
+  beat moves some of them, a change of volume moves them all); going down, only when a step describes those levels
+  better than a slope, because a last note that dies away also falls a lot in 0.6 s; under the brand's sound
+  (`closing.sound` in video-assistant.json, searched at --speed, the one final-encode.sh applied) nothing is compared,
 - the end is cut: the last half second has not gone down, or the last frame still sounds.
 The limits come from real tracks with a beat, faded over 2 and 3 s. A song that stops or enters by itself in the
-stretch fails too: listen to it, and take another part of the song. A jump of less than about 12 dB can pass, and a
-stretch under 1.2 s is too short to look for jumps. Run it on the music bed too, where no voice covers anything.
-Exit code 0 passes, 1 fails, 2 the file could not be read.
+stretch fails too: listen to it, and take another part of the song. A jump up of less than about 12 dB, or down of
+less than about 18, can pass, and a stretch under 1.2 s is too short to look for jumps. Run it on the music bed too,
+where no voice covers anything. Exit code 0 passes, 1 fails, 2 the file could not be read.
 """
 import argparse
 import subprocess
@@ -67,6 +68,14 @@ def level(power):
     return (10 * np.log10(power.mean(1))).mean()
 
 
+def step_down(levels):
+    """Whether the levels of a stretch are a step and not a slope: which of the two explains more of their variance."""
+    count, levels = len(levels), levels - levels.mean()
+    slope = np.arange(count) - (count - 1) / 2
+    step = max(levels[:k].sum() ** 2 * count / k / (count - k) for k in range(GAP, count - GAP + 1))
+    return step > (slope @ levels) ** 2 / (slope @ slope)
+
+
 def judge(tail, start, mark=None):
     """What fails in the tail, whose length is a whole number of steps, and its line of figures."""
     steps = tail.reshape(-1, HOP)
@@ -87,7 +96,9 @@ def judge(tail, start, mark=None):
         # what comes after a silence starts is not compared: its fall and the return of the music are the same failure
         jumps = [(level(power[:, k:k + WINDOW]) - level(power[:, k - WINDOW:k]), k) for k in range(WINDOW, (quiet or [count])[0] - WINDOW + 1)
                  if clear(k - WINDOW, 2 * WINDOW)]
-        up, down = max(jumps, default=(0, 0)), min(jumps, default=(0, 0))
+        levels = 10 * np.log10(power).mean(0)
+        up = max(jumps, default=(0, 0))
+        down = min((jump for jump in jumps if step_down(levels[jump[1] - WINDOW:jump[1] + WINDOW])), default=(0, 0))
         if up[0] > RISE:
             fails.append(f"the level rises {up[0]:.0f} dB at {at(up[1])}")
         if down[0] < -DROP:
