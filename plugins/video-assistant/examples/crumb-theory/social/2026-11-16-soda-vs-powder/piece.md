@@ -8,6 +8,25 @@
 - Hook: C4 X versus Y: "Same batter, same pan. So why is this one flat?"
 - Source: `script.md` · camera take `source/recording/soda-vs-powder.mov` · overhead and cross-section shots in `source/broll/` · claims ledger and test log in `research.md`
 
+## Progress
+
+- Kind: to camera
+- [x] 1 Brief: this record
+- [x] 2 Research: `research.md`, claims ledger and test log
+- [x] 3 Plan and hook: hook C4 X versus Y
+- [x] 4 Script (page: review; the hook on it, the approval in the chat): `script.md`
+- [-] 5 Visual direction: skipped by the user, the test itself sets the look
+- [x] 6 Recording (page: read while recording): `source/recording/soda-vs-powder.mov`
+- [-] 7 Takes: recorded in one take, so there is nothing to choose; its cut was approved in step 8
+- [x] 8 Edit proposal: `edit/proposal.md`, approved on 2026-11-19
+- [x] 9 Sound (page: listen and choose on it): the bed and the effects under "Audio"
+- [x] 10 Visual test: built after the recording, so no page; the frames were approved in the chat
+- [x] 11 Review render: approved
+- [x] 12 Final render: `export/soda-vs-powder.mp4`, compressed audio listened to and approved
+- [x] 13 Cover: `cover-instagram.png`, approved
+- [x] 14 Caption: one per channel, approved
+- [ ] 15 Publication: ready to schedule on 2026-11-24, waiting for the user's yes
+
 ## Edit
 
 - Proposal: `edit/proposal.md` (approved 2026-11-19)

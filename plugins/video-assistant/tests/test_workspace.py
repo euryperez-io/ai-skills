@@ -632,6 +632,81 @@ syncBuiltinESMExports();""")
         compare = EDIT / "compare-renders.py"
         self.assertEqual(self.command(*self.with_numpy(compare, "review.mp4", "same.mp4")).strip(), "Equal")
         self.assertIn("picture", self.refused(*self.with_numpy(compare, "review.mp4", "moved.mp4")))
+        # Another color of the same brightness and another sound at the same level are changes; a harder encode is not.
+        red = box.replace("white", "red")
+        self.clip("red.mp4", red)
+        self.clip("hue.mp4", red, "hue=h=90")
+        self.clip("other.mp4", red, tone=880)
+        self.command("ffmpeg", "-v", "error", "-i", "red.mp4", "-c:v", "libx264", "-crf", "34", "-c:a", "aac", "-b:a", "64k", "small.mp4")
+        self.assertEqual(self.command(*self.with_numpy(compare, "red.mp4", "small.mp4")).strip(), "Equal")
+        hue = self.refused(*self.with_numpy(compare, "red.mp4", "hue.mp4"))
+        self.assertRegex(hue, r"- (color|picture), 0\.0 to 3\.0 s")
+        self.assertNotIn("audio", hue)
+        other = self.refused(*self.with_numpy(compare, "red.mp4", "other.mp4"))
+        self.assertRegex(other, r"- audio, 0\.0 to 3\.0 s: another sound")
+        self.assertNotRegex(other, "color|picture")
+
+    def test_new_hyperframes(self):
+        # A HyperFrames that answers with a new version; only its frames, its check and its render change per case.
+        if not shutil.which("uv"):
+            self.skipTest("uv is not installed")
+        self.env.setdefault("UV_CACHE_DIR", str(Path.home() / ".cache/uv"))
+        shutil.copytree(EDIT.parent, self.root / "edit-short-video", ignore=shutil.ignore_patterns("__pycache__"))
+        state = self.root / "edit-short-video/assets/hyperframes-verified.txt"
+        verified, tools = state.read_text(), self.root / "bin"
+        tools.mkdir()
+        self.clip("render.mp4", "noise=alls=20:allf=t", seconds=4)
+        for color in ("gray", "red"):
+            self.command("ffmpeg", "-v", "error", "-f", "lavfi", "-i", f"color={color}:size=90x160", "-frames:v", "1", f"{color}.png")
+        for name, script in {
+                "npx": 'shift 2; COLOR=gray; . "$ROOT/bin/hyperframes"',
+                "curl": 'while [ "$1" != -o ]; do shift; done; : > "$2"',
+                "hyperframes": """last() { for last; do :; done; }; last "$@"
+case "$1" in
+  --version) echo 99.0.0 ;;
+  snapshot) mkdir -p "$last"; cp "$ROOT/${COLOR:-gray}.png" "$last/frame-1.png" ;;
+  check) echo "{\\"lint\\":{\\"errorCount\\":${ERRORS:-0}}}" ;;
+  render) [ -z "${NO_RENDER:-}" ] && cp "$ROOT/render.mp4" "$last" ;;
+esac"""}.items():
+            (tools / name).write_text(f"#!/bin/sh\n{script}\n")
+            (tools / name).chmod(0o700)
+        self.env.update(ROOT=str(self.root), PATH=f"{tools}{os.pathsep}{os.environ['PATH']}", HYPERFRAMES_CLI="hyperframes", TMPDIR=str(self.root))
+
+        def verify(*args, **case):
+            done = subprocess.run(["bash", "edit-short-video/scripts/verify-hyperframes.sh", *args], cwd=self.root,
+                                  env={**self.env, **case}, capture_output=True, text=True)
+            return done.returncode, done.stdout + done.stderr
+
+        # Looking at the frames never records a version whose check or render fails.
+        for case in ({"ERRORS": "3"}, {"NO_RENDER": "1"}):
+            for args in (("--accept",), ()):
+                code, said = verify(*args, COLOR="red", **case)
+                self.assertEqual((code, state.read_text()), (1, verified), said)
+                self.assertIn("FAIL", said)
+        code, said = verify(COLOR="red")
+        self.assertEqual((code, state.read_text()), (2, verified), said)
+        self.assertIn("passes its check and its render", said)
+        self.assertEqual(verify("--acept", COLOR="red")[0], 3)
+        code, said = verify("--accept", COLOR="red")
+        self.assertEqual((code, state.read_text().split()[0]), (0, "99.0.0"), said)
+        state.write_text(verified)
+        self.assertEqual((verify()[0], state.read_text().split()[0]), (0, "99.0.0"))
+
+    def test_setup_says_what_it_did_not_check(self):
+        # Every tool is there, so the only thing left is what the script did not run.
+        tools = self.root / "bin"
+        tools.mkdir()
+        for name, script in {"uv": "echo uv", "codex": ":", "cwebp": ":", "fdkaac": ":", "chrome": ":", "npx": "echo 1.0.0",
+                             "ffprobe": ":", "node": 'if [ "$1" = -p ]; then echo 22; else echo v22.0.0; fi',
+                             "ffmpeg": 'echo " V libx264 x"; echo " A aac x"; echo " V libvpx-vp9 x"; echo " A libfdk_aac x"'}.items():
+            (tools / name).write_text(f"#!/bin/sh\n{script}\n")
+            (tools / name).chmod(0o700)
+        self.env.update(PATH=f"{tools}{os.pathsep}{os.environ['PATH']}", CHROME_BIN=str(tools / "chrome"))
+        self.env.pop("HYPERFRAMES_CLI", None)
+        setup = lambda *args: subprocess.run([SKILLS / "check-setup/scripts/check-setup.sh", *args], cwd=self.root, env=self.env,
+                                             capture_output=True, text=True).stdout
+        self.assertRegex(setup(), r"UNCHECKED +edit-short-video +not checked: HyperFrames")
+        self.assertRegex(setup("--hyperframes"), r"ready +edit-short-video")
 
     def test_closing(self):
         self.command("ffmpeg", "-v", "error", "-f", "lavfi", "-i", "sine=frequency=440:duration=1", "logo.wav")
@@ -702,6 +777,14 @@ print([(h["id"], h["recommended"], h["score"], h["line"], h["template"]) for h i
             self.assertEqual(bool(page), int(number) in pages)
         self.assertIn("In steps 5, 10 (when it opens no page), 11, 12 and 13 the images, the video or the audio are shown in the conversation itself", process)
         self.assertRegex(example, r"- Kind: camera only\n(?:.*\n)*\s*- \[-\] 5 Visual direction: camera only")
+        # The example piece shows the whole list, so an agent that copies it takes the piece up at the step that is left.
+        piece = (PLUGIN / "examples/crumb-theory/social/2026-11-16-soda-vs-powder/piece.md").read_text(encoding="utf-8")
+        self.assertIn("\n## Progress\n", piece)
+        progress = piece.split("## Progress\n")[1].split("\n## ")[0]
+        self.assertIn("- Kind: to camera\n", progress)
+        lines = re.findall(r"^- \[(.)\] (\d+) ([^(:\n]+?)(?: \(page: [^)]*\))?: \S.*$", progress, re.M)
+        self.assertEqual([(int(number), name) for _, number, name in lines], [(number, row[1]) for number, row in steps.items()])
+        self.assertEqual([int(number) for mark, number, _ in lines if mark == " "], [15])
 
     def test_kinds_of_video(self):
         process = (PLUGIN / "PROCESS.md").read_text(encoding="utf-8")

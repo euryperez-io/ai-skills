@@ -42,7 +42,7 @@ Each effect is generated to the user's request; there is no fixed effect library
 
 - The creator's face is never generated from scratch: mode 1 always starts from a real photo of them from the piece.
 - Changing the face, the expression or the gesture of a real person needs their permission every time, asked before generating and saying what would change; the permission for one image does not cover the next one. When the person in the image is not the user, the permission is theirs. A new photo is always offered first.
-- Never real people or people resembling someone specific. Fictional people only to illustrate a situation or a concept, never presented as real (client, event attendee, testimonial, review) nor in place of the creator, and sparingly: stock-photo aesthetics weaken a personal brand.
+- Never real people or people resembling someone specific. Fictional people only to illustrate a situation or a concept, never presented as real (client, event attendee, testimonial, review) nor in place of the creator. How often they appear is the brand guide's decision.
 - Never third-party brands or logos, nor anything that passes itself off as real (screenshots, receipts, documents, news, or a product, its screen or its result).
 - Every generated image is presented marked as generated, next to the real one when there is one, and does not go into a piece without approval from the user.
 - Every generated image that is used is noted in the piece's `piece.md`, and the record's header carries `- AI: yes`, the field a scheduler reads to flag the content as AI-generated on the platforms (`schedule-social-piece` does, when it is installed).

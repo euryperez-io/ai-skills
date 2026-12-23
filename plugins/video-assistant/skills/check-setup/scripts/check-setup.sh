@@ -9,13 +9,15 @@
 # Usage: check-setup.sh [--hyperframes]
 #   --hyperframes  also runs the HyperFrames CLI that edit-short-video uses ($HYPERFRAMES_CLI, or npx at the version in
 #                  edit-short-video/assets/hyperframes-verified.txt); the first run downloads it.
-# Exit codes: 0 every installed skill has what it requires; 1 something a skill requires is missing; 2 wrong arguments.
+# A skill that requires something this run did not check is UNCHECKED, never ready.
+# Exit codes: 0 nothing a skill requires is missing (its UNCHECKED lines say what was not looked at); 1 something a skill
+#   requires is missing; 2 wrong arguments.
 set -u
 run_hf=0
 case "${1:-}" in
   "") ;;
   --hyperframes) run_hf=1 ;;
-  -h|--help) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+  -h|--help) sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
   *) echo "Unknown argument: $1 (see --help)" >&2; exit 2 ;;
 esac
 
@@ -204,10 +206,10 @@ echo "Skills"
 status=0
 while IFS='|' read -r skill required optional; do
   [ -d "$skills_dir/$skill" ] || continue
-  miss=""; opt=""
+  miss=""; opt=""; unseen=""
   for k in $required; do
-    v="st_$k"
-    l="lb_$k"; [ "${!v}" = missing ] && miss="$miss, ${!l}"
+    v="st_$k"; l="lb_$k"
+    case "${!v}" in missing) miss="$miss, ${!l}" ;; skipped) unseen="$unseen, ${!l}" ;; esac
   done
   for k in $optional; do
     v="st_$k"
@@ -215,7 +217,9 @@ while IFS='|' read -r skill required optional; do
   done
   if [ -n "$miss" ]; then
     status=1
-    printf '  %-10s %-26s missing: %s\n' "NOT READY" "$skill" "${miss#, }"
+    printf '  %-10s %-26s missing: %s%s\n' "NOT READY" "$skill" "${miss#, }" "${unseen:+; not checked: ${unseen#, }}"
+  elif [ -n "$unseen" ]; then
+    printf '  %-10s %-26s not checked: %s%s\n' "UNCHECKED" "$skill" "${unseen#, }" "${opt:+; works without: ${opt#, }}"
   else
     if [ -n "$opt" ]; then printf '  %-10s %-26s works without: %s\n' "ready" "$skill" "${opt#, }"
     else printf '  %-10s %s\n' "ready" "$skill"; fi

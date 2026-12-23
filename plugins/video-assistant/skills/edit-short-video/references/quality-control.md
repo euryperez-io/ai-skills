@@ -87,7 +87,7 @@ Delivery
 31. Correct export preset (below) and file in `social/<piece>/export/`.
 38. The zone of each platform the piece goes to: `scripts/space-map.py` with `"platforms"` in `space.json`. Every warning is fixed or justified in the proposal.
 39. With `closing` configured, `scripts/verify-closing.py` exits with 0 on the render: the brand's mark whole and in its box, its sound in the mix.
-40. The final render is the approved review: `scripts/compare-renders.py` says "Equal". If it does not, look at each stretch, fix what was not asked for and tell the user the rest.
+40. The final render is the approved review: `scripts/compare-renders.py`, which compares the length, the picture, its colors and the sound, says "Equal". If it does not, look at each stretch, fix what was not asked for and tell the user the rest.
 
 Visual video
 41. Visual only: the seven checks of "Check before each render" in `references/visual-video/ideation.md`.
