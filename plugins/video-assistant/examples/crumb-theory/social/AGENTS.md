@@ -36,8 +36,9 @@ social/
 
 ## When each file appears
 
-- The folder and `script.md` appear with the first script draft. A script is always a file, never only a chat message.
-- `piece.md` and the index row appear when the user approves the cover or the caption, whichever comes first.
+- The folder and `piece.md`, with its progress, appear in step 1 of the process (`PROCESS.md` of the video-assistant plugin), and the progress is updated at the end of each step.
+- `script.md` appears with the first script draft. A script is always a file, never only a chat message.
+- The index row appears when the user approves the script.
 - When a channel publishes, its section gets the date and the link. When metrics are shared, they go in that channel's section.
 - Check `index.md` before suggesting a new piece, hook or cover concept, so ideas do not repeat and no pillar gets neglected. The index is usually enough; a record is opened only for a detail the index does not carry.
 
@@ -71,6 +72,15 @@ The field names below are fixed: `schedule-social-piece` and the other skills re
 - Central idea: the takeaway, in a sentence.
 - Hook: template code and name, then the first line in quotes.
 - Source: `script.md` · camera take in `source/recording/` · support shots in `source/broll/`
+
+## Progress
+
+- Kind: camera only | to camera | voice-over | visual only
+- [x] 1 Brief: what came out and where it is
+- [-] 5 Visual direction: why it does not apply or was skipped
+- [ ] 15 Publication: what it waits for
+
+(one line for each of the 15 steps)
 
 ## Edit
 

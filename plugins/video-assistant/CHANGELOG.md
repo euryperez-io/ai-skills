@@ -2,6 +2,19 @@
 
 All notable changes to the video-assistant plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.1] - 2026-12-23
+
+### Changed
+
+- `generate-ai-images` no longer asks to use fictional people sparingly: how often they appear is the brand guide's decision.
+
+### Fixed
+
+- `compare-renders.py` notices another color with the same brightness and another sound at the same level. Before, both came out as "Equal".
+- `verify-hyperframes.sh --accept` repeats the verification and records the new version only if its check and its render pass. Before, it recorded the version without checking it. The frames are shown for approval only when everything else passes.
+- `check-setup` no longer calls `edit-short-video` ready when HyperFrames was not checked: it says `UNCHECKED` and names what is left.
+- The example piece has its progress, with the 15 steps, and the example's format shows it.
+
 ## [1.11.0] - 2026-12-23
 
 ### Changed

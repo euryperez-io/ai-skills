@@ -7,11 +7,19 @@
 # render with check-render.sh. If everything passes, it records the new version.
 #
 # Usage: verify-hyperframes.sh [--accept]
-#   --accept records the new version after the user looked at the frame differences and approved them.
+#   --accept repeats the verification after the user looked at the frame differences and approved them: they no longer stop
+#            it, and the new version is recorded only if its check and its render pass.
 # Exit codes: 0 verified or recorded; 1 the new version fails (keep working with the verified one: unset HYPERFRAMES_CLI);
-#   2 frames differ beyond the threshold (show the side-by-side images to the user). Needs npx, uv, curl, ffmpeg and ffprobe.
+#   2 everything passes but frames differ beyond the threshold (show the side-by-side images to the user); 3 wrong arguments.
+# Needs npx, uv, curl, ffmpeg and ffprobe.
 set -euo pipefail
-case "${1:-}" in -h|--help) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 0;; esac
+accept=0
+case "${1:-}" in
+  "") ;;
+  --accept) accept=1 ;;
+  -h|--help) sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+  *) echo "Unknown argument: $1 (see --help)" >&2; exit 3 ;;
+esac
 skill=$(cd "$(dirname "$0")/.." && pwd)
 state="$skill/assets/hyperframes-verified.txt"
 old=$(awk 'NR==1{print $1}' "$state")
@@ -27,12 +35,7 @@ elif [ -n "${HYPERFRAMES_CLI:-}" ]; then
 fi
 if [ "${#hf[@]}" -eq 0 ]; then echo "HyperFrames $old: the verified version (npx); nothing to check"; exit 0; fi
 new=$("${hf[@]}" --version 2>/dev/null | tail -n1) || { echo "FAIL: '${hf[*]} --version' does not run. Unset HYPERFRAMES_CLI to use $old."; exit 1; }
-record() {
-  printf '%s %s\n' "$new" "$(date +%F)" > "$state"
-  echo "HyperFrames $new verified and recorded in $state."
-}
 if [ "$new" = "$old" ]; then echo "HyperFrames $new: verified"; exit 0; fi
-if [ "${1:-}" = "--accept" ]; then record; exit 0; fi
 for tool in npx uv curl ffmpeg ffprobe; do
   command -v "$tool" >/dev/null || { echo "Cannot check HyperFrames $new: $tool is missing on this machine. Unset HYPERFRAMES_CLI to use $old."; exit 1; }
 done
@@ -67,7 +70,8 @@ done
 
 # Frames: mean difference per channel and share of pixels that change more than 16 levels. Antialiasing between
 # versions stays far below both thresholds; a moved, missing or restyled element does not.
-if ! uv run -q --with pillow --with numpy python - "$work" <<'PY'
+compared=0
+uv run -q --with pillow --with numpy python - "$work" <<'PY' || compared=$?
 import glob, os, sys
 import numpy as np
 from PIL import Image
@@ -91,13 +95,12 @@ for a in old:
         bad.append((os.path.basename(a), f"{changed:.1f} % of pixels changed"))
 for name, why in bad:
     print(f"  different: {name} ({why})")
-sys.exit(1 if bad else 0)
+sys.exit(4 if bad else 0)
 PY
-then
-  echo "REVIEW: with $new the template does not look the same as with $old. Comparisons (before | after) in $work/difference-*.png."
-  echo "If the user approves them: verify-hyperframes.sh --accept. Otherwise unset HYPERFRAMES_CLI to use $old."
-  exit 2
-fi
+case "$compared" in
+  0|4) ;;
+  *) echo "The frames of $old and $new could not be compared. Unset HYPERFRAMES_CLI to use $old."; exit 1 ;;
+esac
 
 (cd "$work/new" && "${hf[@]}" check --json > "$work/check.json" 2>/dev/null) || true
 errors=$(python3 -I - "$work/check.json" <<'PY'
@@ -121,5 +124,11 @@ awk -v d="$duration" 'BEGIN { exit !(d > 3.5 && d < 4.5) }' \
 "$skill/scripts/check-render.sh" "$work/test.mp4" >/dev/null \
   || { echo "FAIL: the test render has defective frames ($work/test.mp4)."; exit 1; }
 
-record
+if [ "$compared" -eq 4 ] && [ "$accept" -eq 0 ]; then
+  echo "REVIEW: $new passes its check and its render, but the template does not look the same as with $old. Comparisons (before | after) in $work/difference-*.png."
+  echo "If the user approves them: verify-hyperframes.sh --accept. Otherwise unset HYPERFRAMES_CLI to use $old."
+  exit 2
+fi
+printf '%s %s\n' "$new" "$(date +%F)" > "$state"
+echo "HyperFrames $new verified and recorded in $state."
 rm -rf "$work"
