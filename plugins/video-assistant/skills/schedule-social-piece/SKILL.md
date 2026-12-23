@@ -50,7 +50,8 @@ Check these when the skill is invoked, before doing anything else. Check that en
   warnings.
 - `plan` rehearses and `plan --check` validates on the server with
   temporary drafts that are deleted on the spot; neither schedules. Their
-  uploads stay registered and `run` reuses them.
+  uploads stay registered and `run` reuses them. `--check` rules over
+  `--yes` and `--write`: with it, `run` and `sync` change nothing either.
 - `run --yes` runs once. If it fails, read the state (`buffer queue`,
   `buffer posts list --status draft,error`) before repeating only the
   channels that failed, so as not to duplicate posts. Verify with

@@ -57,10 +57,10 @@ key · 4 rate limit.
 ## Rules
 
 - Reads need no confirmation. Every write (creating, editing or deleting
-  posts, creating ideas, `media del`, `media cleanup`, `raw mutation`) is
-  first rehearsed without `--yes`, the full plan is presented to the user
-  and authorized, run once with `--yes` and verified with a read (`post
-  get`, `queue`). A plan that carries a caption or other long text is
+  posts, creating ideas, `media del`, `media cleanup`, `raw` with anything
+  that is not certainly a read-only query) is first rehearsed without
+  `--yes`, the full plan is presented to the user and authorized, run once
+  with `--yes` and verified with a read (`post get`, `queue`). A plan that carries a caption or other long text is
   approved in the chat, right below the plan, because a structured question
   dialog can hide the chat; a short one can go through the agent's
   structured question tool (for example `AskUserQuestion`).
@@ -76,6 +76,8 @@ key · 4 rate limit.
   without a post, so the real run reuses it instead of uploading it again
   (`media cleanup` deletes it after 24 h if nothing used it). It can be used
   without approval to validate on the server, reporting that it was done.
+  It rules over `--yes`: a command with both publishes, edits and deletes
+  nothing.
 - Scheduling is a deferred public action: whatever enters the queue goes out
   on its own at its time. Never schedule without an approved piece record
   (`social/<YYYY-MM-DD-slug>/piece.md`) or without the user
