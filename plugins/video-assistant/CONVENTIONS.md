@@ -122,7 +122,7 @@ social/YYYY-MM-DD-slug/
     cuts.json             the cut list of a single-take recording; a segment may name its own file (edit-short-video)
     proposal.md           the edit proposal the user approves (edit-short-video)
     space.json            the space map input
-    compressed-audio.json the approved listening of the export as the platforms compress it: export, sha1, generated, files, moments, listened (edit-short-video; schedule-social-piece reads it)
+    compressed-audio.json the approved listening of each export as the platforms compress it: exports, by path (export/<file>.mp4), each with sha1, generated, files, moments, listened (edit-short-video; schedule-social-piece reads it). A file with one export's fields at the top level is still read
     project/              the HyperFrames project: clip.mp4 or voice.wav, cut.json and assets/ (sfx/, music/)
     tests/                test renders, frame reviews and compressed-audio/
   slides/                 approved carousel slides 01.png, 02.png… numbered in a row, one file each, PNG or JPEG (schedule-social-piece converts the PNG ones to export/01.jpg…)

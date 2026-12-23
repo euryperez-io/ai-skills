@@ -2,6 +2,12 @@
 
 All notable changes to the video-assistant plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.0] - 2026-12-23
+
+### Changed
+
+- `edit/compressed-audio.json` keeps one listening per export, so a piece with a video for each channel can have all of them approved and scheduled. Before, testing one video erased the approval of the other. Records with a single listening are still valid and take the new form the next time a video of the piece is tested.
+
 ## [1.10.0] - 2026-12-23
 
 ### Added

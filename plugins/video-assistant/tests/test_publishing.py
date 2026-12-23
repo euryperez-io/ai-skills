@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 import tempfile
 import threading
 import unittest
@@ -13,6 +14,7 @@ import unittest
 SKILLS = Path(__file__).resolve().parents[1] / "skills"
 BUFFER = SKILLS / "buffer-api/scripts/buffer.mjs"
 SCHEDULE = SKILLS / "schedule-social-piece/scripts/schedule.mjs"
+AUDIO_TEST = SKILLS / "edit-short-video/scripts/compressed-audio-test.py"
 CHANNELS = ("instagram", "tiktok", "youtube")
 
 
@@ -120,11 +122,14 @@ exit 0""")
         return folder
 
     def video(self, folder, name):
-        subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=gray:s=90x160:r=5:d=6",
-                        folder / "export" / name], check=True)
+        self.export(folder / "export" / name)
         (folder / "edit/compressed-audio.json").write_text(json.dumps({
             "export": f"export/{name}", "listened": "2030-01-01",
             "sha1": hashlib.sha1((folder / "export" / name).read_bytes()).hexdigest()}))
+
+    def export(self, file, color="gray"):
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", f"color=c={color}:s=90x160:r=5:d=6", "-f", "lavfi",
+                        "-i", "sine=d=6", file], check=True)
 
     def test_a_switch_obeys_its_value(self):
         self.piece("instagram", slides=["01.jpg"])
@@ -147,6 +152,39 @@ exit 0""")
         self.assertEqual(self.buffer.created[1]["mode"], "customScheduled")
         self.schedule("run", "item", "--force=false", "--yes")
         self.assertEqual(len(self.buffer.created), 2)
+
+    def test_each_video_keeps_its_listening(self):
+        # The piece starts with the listening of item.mp4 in the form that holds a single test.
+        folder = self.piece("instagram", "tiktok")
+        self.stand_in("fdkaac", 'while [ $# -gt 2 ]; do shift; done; ffmpeg -v error -y -i "$2" -c:a aac "$1"')
+        own, state = folder / "export/item-tiktok.mp4", folder / "edit/compressed-audio.json"
+
+        def listen(file, *mode):
+            return subprocess.run([sys.executable, AUDIO_TEST, "social/item", "--export", file, *mode], cwd=self.root,
+                                  env=self.env, capture_output=True, text=True)
+
+        def blocked():
+            plan = self.schedule("plan", "item")
+            found = {r["channel"]: " ".join(r["problems"]) for r in json.loads(plan.stdout).get("problems", [])}
+            self.assertEqual(plan.returncode, 2 if found else 0, plan.stderr)
+            return found
+
+        self.export(own, "red")
+        self.assertNotEqual(listen(own, "--check").returncode, 0)
+        self.assertEqual(set(blocked()), {"tiktok"})
+        self.assertEqual(listen(own).returncode, 0)
+        self.assertIn("has not listened", listen(own, "--check").stderr)
+        self.assertRegex(blocked()["tiktok"], "not listened and approved")
+        self.assertEqual(listen(own, "--listened").returncode, 0)
+        self.assertEqual([listen(f, "--check").returncode for f in (folder / "export/item.mp4", own)], [0, 0])
+        self.assertEqual(blocked(), {})
+        self.assertEqual(set(json.loads(state.read_text())["exports"]), {"export/item.mp4", "export/item-tiktok.mp4"})
+
+        self.export(folder / "export/item.mp4", "blue")
+        self.assertIn("changed after the test", listen(folder / "export/item.mp4", "--check").stderr)
+        self.assertEqual(listen(own, "--check").returncode, 0)
+        self.assertEqual(set(blocked()), {"instagram"})
+        self.assertRegex(blocked()["instagram"], "changed after its compressed-audio test")
 
     def test_a_word_left_over_stops_the_command(self):
         """The value of a switch that is neither on nor off arrives as one more word, and ignoring it would publish."""

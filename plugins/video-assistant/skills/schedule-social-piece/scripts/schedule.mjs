@@ -204,10 +204,13 @@ function compressedAudioCheck(dir, file) {
       const fix = `run python3 ${path.relative(ROOT, AUDIO_TEST)} ${path.relative(ROOT, dir)} --export ${path.relative(ROOT, file)} from ${ROOT}, let the user listen and, with their approval, repeat it with --listened`;
       if (!fs.existsSync(state)) res.problem = `the export has no compressed-audio listening: ${fix}`;
       else {
+        // One test per export; a file with a single test at the top level is read too.
         const st = JSON.parse(fs.readFileSync(state, 'utf8'));
+        const tests = st.exports ?? { [path.normalize(st.export ?? '')]: st };
         const sha1 = crypto.createHash('sha1').update(fs.readFileSync(file)).digest('hex');
-        if (st.sha1 !== sha1) res.problem = `the export changed after its compressed-audio test: ${fix}`;
-        else if (!st.listened) res.problem = `the compressed-audio test is not listened and approved: ${fix}`;
+        const same = Object.values(tests).filter((t) => t.sha1 === sha1);
+        if (!same.length) res.problem = tests[path.relative(dir, file)] ? `the export changed after its compressed-audio test: ${fix}` : `the export has no compressed-audio listening: ${fix}`;
+        else if (!same.some((t) => t.listened)) res.problem = `the compressed-audio test is not listened and approved: ${fix}`;
       }
     }
     listened.set(file, res);
