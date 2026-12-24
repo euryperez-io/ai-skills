@@ -2,6 +2,16 @@
 
 All notable changes to the video-assistant plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.14.0] - 2026-12-23
+
+### Added
+
+- `--help` shows the help in any `buffer` command, as it already did in `schedule`, and runs nothing.
+
+### Changed
+
+- `buffer` and `schedule` stop at an option the command does not take and name the ones it does, before anything is sent. Before, they ignored it, so `buffer post delete <id> --dry-run --yes` deleted the post. An option of another command counts too: `schedule plan --yes` is an error.
+
 ## [1.13.0] - 2026-12-23
 
 ### Added

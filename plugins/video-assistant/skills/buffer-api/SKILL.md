@@ -90,7 +90,9 @@ key · 4 rate limit.
   the user which and give it with `--tz UTC`.
 - On-off flags (`--yes`, `--check`, `--draft`, `--notify`, `--ai`…) are on
   when present; `--yes=false` and `--yes false` leave them off, and any value
-  other than true or false is an error.
+  other than true or false is an error. So is an option the command does not
+  take: there is no `--dry-run`, because the rehearsal is the command without
+  `--yes`.
 - Never print or log the key or a media store token. If one appears in an
   output, it is a bug: fix it in `buffer.mjs` before continuing.
 - Keep a single API key and no MCP: every key and MCP connection of an

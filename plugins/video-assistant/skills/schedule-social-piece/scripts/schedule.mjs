@@ -40,7 +40,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { getPost, fmtLocal, wallToUtc, configuredTz, displayTz, parseArgs, WORKSPACE, configFile, config } from '../../buffer-api/scripts/buffer.mjs';
+import { getPost, fmtLocal, wallToUtc, configuredTz, displayTz, parseArgs, checkOptions, WORKSPACE, configFile, config } from '../../buffer-api/scripts/buffer.mjs';
 
 const ROOT = WORKSPACE;
 const SCRIPTS = path.dirname(fileURLToPath(import.meta.url));
@@ -412,8 +412,12 @@ Environment: BUFFER_API_KEY; to upload media, BUFFER_R2_BUCKET and BUFFER_R2_PUB
   BUFFER_SECONDARY_TIMEZONE, BUFFER_QUEUE_LIMIT, BUFFER_YOUTUBE_CATEGORY (when the YouTube section has no
   "- Category:"), BUFFER_STATE_DIR, WORKSPACE_ROOT (default: the folder with video-assistant.json), BUFFER_API_URL, BUFFER_ORGANIZATION.`;
 
+// The options each command takes.
+const OPTIONS = { plan: 'channels type ai force now check', run: 'channels type ai force now check yes', cover: 'channel', sync: 'write check' };
+
 try {
   const { pos, flags } = parseArgs(process.argv.slice(2)); const cmd = pos[0];
+  if (cmd in OPTIONS && !flags.help) checkOptions(cmd, flags, OPTIONS[cmd]);
   if (!cmd || cmd === 'help' || flags.help) { console.log(USAGE); }
   // Every command takes one piece at most. A word left over is usually the value of an on-off flag ("--yes maybe").
   else if (pos.length > 2) die(`unexpected "${pos[2]}": --yes and the other on-off flags take no value, or true or false`, 2);
