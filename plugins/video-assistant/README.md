@@ -105,6 +105,8 @@ Put optional `video-assistant.json` at the workspace root. Scripts find it from 
   "script": {"approach": "direct"},
   "edit": {"screenMode": "split"},
   "closing": {"scene": "brand-guide/closing/closing.html", "sound": "media/audio/brand/signature.wav"},
+  "identity": {"name": "Crumb Theory", "sounds": ["media/audio/brand"], "logos": ["brand-guide/assets/logo"],
+               "colors": ["#E76D34"], "others": ["../other-brand"]},
   "paidSources": false,
   "maintainer": false
 }
@@ -138,7 +140,7 @@ Both default to the key itself. Use exact English keys.
 
 | Area | Default field keys |
 |---|---|
-| Piece | Status, Date, Time zone, Schedule, Caption, Title, Privacy, Category, Buffer, Link, AI, Source |
+| Piece | Status, Date, Time zone, Schedule, Caption, Title, Privacy, Category, Buffer, Link, AI, Source, Brands |
 | States | approved, scheduled, published, error in Buffer, yes |
 | Script | Agreed plan, Concept, Hook, Spoken script, For recording, Unified script, Presenter, Speaker, Who, Say, Voice-over, Voice over, On screen, Sound, Words, Total words |
 | Hooks and cues | Template, Type, Hook type, Spoken line, Line, Second line, Second sentence, First frame, Frame 0, On-screen text, On screen text, Delivery, Why this one, Why not, Stops the scroll, Points, Chosen hook, Round, chosen, open, none |
@@ -196,6 +198,8 @@ How the workspace takes part in [the process](PROCESS.md). Every key is unset by
 | `closing.scene` | Unset: payoff, call to action and hard cut | HTML scene, clip or image that closes every piece, from the root |
 | `closing.sound` | Unset | Sound that goes with it |
 | `closing.box` | Unset: not checked | `[x, y, width, height]` on 1080x1920 where the closing's mark must be; `verify-closing.py` checks it in the render |
+| `identity.name`, `.sounds`, `.logos`, `.colors` | Unset | What identifies the brand: its name, its sounds and logos (files or folders, from the root) and its colors as `#RRGGBB` |
+| `identity.others` | `[]`: nothing to compare with | The other brands a piece must not be mistaken for: folders of their workspaces, whose own `identity` is read (`~` and `*` are allowed), or an identity written in place. `check-brand.py` fails on a sound, logo or color of theirs |
 | `paidSources` | `false` | `true` lets the agent propose paid sounds, footage or images. Otherwise they are never proposed |
 | `platformLimitsDays` | `90` | Days the platform limits written in the skills are trusted before checking them again |
 | `maintainer` | `false` | `true` when the user maintains this plugin: a generic cause of a failure in the process is also corrected in its repository |
@@ -208,7 +212,7 @@ Some skills work through services you sign up for yourself. Each has its own ter
 |---|---|---|
 | [OpenAI](https://openai.com), signed in to the [Codex CLI](https://github.com/openai/codex) | generate-ai-images | Generating and editing images |
 | [Buffer](https://buffer.com) | buffer-api, schedule-social-piece | Scheduling and publishing on Instagram, TikTok and YouTube |
-| [Cloudflare R2](https://developers.cloudflare.com/r2/) or [Vercel Blob](https://vercel.com/docs/vercel-blob) | buffer-api, schedule-social-piece | Hosting the media Buffer downloads, since Buffer only takes public URLs |
+| [Cloudflare R2](https://developers.cloudflare.com/r2/) or [Vercel Blob](https://vercel.com/docs/vercel-blob) | buffer-api, schedule-social-piece | Optional: hosting the media in a store of your own, from which Buffer downloads it. Without one, each file of up to 100 MB is uploaded to Buffer itself |
 | [Openverse](https://openverse.org) (optional account) | find-video-audio | Search effects and music with higher request limits |
 
 Everything else runs on your computer: transcription, cutouts, rendering and the choice pages are local.
@@ -220,7 +224,7 @@ macOS or Linux. `check-setup` checks all of this for you.
 | Tool | Used by |
 |---|---|
 | ffmpeg and ffprobe | analyze-video, edit-short-video (with `libvpx-vp9`), find-video-audio, design-reel-cover, schedule-social-piece |
-| An HE-AAC encoder: ffmpeg's `aac_at` on macOS, `libfdk_aac` or the `fdkaac` command | edit-short-video (compressed-audio listening test) |
+| An HE-AAC encoder: ffmpeg's `aac_at` on macOS, `libfdk_aac` or the `fdkaac` command | edit-short-video (compressed-audio test) |
 | curl and Python 3 with numpy | find-video-audio |
 | Python 3 with Pillow | generate-ai-images |
 | cwebp (optional) | design-reel-cover, edit-short-video |
@@ -229,7 +233,7 @@ macOS or Linux. `check-setup` checks all of this for you.
 | Node.js 18+ (22+ for HyperFrames) | buffer-api, schedule-social-piece, HyperFrames |
 | [HyperFrames](https://github.com/heygen-com/hyperframes) | edit-short-video (composition and rendering, through `npx` at the version in `skills/edit-short-video/assets/hyperframes-verified.txt`) |
 | [Codex CLI](https://github.com/openai/codex) | generate-ai-images |
-| curl 7.84+ plus Cloudflare credentials (`CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`), a Wrangler login or the [Vercel CLI](https://vercel.com/docs/cli) | buffer-api, schedule-social-piece (uploading local media to Cloudflare R2, or to Vercel Blob when R2 is not configured) |
+| curl 7.84+ plus Cloudflare credentials (`CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`), a Wrangler login or the [Vercel CLI](https://vercel.com/docs/cli) | buffer-api, schedule-social-piece (optional: uploading local media to a store of your own, Cloudflare R2 or Vercel Blob, instead of to Buffer) |
 
 A remote engine is only ever an optional override through an environment variable.
 
@@ -237,12 +241,12 @@ A remote engine is only ever an optional override through an environment variabl
 
 | Variable | Skill | Required |
 |---|---|---|
-| `BUFFER_API_KEY` | buffer-api, schedule-social-piece | Yes, to talk to Buffer |
+| `BUFFER_API_KEY` | buffer-api, schedule-social-piece | Yes, to talk to Buffer. To upload media to Buffer itself, the key needs the `assets:write` permission |
 | `BUFFER_TIMEZONE` | buffer-api, schedule-social-piece | To schedule (or `schedule.timeZone`, or `- Time zone:` in `piece.md`) |
-| `BUFFER_R2_BUCKET`, `BUFFER_R2_PUBLIC_URL` | buffer-api, schedule-social-piece | To upload local media to Cloudflare R2 (or `BLOB_READ_WRITE_TOKEN`) |
-| `BLOB_READ_WRITE_TOKEN` | buffer-api, schedule-social-piece | To upload local media to Vercel Blob when R2 is not configured |
+| `BUFFER_R2_BUCKET`, `BUFFER_R2_PUBLIC_URL` | buffer-api, schedule-social-piece | No: to upload local media to Cloudflare R2 |
+| `BLOB_READ_WRITE_TOKEN` | buffer-api, schedule-social-piece | No: to upload local media to Vercel Blob when R2 is not configured |
 | `BUFFER_YOUTUBE_CATEGORY` | buffer-api, schedule-social-piece | For YouTube, unless `schedule.youtubeCategory` or the piece's `- Category:` gives it |
-| `BUFFER_ORGANIZATION`, `BUFFER_QUEUE_LIMIT`, `WORKSPACE_ROOT`, `BUFFER_STATE_DIR`, `BUFFER_SECONDARY_TIMEZONE`, `BUFFER_API_URL`, `BUFFER_MEDIA`, `BUFFER_R2_PREFIX`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | buffer-api, schedule-social-piece | No |
+| `BUFFER_ORGANIZATION`, `BUFFER_QUEUE_LIMIT`, `WORKSPACE_ROOT`, `BUFFER_STATE_DIR`, `BUFFER_SECONDARY_TIMEZONE`, `BUFFER_API_URL`, `BUFFER_UPLOADS_URL`, `BUFFER_MEDIA`, `BUFFER_R2_PREFIX`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | buffer-api, schedule-social-piece | No |
 | `audio.openverseEnv` or `audio.openverseFile` in the workspace configuration | find-video-audio | Name of a JSON credentials variable or path outside the repository. See CONVENTIONS.md for `paths.sfxPool`. |
 | `WHISPER_MODEL`, `WHISPER_DEVICE` | analyze-video | No: faster-whisper model (default `large-v3-turbo`; `small` or `medium` on a slow CPU) and device (`cpu` or `cuda`) on computers other than an Apple Silicon Mac |
 | `TRANSCRIBE_COMMAND` | analyze-video | No: another transcription engine instead of the local one; it prints Whisper-style JSON with word times |

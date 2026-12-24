@@ -16,10 +16,10 @@ What the template's script reads from the markup, so the timing lives in one pla
 | Attribute or class | On | Meaning |
 |---|---|---|
 | `class="scene clip"`, `data-start` | Each scene | When the scene starts. The first starts at 0; its own time runs to the start of the next one |
-| `data-duration` | Each scene | Its own time plus the overlap of the next scene's transition (0.5 s from behind, 0.7 s to the side or as an object), during which both are on screen; the last scene ends with the composition |
+| `data-duration` | Each scene | Its own time plus the overlap of the next scene's transition (0.5 s from behind, 0.7 s to the side or as an object), during which the two change places; the last scene ends with the composition |
 | `data-track-index` | Each scene | 3 and 2, alternating, so two scenes that overlap never share a track |
 | `data-visual-seconds` | Each scene | Seconds its lead visual needs to act (0 when the scene has none). Required: `verify-scenes.py` adds it to the scene's reading time |
-| `data-transition` | A scene after the first | How it arrives: absent (from behind), `"side"` or `"object"` |
+| `data-transition` | A scene after the first | How it arrives: absent (from behind), `"side"` or `"object"`. The scene that leaves is never faded: from behind it cuts after `CUT` seconds, as an object it cuts at once |
 | `class="lead"` | The lead visual of a scene | The box an `"object"` transition lands on; without it, the element with `data-kind`. The previous scene's lead visual is where the morph starts, with its box and color |
 | `data-word` | Each scene, with voice-over | Index, from 0 and counted across all segments of `cut.json`, of the first word of the scene's beat |
 | `class="stage"` | The one child of a scene | The area a scene may fill: x 108 to 930 and y 210 to 1680, inside the safe zone and left of the button column. Its children are the scene's blocks and enter in order |

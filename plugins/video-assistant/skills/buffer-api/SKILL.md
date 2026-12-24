@@ -1,6 +1,6 @@
 ---
 name: buffer-api
-description: Operates the user's Buffer account through the `buffer` CLI over Buffer's official GraphQL API. Use it ALWAYS when the task touches Buffer programmatically, such as scheduling a post, checking the queue, changing a post's time, deleting a scheduled post, checking how much queue space is left, reading Buffer metrics or ideas, or checking the Buffer connection. Covers channel status, queue and limits, creating, editing and deleting posts (Instagram Reel, post and Story, TikTok video and photos, YouTube Shorts), real validation with a temporary draft, media upload (Cloudflare R2 or Vercel Blob) and its cleanup, per-post and aggregated metrics, ideas and any query via `raw`. To schedule a whole piece from `social/`, the `schedule-social-piece` skill, when installed, builds on this one.
+description: Operates the user's Buffer account through the `buffer` CLI over Buffer's official GraphQL API. Use it ALWAYS when the task touches Buffer programmatically, such as scheduling a post, checking the queue, changing a post's time, deleting a scheduled post, checking how much queue space is left, reading Buffer metrics or ideas, or checking the Buffer connection. Covers channel status, queue and limits, creating, editing and deleting posts (Instagram Reel, post and Story, TikTok video and photos, YouTube Shorts), real validation with a temporary draft, media upload (Cloudflare R2, Vercel Blob or Buffer itself) and its cleanup, per-post and aggregated metrics, ideas and any query via `raw`. To schedule a whole piece from `social/`, the `schedule-social-piece` skill, when installed, builds on this one.
 ---
 
 # Buffer API
@@ -23,9 +23,9 @@ Check these when the skill is invoked, before doing anything else. Check that en
 |---|---|---|---|
 | Node.js 18 or later | Yes | Running the CLI | `brew install node` or the installer at https://nodejs.org |
 | A Buffer account with its channels connected | Yes | Every operation | Sign up at https://buffer.com and connect the channels (for example Instagram, TikTok and YouTube) in Buffer |
-| `BUFFER_API_KEY` | Yes | Every API call. Never printed | Create a personal key at https://publish.buffer.com/settings/api and export it as `BUFFER_API_KEY` from the shell profile or a secret manager, never from a file in the workspace or a repository |
+| `BUFFER_API_KEY` | Yes | Every API call, and the uploads to Buffer itself, for which it needs the `assets:write` permission. Never printed | Create a personal key at https://publish.buffer.com/settings/api, with `assets:write` when there is no media store (a key made before the permission existed has to be created again), and export it as `BUFFER_API_KEY` from the shell profile or a secret manager, never from a file in the workspace or a repository |
 | `schedule.timeZone`, or `BUFFER_TIMEZONE` | No | The IANA zone of `--at "YYYY-MM-DD HH:MM"` when `--tz` is not passed. There is no default: without any of them, `--at` fails. Reads fall back to the machine's zone for display | In `video-assistant.json`: `"schedule": {"timeZone": "America/New_York"}`; the variable wins over it |
-| A media store: Cloudflare R2 or Vercel Blob | No | Uploading and deleting local media (`--file` and `--files` with `--check` or `--yes`, `media put`, `media del`, `media cleanup`, `post delete` of a post with uploaded media). Buffer only takes public URLs, so not needed with `--url`, also under `--check`. An uploaded file is public at its URL until it is deleted: upload only what is going to be published | One of the two rows below. With both configured, R2 is used; `BUFFER_MEDIA=r2` or `vercel` forces one |
+| A media store of your own: Cloudflare R2 or Vercel Blob | No | Hosting local media (`--file` and `--files` with `--check` or `--yes`, `media put`) at a public URL that Buffer downloads, and deleting it (`media del`, `media cleanup`, `post delete`). Without one, local media is uploaded to Buffer itself, up to 100 MB per file ("Direct uploads" in [api.md](references/api.md)). With `--url` nothing is uploaded. A file in a store is public at its URL until it is deleted: upload only what is going to be published | One of the two rows below. With both configured, R2 is used; `BUFFER_MEDIA=r2`, `vercel` or `buffer` forces one |
 | `BUFFER_R2_BUCKET`, `BUFFER_R2_PUBLIC_URL` and curl 7.84+ (optional `wrangler` login) | No | Uploads to Cloudflare R2: the bucket's name and its public base URL. `BUFFER_R2_PREFIX` (default `buffer/`) is the key prefix inside the bucket | Create an R2 bucket and give it public access, preferably through a custom domain (Cloudflare rate-limits the `r2.dev` URL and meant it for development); `npm install -g wrangler` and `wrangler login`, or export `CLOUDFLARE_API_TOKEN` (with R2 edit permission) and `CLOUDFLARE_ACCOUNT_ID`; then `export BUFFER_R2_BUCKET=<bucket>` and `export BUFFER_R2_PUBLIC_URL=https://<public host>/` |
 | `BLOB_READ_WRITE_TOKEN`, curl 7.84+ and the `vercel` CLI | No | Uploads to Vercel Blob, when R2 is not configured | Create a Blob store in a Vercel project (Storage › Blob), copy its read/write token and export it as `BLOB_READ_WRITE_TOKEN`; `npm install -g vercel` |
 | `ffprobe` | No | Duration, size and codec checks of local videos in the plan | `brew install ffmpeg` (it includes `ffprobe`); on Linux, `sudo apt install ffmpeg` |
@@ -34,7 +34,7 @@ Check these when the skill is invoked, before doing anything else. Check that en
 | `schedule.secondaryTimeZone`, or `BUFFER_SECONDARY_TIMEZONE` | No | A second IANA zone shown next to the local time in plans | An IANA zone |
 | `BUFFER_STATE_DIR` | No | Folder of the uploaded-media registry (`media.json`). Default `<workspace>/.buffer-state` | Export it to use another folder; either way, add the folder to the workspace's `.gitignore` |
 | `WORKSPACE_ROOT` | No | The user's workspace. Default: the nearest folder with `video-assistant.json` from the current one up to the repository root, otherwise the current directory | `export WORKSPACE_ROOT=<path to the workspace>` |
-| `BUFFER_API_URL` | No | API endpoint override. Default `https://api.buffer.com` | Leave it unset except to test against another endpoint |
+| `BUFFER_API_URL`, `BUFFER_UPLOADS_URL` | No | Endpoint overrides of the API and of the uploads. Default `https://api.buffer.com` and `https://uploads.buffer.com` | Leave them unset except to test against another endpoint |
 | `BUFFER_ORGANIZATION` | No | The Buffer organization the CLI works on, by id or name, when the account has several. Default: the account's first | `export BUFFER_ORGANIZATION=<id or name>`; `buffer whoami` lists them |
 
 A missing variable stops the CLI with a message that names it.
@@ -111,13 +111,14 @@ buffer post create … --yes                                                    
 
 - `--channel`: `instagram`, `tiktok`, `youtube` (resolved by service among
   the account's channels), the channel name or the channel id.
-- Media: `--file` (uploaded to the media store, see "Media" in
-  [api.md](references/api.md)), `--files a,b` (carousel, images in JPEG) or
-  `--url` if it is already public. Each uploaded file is recorded in the
-  media registry (`BUFFER_STATE_DIR/media.json`) with its size, its
-  modification time and the posts that use it: the same unchanged file is
-  uploaded once and its URL reused by every post (the same video on several
-  channels). It must stay alive until Buffer publishes the last of them.
+- Media: `--file` (uploaded to the media store or, without one, to Buffer;
+  see "Media" in [api.md](references/api.md)), `--files a,b` (carousel,
+  images in JPEG) or `--url` if it is already public. Each uploaded file is
+  recorded in the media registry (`BUFFER_STATE_DIR/media.json`) with its
+  size, its modification time and the posts that use it: the same unchanged
+  file is uploaded once and reused by every post (the same video on several
+  channels). In a store it must stay alive until Buffer publishes the last of
+  them; Buffer looks after what was uploaded to it.
 - Instagram: `--type reel|post|story`. Without it, one video is a Reel
   and anything else a post. The CLI does not restrict which type a video
   takes: Buffer decides, so validate another combination with `--check`.
@@ -156,6 +157,8 @@ problem: tell the user which posts fill it before anything else is prepared.
   only if no other post uses it. A post already sent does not disappear from
   the social network when deleted in Buffer.
 - `buffer media del <url> --yes` deletes one uploaded file that no post uses.
+  One uploaded to Buffer (`buffer:<id>`) only leaves the registry: Buffer has
+  no way to delete it and does it by itself.
 - `buffer media cleanup` shows which uploaded files can be deleted: those
   whose posts are all sent or deleted, and those that have gone more than
   24 h without a post. It keeps any file with a pending post or a post with

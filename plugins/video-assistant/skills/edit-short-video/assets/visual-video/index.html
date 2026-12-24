@@ -27,7 +27,7 @@ body{font-family:var(--font-text),Helvetica,Arial,sans-serif;color:var(--text)}
 .stage{position:absolute;left:108px;right:150px;top:210px;bottom:240px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:44px}
 .voiced .stage{bottom:680px}                 /* with voice-over the scene ends at y 1240 and leaves the subtitle zone free */
 .kicker{font:700 40px/1 var(--font-text);letter-spacing:2px;color:var(--light)}
-.pill{font:700 40px/1 var(--font-text);background:var(--accent);color:var(--on-accent);padding:14px 30px;border-radius:44px}
+.pill{font:700 44px/1.1 var(--font-text);color:var(--accent);text-shadow:0 2px 3px rgba(var(--bg-rgb),.9),0 0 22px rgba(var(--bg-rgb),.75)}   /* the scene's label: no box */
 .headline{font:700 112px/1.02 var(--font-display);color:var(--text)}
 .payoff{font:700 104px/1.04 var(--font-display);color:var(--text)}
 .support{font:600 58px/1.18 var(--font-text);color:var(--text)}
@@ -60,7 +60,7 @@ body{font-family:var(--font-text),Helvetica,Arial,sans-serif;color:var(--text)}
 .lock i{position:absolute;left:40px;width:180px;height:180px;border:28px solid;border-radius:90px 90px 0 0}
 .lock b{position:absolute;inset:130px 0 0;background:currentColor;border-radius:24px}
 .calendar{background:var(--light);color:var(--ink);border-radius:24px;overflow:hidden;text-align:center;font:700 190px/1.2 var(--font-display)}
-.calendar span{display:block;background:var(--accent);padding:16px 70px;font:700 55px/1 var(--font-text)}
+.calendar span{display:block;background:var(--accent);color:var(--on-accent);padding:16px 70px;font:700 55px/1 var(--font-text)}
 .shot-in video,.shot-in img{display:block;width:100%}
 .shot .frame{position:absolute;border:6px solid var(--accent);border-radius:14px;box-shadow:0 0 0 9999px rgba(var(--bg-rgb),.35);opacity:0}
 .steps{display:flex;flex-direction:column;gap:26px;align-self:stretch}
@@ -88,23 +88,24 @@ body{font-family:var(--font-text),Helvetica,Arial,sans-serif;color:var(--text)}
   <!-- Scene 1, the hook: complete on screen within 2 s, its first block and first word already there on frame 0 -->
   <div id="s1" class="scene clip" data-start="0" data-duration="3.8" data-track-index="3" data-visual-seconds="0.6">
     <div class="stage">
-      <div class="kicker">Kitchen test</div>
+      <div class="kicker">Baking basics</div>
       <h1 class="headline read words">A cup of flour is <em>not</em> a weight</h1>
       <div id="s1-lead" class="strike" data-act="1.3" data-kind="strike">1 cup<i></i></div>
     </div>
   </div>
 
-  <!-- Scene 2, the source: the struck label becomes the window ("object"), where the real log has its key line marked -->
+  <!-- Scene 2, the source: the struck label becomes the window ("object"), where the real document of a third party has its
+       key line marked and its name on screen ("Proof" in PROCESS.md). The mill and its figures are invented for the example -->
   <div id="s2" class="scene clip" data-start="3.1" data-duration="5.3" data-track-index="2" data-visual-seconds="0.6" data-transition="object">
     <div class="stage">
       <div class="win lead">
-        <div class="bar"><i></i><i></i><i></i><span>test-log.txt</span></div>
+        <div class="bar"><i></i><i></i><i></i><span>flour-weights.pdf</span></div>
         <div class="rows">
           <div class="row dim"><b>Spooned and leveled</b><b>124 g</b></div>
           <div id="s2-lead" class="row read" data-act="1.1" data-kind="mark"><span class="mark"></span><b>Scooped from the bag</b><b>158 g</b></div>
         </div>
       </div>
-      <p class="note read">One scale, one morning, five cups.</p>
+      <p class="note read">Source: Example Mill, weight chart.</p>
     </div>
   </div>
 
@@ -138,7 +139,8 @@ body{font-family:var(--font-text),Helvetica,Arial,sans-serif;color:var(--text)}
   <!-- scenes -->
 </div>
 <script>
-var OVERLAP = {behind:0.5, side:0.7, object:0.7};    // seconds two scenes share the screen during each transition
+var OVERLAP = {behind:0.5, side:0.7, object:0.7};    // seconds two scenes share the timeline during each transition
+var CUT = 0.2;                                       // from behind: the scene flies this long, whole, and cuts to the next one
 var STEP = {word:0.11, block:0.28}, HOOK = {word:0.04, block:0.15};   // the chain reveal; the hook builds faster
 var tl = gsap.timeline({paused:true});
 var root = document.getElementById('root'), total = +root.dataset.duration;
@@ -226,7 +228,8 @@ scenes.forEach(function(sc, k){
   var mode = k ? kind(sc) : 'first', end = next ? +next.dataset.start : s + +sc.dataset.duration;
   var hook = k === 0, step = hook ? HOOK : STEP, lead = mode === 'object' ? leadOf(sc) : null;
   // Entry: from behind (default), the camera moving sideways to the next table, or the previous lead becoming this one
-  if (mode === 'behind') tl.fromTo(stage, {scale:0.86, filter:'blur(16px)'}, {scale:1, filter:'blur(0px)', duration:0.55, ease:'power3.out'}, s + 0.05);
+  if (mode === 'behind') { tl.set(stage, {opacity:0}, s); tl.set(stage, {opacity:1}, s + CUT);
+    tl.fromTo(stage, {scale:0.86, filter:'blur(16px)'}, {scale:1, filter:'blur(0px)', duration:0.45, ease:'power3.out'}, s + CUT); }
   if (mode === 'side') tl.fromTo(stage, {x:1080}, {x:0, duration:OVERLAP.side, ease:'power3.inOut'}, s);
   if (mode === 'object' && MORPH[k]) {
     var m = MORPH[k];
@@ -238,7 +241,7 @@ scenes.forEach(function(sc, k){
   }
   // The chain: the words focus in one by one, then each block, then the lead visual; the hook from frame 0 and faster.
   // After a sideways move the content is already set on the next table and travels in with the camera.
-  var t = s + (mode === 'first' ? 0 : mode === 'object' ? 0.1 : 0.2);
+  var t = s + (mode === 'first' ? 0 : mode === 'object' ? 0.1 : CUT);
   [].slice.call(stage.children).forEach(function(block, b){
     if (mode === 'side' || block === lead) return;
     if (block.dataset.at) t = +block.dataset.at;     // a block that waits for a word of the voice-over
@@ -266,12 +269,13 @@ scenes.forEach(function(sc, k){
   // The lead visual acts once and stays still; a photo or a screenshot in a card drifts slowly for the whole scene
   qa('[data-act]', sc).forEach(function(v){ act(v, s + +v.dataset.act); });
   qa('.push', sc).forEach(function(img){ tl.fromTo(img, {scale:1}, {scale:1.05, duration:+sc.dataset.duration, ease:'none'}, s); });
-  // Exit, in the overlap with the next scene: toward the camera, sideways with the camera, or under the morph
+  // Exit: toward the camera, sideways with the camera, or replaced by the morph. Never by turning transparent: a scene
+  // that fades lets the next one be seen through it
   if (next) {
     var out = kind(next);
-    if (out === 'behind') tl.to(stage, {scale:1.14, filter:'blur(16px)', opacity:0, duration:0.35, ease:'power2.in'}, end);
+    if (out === 'behind') { tl.to(stage, {scale:1.14, filter:'blur(16px)', duration:CUT, ease:'power2.in'}, end); tl.set(stage, {opacity:0}, end + CUT); }
     if (out === 'side') tl.to(stage, {x:-1080, duration:OVERLAP.side, ease:'power3.inOut'}, end);
-    if (out === 'object') tl.to(stage, {opacity:0, duration:0.18, ease:'power2.in'}, end);
+    if (out === 'object') tl.set(stage, {opacity:0}, end);
   }
 });
 

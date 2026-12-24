@@ -2,7 +2,7 @@
 
 The character and criteria of motion (including when to use physical effects such as drops, shake or dust) are in `brand-guide/motion.md`; this section sets the default numbers, which the brand's motion guide can override. Without that guide, physical effects go in one or two moments per piece.
 
-- Entries with emphasized deceleration, cubic-bezier(0.05, 0.7, 0.1, 1.0) or `power3.out`: text and pills 300 to 400 ms; cards and screenshots 400 to 500 ms; full screen up to 800 ms. Never more than 1000 ms.
+- Entries with emphasized deceleration, cubic-bezier(0.05, 0.7, 0.1, 1.0) or `power3.out`: text and labels 300 to 400 ms; cards and screenshots 400 to 500 ms; full screen up to 800 ms. Never more than 1000 ms.
 - Exits with acceleration, cubic-bezier(0.3, 0.0, 0.8, 0.15) or `power2.in`: 150 to 250 ms, always shorter than their entry.
 - Nothing linear except continuous drifts (texture drift, progress bars, parallax drift).
 - Bounce or overshoot only on the main element of a scene, small, and never on subtitles.

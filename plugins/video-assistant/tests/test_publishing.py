@@ -1,4 +1,5 @@
 """Publishing against a fake Buffer on this machine: nothing here reaches the real one."""
+import base64
 import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
@@ -23,14 +24,32 @@ class FakeBuffer(BaseHTTPRequestHandler):
         pass
 
     def do_POST(self):
-        body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-        self.server.sent.append(body["query"])
-        status, data = self.answer(body["query"], body["variables"].get("i") or {})
-        reply = json.dumps({"data": data}).encode()
+        body = self.rfile.read(int(self.headers["Content-Length"]))
+        if self.path == "/uploads":
+            status, data = self.upload(body)
+            reply = json.dumps(data).encode()
+        else:
+            body = json.loads(body)
+            self.server.sent.append(body["query"])
+            status, data = self.answer(body["query"], body["variables"].get("i") or {})
+            reply = json.dumps({"data": data}).encode()
         self.send_response(status)
+        if status == 429:
+            self.send_header("Retry-After", "42")
         self.send_header("Content-Length", str(len(reply)))
         self.end_headers()
         self.wfile.write(reply)
+
+    def upload(self, body):
+        """The upload service, with the answers of Buffer's guide to hosting media."""
+        buffer = self.server
+        if buffer.upload_answer:
+            return buffer.upload_answer
+        metadata = {k: base64.b64decode(v).decode() for k, v in (pair.split(" ") for pair in self.headers["Upload-Metadata"].split(","))}
+        buffer.uploads.append({**metadata, "bytes": body, **{h: self.headers[h] for h in (
+            "Authorization", "Tus-Resumable", "Content-Type", "Upload-Length")}})
+        return 201, {"id": f"asset{len(buffer.uploads)}", "type": "video", "status": "ready", "size": len(body),
+                     "source": "https://media.example/file"}
 
     def answer(self, query, given):
         buffer = self.server
@@ -41,7 +60,7 @@ class FakeBuffer(BaseHTTPRequestHandler):
                 return 429, None
             post = {"id": f"new{len(buffer.created) + 1}", "status": "scheduled", "dueAt": given.get("dueAt"),
                     "channel": given["channelId"], "mode": given["mode"], "schedulingType": "automatic", "draft": given.get("saveToDraft", False),
-                    "assets": [next(iter(a.values()))["url"] for a in given["assets"]]}
+                    "assets": [next(iter(a.values())) for a in given["assets"]]}
             buffer.created.append(post)
             return 200, {"createPost": {"__typename": "PostActionSuccess", "post": post}}
         if "deletePost" in query:
@@ -49,6 +68,7 @@ class FakeBuffer(BaseHTTPRequestHandler):
             return 200, {"deletePost": {"__typename": "DeletePostSuccess", "id": given["id"]}}
         if "editPost" in query:
             buffer.edited.append(given["id"])
+            buffer.kept = given["assets"]
             return 200, {"editPost": {"__typename": "PostActionSuccess", "post": {"id": given["id"], "status": "scheduled"}}}
         if "createIdea" in query:
             buffer.ideas.append(given["content"]["title"])
@@ -59,7 +79,7 @@ class FakeBuffer(BaseHTTPRequestHandler):
         if "post(" in query:
             return 200, {"post": {"id": given["id"], "status": buffer.status.get(given["id"], "sent"), "text": "",
                                   "channelService": "instagram", "schedulingType": "automatic", "externalLink": "https://example.com/p",
-                                  "dueAt": "2026-01-02T12:00:00Z", "sentAt": "2026-01-02T12:00:00Z"}}
+                                  "dueAt": "2026-01-02T12:00:00Z", "sentAt": "2026-01-02T12:00:00Z", "assets": buffer.attached}}
         if "channels(" in query:
             return 200, {"channels": [{"id": s, "name": f"my {s}", "service": s, "hasActiveMemberDevice": True} for s in CHANNELS]}
         return 200, {"account": {"id": "a", "timezone": "UTC", "organizations": [{"id": "o", "name": "o"}]}}
@@ -74,6 +94,7 @@ class Publishing(unittest.TestCase):
         self.buffer.created, self.buffer.deleted, self.buffer.status = [], [], {}
         self.buffer.edited, self.buffer.ideas, self.buffer.sent = [], [], []
         self.buffer.refused_queues, self.buffer.creates_until_limit = 0, None
+        self.buffer.uploads, self.buffer.upload_answer, self.buffer.attached = [], None, []
         threading.Thread(target=self.buffer.serve_forever, daemon=True).start()
         self.addCleanup(self.buffer.server_close)
         self.addCleanup(self.buffer.shutdown)
@@ -88,7 +109,8 @@ exit 0""")
         self.env = {k: v for k, v in os.environ.items() if not own.match(k)}
         self.env.update(WORKSPACE_ROOT=temp.name, PATH=f"{self.root / 'bin'}{os.pathsep}{os.environ['PATH']}",
                         BUFFER_API_KEY="test", BLOB_READ_WRITE_TOKEN="test", BUFFER_STATE_DIR=".state",
-                        BUFFER_API_URL=f"http://127.0.0.1:{self.buffer.server_port}")
+                        BUFFER_API_URL=f"http://127.0.0.1:{self.buffer.server_port}",
+                        BUFFER_UPLOADS_URL=f"http://127.0.0.1:{self.buffer.server_port}")
 
     def stand_in(self, name, script):
         file = self.root / "bin" / name
@@ -175,6 +197,12 @@ exit 0""")
         self.assertEqual(listen(own).returncode, 0)
         self.assertIn("has not listened", listen(own, "--check").stderr)
         self.assertRegex(blocked()["tiktok"], "not listened and approved")
+        tests = json.loads(state.read_text())
+        for measured in (True, {"date": "2026-01-02"}, {"measures": {"words": 8}}, {"date": "2026-01-02", "measures": {"words": 8}}):
+            tests["exports"]["export/item-tiktok.mp4"]["measured"] = measured
+            state.write_text(json.dumps(tests))
+            self.assertEqual(set(blocked()), set() if measured is not True and len(measured) == 2 else {"tiktok"})
+        self.assertIn("accepted by measurements on 2026-01-02: nobody has listened", self.schedule("plan", "item").stdout)
         self.assertEqual(listen(own, "--listened").returncode, 0)
         self.assertEqual([listen(f, "--check").returncode for f in (folder / "export/item.mp4", own)], [0, 0])
         self.assertEqual(blocked(), {})
@@ -358,7 +386,7 @@ exit 0""")
         self.piece("instagram", slides=["01.png", "02.jpg", "03.png"])
         done = self.schedule("run", "item", "--yes")
         self.assertEqual(done.returncode, 0, done.stderr)
-        sent = [re.sub(r"buffer-(\d+)-.*", r"\1", url.split("/")[-1]) for url in self.buffer.created[0]["assets"]]
+        sent = [re.sub(r"buffer-(\d+)-.*", r"\1", asset["url"].split("/")[-1]) for asset in self.buffer.created[0]["assets"]]
         self.assertEqual(sent, ["01", "02", "03"])
         for slides, message in ((["01.png", "03.png"], "goes up to 03 and has no 02"), (["02.jpg"], "has no 01"),
                                 (["01.png", "02.jpg", "02.png"], "slide 02 is repeated in slides/ (02.jpg, 02.png)")):
@@ -383,6 +411,67 @@ exit 0""")
         result = json.loads(plan().stdout)["results"][0]
         self.assertTrue(result["video"].endswith("item-instagram.mp4"))
         self.assertIn("also has a carousel", " ".join(result["warnings"]))
+
+    def test_without_a_store_the_media_goes_to_buffer(self):
+        """One request with the whole file and the same key; the posts attach it by its id."""
+        del self.env["BLOB_READ_WRITE_TOKEN"]
+        self.env["BUFFER_API_KEY"] = "own-key"
+        self.piece(*CHANNELS)
+        video, registry = self.root / "social/item/export/item.mp4", self.root / ".state/media.json"
+        done = self.schedule("run", "item", "--yes")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(self.buffer.uploads, [{
+            "filename": "item.mp4", "organizationId": "o", "bytes": video.read_bytes(), "Authorization": "Bearer own-key",
+            "Tus-Resumable": "1.0.0", "Content-Type": "application/offset+octet-stream", "Upload-Length": str(video.stat().st_size)}])
+        self.assertEqual([[(a.get("id"), a.get("url")) for a in p["assets"]] for p in self.buffer.created], [[("asset1", None)]] * 3)
+        self.assertNotIn("own-key", done.stdout + done.stderr + registry.read_text())
+        self.assertFalse((self.root / "uploads.log").exists())
+
+        # Editing a post keeps its media by id, or by its address when Buffer gives no id.
+        self.buffer.attached = [{"__typename": "VideoAsset", "id": "asset1", "source": "https://media.example/file"},
+                                {"__typename": "ImageAsset", "id": None, "source": "https://media.example/old.jpg"}]
+        self.buffer.status = {"new1": "scheduled"}
+        self.assertEqual(self.run_cli(BUFFER, "post", "edit", "new1", "--text", "New", "--yes").returncode, 0)
+        self.assertEqual(self.buffer.kept, [{"video": {"id": "asset1", "metadata": {}}}, {"image": {"url": "https://media.example/old.jpg"}}])
+
+        # Buffer deletes by itself what no post uses: after 6 days it is uploaded again, and "del" only forgets it.
+        put = lambda: json.loads(self.run_cli(BUFFER, "media", "put", video).stdout)["url"]
+        blobs = json.loads(registry.read_text())["blobs"]
+        self.assertEqual((put(), len(self.buffer.uploads)), ("buffer:asset1", 1))
+        registry.write_text(json.dumps({"blobs": [{**b, "postIds": [], "uploadedAt": "2026-01-01T00:00:00Z"} for b in blobs]}))
+        self.assertEqual(put(), "buffer:asset2")
+        self.assertEqual(self.run_cli(BUFFER, "media", "del", "buffer:asset2", "--yes").returncode, 0)
+        self.assertEqual([b["url"] for b in json.loads(registry.read_text())["blobs"]], ["buffer:asset1"])
+        self.assertFalse((self.root / "uploads.log").exists())
+
+    def test_an_upload_buffer_does_not_take(self):
+        self.env.update(BUFFER_MEDIA="buffer", BUFFER_API_KEY="own-key")
+        (self.root / "a.jpg").write_bytes(b"image")
+        for status, answer, code, message in (
+                (401, {"error": "unauthorized"}, 3, "rejected the upload"),
+                (403, {"error": "insufficient_scope", "requiredScopes": ["assets:write"]}, 3, "lacks the assets:write permission"),
+                (413, {"error": "own-key is over the limit"}, 1, r"\[BUFFER_API_KEY\] is over the limit"), (415, {}, 1, "did not take a.jpg"),
+                (429, {}, 4, "wait 42 s"), (201, {"id": "x", "status": "processing"}, 1, "does not confirm"),
+                (201, {"id": "x", "status": "ready", "size": 2}, 1, "does not confirm")):
+            with self.subTest(status=status, answer=answer):
+                self.buffer.upload_answer = (status, answer)
+                done = self.run_cli(BUFFER, "media", "put", "a.jpg")
+                self.assertEqual(done.returncode, code, done.stderr)
+                self.assertRegex(done.stderr, message)
+                self.assertNotIn("own-key", done.stdout + done.stderr)
+        self.buffer.upload_answer = None
+        # What does not fit in one request stops in the plan, before anything leaves the machine.
+        for name, size, message in (("big.mp4", 100 * 2**20 + 1, "takes up to 100 MB"), ("big.jpg", 40 * 2**20 + 1, "takes up to 40 MB"),
+                                    ("a.mkv", 5, "does not take that format"), ("empty.jpg", 0, "is empty")):
+            with self.subTest(name=name):
+                with open(self.root / name, "wb") as file:
+                    file.truncate(size)
+                plan = self.run_cli(BUFFER, "post", "create", "--channel", "instagram", "--file", name, "--text", "Hi", "--yes")
+                self.assertEqual(plan.returncode, 2)
+                self.assertIn(message, plan.stdout)
+                self.assertEqual(self.run_cli(BUFFER, "media", "put", name).returncode, 2)
+        self.assertEqual((self.buffer.uploads, self.buffer.created), ([], []))
+        self.assertFalse((self.root / ".state/media.json").exists())
 
     def test_times_that_do_not_exist(self):
         probe = f"import {{ wallToUtc }} from {json.dumps(BUFFER.as_uri())}; " + """

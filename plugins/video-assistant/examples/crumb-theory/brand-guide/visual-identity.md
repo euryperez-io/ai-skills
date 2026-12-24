@@ -131,7 +131,7 @@ Without them, use flat Rye or flat Flour. A texture never sits behind small text
 ## Photography and footage
 
 - Real bakes only. A result shown as the outcome of a test is always the real result, filmed or photographed in the creator's kitchen.
-- True color: warm light is welcome, but no filter that changes the color of a crust or crumb, because browning is often the evidence.
+- True color: warm light is welcome, but no filter that changes the color of a crust or crumb, because browning is often what the viewer has to compare.
 - Cross-sections are filmed close and sharp, cut with a serrated knife after cooling, against a Rye or Flour surface.
 - Side-by-side tests are framed so both samples are the same size in frame, lit the same way and labeled.
 - Generated images never stand in for a bake result. They may add effects (steam, a flour puff) or show an illustration of what happens inside a dough, labeled as an illustration and approved by the user (`generate-ai-images`).

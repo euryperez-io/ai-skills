@@ -19,7 +19,7 @@ Known render problems:
 - Every video that enters the composition (cut recording and b-roll) is encoded with dense keyframes (`-g 15`); the compiler warns about "sparse keyframes" when not, and that causes jumps and freezes.
 - When trimming a section of an already edited recap, leave a margin of a couple of frames before the recap's next cut: the last frame may belong to the next shot.
 
-Known non-blocking `check` warnings: `studio_missing_editable_id` (give everything an `id`) and `duplicate_audio_track` when two SFX share a track and overlap (move one to track 11).
+Known non-blocking `check` warnings: `studio_missing_editable_id` (give everything an `id`) and `duplicate_audio_track` when two SFX share a track and overlap (move one to track 11). One known error is not corrected either: contrast on text in the brand's on-accent color over its accent, because the brand's value wins (`references/visual-system/brand-tokens.md`). `check` has no exemption per element, and `--no-contrast` would hide the rest: list those texts, make them larger or heavier if they read badly, and correct every other error.
 
 ## See also
 

@@ -28,7 +28,7 @@ Each row goes from the first template to try to the last, with the narrative one
 | Format | Natural templates, in order | Avoid |
 |---|---|---|
 | Educational talking head | B1 result first, B2 direct promise, C2 common mistake, B3 list, D1 tribe (niche pieces), A1 real question, A6 challenge or quiz, A2 (only a non-obvious insight, paid off before half of the video), C1 contrarian when the idea corrects a belief, C3 warning when the risk is real | A3 secret, F3 trend |
-| Tool or product demo | B1 result first (the product in frame 0), B2 narrow promise, C4 before and after, B4 real data point, D2 the problem it solves | Opening with a logo, title card or the face without context |
+| Tool or product demo | B1 result first (the product in frame 0), B2 narrow promise, C4 a comparison with its source, B4 real data point, D2 the problem it solves | Opening with a logo, title card or the face without context |
 | Opinion | C1 contrarian with conviction, C3 warning with real risk, A1 specific question. Narrative: E1 real story | Rhetorical question, empty provocation |
 | News | B4 with a direct lead (V2), F3 with a known name (V11), C3 when there is a real risk | Old news, a headline bigger than the fact |
 | Build in public | B4 a real figure from the creator's project, B1 the result, D4 what was achieved and how, V9 with what was found. Narrative: E3 Day N, E1 lesson, A5 the work already on screen | Unverifiable figures, drama without a lesson |

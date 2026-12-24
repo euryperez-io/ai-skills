@@ -56,7 +56,7 @@
   `no connection to … fetch failed` after that wait does not mean the
   network is down: check `posts list --status draft` and `media cleanup`
   for leftovers, then repeat only that channel.
-- The URL of a deleted file may keep responding 200 for a while because of
+- The URL of a file deleted from R2 or Vercel Blob may keep responding 200 for a while because of
   caching: on Vercel Blob a few seconds; on an R2 bucket behind a custom
   domain, the Cloudflare edge serves its cached copy (`cf-cache-status:
   HIT`, even with another query string) until it expires. The object is

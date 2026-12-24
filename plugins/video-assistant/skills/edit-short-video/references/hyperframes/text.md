@@ -29,13 +29,13 @@ tl.fromTo('#headline-1',{opacity:0,y:30},{opacity:1,y:0,duration:0.4,ease:'power
 tl.to('#headline-1',{opacity:0,y:-16,duration:0.2,ease:'power2.in'},4.3);
 ```
 
-## Pill
+## Label
 
 ```css
-.pill{position:absolute;background:var(--accent);color:var(--on-accent);font:700 36px var(--font-text);padding:12px 26px;border-radius:40px;opacity:0}
-.pill.ghost{background:transparent;color:var(--text);border:3px solid var(--text)}
+.label{position:absolute;color:var(--text);font:700 44px/1.1 var(--font-text);text-shadow:0 2px 3px rgba(var(--bg-rgb),.9),0 0 22px rgba(var(--bg-rgb),.75);opacity:0}
+.label b{color:var(--accent)}
 ```
-Entry `fromTo {opacity:0,scale:.9,y:10} {opacity:1,scale:1,y:0,duration:.3,ease:'back.out(1.4)'}` only if the pill is the main element of the moment; otherwise, `power3.out` without bounce. Exit 180 ms `power2.in`.
+This is the plain version, typography with a shadow. The material and the entry come from the visual world of the piece ("Headlines, labels and text" in `references/visual-system/on-screen-text.md`): a price tag swings in, a stamp lands, a line is written. For the plain one, entry `fromTo {opacity:0,y:10} {opacity:1,y:0,duration:.3,ease:'power3.out'}` and exit of 180 ms `power2.in`.
 
 ## Giant typography
 

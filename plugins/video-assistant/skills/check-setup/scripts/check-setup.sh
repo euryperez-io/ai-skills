@@ -164,7 +164,7 @@ if [ -n "${BUFFER_R2_BUCKET:-}" ] && [ -n "${BUFFER_R2_PUBLIC_URL:-}" ] && have 
 elif [ -n "${BLOB_READ_WRITE_TOKEN:-}" ] && have curl && have vercel; then
   report media ok "media store for Buffer" "Vercel Blob (vercel CLI)"
 else
-  report media missing "media store for Buffer" "curl plus Cloudflare R2: BUFFER_R2_BUCKET, BUFFER_R2_PUBLIC_URL and either CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN or wrangler; or Vercel Blob: BLOB_READ_WRITE_TOKEN and the vercel CLI"
+  report media ok "media store for Buffer" "Buffer itself: up to 100 MB per file, with a key that has the assets:write permission (a store of your own is optional: Cloudflare R2 or Vercel Blob)"
 fi
 
 # Openverse credentials for find-video-audio: a token and key_info, read past Cloudflare's cache, say whether Openverse

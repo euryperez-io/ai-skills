@@ -9,7 +9,7 @@ What has to be verified before a Crumb Theory piece goes out, how, and against w
 - Anything that touches food safety, allergens or storage.
 - Claims about a product, a tool or an ingredient's composition, which can change between brands and over time.
 
-What does not need an outside source: the result of the creator's own test, as long as the method is shown and the claim stays inside what the test covered ("in this oven, with this flour"); and opinions labeled as opinions ("I prefer").
+What does not need an outside source: opinions labeled as opinions ("I prefer"). The creator's own test shows a claim that a source already backs, and is never its proof.
 
 The agent's own knowledge is a starting point, not a source. Each claim is matched to a source from the list below, and the piece's claims ledger notes the source and the day it was read. A claim with no source found is dropped, or kept only with its uncertainty said out loud.
 
@@ -25,7 +25,7 @@ Open and read the source itself. A search snippet or an AI summary is never the 
 
 ## Kitchen test protocol
 
-A test shown as evidence follows these rules, and the script states them briefly:
+A test shown in a piece follows these rules, and the script states them briefly:
 
 - **One variable.** Split one batch where possible; same pan, same rack position, same oven, same time.
 - **Measure, don't eyeball.** Weigh ingredients in grams; check the oven with an oven thermometer, not the dial.
@@ -40,7 +40,7 @@ For each piece, the research notes keep one row per claim:
 | Claim | Type | Source | Checked on | Confidence | Condition or caveat |
 |---|---|---|---|---|---|
 
-Type is one of: mechanism, measured in our test, rule of thumb, opinion.
+Type is one of: mechanism, measurement, rule of thumb, opinion.
 
 ## Food safety and health
 
@@ -57,4 +57,4 @@ Type is one of: mechanism, measured in our test, rule of thumb, opinion.
 
 ## Independence
 
-Ingredients and tools are judged by what the test shows, not by who sent them. Any relationship with a brand is disclosed in the piece.
+Ingredients and tools are judged by what the sources and their use show, not by who sent them. Any relationship with a brand is disclosed in the piece.

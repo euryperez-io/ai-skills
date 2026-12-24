@@ -7,13 +7,16 @@
 //
 // Environment:
 //   BUFFER_API_KEY            Buffer personal API key (required for any API call).
-//   Media store for local files (Buffer only takes public URLs), one of the two:
+//   Local files go to one of these stores:
 //   BUFFER_R2_BUCKET          R2 bucket. Use curl with CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID,
 //   BUFFER_R2_PUBLIC_URL      or wrangler login. Set the public base URL for either method.
 //   BUFFER_R2_PREFIX          optional key prefix inside the bucket (default: buffer/).
 //   BLOB_READ_WRITE_TOKEN     Vercel Blob read/write token, used with the `vercel` CLI.
-//   BUFFER_MEDIA              optional: r2 or vercel forces a store; by default R2 when the two R2 variables are set
-//                             and credentials or wrangler are available, otherwise Vercel Blob.
+//   (none of them)            Buffer itself: up to 100 MB per file, with the same BUFFER_API_KEY, which needs the
+//                             assets:write permission.
+//   BUFFER_MEDIA              optional: r2, vercel or buffer forces a store; by default R2 when the two R2 variables are
+//                             set and credentials or wrangler are available, then Vercel Blob when its token is set,
+//                             otherwise Buffer.
 //   BUFFER_TIMEZONE           IANA zone of "YYYY-MM-DD HH:MM" times when --tz is not given. Scheduling with
 //                             --at needs one of the two; reads fall back to the machine's zone for display.
 //   BUFFER_SECONDARY_TIMEZONE optional second IANA zone shown next to the local time in plans.
@@ -26,6 +29,7 @@
 //   WORKSPACE_ROOT            the user's workspace (default: the nearest folder with video-assistant.json up to the
 //                             repository root, otherwise the current directory).
 //   BUFFER_API_URL            API endpoint override (default: https://api.buffer.com).
+//   BUFFER_UPLOADS_URL        upload service override (default: https://uploads.buffer.com).
 //   BUFFER_ORGANIZATION       optional: id or name of the Buffer organization to work on (default: the account's first).
 //
 // Exit codes: 0 ok · 1 API error · 2 local validation · 3 missing or invalid key · 4 rate limit.
@@ -54,6 +58,7 @@ const REGISTRY = process.env.BUFFER_STATE_DIR
   : path.resolve(WORKSPACE, config.paths?.bufferRegistry || '.buffer-state/media.json');
 const STATE_DIR = path.dirname(REGISTRY);
 const ENDPOINT = process.env.BUFFER_API_URL || 'https://api.buffer.com';
+const UPLOADS = (process.env.BUFFER_UPLOADS_URL || 'https://uploads.buffer.com').replace(/\/+$/, '');
 // Scheduled posts per channel allowed by the account's plan; null when the user has not declared it.
 const QUEUE_LIMIT = (() => {
   const v = String(process.env.BUFFER_QUEUE_LIMIT || (config.schedule?.queueLimit ?? '')).trim(); if (!v) return null;
@@ -243,8 +248,8 @@ function checkPublic(url, size) {
 const hasWrangler = () => !spawnSync('wrangler', ['--version'], { encoding: 'utf8' }).error;
 function mediaStore() {
   const forced = (process.env.BUFFER_MEDIA || '').trim().toLowerCase();
-  if (forced && !['r2', 'vercel'].includes(forced)) fail(`BUFFER_MEDIA must be r2 or vercel, not "${forced}"`);
-  const store = forced || (R2.bucket && R2.publicUrl && (useApi || hasWrangler()) ? 'r2' : 'vercel');
+  if (forced && !['r2', 'vercel', 'buffer'].includes(forced)) fail(`BUFFER_MEDIA must be r2, vercel or buffer, not "${forced}"`);
+  const store = forced || (R2.bucket && R2.publicUrl && (useApi || hasWrangler()) ? 'r2' : (process.env.BLOB_READ_WRITE_TOKEN || '').trim() ? 'vercel' : 'buffer');
   if (store === 'r2' && !(R2.bucket && R2.publicUrl)) fail('uploading to R2 needs BUFFER_R2_BUCKET and BUFFER_R2_PUBLIC_URL (see Prerequisites in SKILL.md)');
   return store;
 }
@@ -255,7 +260,7 @@ function wrangler(args) {
 }
 function blobToken() {
   const t = (process.env.BLOB_READ_WRITE_TOKEN || '').trim();
-  if (!t) fail('no media store for local files: set BUFFER_R2_BUCKET and BUFFER_R2_PUBLIC_URL (Cloudflare R2, with curl or wrangler) or BLOB_READ_WRITE_TOKEN (Vercel Blob, with the vercel CLI). Use --url with an already public URL to skip uploads', 2);
+  if (!t) fail('Vercel Blob needs BLOB_READ_WRITE_TOKEN and the vercel CLI. Without a store of your own, BUFFER_MEDIA=buffer uploads to Buffer itself; --url with an already public URL skips uploads', 2);
   return t;
 }
 function vercel(args) {
@@ -267,10 +272,50 @@ function vercel(args) {
 // every post (one video for Instagram, TikTok and YouTube, or a --check followed by the real run).
 const fileSig = (file) => { const st = fs.statSync(file); return `${st.size}:${Math.round(st.mtimeMs)}`; };
 export const blobPosts = (b) => b.postIds || (b.postId ? [b.postId] : []);
-export function blobPut(file) {
+function knownUpload(file) {
   const relFile = rel(path.resolve(file)); const sig = fileSig(file);
-  const known = registry().blobs.find(b => b.file === relFile && b.sig === sig);
-  if (known) return known.url;
+  return registry().blobs.find(b => b.file === relFile && b.sig === sig && !(b.store === 'buffer' && expired(b)))?.url;
+}
+const record = (entry, file) => registry((reg) => { reg.blobs.push({ ...entry, file: rel(path.resolve(file)), sig: fileSig(file), uploadedAt: new Date().toISOString(), postIds: [] }); });
+
+// Direct upload to Buffer, the file whole in one request (developers.buffer.com/guides/hosting-media.md, read on
+// 2026-12-23). A post attaches it by its asset id, so its registry `url` is "buffer:<id>" and not a public address.
+const DIRECT_LIMIT = 100 * 2 ** 20;
+const DIRECT = { ...Object.fromEntries(['jpg', 'jpeg', 'png', 'webp'].map(e => [`.${e}`, 40 * 2 ** 20])), '.gif': 15 * 2 ** 20, ...Object.fromEntries(['mp4', 'mov', 'm4v'].map(e => [`.${e}`, DIRECT_LIMIT])) };
+// Buffer deletes an upload that no post, draft or idea uses after 7 days; a day before, it is uploaded again.
+const expired = (b) => !blobPosts(b).length && Date.now() - new Date(b.uploadedAt) > 6 * 864e5;
+const assetRef = (url) => url.startsWith('buffer:') ? { id: url.slice('buffer:'.length) } : { url };
+function directProblem(file) {
+  const limit = DIRECT[path.extname(file).toLowerCase()]; const { size } = fs.statSync(file);
+  if (!limit) return `${rel(file)}: Buffer's direct upload does not take that format (${Object.keys(DIRECT).join(', ')})`;
+  if (size > limit) return `${rel(file)} is ${(size / 2 ** 20).toFixed(1)} MB and Buffer's direct upload takes up to ${limit / 2 ** 20} MB: export it smaller, or set a media store (R2 or Vercel Blob)`;
+  return size ? null : `${rel(file)} is empty`;
+}
+async function bufferPut(file) {
+  const problem = directProblem(file); if (problem) fail(problem);
+  const key = apiKey(); const body = fs.readFileSync(file); const b64 = (s) => Buffer.from(s).toString('base64');
+  const metadata = `filename ${b64(path.basename(file))},organizationId ${b64(await orgId())}`;
+  let r; let text;
+  try {
+    r = await fetch(`${UPLOADS}/uploads`, { method: 'POST', body, headers: { Authorization: `Bearer ${key}`, 'Tus-Resumable': '1.0.0', 'Content-Type': 'application/offset+octet-stream', 'Upload-Length': String(body.length), 'Upload-Metadata': metadata } });
+    text = await r.text();
+  } catch (e) { throw new CliError(`no connection to ${UPLOADS}: ${e.message}`, 1); }
+  const said = redact(text).slice(0, 300); let asset = null;
+  try { asset = JSON.parse(text); } catch { /* the status explains it */ }
+  if (r.status === 403 && asset?.error === 'insufficient_scope') throw new CliError('the key cannot upload: it lacks the assets:write permission, which is chosen when a key is created. Create another with it at https://publish.buffer.com/settings/api and update BUFFER_API_KEY, or set a media store (R2 or Vercel Blob)', 3);
+  if (r.status === 401 || r.status === 403) throw new CliError(`Buffer rejected the upload (${r.status}): ${said}`, 3);
+  if (r.status === 429) throw new CliError(`Buffer upload limit: wait ${r.headers.get('retry-after') || '?'} s before retrying (do not retry in a loop)`, 4);
+  if (r.status !== 201) throw new CliError(`Buffer did not take ${rel(file)} (${r.status}): ${said}`, 1);
+  if (!asset?.id || asset.status !== 'ready' || (asset.size !== undefined && asset.size !== body.length)) throw new CliError(`Buffer's answer to the upload of ${rel(file)} does not confirm the whole file: ${said}`, 1);
+  const url = `buffer:${asset.id}`;
+  record({ url, store: 'buffer' }, file);
+  return url;
+}
+// Uploads a local file to the configured store, or finds it already there, and returns its registry URL.
+const upload = async (file) => knownUpload(file) || (mediaStore() === 'buffer' ? bufferPut(file) : blobPut(file));
+export function blobPut(file) {
+  const known = knownUpload(file);
+  if (known) return known;
   const ext = path.extname(file).toLowerCase();
   const base = path.basename(file, ext).toLowerCase().replace(/[^a-z0-9-]+/g, '-').slice(0, 40);
   const name = `buffer-${base}-${Date.now().toString(36)}${ext}`;
@@ -297,11 +342,11 @@ export function blobPut(file) {
     catch (cleanup) { throw new CliError(`${error.message}. Cleanup failed: ${cleanup.message}`, 1); }
     throw error;
   }
-  registry((reg) => { reg.blobs.push({ ...entry, file: relFile, sig, uploadedAt: new Date().toISOString(), postIds: [] }); });
+  record(entry, file);
   return entry.url;
 }
 // Deletes a file from the store it was uploaded to (recorded in the registry; for an unknown URL, the configured R2
-// public URL decides) and drops it from the registry.
+// public URL decides) and drops it from the registry. Buffer has no way to delete an upload: it does it by itself.
 export function blobDel(url) {
   const b = registry().blobs.find(x => x.url === url) || {};
   const r2 = b.store === 'r2' ? { bucket: b.bucket, key: b.key } : !b.store && R2.publicUrl && url.startsWith(R2.publicUrl) ? { bucket: R2.bucket, key: url.slice(R2.publicUrl.length) } : null;
@@ -311,7 +356,7 @@ export function blobDel(url) {
       const r = wrangler(['r2', 'object', 'delete', `${r2.bucket}/${r2.key}`, '--remote']);
       if (r.status !== 0 && !/not found|does not exist/i.test((r.stderr || '') + (r.stdout || ''))) throw new CliError(`wrangler r2 object delete failed: ${redact(String(r.stderr || r.stdout)).slice(0, 200)}`, 1);
     }
-  } else {
+  } else if (!url.startsWith('buffer:')) {
     const r = vercel(['blob', 'del', url]);
     if (r.status !== 0 && !/not found/i.test(r.stderr || '')) throw new CliError(`vercel blob del failed: ${redact(String(r.stderr)).slice(0, 200)}`, 1);
   }
@@ -360,6 +405,8 @@ export async function buildPost(flags) {
   const files = flags.files ? String(flags.files).split(',').map(s => path.resolve(s.trim())) : flags.file ? [path.resolve(String(flags.file))] : [];
   const urls = flags.url ? String(flags.url).split(',').map(s => s.trim()) : [];
   for (const f of files) if (!fs.existsSync(f)) problems.push(`${f} does not exist`);
+  const uploads = files.filter(f => fs.existsSync(f) && !knownUpload(f));
+  if (uploads.length && mediaStore() === 'buffer') problems.push(...uploads.map(directProblem).filter(Boolean));
   const media = [...files.map(f => ({ file: f, ext: path.extname(f).toLowerCase() })), ...urls.map(u => ({ url: u, ext: path.extname(new URL(u).pathname).toLowerCase() }))];
   const isVideo = (m) => VIDEO_EXT.includes(m.ext);
   const probes = media.filter(m => m.file && isVideo(m)).map(m => ({ file: rel(m.file), ...ffprobe(m.file) }));
@@ -428,8 +475,8 @@ export async function buildPost(flags) {
 }
 function assetsFor(media, urls, thumbOffset, title, altText) {
   return media.map((m, i) => VIDEO_EXT.includes(m.ext)
-    ? { video: { url: urls[i], metadata: { ...(thumbOffset !== undefined ? { thumbnailOffset: thumbOffset } : {}), ...(title ? { title } : {}) } } }
-    : { image: { url: urls[i], ...(altText ? { metadata: { altText } } : {}) } });
+    ? { video: { ...assetRef(urls[i]), metadata: { ...(thumbOffset !== undefined ? { thumbnailOffset: thumbOffset } : {}), ...(title ? { title } : {}) } } }
+    : { image: { ...assetRef(urls[i]), ...(altText ? { metadata: { altText } } : {}) } });
 }
 function planSummary(b, flags) {
   return {
@@ -470,8 +517,8 @@ export async function listPosts(filter = {}, max = 50, fields = POST_FIELDS) {
   return outList;
 }
 
-// Uploads the local files and returns the URLs in the same order.
-function uploadAll(media) { return media.map(m => m.url || blobPut(m.file)); }
+// Uploads the local files, one after another, and returns their registry URLs in the same order.
+async function uploadAll(media) { const urls = []; for (const m of media) urls.push(m.url || await upload(m.file)); return urls; }
 
 async function cmdPostCreate(flags) {
   const b = await buildPost(flags); const summary = planSummary(b, flags);
@@ -481,7 +528,7 @@ async function cmdPostCreate(flags) {
     // Real validation: draft + read + delete. Publishes nothing.
     // The uploaded media stays registered without a post: the real run reuses it, and media cleanup deletes it after
     // 24 h if nothing used it.
-    const urls = uploadAll(b.media);
+    const urls = await uploadAll(b.media);
     const post = await createPost({ ...b.input, saveToDraft: true, assets: assetsFor(b.media, urls, b.thumbOffset, null, flags['alt-text']) });
     const back = await getPost(post.id); await deletePost(post.id);
     out({ check: 'ok', server: { status: back.status, schedulingType: back.schedulingType, assets: back.assets }, cleanup: 'test draft deleted; the uploaded media stays registered for the real run (media cleanup deletes it after 24 h if unused)' });
@@ -489,25 +536,27 @@ async function cmdPostCreate(flags) {
     return;
   }
   if (!flags.yes) { log('rehearsal: nothing was sent. --check validates on the server with a temporary draft; --yes executes'); return; }
-  const urls = uploadAll(b.media);
+  const urls = await uploadAll(b.media);
   let post;
   try { post = await createPost({ ...b.input, assets: assetsFor(b.media, urls, b.thumbOffset, null, flags['alt-text']) }); }
-  catch (e) { for (const [i, m] of b.media.entries()) if (m.file && !blobPosts(registry().blobs.find(x => x.url === urls[i]) || {}).length) blobDel(urls[i]); throw e; }
+  catch (e) { for (const [i, m] of b.media.entries()) if (m.file && !urls[i].startsWith('buffer:') && !blobPosts(registry().blobs.find(x => x.url === urls[i]) || {}).length) blobDel(urls[i]); throw e; }
   for (const [i, m] of b.media.entries()) if (m.file) linkBlob(urls[i], post.id);
   if (post.schedulingType && post.schedulingType !== b.input.schedulingType) log(`warning: Buffer switched publishing to "${post.schedulingType}": it will need the mobile app`);
   out({ created: true, id: post.id, status: post.status, schedulingType: post.schedulingType, dueAt: post.dueAt, local: fmtLocal(post.dueAt, b.tz), media: urls });
 }
 
 // editPost replaces the whole post: text, assets and channel metadata must be sent again even when only the time changes.
-const EDIT_FIELDS = `assets{__typename source ... on VideoAsset{video{thumbnailOffset}}} ${META_FIELDS}`;
+const EDIT_FIELDS = `assets{__typename id source ... on VideoAsset{video{thumbnailOffset}}} ${META_FIELDS}`;
 function editInputFrom(cur) {
   const m = cur.metadata || {}; const metadata = {};
   if (m.__typename === 'InstagramPostMetadata') metadata.instagram = { type: m.type, shouldShareToFeed: m.shouldShareToFeed, isAiGenerated: m.isAiGenerated, ...(m.firstComment ? { firstComment: m.firstComment } : {}) };
   if (m.__typename === 'YoutubePostMetadata') metadata.youtube = { title: m.title, ...(m.category?.categoryId ? { categoryId: m.category.categoryId } : {}), privacy: m.privacy, isAiGenerated: m.isAiGenerated, madeForKids: m.madeForKids };
   if (m.__typename === 'TiktokPostMetadata') metadata.tiktok = { isAiGenerated: m.isAiGenerated, ...(m.title ? { title: m.title } : {}) };
+  // Media that Buffer keeps as an asset is attached again by its id; the rest, by its URL.
+  const same = (a) => a.id ? { id: a.id } : { url: a.source };
   const assets = (cur.assets || []).map(a => a.__typename === 'VideoAsset'
-    ? { video: { url: a.source, metadata: a.video?.thumbnailOffset != null ? { thumbnailOffset: a.video.thumbnailOffset } : {} } }
-    : { image: { url: a.source } });
+    ? { video: { ...same(a), metadata: a.video?.thumbnailOffset != null ? { thumbnailOffset: a.video.thumbnailOffset } : {} } }
+    : { image: same(a) });
   return { id: cur.id, text: cur.text, assets, schedulingType: cur.schedulingType, ...(Object.keys(metadata).length ? { metadata } : {}),
     ...(cur.dueAt ? { mode: 'customScheduled', dueAt: cur.dueAt } : {}) };
 }
@@ -604,7 +653,7 @@ async function cmdIdeas(sub, flags) {
 }
 async function cmdMedia(sub, rest, flags) {
   if (sub === 'list') { out({ registry: rel(REGISTRY), ...registry() }); return; }
-  if (sub === 'put') { const f = rest[0] || fail('usage: buffer media put <file>'); if (!fs.existsSync(f)) fail(`${f} does not exist`); out({ url: blobPut(path.resolve(f)), note: 'recorded without a post; media cleanup deletes it if unused' }); return; }
+  if (sub === 'put') { const f = rest[0] || fail('usage: buffer media put <file>'); if (!fs.existsSync(f)) fail(`${f} does not exist`); const url = await upload(path.resolve(f)); out({ url, note: url.startsWith('buffer:') ? 'uploaded to Buffer, which deletes it after 7 days if no post uses it' : 'recorded without a post; media cleanup deletes it if unused' }); return; }
   if (sub === 'del') {
     const u = rest[0] || fail('usage: buffer media del <url> --yes'); const b = registry().blobs.find(x => x.url === u);
     if (b && blobPosts(b).length) fail(`${u} is used by post(s) ${blobPosts(b).join(', ')}: media cleanup deletes it once they are sent or deleted`, 2);
@@ -675,14 +724,15 @@ const HELP = `buffer: Buffer API CLI (see SKILL.md)
   raw 'query{…}' [--vars '{…}'] (without --yes, only what is certainly a read-only query is sent)
   --check rules over --yes in every command. An option the command does not take stops it.
 
-Environment: BUFFER_API_KEY (required for API calls); to upload local media, BUFFER_R2_BUCKET and
-  BUFFER_R2_PUBLIC_URL (Cloudflare R2 via curl or wrangler; BUFFER_R2_PREFIX, default buffer/) or BLOB_READ_WRITE_TOKEN
-  (Vercel Blob with the vercel CLI), BUFFER_MEDIA=r2|vercel to force one;
+Environment: BUFFER_API_KEY (required for API calls); local media goes to Cloudflare R2 with BUFFER_R2_BUCKET
+  and BUFFER_R2_PUBLIC_URL (via curl or wrangler; BUFFER_R2_PREFIX, default buffer/), to Vercel Blob with
+  BLOB_READ_WRITE_TOKEN (vercel CLI) or, with neither, to Buffer itself (up to 100 MB per file; the key needs the
+  assets:write permission); BUFFER_MEDIA=r2|vercel|buffer forces one;
   BUFFER_TIMEZONE (zone of --at when --tz is absent), BUFFER_SECONDARY_TIMEZONE (optional),
   BUFFER_QUEUE_LIMIT (optional: scheduled posts per channel the plan allows, for warnings),
   BUFFER_YOUTUBE_CATEGORY (YouTube category id when --category is absent),
   BUFFER_STATE_DIR (default <workspace>/.buffer-state), WORKSPACE_ROOT (default: the folder with video-assistant.json),
-  BUFFER_API_URL (default https://api.buffer.com), BUFFER_ORGANIZATION (id or name; default: the account's first).`;
+  BUFFER_API_URL (default https://api.buffer.com), BUFFER_UPLOADS_URL (default https://uploads.buffer.com), BUFFER_ORGANIZATION (id or name; default: the account's first).`;
 
 // How many words each command takes after its name, subcommand included. One left over is usually the value of an on-off
 // flag ("--yes maybe"): ignoring it would publish or delete.

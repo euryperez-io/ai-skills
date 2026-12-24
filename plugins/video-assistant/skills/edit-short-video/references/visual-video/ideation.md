@@ -17,7 +17,7 @@ Every direction starts from **one central image that tells the idea by itself**,
 - **Light with intention:** it comes from somewhere, and it falls on what matters.
 - **A camera move that leads from one idea to the next:** it enters, goes through, turns or comes out, and each scene starts where the previous one left it.
 - **The brand's colors** in the light, the materials and the background, not only in the text.
-- **The text and the product's interface inside the scene:** on a wall, a window or a screen, with its perspective and its light.
+- **The product's interface inside the scene:** on a window or a screen, with its perspective and its light. The text has its place in the frame ("The text has its place").
 
 Flat shapes, icons or cards over a plain color are a direction only when the brand guide or the user asks for them. The same level holds for the full-screen scenes built or generated for a piece with voice-over or to camera. Generated images follow what the workspace sets for them (tool, style, limits) and, without it, `generate-ai-images`.
 
@@ -35,7 +35,7 @@ Each one is a different idea of how to show the piece, not a different color for
 | Mechanism | How it works inside, in section or taken apart, in 3D |
 | Contrast | Two worlds that share the frame until one wins |
 | Material | Everything made of the same thing: paper, clay, threads, light |
-| Type | The words are the objects of the scene: they weigh, break, cover, open and cast a shadow |
+| Type | The words are the objects of the scene: they weigh, break, open and cast a shadow |
 
 Two directions that share the way, the object and the light count as one. For each one write, in five lines: the idea in a sentence, what is seen in the hook, what turns it halfway, how it closes, and its central image with its planes, its light and its camera move. Filter only when all are written: the first idea is almost never the one that is remembered. Judge them with these criteria and say which ones fail:
 
@@ -54,30 +54,31 @@ In a news piece, the thing itself wins over a metaphor: the product, the figure,
 Compose four frames of each of the three best directions, at 1080x1920, with the real text, the brand fonts and colors and the images they would have: **hook**, **turn**, **strongest moment** and **close**. Build them with HyperFrames (`snapshot`), with the images generated or filmed for the test (`generate-ai-images` when it is installed). A description, a sketch, a moodboard or a stock image with text over it is not a frame.
 
 - Every frame shown is a frame of the proposal. A capture of the source video, of a reference or of another piece is never shown as if it were the proposal; if it helps to explain, its label says what it is.
-- **A visual critic looks at them before the user does:** a new session that gets only the frames and the brand's colors, or the agent itself when it cannot open one. For each frame it says what the image tells without reading it, its planes of depth, where the light comes from and what it falls on, where the camera goes next, and whether the text and the interface live in the scene. A frame that fails one of them, or the check below, is made again; it is never shown with an excuse.
+- **A visual critic looks at them before the user does:** a new session that gets only the frames and the brand's colors, or the agent itself when it cannot open one. For each frame it says what the image tells without reading it, its planes of depth, where the light comes from and what it falls on, where the camera goes next, whether the interface lives in the scene, and whether anything covers the text. A frame that fails one of them, or the check below, is made again; it is never shown with an excuse.
 - 3D objects: these frames are also their approval. Animate only what was approved in still.
 
 Show the three in the conversation itself, as an image with one row per direction, never only its path, with the idea of each in a sentence and the recommended one first with its reason. The user chooses one, or mixes; record it in `script.md` with the frames, saved in `edit/tests/ideation/`, and only then build.
 
-## 3. The text belongs to the scene
+## 3. The text has its place
 
-- It is placed like an object: written on a wall, a box, a screen or a ticket, with its perspective, its light and its shadow; or at a large scale, behind and in front of the objects.
-- It is covered and uncovered by what moves in the scene, and it arrives on the beat of the music. Once it lands, it stays whole and still for its reading time.
+- Clean typography in the free space of the image, or an object of the scene (written on a wall, a box, a screen or a ticket, with its perspective, its light and its shadow) when being an object says something more. A title is never made 3D by default.
+- The scenery never covers what has to be read. An object may pass in front of a word as part of the entry or the exit, following "Letters in a scene" in `references/hyperframes/special-effects.md`.
+- It arrives on the beat of the music. Once it lands, it stays whole and still for its reading time.
 - As a caption at the bottom it goes only in the moments where it works better: a source, a nuance, a scene that needs the whole frame.
 - Blocks of up to 12 words, a headline of 5 and a support of 7, at 0.3 s per word (`references/visual-video/without-voice.md`).
 
 ## 4. The first frame
 
-It stops the scroll without sound: one image nobody expects, already moving, with the hook legible at a glance. The hook comes from the ranking of `recommend-video-hook`, done for this kind: what counts is the frame and what is read in it. Never a title over a plain background.
+It stops the scroll without sound: one image nobody expects, already moving, with the hook legible at a glance. The hook comes from the ranking of `recommend-video-hook`, done for this kind: what counts is the frame and what is read in it. Never a title over a plain background, nor over the strongest part of the image.
 
 ## Check before each render
 
 Take one frame per scene, one inside each transition and the first and the last one, look at them all at full size and go on only when the seven are true. In the review, tell the user the result in one line.
 
 1. Nobody on camera in any frame, close included.
-2. No text cut by the edge, by its box or by an object once it has landed.
+2. No text cut by the edge, by its box, by the scenery or by an object once it has landed.
 3. No half of the frame empty: what is empty is air around something, not a hole.
 4. It is understood without sound: someone who sees only the frames, in order, tells what it is about and what it concludes. Ask a new session that has not seen the script, when the agent can open one, and compare its answer with the payoff.
 5. The images are of this piece: none comes from the source video as it was.
 6. A screenshot of a product is there because it proves something.
-7. Every frame keeps "The level" of the approved ones: depth, light, the camera that leads to the next idea, and the text and the interface inside the scene.
+7. Every frame keeps "The level" of the approved ones: depth, light, the camera that leads to the next idea, the interface inside the scene and the text in its place.

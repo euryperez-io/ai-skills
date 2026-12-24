@@ -5,7 +5,7 @@ Usage: python3 cutout.py <video.mp4> <cutout.webm> [--engine auto|portrait|fast|
 
 Run it on a section of the master (the segments `build-cut.py video` extracts), never on the whole clip. The source must
 have a constant frame rate. Engines:
-- portrait: a portrait model (BiRefNet-portrait through rembg) on this computer's CPU, about 4 s per frame on a recent
+- portrait: a portrait model (BiRefNet-portrait through rembg) on this computer's CPU, about 8 s per frame on a recent
   laptop; the first run downloads the model. It separates the person from whatever touches the silhouette (a chair next
   to the arms, a shelf behind the head). Never with onnxruntime's CoreML provider on macOS: compiling this model writes
   temporary files of several GB and can fill the disk.
@@ -21,10 +21,13 @@ have a constant frame rate. Engines:
   set, falling back to the local engine if it fails and saying so only on stderr. With PORTRAIT_MATTE_CMD or the workspace's
   commands.matte set, pass --engine command instead, so a failure stops here. With furniture touching the creator, choose portrait instead of
   accepting fast.
-A portrait mask is binary, and its edge shows stair steps on hair and cheeks: a blur of about 1 px softens it without
-opening a halo.
+In a vertical video, portrait and command cut the head twice: once with the whole frame, which the model sees reduced, and
+once in a square as wide as the frame around the head, at about twice the resolution, which wins there. Then each mask is
+the median of itself and its two neighbors, so an ear or a lock of hair that a single frame loses or invents goes away
+without delaying the movement. A portrait mask is binary, and its edge shows stair steps on hair and cheeks: a blur of
+about 1 px softens it without opening a halo. check-cutout.py measures what is left.
 """
-import argparse, json, os, platform, shlex, shutil, subprocess, sys, tempfile
+import argparse, json, os, platform, re, shlex, subprocess, sys, tempfile
 
 from edit_workspace import workspace
 from portrait_masks import first_mask_number, mask_files
@@ -50,14 +53,40 @@ def frames(video):
     return int(s["nb_read_frames"]), s["r_frame_rate"]
 
 
-def mux(video, masks_dir, out, fps, n):
-    """The source's pixels with its n masks as alpha, mask k on frame k, the mask edge softened by about 1 px. A cutout
-    with more or fewer frames than the source, or masks that are not one per frame, is an error: shifted by one frame,
-    the head trembles against the card."""
-    mask_files(masks_dir, n)
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", video, "-framerate", fps,
-                    "-start_number", str(first_mask_number(masks_dir)), "-i", os.path.join(masks_dir, "m_%05d.png"),
-                    "-filter_complex", "[1:v]format=gray,gblur=sigma=0.9[m];[0:v][m]alphamerge", "-an",
+def head_square(video, masks_dir):
+    """(width, height, top) of the frame and of the square, as wide as it, that holds the head; top is None when the
+    frame is not tall enough for the second pass to gain anything."""
+    r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height",
+                        "-of", "csv=p=0", video], capture_output=True, text=True, check=True)
+    w, h = map(int, r.stdout.strip().split(",")[:2])
+    found = subprocess.run(["ffmpeg", "-nostdin", "-hide_banner", "-start_number", str(first_mask_number(masks_dir)),
+                            "-i", os.path.join(masks_dir, "m_%05d.png"), "-vf", "format=gray,bbox=min_val=128", "-f", "null", "-"],
+                           capture_output=True, text=True, check=True).stderr
+    tops = [int(y) for y in re.findall(r" y1:(\d+)", found)]
+    if not tops or h < 1.2 * w:
+        return w, h, None
+    return w, h, min(max(0, min(tops) - w // 12), h - w) // 2 * 2
+
+
+def mux(video, masks_dir, out, fps, n, head_dir=None, frame=None):
+    """The source's pixels with its n masks as alpha, mask k on frame k, the head's masks over the whole frame's, the
+    result steadied and its edge softened by about 1 px. A cutout with more or fewer frames than the source, or masks
+    that are not one per frame, is an error: shifted by one frame, the head trembles against the card."""
+    def sequence(d):
+        mask_files(d, n)
+        return ["-framerate", fps, "-start_number", str(first_mask_number(d)), "-i", os.path.join(d, "m_%05d.png")]
+
+    inputs, masks = sequence(masks_dir), "[1:v]format=gray[all];"
+    if head_dir:
+        w, h, top = frame
+        inputs += sequence(head_dir)
+        # the head's masks fade into the whole frame's in the last tenth of the square
+        masks = (f"[1:v]format=gray[whole];[2:v]format=gray,pad={w}:{h}:0:{top}[head];"
+                 f"color=black:s={w}x{h}:r={fps},trim=end_frame=1,format=gray,geq=lum='255*gte(Y,{top})*clip(({top + w}-Y)/{w / 10},0,1)',"
+                 f"loop=loop={n - 1}:size=1:start=0[where];[whole][head][where]maskedmerge[all];")
+    subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-i", video, *inputs, "-filter_complex",
+                    masks + "[all]tpad=start=1:start_mode=clone:stop=1:stop_mode=clone,tmedian=radius=1,setpts=N/FR/TB,"
+                    "gblur=sigma=0.9[m];[0:v][m]alphamerge", "-an",
                     "-c:v", "libvpx-vp9", "-pix_fmt", "yuva420p", "-b:v", "0", "-crf", "18", "-row-mt", "1",
                     "-auto-alt-ref", "0", out], check=True)
     got = frames(out)[0]
@@ -65,20 +94,32 @@ def mux(video, masks_dir, out, fps, n):
         raise RuntimeError(f"the cutout has {got} frames and the source {n}")
 
 
-def by_command(video, out):
+def twice(write_masks, video, out):
+    """Cuts with an engine that writes one mask per frame: the whole frame, then the square of the head."""
     n, fps = frames(video)
-    d = tempfile.mkdtemp()
-    try:
-        subprocess.run(workspace.matte_args(video, d), check=True)
-        mux(video, d, out, fps, n)
-        print(f"portrait cutout with PORTRAIT_MATTE_CMD: {n} frames")
-    finally:
-        shutil.rmtree(d, ignore_errors=True)
+    with tempfile.TemporaryDirectory() as d:
+        whole, head, square = (os.path.join(d, name) for name in ("whole", "head", "head.mp4"))
+        os.makedirs(whole)
+        os.makedirs(head)
+        write_masks(video, whole)
+        mask_files(whole, n)
+        w, h, top = head_square(video, whole)
+        if top is None:
+            mux(video, whole, out, fps, n)
+        else:
+            subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-i", video, "-vf", f"crop={w}:{w}:0:{top}", "-an", "-fps_mode", "passthrough",
+                            "-c:v", "libx264", "-crf", "4", "-pix_fmt", "yuv420p", square], check=True)
+            write_masks(square, head)
+            mux(video, whole, out, fps, n, head, (w, h, top))
+    return n
+
+
+def by_command(video, out):
+    n = twice(lambda clip, masks: subprocess.run(workspace.matte_args(clip, masks), check=True), video, out)
+    print(f"portrait cutout with PORTRAIT_MATTE_CMD: {n} frames")
 
 
 def portrait(video, out):
-    n, fps = frames(video)
-    d = tempfile.mkdtemp()
     code = '''
 import subprocess, sys, numpy as np
 from PIL import Image
@@ -94,13 +135,10 @@ while True:
     remove(Image.fromarray(np.frombuffer(a, np.uint8).reshape(h, w, 3)), session=s, post_process_mask=True,
            only_mask=True).save(f"{d}/m_{k:05d}.png"); k += 1
 '''
-    try:
-        subprocess.run(["uv", "run", "-q", "--python", "3.11", "--with", "numpy", "--with", "rembg[cpu]", "--with", "pillow",
-                        "python", "-I", "-c", code, video, d], check=True)
-        mux(video, d, out, fps, n)
-        print(f"portrait cutout on this computer's CPU: {n} frames")
-    finally:
-        shutil.rmtree(d, ignore_errors=True)
+    n = twice(lambda clip, masks: subprocess.run(
+        ["uv", "run", "-q", "--python", "3.11", "--with", "numpy", "--with", "rembg[cpu]", "--with", "pillow",
+         "python", "-I", "-c", code, clip, masks], check=True), video, out)
+    print(f"portrait cutout on this computer's CPU: {n} frames")
 
 
 def fast(video, out):
@@ -133,7 +171,7 @@ if (os.getenv("PORTRAIT_MATTE_CMD") or workspace.command("matte")):
         print(f"cutout: PORTRAIT_MATTE_CMD failed ({e}); using the {local} engine on this computer.", file=sys.stderr)
 elif local == "fast":
     print("cutout: using the fast engine, which can keep what touches the silhouette (a chair). "
-          "For the portrait model: --engine portrait (about 4 s per frame).", file=sys.stderr)
+          "For the portrait model: --engine portrait (about 8 s per frame).", file=sys.stderr)
 try:
     engines[local](a.video, a.out)
 except (subprocess.CalledProcessError, RuntimeError, OSError) as e:

@@ -170,9 +170,14 @@ def build(spec, out):
         # under narration the bed enters after the hook, 17 dB under the voice at -14 LUFS (visual-system/sound.md)
         entry = round(music_entry(scenes, cut), 3) if cut else 0
         length = f"{float(total) - entry:.3f}"
-        fade = min(float(length) / 2, 3 if spec.get("loop") else 1.2)
+        fade = min(float(length) / 2, 3 if spec.get("loop") else 2)
+        track = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0",
+                                      str(workspace.ROOT / spec["music"])], capture_output=True, text=True, check=True).stdout)
+        if track < float(length):
+            raise ValueError(f"The music lasts {track:.1f} s and the piece needs {length} s: lengthen it first "
+                             "with music-loop.py of find-video-audio, or choose a longer track")
         target = float(spec.get("lufs", -31 if cut else -17))
-        subprocess.run(["ffmpeg", "-v", "error", "-y", "-stream_loop", "-1", "-t", length,
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-t", length,
                         "-i", str(workspace.ROOT / spec["music"]), "-af",
                         f"loudnorm=I={target}:TP=-3:LRA=11,afade=in:d=0.3,afade=out:st={float(length)-fade}:d={fade}",
                         "-ar", "48000", "-ac", "2", str(out / src)], check=True)

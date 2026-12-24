@@ -31,8 +31,8 @@ class Workspace(unittest.TestCase):
     def config(self, **groups):
         (self.root / "video-assistant.json").write_text(json.dumps(groups))
 
-    def command(self, *args):
-        result = subprocess.run(args, cwd=self.root, env=self.env, capture_output=True, text=True)
+    def command(self, *args, cwd=None):
+        result = subprocess.run(args, cwd=cwd or self.root, env=self.env, capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         return result.stdout
 
@@ -383,7 +383,7 @@ with page['ThreadingHTTPServer'](('127.0.0.1', 0), handler) as server:
         self.config(names={"cut.json": "timeline.json"}, paths={"tokens": "kit.css"},
                     tokens={"--font-text": "--font-body"})
         (self.root / "kit.css").write_text(":root{--font-body:serif}")
-        self.command("ffmpeg", "-v", "error", "-f", "lavfi", "-i", "sine=duration=1", "music.wav")
+        self.command("ffmpeg", "-v", "error", "-f", "lavfi", "-i", "sine=duration=30", "music.wav")
         out = self.root / "project"
         spec = {"music": "music.wav", "scenes": [{"text": "A < B"}, {"text": "C", "transition": "side"}]}
         for voiced in (False, True):
@@ -529,7 +529,7 @@ else:
             (self.root / d).mkdir()
         (self.root / "fonts/fonts.css").write_text(":root{--font-body:serif}")
         (self.root / "design/tokens.css").write_text('@import url("../fonts/fonts.css");')
-        self.command("ffmpeg", "-v", "error", "-f", "lavfi", "-i", "sine=duration=1", "bed.wav")
+        self.command("ffmpeg", "-v", "error", "-f", "lavfi", "-i", "sine=duration=30", "bed.wav")
         (self.root / "spec.json").write_text(json.dumps({"music":"bed.wav",
             "scenes":[{"text":"Blue sky", "emphasis":"sky"}],
             "sounds":[{"file":"bed.wav","scene":1,"duration":0.1,"offset":-1}]}))
@@ -584,12 +584,21 @@ syncBuiltinESMExports();""")
         self.assertNotEqual(result.returncode, 0, result.stdout)
         return result.stdout + result.stderr
 
-    def with_numpy(self, *args):
-        """Runs a script that needs numpy, as its usage line says."""
+    def with_numpy(self, *args, packages=("numpy",)):
+        """Runs a script that needs numpy, or other packages, as its usage line says."""
         if not shutil.which("uv"):
             self.skipTest("uv is not installed")
         self.env.setdefault("UV_CACHE_DIR", str(Path.home() / ".cache/uv"))
-        return ("uv", "run", "-q", "--python", "3.11", "--with", "numpy", "python", *args)
+        return ("uv", "run", "-q", "--python", "3.11", *(part for name in packages for part in ("--with", name)), "python", *args)
+
+    def beat(self, name, seconds, then="anull", drums=1):
+        """Music with a beat at 120 BPM: a kick and a hat, a note on each bar, and a soft chord 30 dB under them in the gaps.
+        Without drums, only the chord."""
+        kick = "0.8*sin(2*PI*55*t)*exp(-16*mod(t,0.5))*(1+0.5*lt(mod(t,2),0.5))"
+        hat, note = "0.2*(2*random(0)-1)*exp(-50*mod(t+0.25,0.5))", "0.2*sin(2*PI*330*t)*exp(-7*mod(t,2))"
+        chord = "0.012*(sin(2*PI*110*t)+sin(2*PI*277*t)+sin(2*PI*660*t)+sin(2*PI*1320*t)+sin(2*PI*2640*t))"
+        self.command("ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", f"aevalsrc='{drums}*({kick}+{hat}+{note})+{chord}':s=48000:d={seconds}", "-af", then,
+                     "-ar", "48000", name)
 
     def clip(self, name, *filters, seconds=3, tone=440):
         self.command("ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", f"color=#14161c:size=540x960:rate=30:duration={seconds}",
@@ -597,7 +606,7 @@ syncBuiltinESMExports();""")
                      "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-c:a", "aac", name)
 
     def test_reading_time(self):
-        self.command("ffmpeg", "-v", "error", "-f", "lavfi", "-i", "sine=duration=1", "bed.wav")
+        self.command("ffmpeg", "-v", "error", "-f", "lavfi", "-i", "sine=duration=30", "bed.wav")
         verify = [sys.executable, EDIT / "verify-scenes.py", "project"]
         for words, fits in ((12, True), (13, False)):
             (self.root / "spec.json").write_text(json.dumps({"music": "bed.wav", "scenes": [{"text": "One idea"}, {"text": " ".join(["word"] * words)}]}))
@@ -609,7 +618,7 @@ syncBuiltinESMExports();""")
 
     def test_scene_kinds(self):
         self.command("ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=gray:size=800x600", "-frames:v", "1", "shot.png")
-        self.command("ffmpeg", "-v", "error", "-f", "lavfi", "-i", "sine=duration=1", "bed.wav")
+        self.command("ffmpeg", "-v", "error", "-f", "lavfi", "-i", "sine=duration=30", "bed.wav")
         scenes = [{"text": "Before", "kind": "strike", "label": "Three hours"},
                   {"text": "Now", "kind": "check", "items": ["Mix", "Rest"]},
                   {"text": "Water", "kind": "fill", "value": 0.7, "ends": ["Dry", "Wet"]},
@@ -623,6 +632,80 @@ syncBuiltinESMExports();""")
         for wrong in ({"kind": "fill", "value": 7}, {"kind": "zoom", "image": "shot.png", "box": [80, 0, 30, 40]}):
             (self.root / "spec.json").write_text(json.dumps({"music": "bed.wav", "scenes": [{"text": "Look", **wrong}]}))
             self.assertIn("Scene 1", self.refused(sys.executable, EDIT / "build-visual.py", "spec.json", "wrong"))
+
+    def test_music_reaches_the_end(self):
+        check = EDIT / "verify-music-end.py"
+        fade = "afade=t=out:st=8:d=2"
+        leveled = "loudnorm=I={}:TP=-3:LRA=11,asetnsamples=480"        # loudnorm ends with one block of 3 s, and volume acts on whole blocks
+        for level in (-17, -31):                         # alone, and under a voice
+            for change, why in ((fade, None), ("anull", "cut, not faded"), ("afade=t=out:st=9.7:d=0.3", "cut, not faded"),
+                                ("afade=t=out:st=7.6:d=2", "silence at 9."), (f"volume=0:enable='between(t,8.8,9.1)',{fade}", "silence at 8."),
+                                (f"volume=-15dB:enable='lt(t,9)',{fade}", "rises"), (f"volume=-18dB:enable='gte(t,8.8)',{fade}", "falls")):
+                with self.subTest(level=level, change=change):
+                    self.beat("bed.wav", 10, f"{leveled.format(level)},{change}")
+                    run = self.with_numpy(check, "bed.wav")
+                    self.assertIn(why, self.refused(*run)) if why else self.command(*run)
+        # A last chord that dies away falls fast, but it is not a jump.
+        self.beat("bed.wav", 10, f"{leveled.format(-17)},volume='exp(-2.2*max(0,t-8.4))':eval=frame,{fade}", drums=0)
+        self.command(*self.with_numpy(check, "bed.wav"))
+        # The brand's sound over the end of the music is not a jump; without music under it, what is left is silence.
+        self.command("ffmpeg", "-v", "error", "-f", "lavfi", "-i", "sine=frequency=700:duration=0.8", "-af", "afade=t=out:st=0.2:d=0.6", "logo.wav")
+        self.config(closing={"sound": "logo.wav"})
+        for under, why in ((fade, None), ("volume=0:enable='gte(t,8.7)'", "silence")):
+            self.beat("music.wav", 10, f"{leveled.format(-31)},{under}")
+            self.command("ffmpeg", "-v", "error", "-y", "-i", "music.wav", "-i", "logo.wav", "-filter_complex",
+                         "[1:a]adelay=8700:all=1[l];[0:a][l]amix=inputs=2:duration=first:normalize=0", "closing.wav")
+            run = self.with_numpy(check, "closing.wav")
+            self.assertIn(why, self.refused(*run)) if why else self.command(*run)
+        self.config()
+        # The bed of a visual video dies on its last frame, and a track shorter than the piece is not repeated from its start.
+        for track, fits in (("long", True), ("short", False)):
+            self.command("ffmpeg", "-v", "error", "-f", "lavfi", "-i", f"sine=duration={30 if fits else 1}", f"{track}.wav")
+            (self.root / "spec.json").write_text(json.dumps({"music": f"{track}.wav", "scenes": [{"text": "One idea"}, {"text": "Its close"}]}))
+            build = (sys.executable, EDIT / "build-visual.py", "spec.json", "project")
+            if fits:
+                self.command(*build)
+                self.command(*self.with_numpy(check, "project/assets/music/bed.wav"))
+            else:
+                self.assertIn("music-loop.py", self.refused(*build))
+
+    def test_looped_music_fades_once(self):
+        # The loop leaves the final fade to the mix: two fades one over the other would end before the piece.
+        self.beat("song.wav", 9)
+        loop = SKILLS / "find-video-audio/scripts/music-loop.py"
+        report = json.loads(self.command(*self.with_numpy("-I", loop, "song.wav", "--bpm", "120", "--length", "14", "--out", "bed.wav",
+                                                          packages=("librosa", "soundfile"))))
+        self.assertGreater(report["repeats"], 0)
+        check = EDIT / "verify-music-end.py"
+        self.assertIn("cut, not faded", self.refused(*self.with_numpy(check, "bed.wav")))
+        (self.root / "spec.json").write_text(json.dumps({"music": "bed.wav", "lufs": -31, "scenes": [{"text": "One idea"}, {"text": "Its close"}]}))
+        self.command(sys.executable, EDIT / "build-visual.py", "spec.json", "project")
+        self.command(*self.with_numpy(check, "project/assets/music/bed.wav"))
+
+    def test_cutout_edge(self):
+        # A white person on black who moves; an ear that shows in a single frame is the jump.
+        person = "drawbox=x=250:y=200:w=200:h=760:color=white:t=fill"
+        ear = "drawbox=x=450:y=300:w=30:h=40:color=white:t=fill:enable='eq(n,7)'"
+        move = "crop=540:960:20+2*n:0"
+        for name, drawn in (("steady", (person, move)), ("blinks", (person, ear, move))):
+            self.command("ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=gray:size=540x960:rate=30:duration=0.5", "-f", "lavfi",
+                         "-i", "color=black:size=700x960:rate=30:duration=0.5", "-filter_complex",
+                         f"[1:v]{','.join(drawn)},format=gray[m];[0:v][m]alphamerge", "-c:v", "libvpx-vp9", "-pix_fmt", "yuva420p", f"{name}.webm")
+        check = EDIT / "check-cutout.py"
+        self.command(*self.with_numpy(check, "steady.webm"))
+        self.assertIn("frame 7", self.refused(*self.with_numpy(check, "blinks.webm")))
+        self.assertIn("16 px or more", self.refused(*self.with_numpy(check, "steady.webm", "--box", "250,200,8,300")))
+        # A matte command that loses half of the person in one frame: the cutout keeps its frames and does not blink.
+        matte = self.root / "matte.py"
+        matte.write_text("""import subprocess, sys
+lost = "drawbox=x=iw/2:y=0:w=iw/2:h=ih:color=black:t=fill:enable='eq(n,3)'"
+subprocess.run(["ffmpeg", "-v", "error", "-i", sys.argv[1], "-vf", "format=gray," + lost, sys.argv[2] + "/m_%05d.png"], check=True)
+""")
+        self.env["PORTRAIT_MATTE_CMD"] = f"{sys.executable} {matte}"
+        self.command("ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=black:size=700x960:rate=30:duration=0.4", "-vf", f"{person},{move}",
+                     "-pix_fmt", "yuv420p", "take.mp4")
+        self.command(sys.executable, EDIT / "cutout.py", "take.mp4", "cutout.webm", "--engine", "command")
+        self.assertIn("12 frames", self.command(*self.with_numpy(check, "cutout.webm")))
 
     def test_compare_renders(self):
         box = "drawbox=x=100:y=300:w=200:h=100:color=white:t=fill"
@@ -731,6 +814,130 @@ esac"""}.items():
         self.command(*test, "--check")
         video.write_bytes(b"two")
         self.assertIn("changed after the test", self.refused(*test, "--check"))
+
+    def test_audio_accepted_by_measurements(self):
+        """Without a listening the figures decide, and the record never says that somebody heard it."""
+        def tone(name, *more):
+            self.command("ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=size=90x160:rate=30:duration=4", "-f", "lavfi", "-i",
+                         "sine=frequency=300:duration=4,volume=0.5", *more, "-c:v", "libx264", "-preset", "ultrafast", "-c:a", "aac", name)
+        for folder in ("export", "edit/tests"):
+            (self.root / "piece" / folder).mkdir(parents=True)
+        tone("piece/export/final.mp4")
+        said = self.root / "said.json"
+        said.write_text(json.dumps({"segments": [{"text": "bread", "start": 0, "end": 2, "words": [
+            {"word": w, "start": i / 4, "end": i / 4 + .2} for i, w in enumerate("bread rises slowly in a cold bowl overnight".split())]}]}))
+        self.env["TRANSCRIBE_COMMAND"] = f"python3 -c 'print(open(\"{said}\").read())'"
+        test, state = [sys.executable, EDIT / "compressed-audio-test.py", "piece"], self.root / "piece/edit/compressed-audio.json"
+        sha = hashlib.sha1((self.root / "piece/export/final.mp4").read_bytes()).hexdigest()
+        untested = json.dumps({"exports": {"export/final.mp4": {"sha1": sha, "files": ["edit/tests/low.mp4"], "listened": None}}})
+        state.write_text(untested)
+
+        tone("piece/edit/tests/low.mp4", "-af", "volume=enable='between(t,2,3)':volume=0.05")
+        self.assertRegex(self.refused(*test, "--measured"), "not accepted: .*level changes at second 2")
+        self.assertIn("has not listened", self.refused(*test, "--check"))
+
+        for part in (True, {"date": "2026-01-02"}, {"measures": {"words": 8}}):
+            state.write_text(json.dumps({"exports": {"export/final.mp4": {"sha1": sha, "listened": None, "measured": part}}}))
+            self.assertIn("has not listened", self.refused(*test, "--check"))
+        state.write_text(untested)
+
+        tone("piece/edit/tests/low.mp4", "-b:a", "48k")
+        self.assertIn("not by ear", self.command(*test, "--measured"))
+        self.assertIn("nobody has listened", self.command(*test, "--check"))
+        kept = json.loads(state.read_text())["exports"]["export/final.mp4"]
+        self.assertIsNone(kept["listened"])
+        self.assertEqual(set(kept["measured"]), {"date", "measures"})
+        self.assertEqual((kept["measured"]["measures"]["words"], kept["measured"]["measures"]["files"][0]["words"]), (8, 1.0))
+
+        # Without any sound there is nothing to measure.
+        tone("piece/export/final.mp4", "-af", "volume=0")
+        shutil.copy(self.root / "piece/export/final.mp4", self.root / "piece/edit/tests/low.mp4")
+        state.write_text(untested.replace(sha, hashlib.sha1((self.root / "piece/export/final.mp4").read_bytes()).hexdigest()))
+        self.assertIn("no sound", self.refused(*test, "--measured"))
+        self.assertNotIn("measured", state.read_text())
+
+    def test_double_image(self):
+        """A clean cut between two screens passes; a fade shows both at once and has to be asked for by the piece."""
+        check = EDIT / "check-screen-changes.py"
+        screens = [f"color=#14161c:size=540x960:rate=30:duration=2,format=yuv420p,drawgrid=w={w}:h={h}:t=8:color={c}"
+                   for w, h, c in ((90, 170, "white"), (130, 110, "orange"))]
+        def video(name, join):
+            self.command("ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", screens[0], "-f", "lavfi", "-i", screens[1],
+                         "-filter_complex", join, "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", name)
+        video("cut.mp4", "[0][1]concat=n=2")
+        video("fade.mp4", "[0][1]xfade=transition=fade:duration=0.4:offset=1.6")
+        self.assertIn("no double image", self.command(*self.with_numpy(check, "cut.mp4")))
+        self.assertIn("two screens at once", self.refused(*self.with_numpy(check, "fade.mp4")))
+        # Mostly empty screens: only the drawing in the middle changes.
+        screens[:] = [f"color=#14161c:size=540x960:rate=30:duration=0.03,format=yuv420p,geq=lum='if(between(Y,{top},{top}+130)*gt(sin(X/{x})*sin(Y/{y}),0.2),230,24)'"
+                      ":cb=128:cr=128,loop=59:1" for top, x, y in ((380, 9, 12), (460, 17, 7))]
+        video("small-cut.mp4", "[0][1]concat=n=2")
+        video("small-fade.mp4", "[0][1]xfade=transition=fade:duration=0.4:offset=1.6")
+        self.command(*self.with_numpy(check, "small-cut.mp4"))
+        self.assertIn("two screens at once", self.refused(*self.with_numpy(check, "small-fade.mp4")))
+        for reason in ("the series intro dissolves over the shot", "", None, False):
+            (self.root / "overlaps.json").write_text(json.dumps([{"start": 1.5, "end": 2.1, "reason": reason}]))
+            run = self.with_numpy(check, "fade.mp4", "--overlaps", "overlaps.json")
+            self.assertIn("series intro", self.command(*run)) if reason else self.assertIn("needs start", self.refused(*run))
+
+    def test_another_brand(self):
+        """What a piece must not carry comes from what each workspace declares, and the brand a piece is about is expected."""
+        def notes(name, tones, shape):
+            at = lambda f, start: f"if(gte(t,{start}),exp(-4*(t-{start}))*({shape.format(f=f)}),0)"
+            self.command("ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", f"aevalsrc='0.4*({at(tones[0], 0)}+{at(tones[1], 0.25)})':d=1.2:s=44100", name)
+        rich = "sin(2*PI*{f}*t)+0.3*sin(4*PI*{f}*t)"
+        for folder in ("other/sounds", "social/item/edit/project"):
+            (self.root / folder).mkdir(parents=True)
+        page, record = self.root / "social/item/edit/project/index.html", self.root / "social/item/piece.md"
+        record.write_text("# Item\n- Status: draft\n")
+        notes("other/sounds/sting.wav", (523, 784), rich)
+        notes("social/item/edit/project/same.wav", (523, 784), "sin(2*PI*{f}*t)")
+        notes("social/item/edit/project/own.wav", (440, 330), rich)
+        (self.root / "other/video-assistant.json").write_text(json.dumps({"identity": {"name": "Rye & Co", "sounds": ["sounds"], "colors": ["#4285F4"]}}))
+        check = self.with_numpy(EDIT / "check-brand.py", "social/item")
+        page.write_text('<style>b{color:#4286F2}</style><audio src="same.wav"></audio>')
+        self.assertIn("nothing to compare with", self.command(*check))
+
+        self.config(identity={"name": "Crumb Theory", "colors": ["#E76D34"], "others": ["other", {"name": "Crumb Theory", "colors": ["#4285F4"]}]})
+        said = self.refused(*check)
+        self.assertRegex(said, "same.wav sounds like Rye & Co")
+        self.assertRegex(said, "#4286F2 in .* is a color of Rye & Co")
+        record.write_text("# Item\n- Status: draft\n- Brands: Rye & Co\n")
+        self.assertIn("the piece is about Rye & Co", self.command(*check))
+        for folder, here in (("social/item", "."), ("social/item/edit/project", "."), ("social/item/edit", "project")):
+            self.assertIn("the piece is about Rye & Co", self.command(*check[:-1], here, cwd=self.root / folder))
+        record.write_text("# Item\n")
+        page.write_text('<style>b{color:#E76D34;background:#222}</style><audio src="own.wav"></audio>')
+        self.assertIn("none of another brand", self.command(*check))
+        # An icon as build-visual.py writes it, and what only looks like a color: a number of five digits and an entity.
+        outline = "M10 10" + "".join(f"L{n * 7 % 90} {n * 13 % 90}" for n in range(20)) + "Z"
+        for file in ("other/sounds/mark.svg", "social/item/edit/project/s1.svg"):
+            (self.root / file).write_text(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 99 99"><path d="{outline}"/></svg>')
+        (self.root / "other/video-assistant.json").write_text(json.dumps({"identity": {"name": "Rye & Co", "logos": ["sounds/mark.svg"], "colors": ["#4285F4", "#8217"]}}))
+        page.write_text('<b>Order #88221, it&#8217;s ready</b>')
+        self.assertIn("none of another brand", self.command(*check))
+        page.write_text('<div style="mask-image:url(&quot;s1.svg&quot;)"></div>')
+        self.assertIn("s1.svg is the logo of Rye & Co", self.refused(*check))
+        self.config(identity={"name": "Crumb Theory", "others": ["missing"]})
+        self.assertIn("UNREAD missing", self.refused(*check))
+
+    def test_names_said_in_one_go(self):
+        check = SKILLS / "analyze-video/scripts/check-names.py"
+        (self.root / "words.json").write_text(json.dumps([{"word": w, "start": a, "end": b} for w, a, b in
+                                                          (("Try", 0, .4), ("Crumb", .5, 1), ("Theory.", 1, 1.6), ("Now", 1.8, 2.4))]))
+        for name, quiet in (("joined.wav", "between(t,1.65,1.75)"), ("paused.wav", "between(t,0.95,1.06)")):
+            self.command("ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "sine=frequency=180:duration=2.5", "-af", f"volume=enable='{quiet}':volume=0", name)
+        self.config(transcription={"vocabulary": ["Crumb Theory", "biga"]})
+        self.assertIn("Crumb Theory", self.command(*self.with_numpy(check, "joined.wav", "words.json")))
+        self.assertRegex(self.refused(*self.with_numpy(check, "paused.wav", "words.json")), r"Crumb Theory, a pause of 0\.\d+ s inside")
+        self.assertIn("none of the names", self.refused(*self.with_numpy(check, "joined.wav", "words.json", "--names", "Sourdough")))
+        # A name that starts with another one is checked whole, and the words can come from the cut of the voice.
+        self.assertRegex(self.refused(*self.with_numpy(check, "paused.wav", "words.json", "--names", "Crumb, Crumb Theory")), "Crumb Theory, a pause")
+        (self.root / "source/recording").mkdir(parents=True)
+        shutil.copy(self.root / "paused.wav", self.root / "source/recording")
+        (self.root / "cuts.json").write_text(json.dumps({"file": "paused.wav", "segments": [{"start": 0, "end": 2.5}]}))
+        self.command(sys.executable, EDIT / "build-cut.py", "single", ".", "cuts.json", "--voice-only", "--words", "words.json")
+        self.assertRegex(self.refused(*self.with_numpy(check, "edit/project/voice.wav", "edit/project/cut.json")), "Crumb Theory, a pause")
 
     def test_hook_list_and_presenter(self):
         (self.root / "script.md").write_text("# Test\n- Hook: B2 Direct promise: \"Bread in one bowl.\"\n## For recording\n"

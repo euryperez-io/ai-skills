@@ -11,14 +11,14 @@ Cards for B1 to B4. How to read the fields, the general length rule and the evid
 - **Structure:**
   - "This is [finished result]. Here's how [I got it]."
   - **V1, object or result first:** "This [object] is actually [something unexpected]" / "This is [X]. It does [Y]." Example: "This cutting board I have here is actually a scale." Fails when what is shown is neither odd nor desirable.
-- **Use it when:** There is a visible result: tutorial, demo, recipe, before and after.
+- **Use it when:** There is a visible result: tutorial, demo, recipe.
 - **Not when:** The result is not understood in one frame, or it impresses nobody without an explanation.
 - **Spoken example:** "This budget sheet fills itself in from my emails." Then: "Here's how I built it."
 - **On-screen text:** "It fills itself in"
 - **First frame:** The result working at second 0, legible even if the video is paused: what it is and what it does.
 - **Length:** General rule for the line; the result has to be understood in one frame.
 - **Common mistakes:** Opening with a logo, a title card or moving text instead of the product; showing the result after the introduction; a result so small on screen that nobody sees it.
-- **Best with:** Audience: people who want to do or have the same thing. Platform: Not in the research. Format: tutorials, tool and product demos, recipes, before and after, visual videos. Technical audience: the template with the most consensus for technical content; the app running or the finished output in frame 0, then the how.
+- **Best with:** Audience: people who want to do or have the same thing. Platform: Not in the research. Format: tutorials, tool and product demos, recipes, visual videos. Technical audience: the template with the most consensus for technical content; the app running or the finished output in frame 0, then the how.
 - **Evidence:**
   - The most recommended opening for how-to and technical content, together with B2 ([OpusClip, 2025-11-11](https://www.opus.pro/blog/youtube-shorts-hook-formulas); [snappify, 2026-06-03](https://snappify.com/blog/how-to-create-engaging-coding-tutorial-videos); [Hootsuite, 2024-01-29](https://blog.hootsuite.com/social-media-hooks/)). Practitioner opinion, convergent; no study compares it with other types.
   - An initial dose of information raises curiosity about the rest ([Kang et al. 2009](https://www.cmu.edu/dietrich/sds/docs/loewenstein/WickCandleLearning.pdf)). Experiment, with trivia questions.

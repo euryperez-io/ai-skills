@@ -34,10 +34,10 @@ To highlight a sentence of a letter, a screen or a page that is seen in a shot, 
 #layerb{position:absolute;left:-40px;top:-60px;width:860px;height:560px;border-radius:26px;background:var(--ink);opacity:.9;transform:translateZ(-140px)}
 ```
 ```js
-tl.set('#layerb',{x:-70},0); tl.set('#pill',{x:0},0);               // initial positions set at 0
+tl.set('#layerb',{x:-70},0); tl.set('#label',{x:0},0);               // initial positions set at 0
 tl.fromTo('#card',{opacity:0,y:40},{opacity:1,y:0,duration:0.5,ease:'power3.out'},0.4);
 tl.fromTo('#card',{rotateY:-18,rotateX:7},{rotateY:-5,rotateX:3,duration:3.5,ease:'none'},0.4);  // a single linear drift
-tl.to('#layerb',{x:-10,duration:3.5,ease:'none'},0.4); tl.to('#pill',{x:22,duration:3.5,ease:'none'},0.4);
+tl.to('#layerb',{x:-10,duration:3.5,ease:'none'},0.4); tl.to('#label',{x:22,duration:3.5,ease:'none'},0.4);
 ```
 The initial positions of the layers are set at second 0 and the drift is a single curve: setting them at the moment the drift starts makes the layers jump.
 

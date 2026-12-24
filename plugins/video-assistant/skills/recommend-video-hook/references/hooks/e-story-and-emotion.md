@@ -62,7 +62,7 @@ Cards for E1 to E3. How to read the fields, the general length rule and the evid
 - **Structure:**
   - "I [did X] for [time]. This is what [it cost / it broke / changed]."
   - **V9, I tested it / experiment:** "I tested it so you don't have to" / "I did [X] for [N]" / "I asked the same question two ways." Example: "I meal-prepped every Sunday for a month so you don't have to guess." Fails when the experiment was not really done.
-- **Use it when:** The test was done and recorded, with a method that can be told in one line.
+- **Use it when:** The test was done and recorded, with a method that can be told in one line. It tells an experience and never proves a claim ("Proof" in the plugin's `PROCESS.md`).
 - **Not when:** The result is known beforehand, or there is no footage of the process.
 - **Spoken example:** "I cooked a week of dinners from one grocery list." Then: "This is what it cost."
 - **On-screen text:** "Day 1 / Day 7"

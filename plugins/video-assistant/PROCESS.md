@@ -50,7 +50,7 @@ Other steps that may not apply: step 2 with nothing to verify, step 13 or 14 whe
 However it is published, the same contract holds, also for the workspace's own skill:
 
 - Only a channel with its cover and its caption approved goes out, unless the user said it goes without one, which the progress records. A Story needs neither.
-- Every vertical video needs its compressed audio listened to: `edit/compressed-audio.json` holds the user's listening of that exact file, and `compressed-audio-test.py --check` of `edit-short-video` exits with 0.
+- Every vertical video needs its compressed audio approved: `edit/compressed-audio.json` holds the user's listening of that exact file or, when they asked to go on without listening, the measurements that accepted it, and `compressed-audio-test.py --check` of `edit-short-video` exits with 0. An acceptance by measurements is never recorded or told as a listening.
 - The whole plan is shown (account, files, duration, cover, full caption, time) and waits for an explicit yes.
 - It is published once, never what is already out. If it fails halfway, read what went out before trying again.
 - The date and the link go in `piece.md` after opening the link.
@@ -59,10 +59,14 @@ However it is published, the same contract holds, also for the workspace's own s
 
 `script.approach` in `video-assistant.json` says how a piece is told, in its hook, script, on-screen text, cover and caption:
 
-- **Direct** (`"direct"`, the default). First the idea or the concrete problem, then what to do or what is gained, and the action. A news piece gives the news and explains it, with no lesson or stance the user did not ask for. It speaks to the person who watches, in sentences understood the first time. No characters, imagined scenes, opening metaphors, suspense, or closing lines that sound good and say nothing. A real case fits as proof, in one sentence, without becoming the structure. Direct removes the detour, never the warmth, the humor or the concrete examples.
+- **Direct** (`"direct"`, the default). First the idea or the concrete problem, then what to do or what is gained, and the action. A news piece gives the news and explains it, with no lesson or stance the user did not ask for. It speaks to the person who watches, in sentences understood the first time. No characters, imagined scenes, opening metaphors, suspense, or closing lines that sound good and say nothing. A real case fits as proof, in one sentence, without becoming the structure. Direct removes the detour, never the warmth, the humor or the concrete examples. Names and titles say what the thing is, also those of a guide or a resource.
 - **Story** (`"story"`). A story is the thread of the piece: someone in a situation, what goes wrong, what changes.
 
 With `direct`, a piece is a story only when the user asks for it (a sketch is one), or when it is offered as an alternative that says why it wins in this piece; it is never the recommended option. The approach agreed for the piece goes in "Concept" of `script.md`, and every review checks the piece against it.
+
+## Proof
+
+What a piece presents as proof, in the voice, on screen, in the hook, the cover or the caption, is data from the official source or real work by others, with the source on screen. Nothing made for the piece is ever proof: a before and after of its own, "a test we ran", a screen built or generated for it. It may illustrate, and it is said as what it is. The creator's experience is told as an experience, not as what proves a claim. Without proof, the claim is lowered or comes out; no proof is produced for it.
 
 ## Show it and keep it
 

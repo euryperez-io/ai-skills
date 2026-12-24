@@ -38,6 +38,8 @@ Read `video-assistant.json` in the workspace root before using any skill. Script
   "script": {"approach": "direct"},
   "edit": {"screenMode": "split"},
   "closing": {"scene": "brand/closing.html", "sound": "media/audio/brand/signature.wav", "box": [340, 760, 400, 400]},
+  "identity": {"name": "Crumb Theory", "sounds": ["media/audio/brand"], "logos": ["brand/kit/logo"], "colors": ["#E76D34"],
+               "others": ["../other-brand", {"name": "Second Brand", "colors": ["#2E6BFF"]}]},
   "tokens": {"--font-display": "--font-title", "--font-text": "--font-body",
              "--bg-rgb": [24, 30, 42], "--accent-rgb": [231, 109, 52]},
   "commands": {
@@ -57,6 +59,7 @@ Read `video-assistant.json` in the workspace root before using any skill. Script
 - **transcription**, **colors** and **schedule** set the transcription's language, vocabulary and pitch range, the colors of the pages and contact sheets, and the time zones, queue limit and YouTube category of the schedule. README.md has each key, its default and the environment variable that wins over it. Dates and times are always given to the user in `schedule.timeZone`.
 - **flow** is unset by default. `scriptCritic` names who critiques every script before the user sees it and how to reach it; `schedule` set to `true` takes a piece with its cover and caption approved on to `schedule-social-piece`; `publishSkill`, `reviewSkill`, `brollSkill` and `salesSkill` name the workspace's own skills for those parts, and `decider` who decides when the user asks to go on without them ([PROCESS.md](PROCESS.md#without-the-user)). README.md has each one.
 - **script**: `approach` is `"direct"` (the default) or `"story"`, as [PROCESS.md](PROCESS.md#the-approach-of-the-script) defines them.
+- **identity** declares what identifies the brand (its name, sounds, logos and colors) and `others`, the brands its pieces must not be mistaken for: the folder of another workspace, whose own `identity` is read, or an identity written in place. `check-brand.py` of `edit-short-video` compares every piece with them; each workspace declares its own, and the plugin knows none.
 - **edit**, **closing**, **paidSources**, **platformLimitsDays** and **maintainer**: the starting screen mode, the brand's closing scene, sound and box, whether paid sources may be proposed, how long the platform limits are trusted and whether the user maintains the plugin. README.md has each key and its default.
 
 ## Layout
@@ -122,7 +125,8 @@ social/YYYY-MM-DD-slug/
     cuts.json             the cut list of a single-take recording; a segment may name its own file (edit-short-video)
     proposal.md           the edit proposal the user approves (edit-short-video)
     space.json            the space map input
-    compressed-audio.json the approved listening of each export as the platforms compress it: exports, by path (export/<file>.mp4), each with sha1, generated, files, moments, listened (edit-short-video; schedule-social-piece reads it). A file with one export's fields at the top level is still read
+    overlaps.json         only when a change of screen shows two screens on purpose: its seconds and the reason
+    compressed-audio.json the approval of each export as the platforms compress it: exports, by path (export/<file>.mp4), each with sha1, generated, files, moments, listened (the date the user heard it) and measured ({date, measures}: the day and the figures that accepted it unheard) (edit-short-video; schedule-social-piece reads it). A file with one export's fields at the top level is still read
     project/              the HyperFrames project: clip.mp4 or voice.wav, cut.json and assets/ (sfx/, music/)
     tests/                test renders, frame reviews and compressed-audio/
   slides/                 approved carousel slides 01.png, 02.png… numbered in a row, one file each, PNG or JPEG (schedule-social-piece converts the PNG ones to export/01.jpg…)
@@ -130,7 +134,7 @@ social/YYYY-MM-DD-slug/
   export/<slug>-<channel>.mp4   the deliverables; for a carousel, 01.jpg…
 ```
 
-`piece.md` has a header (`- Status:`, `- Time zone: <IANA zone>`, `- Source:` linking `script.md`, `- Hook: <code> <template name>: "<line>"`) and one section per channel, plus `## Edit`, `## Audio` and `## Cover` sections that the edit, sound and cover skills fill. The folder and `piece.md` are created in step 1 of [the process](PROCESS.md), with `## Progress` (the 15 steps, the kind of video and the steps that open a web page) and, when decisions are taken for the user, `## Decisions without the user`. The piece's row in `social/index.md` is added when its script is approved. Scripts read and write these fields, so these are the default names: `- Status:` (`draft`, `approved`, `scheduled (YYYY-MM-DD HH:MM, <zone>).`, `published (YYYY-MM-DD).`, `error in Buffer (YYYY-MM-DD): <message>`), `- Schedule: YYYY-MM-DD HH:MM` (publishing right away writes the real time here), `Caption:` followed by the text in a code block, `- Title:`, `- Privacy:` and `- Category: <id>` (YouTube), `- AI: yes` when the content is AI-generated (in the header for every channel, or in one channel's section), `- Link:` and `- Buffer:`. `schedule-social-piece` documents each one. `Alt text:`, with one line per image of a photo or a carousel, is read by no script: whoever publishes pastes it.
+`piece.md` has a header (`- Status:`, `- Time zone: <IANA zone>`, `- Source:` linking `script.md`, `- Hook: <code> <template name>: "<line>"`, and `- Brands: <name>, <name>` when the piece is about other brands and shows what is theirs) and one section per channel, plus `## Edit`, `## Audio` and `## Cover` sections that the edit, sound and cover skills fill. The folder and `piece.md` are created in step 1 of [the process](PROCESS.md), with `## Progress` (the 15 steps, the kind of video and the steps that open a web page) and, when decisions are taken for the user, `## Decisions without the user`. The piece's row in `social/index.md` is added when its script is approved. Scripts read and write these fields, so these are the default names: `- Status:` (`draft`, `approved`, `scheduled (YYYY-MM-DD HH:MM, <zone>).`, `published (YYYY-MM-DD).`, `error in Buffer (YYYY-MM-DD): <message>`), `- Schedule: YYYY-MM-DD HH:MM` (publishing right away writes the real time here), `Caption:` followed by the text in a code block, `- Title:`, `- Privacy:` and `- Category: <id>` (YouTube), `- AI: yes` when the content is AI-generated (in the header for every channel, or in one channel's section), `- Link:` and `- Buffer:`. `schedule-social-piece` documents each one. `Alt text:`, with one line per image of a photo or a carousel, is read by no script: whoever publishes pastes it.
 
 The date is the day the piece starts. The slug describes the piece, not the channel. Camera originals in `source/` are never modified: every render starts from them.
 

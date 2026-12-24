@@ -23,7 +23,7 @@ Always say what the swap changes besides the obvious (taste, color, spread, shel
 
 Common baking advice put to the test: room-temperature eggs, sifting flour, never opening the oven door, resting cookie dough. Each one ends with a verdict and its condition: holds up, holds up only when, or does not make a difference you can see in a home kitchen.
 
-A verdict rests on the test and on the sources in `../operations/research-policy.md`, never on one trial alone.
+A verdict rests on the sources in `../operations/research-policy.md`; the test shows it and is never its proof.
 
 ## 4. Kitchen experiments
 
