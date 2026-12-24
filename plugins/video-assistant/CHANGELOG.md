@@ -2,6 +2,12 @@
 
 All notable changes to the video-assistant plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.16.1] - 2026-12-24
+
+### Changed
+
+- `generate-ai-images`: with several ideas for one image, each is shown first as a simple sketch and only the one the user chooses is generated in final quality.
+
 ## [1.16.0] - 2026-12-23
 
 ### Added
