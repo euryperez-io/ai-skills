@@ -38,7 +38,7 @@ Check these when the skill is invoked, before doing anything else. Check that en
 | The approved piece record `social/<YYYY-MM-DD-slug>/piece.md`, and its video in `export/` or its slides in `slides/` | Yes | What gets scheduled: caption, time, YouTube title, category and privacy, file (see "What the piece record needs") | Written by the earlier stages of the workspace (edit, captions, slides); layout in "A piece folder" of `CONVENTIONS.md` |
 | A time zone for each schedule | Yes, except with `--now` | Reading `- Schedule:`; which zone wins is in "What the piece record needs". Without one, that channel is blocked | Set `schedule.timeZone` in `video-assistant.json`, or write `- Time zone: <IANA zone>` in the header of `piece.md` |
 | A YouTube category for each Short | Yes, for YouTube | Buffer requires a category id to create a YouTube post; without one, that channel is blocked | Write `- Category: <id>` in the YouTube section of `piece.md`, or set `schedule.youtubeCategory` as the workspace default |
-| `cover-<channel>.png` or `.jpg` in the piece folder | Yes, for a video | The cover stuck on as the first frames of a video. Without it the channel is blocked, unless step 13 is marked `[-]` in the progress of `piece.md` (the user said the piece goes without a cover): then the thumbnail is the video's first frame. A Story needs none and gets none | Any approved cover image at the video's aspect ratio (the `design-reel-cover` skill makes one when it is installed) |
+| `cover-<channel>.png` or `.jpg` in the piece folder, or the image the channel's `- Cover:` names | Yes, for a video | The cover stuck on as the first frames of a video. Without it the channel is blocked, unless step 13 is marked `[-]` in the progress of `piece.md` (the user said the piece goes without a cover): then the thumbnail is the video's first frame. A Story needs none and gets none | Any approved cover image at the video's aspect ratio (the `design-reel-cover` skill makes one when it is installed) |
 | The compressed-audio test of the `edit-short-video` skill (`scripts/compressed-audio-test.py`), installed beside this one | No | With it, a video is scheduled only once the user listened to that exact export as the platforms serve it at a low bitrate or, if they asked to go on without listening, once its measurements accepted it (`edit/compressed-audio.json`); the plan says when nobody listened, and so does the agent. Without it, the plan warns and the user listens to the export at a low bitrate before approving | Install `edit-short-video` of the video-assistant plugin in the same skills folder |
 | `social/index.md` | No | Checking after publishing that the piece has its row | Write it following `CONVENTIONS.md` |
 | `schedule.queueLimit`, `schedule.secondaryTimeZone`, `BUFFER_STATE_DIR`, `WORKSPACE_ROOT`, `BUFFER_API_URL`, `BUFFER_UPLOADS_URL`, `BUFFER_ORGANIZATION`, `BUFFER_MEDIA`, `BUFFER_R2_PREFIX` | No | As in `buffer-api`; `WORKSPACE_ROOT` (default as in `buffer-api`) must contain `social/` | Prerequisites of the `buffer-api` skill |
@@ -71,14 +71,15 @@ schedule sync --write                              # marks published with link, 
 schedule sync 2026-11-02-example-piece --write     # the same for one piece: it touches no other piece's media
 ```
 
-`--channels instagram,tiktok` limits the channels (one written twice counts once); `--type post|story`
-asks Buffer for another Instagram type for a video (a video is a Reel by
-default; validate another type with `plan --check`, since Buffer decides
-whether it accepts it; a Story needs no caption and no cover); `--force` creates another post even if the section
-already has a Buffer id; `--now` publishes right away instead of at the
-`Schedule` time, and writes the publishing time in that field.
-`schedule cover <piece> [--channel instagram|tiktok|youtube]` only
-generates the video with the cover stuck on and its control frame.
+`--channels instagram,tiktok` limits the channels (one written twice counts
+once); `--type post|story` asks Buffer for another Instagram type for a video
+(a video is a Reel by default; validate another type with `plan --check`,
+since Buffer decides whether it accepts it; a Story needs no caption and no
+cover, and takes no slides); `--force` creates another post even if the
+section already has a Buffer id; `--now` publishes right away instead of at
+the `Schedule` time, and writes the publishing time in that field. `schedule
+cover <piece> [--channel instagram|tiktok|youtube]` only generates the video
+with the cover stuck on and its control frame.
 
 ## What the piece record needs
 
@@ -104,9 +105,15 @@ Caption:
   (`2026-11-10 19:00 (Europe/London)`), `- Time zone: <IANA zone>` in the
   record's header (before the first `##` section), or
   `schedule.timeZone` (the `BUFFER_TIMEZONE` variable wins over it). Without
-  any of them that channel is blocked. So is a date or time that does not
+  any of them that channel is blocked. All that follows the time is read as
+  its zone, and only `Area/City` or `UTC` is valid: anything else (`UTC-4`,
+  `AST`) blocks the channel. So does a date or time that does not
   exist, and an hour the clock change skips or repeats: for one that happens
   twice, ask the user which and write it in UTC (`2026-10-25 00:30 (UTC)`).
+- `- File:` and `- Cover:`, both optional, name the channel's video and its
+  cover, from the piece folder: `` - File: `export/final.mp4` ``. The path goes
+  in backticks when text follows it. They win over the search by name of "What
+  it does", and one that does not exist blocks the channel.
 - `Caption:` is required too, unless step 14 is marked `[-]` in the progress
   of `piece.md`. The `Alt text:` of a carousel is not sent: tell the user to
   paste it in the app.
@@ -138,30 +145,32 @@ Caption:
    (unless `--now`), the caption, the YouTube title or category, or the
    media (video or slides) is missing. With the compressed-audio test of
    `edit-short-video` installed, it also blocks a video whose export has
-   neither a recorded listening nor an acceptance by measurements, or whose
-   export changed after it.
+   neither a recorded listening nor an acceptance by measurements with its
+   figures, or whose export changed after it.
 2. Media:
-   - Video: `export/<slug>-<channel>.mp4` (`-instagram`, `-tiktok`,
-     `-youtube`), if it does not exist `export/<slug>.mp4`, and otherwise
-     the only video in `export/`. An `-archive.mp4` copy is only used as a
-     last resort, with a warning.
-   - Carousel: the approved slides `slides/01.png`, `02.jpg`… (PNG, JPEG or
-     both), numbered in a row. A missing or repeated number blocks the
-     channel. The PNG ones are converted to `export/01.jpg`… (JPEG at quality
-     92, regenerated when a PNG changes, because Instagram only takes JPEG
-     images) and the JPEG ones go as they are, all in one Instagram post
-     (`--files`, `--type post`) whose cover is slide 1.
-   - With slides and a video, Instagram gets the video only when it is named
-     `<slug>-instagram.mp4` or `<slug>.mp4`. Beside a video with any other
-     name (one named for another channel does not count) the channel is
-     blocked: ask the user which one goes, then name the video that way or
-     take it out of `export/`.
+   - Video: the section's `- File:`; without it,
+     `export/<slug>-<channel>.mp4` (`-instagram`, `-tiktok`, `-youtube`), if
+     it does not exist `export/<slug>.mp4`, and otherwise the only video in
+     `export/`. An `-archive.mp4` copy is only used as a last resort, with a
+     warning.
+   - Carousel: the approved slides `slides/01.png`, `02.jpg`… or
+     `slide-01.png`… (PNG, JPEG or both), numbered in a row. A missing or
+     repeated number blocks the channel. The PNG ones are converted to
+     `export/`, with the same name (JPEG at quality 92, regenerated when a PNG
+     changes, because Instagram only takes JPEG images) and the JPEG ones go
+     as they are, all in one Instagram post (`--files`, `--type post`) whose
+     cover is slide 1.
+   - With slides and a video, Instagram gets the video only when `- File:`
+     names it or it is called `<slug>-instagram.mp4` or `<slug>.mp4`. Beside
+     a video with any other name (one named for another channel does not
+     count) the channel is blocked: ask the user which one goes, then write
+     it in `- File:` or take it out of `export/`.
 3. For a video, on every channel it generates
    `export/<slug>-<channel>-buffer.mp4` (or `<slug>-social-buffer.mp4` if
-   several share video and cover) with `cover-<channel>.png|jpg` stuck on
-   as the first 2 frames (about 66 ms at 30 fps), re-encoded in H.264 CRF
-   16. The file follows Instagram's Reels spec, which the other two
-   channels also accept: AAC at 128 kbps and 48 kHz, BT.709 color tags (the
+   several share video and cover) with the section's `- Cover:` or, without
+   it, `cover-<channel>.png|jpg` stuck on as the first 2 frames (about 66 ms
+   at 30 fps), re-encoded in H.264 CRF 16. The file follows Instagram's
+   Reels spec, which the other two channels also accept: AAC at 128 kbps and 48 kHz, BT.709 color tags (the
    cover is converted with that matrix), no edit lists and the moov atom at
    the front. Without an edit list the AAC priming and the B-frame delay
    would play, so the audio is trimmed by the priming samples and the video

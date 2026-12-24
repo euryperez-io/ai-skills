@@ -82,7 +82,8 @@ function pieceDir(arg) {
   if (!c) die(`cannot find ${RECORD} in ${arg} (nor in ${SOCIAL}/${arg})`, 2);
   return path.resolve(c);
 }
-const validTz = (tz) => { try { new Intl.DateTimeFormat('en-US', { timeZone: tz }); return true; } catch { return false; } };
+// Area/City or UTC only: Node also takes abbreviations, and reads some as another place's time (AST as Alaska's).
+const validTz = (tz) => { if (!/^(UTC|[A-Za-z_]+(\/[A-Za-z0-9_+-]+)+)$/.test(tz)) return false; try { new Intl.DateTimeFormat('en-US', { timeZone: tz }); return true; } catch { return false; } };
 
 // ---------- piece record ----------
 function section(text, heading) {
@@ -97,8 +98,9 @@ function readChannel(text, key, pieceTz) {
   const cap = new RegExp(literal(label('Caption')) + /:\s*\n```[^\n]*\n([\s\S]*?)\n```/.source, 'm').exec(s.body);
   const sched = field(s.body, 'Schedule');
   let when = null, tz = pieceTz;
-  if (sched) { const m = /^(\d{4}-\d{2}-\d{2}[ T]\d{1,2}:\d{2})(?:\s*\(?([A-Za-z_]+(?:\/[A-Za-z_+-]+)+|UTC)\)?)?/.exec(sched); if (m) { when = m[1]; if (m[2]) tz = m[2]; } }
-  return { key, status: field(s.body, 'Status') || '', schedule: sched, when, tz, title: field(s.body, 'Title'), privacy: field(s.body, 'Privacy'), category: field(s.body, 'Category'), bufferId: (field(s.body, 'Buffer') || '').split(/\s/)[0] || null, link: field(s.body, 'Link'), ai: yes(field(s.body, 'AI')), caption: cap ? cap[1] : '' };
+  // Whatever follows the time is its zone, whole: one that is not valid blocks the channel instead of leaving the piece's.
+  if (sched) { const m = /^(\d{4}-\d{2}-\d{2}[ T]\d{1,2}:\d{2})(?!\d)\s*(.*)$/.exec(sched); if (m) { when = m[1]; tz = m[2].replace(/^\((.*)\)$/, '$1').trim() || pieceTz; } }
+  return { key, status: field(s.body, 'Status') || '', schedule: sched, when, tz, title: field(s.body, 'Title'), privacy: field(s.body, 'Privacy'), category: field(s.body, 'Category'), file: field(s.body, 'File'), cover: field(s.body, 'Cover'), bufferId: (field(s.body, 'Buffer') || '').split(/\s/)[0] || null, link: field(s.body, 'Link'), ai: yes(field(s.body, 'AI')), caption: cap ? cap[1] : '' };
 }
 function readPiece(dir) {
   const file = path.join(dir, RECORD); const text = fs.readFileSync(file, 'utf8');
@@ -109,7 +111,7 @@ function readPiece(dir) {
   const channels = Object.fromEntries(Object.keys(CHANNELS).map(k => [k, readChannel(text, k, pieceTz)]).filter(([, v]) => v));
   // A step the progress marks as not applying: "- [-] 13 Cover: …".
   const skips = (step) => new RegExp(`^\\s*- \\[-\\] ${step}\\b`, 'm').test(text);
-  return { file, text, noCover: skips(13), noCaption: skips(14), title: (/^# (.+)$/m.exec(text) || [])[1] || slug, slug, channels, ai: yes(field(header, 'AI')) };
+  return { file, text, noCover: skips(13), noCaption: skips(14), title: (/^# (.+)$/m.exec(text) || [])[1] || slug, slug, tz: pieceTz, channels, ai: yes(field(header, 'AI')) };
 }
 // Rewrites fields in a channel's section (adds the missing ones under "Status").
 function writeFields(file, key, fields) {
@@ -137,7 +139,17 @@ function namedVideo(dir, slug, key) {
   for (const s of [...CHANNELS[key].suffixes, '']) { const hit = ex.find(f => isNamed(f, slug, [s])); if (hit) return { file: hit }; }
   return null;
 }
-function findVideo(dir, slug, key) {
+// The file a channel's section names ("- File:", "- Cover:"), relative to the piece folder: the path in backticks, which
+// a note can follow, or the whole line. One that cannot be used is a problem, never a reason to publish another file.
+function recordFile(dir, name, value, types, kind) {
+  if (!value) return null;
+  const written = (/`([^`]+)`/.exec(value)?.[1] ?? value).trim(); const file = path.resolve(dir, written);
+  const wrong = !fs.statSync(file, { throwIfNoEntry: false })?.isFile() ? 'there is no file there (the path starts at the piece folder and goes in backticks when text follows it)'
+    : !types.test(file) ? `it is not ${kind}` : ends(file, '-buffer.mp4') ? 'that copy already has a cover stuck on: name the export' : null;
+  return wrong ? { problem: `"- ${label(name)}: ${written}": ${wrong}` } : { file };
+}
+function findVideo(dir, slug, key, written) {
+  const own = recordFile(dir, 'File', written, /\.(mp4|mov)$/i, 'a video (.mp4 or .mov)'); if (own) return own;
   const named = namedVideo(dir, slug, key); if (named) return named;
   const ex = exportedVideos(dir); const others = ex.filter(f => !ends(f, '-archive.mp4'));
   if (others.length === 1) return { file: others[0] };
@@ -145,7 +157,8 @@ function findVideo(dir, slug, key) {
   if (arch) return { file: arch, warning: `only the archive copy ${path.basename(arch)} exists (recompressed); better export ${slug}-${CHANNELS[key].suffixes[0]}.mp4` };
   return null;
 }
-function findCover(dir, key) {
+function findCover(dir, key, written) {
+  const own = recordFile(dir, 'Cover', written, /\.(png|jpe?g)$/i, 'an image (.png or .jpg)'); if (own) return own;
   for (const k of [key, 'instagram']) for (const ext of ['png', 'jpg', 'jpeg']) { const p = path.join(dir, `${fileName('cover-')}${k}.${ext}`); if (fs.existsSync(p)) return { file: p, warning: k !== key ? `no ${fileName('cover-')}${key}; using ${fileName('cover-')}${k}` : null }; }
   return null;
 }
@@ -168,11 +181,12 @@ function toJpeg(src, out) {
   if (r.status !== 0) die(`could not convert ${path.relative(ROOT, src)} to JPEG: ${(r.stderr || '').trim().slice(-300)}`);
 }
 
-// The approved slides of a carousel in order: slides/01.png, 02.jpg…, PNG and JPEG mixed or not.
-const slideFiles = (dir) => ls(path.join(dir, fileName('slides'))).filter(f => /^\d{2}\.(png|jpe?g)$/i.test(path.basename(f))).sort();
+// The approved slides of a carousel in order: slides/01.png, 02.jpg… or slide-01.png…, PNG and JPEG mixed or not.
+const slideNumber = (file) => { const m = /^(?:slide-)?(\d{2})\.(png|jpe?g)$/i.exec(path.basename(file)); return m && Number(m[1]); };
+const slideFiles = (dir) => ls(path.join(dir, fileName('slides'))).filter(f => slideNumber(f) !== null).sort((a, b) => slideNumber(a) - slideNumber(b) || (a < b ? -1 : 1));
 // A missing number would publish the carousel without that slide, and a repeated one leaves unclear which file is approved.
 function slideProblems(files) {
-  const byNumber = {}; for (const f of files) (byNumber[Number(path.basename(f).slice(0, 2))] ||= []).push(path.basename(f));
+  const byNumber = {}; for (const f of files) (byNumber[slideNumber(f)] ||= []).push(path.basename(f));
   const problems = []; const where = `${fileName('slides')}/`; const two = (n) => String(n).padStart(2, '0');
   const last = Math.max(...Object.keys(byNumber)); const missing = [];
   for (let n = byNumber[0] ? 0 : 1; n <= last; n++) if (!byNumber[n]) missing.push(two(n));
@@ -180,8 +194,8 @@ function slideProblems(files) {
   for (const [n, names] of Object.entries(byNumber)) if (names.length > 1) problems.push(`slide ${two(n)} is repeated in ${where} (${names.join(', ')}): leave only the approved file`);
   return problems;
 }
-// PNG slides become export/01.jpg… (regenerated when a PNG changes), because Instagram only takes JPEG images. Slides
-// already in JPEG are used as they are.
+// PNG slides become JPEG in export/ with the same name (regenerated when a PNG changes), because Instagram only takes
+// JPEG images. Slides already in JPEG are used as they are.
 function carouselSlides(dir, files) {
   fs.mkdirSync(path.join(dir, fileName('export')), { recursive: true });
   return files.map(f => {
@@ -213,8 +227,10 @@ function compressedAudioCheck(dir, file) {
         const same = Object.values(tests).filter((t) => t.sha1 === sha1);
         if (!same.length) res.problem = tests[path.relative(dir, file)] ? `the export changed after its compressed-audio test: ${fix}` : `the export has no compressed-audio listening: ${fix}`;
         else if (!same.some((t) => t.listened)) {
-          const byMeasures = same.find((t) => t.measured?.date && t.measured.measures instanceof Object);
+          const hasMeasure = (t) => Object.values(t.measured.measures ?? {}).some(Number.isFinite);
+          const byMeasures = same.find((t) => t.measured?.date && hasMeasure(t));
           if (byMeasures) res.warning = `the compressed audio was accepted by measurements on ${byMeasures.measured.date}: nobody has listened to it`;
+          else if (same.some((t) => t.measured?.date)) res.problem = `the compressed audio was accepted by measurements without a single measure: ${fix}`;
           else res.problem = `the compressed-audio test is not listened and approved: ${fix}`;
         }
       }
@@ -228,8 +244,12 @@ function compressedAudioCheck(dir, file) {
 function coverVideo(dir, slug, key, video, cover) {
   const outFile = path.join(dir, fileName('export'), `${slug}-${key}${fileName('-buffer.mp4')}`);
   const check = path.join(dir, fileName('edit'), fileName('tests'), `buffer-${key}-frame0.jpg`);
+  // What the copy was made from: the dates alone would keep it when the record names another file, older than the copy.
+  const madeFrom = path.join(path.dirname(check), `buffer-${key}-from.txt`); const inputs = [video, cover].map(x => path.relative(dir, x)).join('\n');
   const p = probe(video);
-  if (!newer(outFile, video, cover)) {
+  if (!newer(outFile, video, cover) || !fs.existsSync(madeFrom) || fs.readFileSync(madeFrom, 'utf8') !== inputs) {
+    for (const x of [outFile, madeFrom]) fs.mkdirSync(path.dirname(x), { recursive: true });
+    fs.rmSync(madeFrom, { force: true });
     const dur = (COVER_FRAMES / p.fps).toFixed(6);
     const args = ['-v', 'error', '-y', '-loop', '1', '-framerate', p.fpsStr, '-t', dur, '-i', cover, '-i', video, '-f', 'lavfi', '-t', dur, '-i', 'anullsrc=r=48000:cl=stereo',
       // The cover goes to YUV with the BT.709 matrix the file is tagged with; setparams writes the tags on every ffmpeg version.
@@ -246,8 +266,8 @@ function coverVideo(dir, slug, key, video, cover) {
     log(`generating ${path.relative(ROOT, outFile)} (cover in the first ${COVER_FRAMES} frames)…`);
     const r = spawnSync('ffmpeg', args, { encoding: 'utf8' });
     if (r.status !== 0) die(`ffmpeg failed: ${(r.stderr || '').slice(-400)}`);
+    fs.writeFileSync(madeFrom, inputs);
   }
-  fs.mkdirSync(path.dirname(check), { recursive: true });
   spawnSync('ffmpeg', ['-v', 'error', '-y', '-i', outFile, '-frames:v', '1', '-q:v', '2', check]);
   const q = probe(outFile);
   const expected = p.duration + COVER_FRAMES / p.fps;
@@ -286,36 +306,39 @@ function prepare(dir, flags) {
     if (!ch) { skipped.push({ channel: key, reason: `${RECORD} has no section for it` }); continue; }
     if (!statusIs(ch.status, 'approved')) { skipped.push({ channel: key, reason: `status "${ch.status || 'empty'}": only approved sections are scheduled` }); continue; }
     if (ch.bufferId && !flags.force) { skipped.push({ channel: key, reason: `already has a Buffer post (${ch.bufferId}); use --force to create another` }); continue; }
-    const problems = []; const story = key === 'instagram' && flags.type === 'story';
+    const problems = []; const story = key === 'instagram' && /^story$/i.test(flags.type);
     if (!flags.now) {
       if (!ch.when) problems.push('missing "- Schedule: YYYY-MM-DD HH:MM" in the section');
       else if (!ch.tz) problems.push('no time zone: write it in the field ("YYYY-MM-DD HH:MM (Area/City)"), add "- Time zone: Area/City" to the piece record header or set schedule.timeZone in video-assistant.json');
     }
-    if (ch.tz && !validTz(ch.tz)) problems.push(`unknown time zone: ${ch.tz}`);
+    if (ch.tz && !validTz(ch.tz)) problems.push(`unknown time zone: ${ch.tz} (write Area/City, such as Europe/London, or UTC)`);
     else if (!flags.now && ch.when && ch.tz) { try { wallToUtc(ch.when, ch.tz); } catch (e) { problems.push(e.message); } }
     if (key === 'youtube' && !ch.title) problems.push('missing "- Title:" in the YouTube section');
     if (key === 'youtube' && !ch.category && !String(process.env.BUFFER_YOUTUBE_CATEGORY || config.schedule?.youtubeCategory || '').trim()) problems.push('missing "- Category: <YouTube category id>" in the YouTube section (or set schedule.youtubeCategory in video-assistant.json)');
     // On Instagram the approved slides are the piece unless a video carries its name. Beside any other video nothing
     // says which of the two is approved, so the plan stops instead of choosing.
-    const carousel = key === 'instagram' && slides.length && !namedVideo(dir, f.slug, key);
-    const v = carousel ? null : findVideo(dir, f.slug, key); const warnings = [];
+    const carousel = key === 'instagram' && slides.length && !ch.file && !namedVideo(dir, f.slug, key);
+    const found = carousel ? null : findVideo(dir, f.slug, key, ch.file); const v = found?.file ? found : null; const warnings = [];
+    if (found?.problem) problems.push(found.problem);
     if (!ch.caption.trim() && !f.noCaption && !(story && v)) problems.push(`missing caption (if the user said the piece goes without one, mark step 14 as [-] in the progress of ${RECORD})`);
-    let images = !v && slides.length ? slides : null;
+    let images = !found && slides.length ? slides : null;
     if (carousel) {
       const wrong = slideProblems(slides); const channelNames = Object.values(CHANNELS).flatMap(c => c.suffixes);
       const loose = exportedVideos(dir).filter(x => !isNamed(x, f.slug, channelNames)).map(x => path.basename(x));
-      if (loose.length) wrong.push(`${fileName('slides')}/ has a carousel and ${fileName('export')}/ a video without the name of the piece (${loose.join(', ')}): to publish the video, name it ${f.slug}-instagram.mp4; to publish the carousel, take the video out of ${fileName('export')}/`);
-      if (wrong.length) problems.push(...wrong); else images = carouselSlides(dir, slides);
+      if (loose.length) wrong.push(`${fileName('slides')}/ has a carousel and ${fileName('export')}/ a video without the name of the piece (${loose.join(', ')}): to publish the video, write it in "- ${label('File')}:" or name it ${f.slug}-instagram.mp4; to publish the carousel, take the video out of ${fileName('export')}/`);
+      if (wrong.length) problems.push(...wrong); else if (!story) images = carouselSlides(dir, slides);
     } else if (key === 'instagram' && slides.length) warnings.push(`${fileName('slides')}/ also has a carousel: what is scheduled is the video`);
-    if (!v && !images) problems.push(`no video in ${fileName('export')}/ (expected ${f.slug}-${CHANNELS[key].suffixes[0]}.mp4) and no slides in ${fileName('slides')}/ (01.png…)`);
+    if (!found && !images) problems.push(`no video in ${fileName('export')}/ (expected ${f.slug}-${CHANNELS[key].suffixes[0]}.mp4) and no slides in ${fileName('slides')}/ (01.png…)`);
     else if (v?.warning) warnings.push(v.warning);
     if (v) { const a = compressedAudioCheck(dir, v.file); if (a.problem) problems.push(a.problem); if (a.warning) warnings.push(a.warning); }
+    if (images && story) problems.push(`--type story: a Story takes a video, not slides. Without --type, ${fileName('slides')}/ goes as a carousel post`);
     if (images && key !== 'instagram') problems.push('a carousel is only scheduled on Instagram');
     let cover = null; let video = v?.file;
     if (v && CHANNELS[key].coverFrame && !story) {
-      const c = findCover(dir, key);
+      const c = findCover(dir, key, ch.cover);
       if (!c && f.noCover) warnings.push('no cover: the thumbnail will be the first frame of the video');
       else if (!c) problems.push(`missing ${fileName('cover-')}${key}.png or .jpg (if the user said the piece goes without a cover, mark step 13 as [-] in the progress of ${RECORD})`);
+      else if (c.problem) problems.push(c.problem);
       else { if (c.warning) warnings.push(c.warning); cover = c.file; }
     }
     items.push({ key, ch, video, images, cover, problems, warnings });
@@ -376,7 +399,7 @@ async function cmdSync(arg, flags) {
     for (const ch of Object.values(f.channels)) {
       if (!ch.bufferId || !statusIs(ch.status, 'scheduled')) continue;
       // Display zone: the one recorded in "Status: scheduled (…, zone)" or the piece's zone.
-      const tz = (/,\s*([A-Za-z_]+(?:\/[A-Za-z_+-]+)+|UTC)\)/.exec(ch.status) || [])[1] || ch.tz || undefined;
+      const tz = [(/,\s*([A-Za-z_]+(?:\/[A-Za-z_+-]+)+|UTC)\)/.exec(ch.status) || [])[1], ch.tz, f.tz].find(z => z && validTz(z));
       let p; try { p = await getPost(ch.bufferId); } catch (e) { report.push({ piece: f.title, channel: ch.key, id: ch.bufferId, status: 'not found in Buffer', detail: e.message.slice(0, 120) }); continue; }
       const row = { piece: f.title, channel: ch.key, id: p.id, status: p.status, time: fmtLocal(p.dueAt, tz), publishing: p.schedulingType };
       if (p.status === 'sent') {
@@ -433,7 +456,8 @@ try {
   else if (cmd === 'cover') {
     const dir = pieceDir(pos[1] || die('missing the piece', 2)); const f = readPiece(dir); const key = String(flags.channel === undefined || flags.channel === true ? 'instagram' : flags.channel).toLowerCase();
     if (!CHANNELS[key]) die(`unknown channel: ${key} (instagram, tiktok, youtube)`, 2);
-    const v = findVideo(dir, f.slug, key) || die(`no video in ${fileName('export')}/`, 2); const c = findCover(dir, key) || die(`no ${fileName('cover-')}${key}.png/jpg`, 2);
+    const v = findVideo(dir, f.slug, key, f.channels[key]?.file) || die(`no video in ${fileName('export')}/`, 2); const c = findCover(dir, key, f.channels[key]?.cover) || die(`no ${fileName('cover-')}${key}.png/jpg`, 2);
+    if (v.problem || c.problem) die(v.problem || c.problem, 2);
     console.log(JSON.stringify({ ...coverVideo(dir, f.slug, key, v.file, c.file), warnings: [v.warning, c.warning].filter(Boolean) }, (k, val) => typeof val === 'string' && val.startsWith(ROOT) ? path.relative(ROOT, val) : val, 2));
   }
   else if (cmd === 'sync') await cmdSync(pos[1], { ...flags, write: flags.write && !flags.check });
