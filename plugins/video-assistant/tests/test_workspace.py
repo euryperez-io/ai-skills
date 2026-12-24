@@ -839,6 +839,9 @@ esac"""}.items():
         for part in (True, {"date": "2026-01-02"}, {"measures": {"words": 8}}):
             state.write_text(json.dumps({"exports": {"export/final.mp4": {"sha1": sha, "listened": None, "measured": part}}}))
             self.assertIn("has not listened", self.refused(*test, "--check"))
+        for measures in ({}, {"words": None, "files": []}, {"words": True}):
+            state.write_text(json.dumps({"exports": {"export/final.mp4": {"sha1": sha, "listened": None, "measured": {"date": "2026-01-02", "measures": measures}}}}))
+            self.assertIn("without a single measure", self.refused(*test, "--check"), measures)
         state.write_text(untested)
 
         tone("piece/edit/tests/low.mp4", "-b:a", "48k")

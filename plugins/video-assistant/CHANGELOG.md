@@ -16,7 +16,7 @@ All notable changes to the video-assistant plugin. The format follows [Keep a Ch
 ### Fixed
 
 - `schedule-social-piece` reads as the time zone all that follows the time in `- Schedule:`, and accepts only `Area/City` or `UTC`. `(UTC-4)` was scheduled in UTC, and an abbreviation in the piece's zone or, when it came from the configuration, in the one Node gives it.
-- `schedule-social-piece` blocks a video accepted by measurements when the acceptance has no measure.
+- `schedule-social-piece` and `compressed-audio-test.py --check` refuse a video accepted by measurements when the acceptance has no measure.
 - `schedule-social-piece --type story` with a carousel's slides is refused: it was scheduled as a carousel post.
 - The video with the cover stuck on is made again when another video or cover is chosen, also when it is older than the copy.
 
