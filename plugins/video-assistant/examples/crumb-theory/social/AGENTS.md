@@ -65,7 +65,6 @@ The field names below are fixed: `schedule-social-piece` and the other skills re
 ````markdown
 # <Working title>
 
-- Status: draft | approved | published (YYYY-MM-DD)
 - Time zone: America/Chicago
 - Type:
 - Pillar:
@@ -80,7 +79,7 @@ The field names below are fixed: `schedule-social-piece` and the other skills re
 - [-] 5 Visual direction: why it does not apply or was skipped
 - [ ] 15 Publication: what it waits for
 
-(one line for each of the 15 steps)
+(one line for each of the 16 steps)
 
 ## Edit
 
@@ -111,6 +110,8 @@ Caption:
 <approved caption>
 ```
 
+- Metrics:
+
 ## TikTok
 
 (same fields as Instagram)
@@ -129,20 +130,26 @@ Caption:
 ```
 <approved description>
 ```
+
+- Metrics:
+
+## Results
+
+- Decision: what is repeated, changed or dropped, and in what.
 ````
 
 Field rules:
 
 - **Channel headings** are exactly `## Instagram`, `## TikTok` and `## YouTube` (or `## YouTube Shorts`). Other sections (`## Edit`, `## Audio`, `## Cover`) can sit before them in any order.
 - **Time zone** goes in the header, before the first `##` section, as an IANA name. A single channel can override it inside its own field: `- Schedule: 2026-11-24 18:30 (America/New_York)`.
-- **Status** in a channel section moves through `draft`, `approved`, `scheduled (YYYY-MM-DD HH:MM, <zone>).` and `published (YYYY-MM-DD).`. Only `approved` sections are scheduled; `schedule-social-piece` writes the last two.
+- **Status** in a channel section moves through `draft`, `approved`, `scheduled (YYYY-MM-DD HH:MM, <zone>).` and `published (YYYY-MM-DD).`. Only `approved`, with at most its date after it, is scheduled; `schedule-social-piece` writes the last two. The state is written nowhere else.
 - **Schedule** is `YYYY-MM-DD HH:MM`, 24-hour clock.
 - **Caption:** the word on its own line, a blank line, then the text inside a code block. On YouTube this is the description.
 - **Title** (YouTube only) is required to schedule: up to 100 characters, without `<` or `>`. **Privacy** is `public`, `unlisted` or `private`, public when absent.
 - **Buffer:** the post id, written by `schedule-social-piece`; a section with an id is not scheduled twice.
 - **Link:** the post URL, written when it is published.
 - **AI: yes** goes in the header only when the piece contains generated images or voice that the platforms ask to disclose; it flags the piece as AI-generated on every channel. Leave the line out otherwise.
-- After publishing, each channel's section gets its 7-day metrics: views, reach, saves, shares and profile visits on Instagram; the equivalents the other platforms report.
+- **Metrics** are the ones at 7 days, with the date they were taken: views, reach, saves, shares and profile visits on Instagram; the equivalents the other platforms report. **Decision** goes once per piece, with them.
 - A record shows where the piece stands now. Drafts, rejected hooks and the story of how the design evolved belong elsewhere or nowhere.
 
 ## Cleanup after publishing

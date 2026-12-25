@@ -1,6 +1,6 @@
 # The process of a piece
 
-From the idea to the publication, a piece goes through 15 steps. They are defined only here: every skill names the steps it covers and follows this file.
+From the idea to the publication, a piece goes through 16 steps. They are defined only here: every skill names the steps it covers and follows this file.
 
 Each step ends with something delivered. When it needs the user, it waits for them; otherwise it goes on to the next one by itself. A skill asks for what the table says and for nothing else, except a fact only the user knows or a required tool that is missing.
 
@@ -10,7 +10,7 @@ Each step ends with something delivered. When it needs the user, it waits for th
 | 2 | Research | Claims, figures and news checked against their sources; the angle | `research.md` | Nothing; **choose** the angle when two are equally good | No | research-content-topic |
 | 3 | Plan and hook | Payoff, beats and 10 ranked hooks | The approved plan and `hooks.md` | **Approve** the plan and **choose** the hook | No | write-short-video-script, recommend-video-hook |
 | 4 | Script | The script written, reviewed and, with a critic configured, criticized | `script.md`, with its effectiveness review | **Approve** it | **Review** the script and the hooks. The hook is changed on the page, the script is approved in the chat | write-short-video-script |
-| 5 | Visual direction | 6 to 8 directions for how the piece looks, the two or three best as images | The chosen direction in `script.md` | **Choose** one, or skip it. With camera only it does not apply | No | write-short-video-script, edit-short-video |
+| 5 | Visual direction | The image the user already has in mind or, without one, 6 to 8 directions for how the piece looks, the two or three best as images | The chosen direction in `script.md` | **Choose** one, or skip it. With camera only it does not apply | No | write-short-video-script, edit-short-video |
 | 6 | Recording | The script clip by clip and its recording page | The files in `source/recording/` | **Record** | **Read** while recording, clip by clip. Nothing to answer | write-short-video-script |
 | 7 | Takes | Every take transcribed, matched to its sentence, cut and audited | The chosen takes in `sentences.json` | **Choose** the best take of each sentence | **Choose** the takes, on the page | analyze-video |
 | 8 | Edit proposal | The cut, the layers of each beat, the b-roll and the sound plan | `proposal.md` and the space map | **Approve** it, and **choose** the main color or background first when the brand guide admits several | No | edit-short-video |
@@ -18,9 +18,10 @@ Each step ends with something delivered. When it needs the user, it waits for th
 | 10 | Visual test | The project built and its key frames | The approved frames | **Approve** them | **Review** the visuals, only when they are built before the recording. Answered in the chat | edit-short-video |
 | 11 | Review render | The whole video, reviewed before it is shown | The review render | **Watch** it and **approve** it, or ask for each change with its second | No | edit-short-video |
 | 12 | Final render | The master, the light version and the audio as the platforms compress it | The files in `export/` | **Confirm** the final render and **listen** to the compressed audio | No | edit-short-video |
-| 13 | Cover | Ten frames, then two or three designs on the chosen one, as images | The covers of each channel | **Choose** the frame, the design, and its background color or image when it uses one, and **approve** the cover | No | design-reel-cover |
+| 13 | Cover | Ten frames, then two or three designs on the chosen one, as images. In a video without a camera, the designs come straight from its own material | The covers of each channel | **Choose** the frame (with a camera), the design, and its background color or image when it uses one, and **approve** the cover | No | design-reel-cover |
 | 14 | Caption | A caption per channel, and the alternative text of photos and carousels | The captions in `piece.md` | **Approve** them | No | write-caption |
 | 15 | Publication | The plan of each channel, then the post in its queue or published | The links in `piece.md` | **Authorize** it | No | schedule-social-piece, or the workspace's own way |
+| 16 | Results | Seven days after each channel's publication, its metrics and one decision for the next pieces | `- Metrics:` and `- Decision:` in `piece.md` | **Choose** the decision: repeat, change or drop | No | The workspace's metrics skill, or the figures the user reads in the app |
 
 **Web page** says in which steps one opens, what for and where the user answers. In the others everything is shown and answered in the chat. Each page is a fixed template that a script fills with the piece's data: the agent passes the data and never writes or edits HTML. `analyze-video` serves the pages: without it, those steps go to the chat too.
 
@@ -49,11 +50,15 @@ Other steps that may not apply: step 2 with nothing to verify, step 13 or 14 whe
 
 However it is published, the same contract holds, also for the workspace's own skill:
 
-- Only a channel with its cover and its caption approved goes out, unless the user said it goes without one, which the progress records. A Story needs neither.
+- Only a channel with its cover and its caption approved goes out, unless the user said it goes without one: `[-]` in the progress when it is the whole piece, `- Cover: none` or `- Caption: none` in the section of a single channel. An approval of a part ("only the text") is not one. A Story needs neither.
+- The file is the one of that channel, and a carousel has as many slides as its `- Slides:` says.
 - Every vertical video needs its compressed audio approved: `edit/compressed-audio.json` holds the user's listening of that exact file or, when they asked to go on without listening, the measurements that accepted it, and `compressed-audio-test.py --check` of `edit-short-video` exits with 0. An acceptance by measurements is never recorded or told as a listening.
 - The whole plan is shown (account, files, duration, cover, full caption, time) and waits for an explicit yes.
 - It is published once, never what is already out. If it fails halfway, read what went out before trying again.
 - The date and the link go in `piece.md` after opening the link.
+- No piece counts as pending, in a calendar or in an answer, before looking for it in the scheduler and in the account: `schedule review`, and "Before counting a piece as pending" in `schedule-social-piece`.
+
+Step 16 stays pending from the publication, and `schedule review` says when it is due. `- Metrics:` goes in each channel's section, with the date they were taken and the figure the piece was after (`2026-03-09: 41 saves in 1,200 views`); `- Decision:`, once in the record, says what is repeated, changed or dropped and in what. One piece does not change a goal.
 
 ## The approach of the script
 
@@ -68,13 +73,15 @@ With `direct`, a piece is a story only when the user asks for it (a sketch is on
 
 What a piece presents as proof, in the voice, on screen, in the hook, the cover or the caption, is data from the official source or real work by others, with the source on screen. Nothing made for the piece is ever proof: a before and after of its own, "a test we ran", a screen built or generated for it. It may illustrate, and it is said as what it is. The creator's experience is told as an experience, not as what proves a claim. Without proof, the claim is lowered or comes out; no proof is produced for it.
 
+Every figure is checked again on the finished image or video, as it will be published, against its source: the number, its unit, what it measures and what it is a share of. "94% of the cost" is not "94% of the use". One that does not match, or that is not in the claims of the research, is corrected before the piece is shown for approval.
+
 ## Show it and keep it
 
 - **At the start of a piece**, show the whole list, numbered and in the user's language: what each step delivers, **You:** and the action in the ones that wait for the user, **Page:** with what it is for and where to answer in the ones that open one, and the ones that do not apply with their reason.
-- **When a step with a page starts** and the page already answers, announce it: what it is for, its address, one that opens on the device the user is on, and where to answer. `Step 7 of 15: Takes. Choose yours at <address>: each choice is saved on the page. Tell me here when you finish.`
+- **When a step with a page starts** and the page already answers, announce it: what it is for, its address, one that opens on the device the user is on, and where to answer. `Step 7 of 16: Takes. Choose yours at <address>: each choice is saved on the page. Tell me here when you finish.`
 - **What is decided in the chat is seen and heard in the chat.** In steps 5, 10 (when it opens no page), 11, 12 and 13 the images, the video or the audio are shown in the conversation itself, or sent through the channel the user follows it from. The path of the file goes with them and never replaces them, because the user may be on another device. A file too large to send goes in a light version, except the compressed audio of step 12, which goes as it is so nothing encodes it again. When the conversation cannot show or send files, open them on the user's screen if they are at that computer; otherwise say so and ask where to leave them.
-- **Changes to a video are asked for with their second.** When showing it, ask for them that way: `Step 11 of 15: Review render. Watch it whole and approve it, or tell me each change with its second: "0:12, the title covers the hand".` Frames carry their second too. A change without one is located first and said back with its second before touching anything.
-- **At the end of each step**, say it in a few lines: `Step 4 of 15 done: Script`, what came out and where it is, what is needed from the user (exactly what, or "nothing"), and which step is next. The numbers are always the ones of the table, also when some steps do not apply.
+- **Changes to a video are asked for with their second.** When showing it, ask for them that way: `Step 11 of 16: Review render. Watch it whole and approve it, or tell me each change with its second: "0:12, the title covers the hand".` Frames carry their second too. A change without one is located first and said back with its second before touching anything.
+- **At the end of each step**, say it in a few lines: `Step 4 of 16 done: Script`, what came out and where it is, what is needed from the user (exactly what, or "nothing"), and which step is next. The numbers are always the ones of the table, also when some steps do not apply.
 - **The progress lives in `piece.md`**, updated before that message, so any conversation takes the piece up at the same point:
 
   ```markdown
@@ -88,7 +95,7 @@ What a piece presents as proof, in the voice, on screen, in the hook, the cover 
   - [ ] 7 Takes (page: choose on it)
   ```
 
-  All 15 steps have their line: `[x]` done, `[ ]` pending, `[-]` does not apply or skipped, with the reason. The ones that open a page say what for and where to answer.
+  All 16 steps have their line: `[x]` done, `[ ]` pending, `[-]` does not apply or skipped, with the reason. The ones that open a page say what for and where to answer.
 - **Taking up a piece**: read its progress, show the list as it stands and go on from the first pending step. A piece without progress, or one that arrives midway (a recording already made, a finished video that needs a cover), gets the same list: a step whose result exists is done, one that nobody needs any more is skipped, and work starts at the first one left. Never redo or ask about an earlier step only to complete the list.
 - **Going back** to an earlier step reopens it and the ones that depend on it.
 - **An approval covers the version it was given for.** An adaptation to another channel, length or format is approved on its own.
@@ -102,7 +109,7 @@ The process waits for the user unless they ask to go on without them. Then `flow
 {"flow": {"decider": {"default": "agent", "script": "a second reviewer, as operations/video.md says", "cover": "user"}}}
 ```
 
-The keys are `brief`, `research`, `hook`, `script`, `direction`, `takes`, `proposal`, `sound`, `test`, `review`, `final`, `cover` and `caption`; `"user"` waits for them. Without the property, the agent decides in all of them.
+The keys are `brief`, `research`, `hook`, `script`, `direction`, `takes`, `proposal`, `sound`, `test`, `review`, `final`, `cover`, `caption` and `results`; `"user"` waits for them. Without the property, the agent decides in all of them.
 
 These always wait for the user: recording, publishing or scheduling, deleting a post, spending money, and changing with AI the face, the expression or the gesture of a real person.
 

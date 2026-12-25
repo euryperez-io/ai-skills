@@ -964,7 +964,7 @@ print([(h["id"], h["recommended"], h["score"], h["line"], h["template"]) for h i
         process = (PLUGIN / "PROCESS.md").read_text(encoding="utf-8")
         steps = {int(row[0]): row for line in process.splitlines() if re.match(r"\| \d+ \|", line)
                  for row in [[cell.strip() for cell in line.strip("| ").split(" | ")]]}
-        self.assertEqual(list(steps), list(range(1, 16)))
+        self.assertEqual(list(steps), list(range(1, 17)))
         pages = {4: "write-short-video-script/assets/review-script.html", 6: "write-short-video-script/assets/record-script.html",
                  7: "analyze-video/assets/choose-takes.html", 9: "find-video-audio/assets/choose-sounds.html",
                  10: "edit-short-video/assets/preview-broll.html"}
@@ -994,7 +994,7 @@ print([(h["id"], h["recommended"], h["score"], h["line"], h["template"]) for h i
         self.assertIn("- Kind: to camera\n", progress)
         lines = re.findall(r"^- \[(.)\] (\d+) ([^(:\n]+?)(?: \(page: [^)]*\))?: \S.*$", progress, re.M)
         self.assertEqual([(int(number), name) for _, number, name in lines], [(number, row[1]) for number, row in steps.items()])
-        self.assertEqual([int(number) for mark, number, _ in lines if mark == " "], [15])
+        self.assertEqual([int(number) for mark, number, _ in lines if mark == " "], [15, 16])
 
     def test_kinds_of_video(self):
         process = (PLUGIN / "PROCESS.md").read_text(encoding="utf-8")

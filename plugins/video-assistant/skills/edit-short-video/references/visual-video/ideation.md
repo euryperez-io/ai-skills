@@ -23,6 +23,8 @@ Flat shapes, icons or cards over a plain color are a direction only when the bra
 
 ## 1. Six to eight directions
 
+**Before exploring, ask whether they already have an image in mind**, unless they already said so, and wait. If they do, it is the direction: take it to "The level", compose its four frames as in section 2 and show only that one. The rest of this section is for when they do not, or when they ask for alternatives.
+
 Each one is a different idea of how to show the piece, not a different color for the same one. The workspace's own guide (`paths.ideation`) wins over this method. First write what the eye must understand in each beat, in one sentence ("everything is measured in the same unit", not "beat 3"), and ask what it looks like when it happens. Vary the way of showing it, with at least the thing itself, one literal object, one everyday object with a single change, one visual wordplay and one scene:
 
 | Way | What it is |

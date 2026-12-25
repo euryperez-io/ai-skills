@@ -1,11 +1,13 @@
 """Publishing against a fake Buffer on this machine: nothing here reaches the real one."""
 import base64
+from datetime import datetime, timedelta, timezone
 import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -75,7 +77,12 @@ class FakeBuffer(BaseHTTPRequestHandler):
             return 200, {"createIdea": {"__typename": "Idea", "id": "idea"}}
         if "posts(" in query:
             buffer.refused_queues -= 1
-            return (429, None) if buffer.refused_queues >= 0 else (200, {"posts": {"edges": [], "pageInfo": {"hasNextPage": False}}})
+            wanted = given["filter"]
+            found = [{"node": p} for p in buffer.posts if p["channelService"] in wanted.get("channelIds", CHANNELS)
+                     and p["status"] in wanted.get("status", [p["status"]])]
+            return (429, None) if buffer.refused_queues >= 0 else (200, {"posts": {"edges": found, "pageInfo": {"hasNextPage": False}}})
+        if "post(" in query and given["id"] in buffer.missing:
+            return 200, {"post": None}
         if "post(" in query:
             return 200, {"post": {"id": given["id"], "status": buffer.status.get(given["id"], "sent"), "text": "",
                                   "channelService": "instagram", "schedulingType": "automatic", "externalLink": "https://example.com/p",
@@ -95,6 +102,7 @@ class Publishing(unittest.TestCase):
         self.buffer.edited, self.buffer.ideas, self.buffer.sent = [], [], []
         self.buffer.refused_queues, self.buffer.creates_until_limit = 0, None
         self.buffer.uploads, self.buffer.upload_answer, self.buffer.attached = [], None, []
+        self.buffer.posts, self.buffer.missing = [], []
         threading.Thread(target=self.buffer.serve_forever, daemon=True).start()
         self.addCleanup(self.buffer.server_close)
         self.addCleanup(self.buffer.shutdown)
@@ -622,6 +630,198 @@ exit 0""")
         done = self.schedule("sync", "item")
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertEqual(json.loads(done.stdout)[0]["time"], "2026-01-02 17:30")
+
+    def plan(self, *args):
+        """The plan of the test's piece: (exit code, what it says of each channel, joined)."""
+        done = self.schedule("plan", "item", *args)
+        out = json.loads(done.stdout)
+        said = {r["channel"]: " ".join(r["warnings"]) for r in out.get("results", [])}
+        said.update({r["channel"]: " ".join(r["problems"]) for r in out.get("problems", [])})
+        said.update({r["channel"]: "skipped: " + r["reason"] for r in out["skipped"]})
+        return done.returncode, said
+
+    def test_only_a_whole_approval_schedules(self):
+        record = self.piece("instagram") / "piece.md"
+        text = record.read_text()
+        for status, passes in (("approved", True), ("Approved.", True), ("approved (2026-12-23)", True), ("approved 2026-12-23.", True),
+                               ("approved only the text", False), ("approved, pending: caption", False),
+                               ("approved without cover", False), ("approvedish", False), ("draft", False)):
+            record.write_text(text.replace("Status: approved", f"Status: {status}"))
+            code, said = self.plan()
+            self.assertEqual(code, 0 if passes else 2, status)
+            self.assertEqual("skipped" in said["instagram"], not passes, status)
+        # The workspace's own word, with its own label.
+        (self.root / "video-assistant.json").write_text(json.dumps({"fields": {"approved": "aprobado"}}))
+        for status, code in (("aprobado (2026-12-23)", 0), ("aprobado solo el texto", 2), ("aprobadox", 2)):
+            record.write_text(text.replace("Status: approved", f"Status: {status}"))
+            self.assertEqual(self.plan()[0], code, status)
+
+    def test_the_video_of_another_network_is_not_taken(self):
+        folder = self.piece("instagram", "tiktok")
+        video = folder / "export/item.mp4"
+
+        def named(*names):
+            for old in (folder / "export").glob("*.mp4"):
+                old.rename(video)
+            for name in names[1:]:
+                (folder / "export" / name).write_bytes(video.read_bytes())
+            video.rename(folder / "export" / names[0])
+            return self.plan()
+
+        # The only video, with a name of its own, still goes to every channel.
+        self.assertEqual(named("final-cut.mp4")[0], 0)
+        for name in ("item-instagram.mp4", "item-ig-v2.mp4", "Instagram.mp4"):
+            code, said = named(name)
+            self.assertEqual((code, list(said)), (2, ["tiktok"]), name)
+            self.assertIn("another network", said["tiktok"])
+        self.assertEqual(set(named("item-linkedin.mp4")[1]), {"instagram", "tiktok"})
+        # The archive copy only when there is no other video, and never another network's.
+        code, said = named("item-archive.mp4")
+        self.assertEqual(code, 0)
+        self.assertIn("archive copy", said["tiktok"])
+        self.assertIn("another network", named("item-instagram-archive.mp4")[1]["tiktok"])
+        for old in list((folder / "export").glob("*.mp4"))[1:]:
+            old.unlink()
+        self.assertIn("several videos", named("one.mp4", "two.mp4", "item-archive.mp4")[1]["tiktok"])
+
+    def test_a_channel_goes_without_cover_or_caption_by_itself(self):
+        record = self.piece("instagram", "tiktok") / "piece.md"
+        whole = record.read_text()
+        bare = whole.replace("- [-] 13 Cover: none\n", "")
+        first = "## Instagram\n"
+
+        def tiktok(text, *lines, caption=True):
+            head, tail = text.split("## TikTok\n\n")
+            if not caption:
+                tail = tail.split("Caption:")[0]
+            return head + "## TikTok\n\n" + "".join(f"{line}\n" for line in lines) + tail
+
+        # The whole piece without a cover, as the progress says; then neither channel, and only one.
+        self.assertEqual(self.plan()[0], 0)
+        record.write_text(bare)
+        self.assertEqual(set(self.plan()[1]), {"instagram", "tiktok"})
+        record.write_text(tiktok(bare, "- Cover: none"))
+        code, said = self.plan()
+        self.assertEqual((code, list(said)), (2, ["instagram"]))
+        self.assertIn("missing cover-instagram", said["instagram"])
+
+        # A progress line that names a channel excuses nobody: the channel says it in its section.
+        for step in ("- [-] 14 Caption: TikTok only", "- [-] 14 Caption: none"):
+            text = whole.replace(f"\n{first}", f"{step}\n\n{first}")
+            head, tail = text.split(first)
+            record.write_text(head + first + tail.split("Caption:")[0] + "\n## TikTok" + tail.split("## TikTok")[1])
+            code, said = self.plan()
+            self.assertEqual(code, 2 if "TikTok" in step else 0, step)
+            self.assertIn("missing caption" if "TikTok" in step else "without text", said["instagram"])
+        record.write_text(tiktok(whole, "- Caption: none", caption=False))
+        code, said = self.plan()
+        self.assertEqual(code, 0)
+        self.assertIn("without text", said["tiktok"])
+        self.assertNotIn("without text", said["instagram"])
+        record.write_text(tiktok(whole, "- Caption: none"))
+        self.assertIn("leave only one", self.plan()[1]["tiktok"])
+
+    def test_the_slides_are_the_ones_the_record_says(self):
+        nine = [f"{n:02}.jpg" for n in range(1, 10)]
+        for slides, line, code, word in ((nine, "- Slides: 9, all on cream", 0, ""), (nine[:8], "- Slides: 9, all on cream", 2, "says 9 slides"),
+                                         (nine, "- Slides: 8", 2, "has 9"), (nine[:8], "", 0, "does not say how many")):
+            record = self.piece("instagram", slides=slides) / "piece.md"
+            record.write_text(record.read_text().replace("## Progress", f"## Graphics\n\n{line}\n\n## Progress"))
+            found, said = self.plan()
+            self.assertEqual(found, code, line)
+            self.assertIn(word, said["instagram"])
+
+    def test_a_broken_installation_does_not_skip_the_audio_test(self):
+        folder = self.piece("instagram")
+        skills = self.root / "skills"
+        for name in ("buffer-api", "schedule-social-piece"):
+            shutil.copytree(SKILLS / name, skills / name)
+        state = folder / "edit/compressed-audio.json"
+        heard = state.read_text()
+
+        def plan():
+            done = self.run_cli(skills / "schedule-social-piece/scripts/schedule.mjs", "plan", "item")
+            return done.returncode, done.stdout
+
+        # Only the publishing skills: what the record says counts, and without it the plan warns.
+        self.assertEqual(plan()[0], 0)
+        state.write_text(heard.replace('"2030-01-01"', "null"))
+        self.assertEqual(plan()[0], 2)
+        state.unlink()
+        code, said = plan()
+        self.assertEqual(code, 0)
+        self.assertIn("no compressed-audio test available", said)
+        # The skill of the test without the test.
+        (skills / "edit-short-video/scripts").mkdir(parents=True)
+        code, said = plan()
+        self.assertEqual(code, 2)
+        self.assertIn("install the skill again", said)
+
+    def test_the_review_says_where_each_channel_is(self):
+        """What a calendar counts as pending is looked for in Buffer first."""
+        social = self.root / "social"
+        day = lambda n: (datetime.now(timezone.utc) + timedelta(days=n)).strftime("%Y-%m-%d")
+
+        def record(folder, body):
+            (social / folder).mkdir(parents=True, exist_ok=True)
+            (social / folder / "piece.md").write_text(f"# {folder}\n\n- Time zone: UTC\n\n{body}")
+
+        def channel(status, *lines, caption="", heading="Instagram"):
+            text = f"## {heading}\n\n- Status: {status}\n" + "".join(f"{line}\n" for line in lines)
+            return text + (f"\nCaption:\n\n```\n{caption}\n```\n" if caption else "") + "\n"
+
+        def post(name, status, when, text, **more):
+            return {"id": name, "status": status, "channelService": "instagram", "schedulingType": "automatic", "text": text,
+                    "dueAt": f"{when}T12:00:00Z", "sentAt": None, "externalLink": None, "assets": [], **more}
+
+        def review(*args):
+            done = self.schedule("review", *args)
+            return done.returncode, {(r["piece"][11:], r.get("channel")): r for r in json.loads(done.stdout)}, done.stderr
+
+        # Everything where its record says: one waiting in Buffer and one published with its results.
+        record("2026-01-01-waiting", channel(f"scheduled ({day(3)} 12:00, UTC).", "- Buffer: w1", caption="Waiting"))
+        record("2026-01-02-learned", channel(f"published ({day(-9)}).", "- Metrics (day 8): 900 views, 12 saves", "- Decision: repeat the format"))
+        self.buffer.posts = [post("w1", "scheduled", day(3), "Waiting")]
+        code, rows, said = review()
+        self.assertEqual((code, {k[0]: r["state"] for k, r in rows.items()}), (0, {"waiting": "scheduled"}))
+
+        # Published through Buffer, or by hand from the app, and records that do not say so.
+        long = "The same words start the caption here and there, " * 3
+        record("2026-01-03-sent", channel(f"scheduled ({day(-5)} 12:00, UTC).", "- Buffer: s1", caption="Sent"))
+        record("2026-01-04-by-hand", channel("approved", caption=long + "and the record ends its own way"))
+        record("2026-01-05-linked", channel("draft", "- Link: https://example.com/linked/"))
+        # Its time passed and nothing shows it; it failed; it is nowhere; Buffer no longer has it.
+        record("2026-01-06-late", channel("approved", f"- Schedule: {day(-2)} 10:00", caption="Late"))
+        record("2026-01-07-failed", channel("scheduled", "- Buffer: f1", caption="Failed"))
+        record("2026-01-08-idea", channel("draft", caption="Idea") + channel("approved", heading="LinkedIn"))
+        record("2026-01-09-gone", channel("scheduled", f"- Schedule: {day(4)} 10:00", "- Buffer: gone", caption="Gone"))
+        # Published a week ago without its results, only yesterday, and long ago.
+        record("2026-01-10-unlearned", channel(f"published ({day(-8)}).", "- Metrics: pending"))
+        record("2026-01-11-recent", channel(f"published ({day(-1)})."))
+        record("2026-01-12-old", channel(f"published ({day(-90)})."))
+        (social / "2026-01-13-loose").mkdir()
+        self.buffer.missing = ["gone"]
+        self.buffer.posts += [post("s1", "sent", day(-5), "Sent", externalLink="https://example.com/s1"),
+                              post("x9", "sent", day(-4), long + "and the app another", externalLink="https://example.com/x9"),
+                              # The caption of the idea, from before the piece existed: it is another post.
+                              post("x0", "sent", "2025-06-01", "Idea", externalLink="https://example.com/x0"),
+                              post("f1", "error", day(-1), "Failed", error={"message": "daily limit"})]
+        code, rows, said = review()
+        self.assertEqual(code, 1)
+        self.assertEqual({k: r["state"] for k, r in rows.items()}, {
+            ("waiting", "instagram"): "scheduled", ("sent", "instagram"): "published", ("by-hand", "instagram"): "published",
+            ("linked", "instagram"): "published", ("late", "instagram"): "past its time", ("failed", "instagram"): "error",
+            ("idea", "instagram"): "not in Buffer", ("idea", "linkedin"): "not in Buffer", ("gone", "instagram"): "not in Buffer",
+            ("unlearned", "instagram"): "results due", ("loose", None): "no record"})
+        self.assertEqual(rows["by-hand", "instagram"]["link"], "https://example.com/x9")
+        self.assertIn('"- Metrics:" and "- Decision:"', rows["unlearned", "instagram"]["note"])
+        self.assertIn("published: 3", said)
+        # It only reads, also for one piece, and says nothing when Buffer does not answer.
+        self.assertEqual({k[0] for k in review("2026-01-03-sent")[1]}, {"sent"})
+        self.assertFalse(any("mutation" in q for q in self.buffer.sent))
+        self.buffer.refused_queues = 1
+        refused = self.schedule("review")
+        self.assertEqual((refused.returncode, refused.stdout), (4, ""))
 
     def test_nothing_is_scheduled_without_the_queue(self):
         folder = self.piece(*CHANNELS)

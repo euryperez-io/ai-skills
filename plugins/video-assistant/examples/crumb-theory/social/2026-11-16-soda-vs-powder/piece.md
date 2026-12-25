@@ -1,6 +1,5 @@
 # Baking soda vs baking powder: the pancake test
 
-- Status: approved
 - Time zone: America/Chicago
 - Type: experiment
 - Pillar: Ingredient roles and swaps
@@ -26,6 +25,7 @@
 - [x] 13 Cover: `cover-instagram.png`, approved
 - [x] 14 Caption: one per channel, approved
 - [ ] 15 Publication: ready to schedule on 2026-11-24, waiting for the user's yes
+- [ ] 16 Results: seven days after publishing
 
 ## Edit
 

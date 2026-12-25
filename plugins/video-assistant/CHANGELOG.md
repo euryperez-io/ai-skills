@@ -2,6 +2,29 @@
 
 All notable changes to the video-assistant plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.17.0] - 2026-12-25
+
+### Added
+
+- `schedule review`: looks in Buffer for every piece its record does not give as published, before a calendar counts it as pending, and lists the ones already out, past their time, failed or not in Buffer, the pieces without a record and the published ones without their 7-day results. It only reads.
+- Step 16 of the process, Results: seven days after publishing, the metrics of each channel and one decision, in `- Metrics:` and `- Decision:`.
+- `- Cover: none` and `- Caption: none` in a channel's section, for a channel that goes without one.
+- `- Slides: <number>` in `piece.md`: `schedule-social-piece` blocks a carousel with another number of slides, and warns when the record does not say it.
+- Before exploring directions for how a video looks, the agent asks whether the user already has an image in mind.
+- Every figure of the finished image or video is checked against its source: number, unit, what it measures and what it is a share of.
+
+### Changed
+
+- The state of a piece is only the `- Status:` of each channel: the header of `piece.md` no longer has one.
+- The cover of a video without a camera skips the choice among ten frames and is designed from the video's own material.
+
+### Fixed
+
+- `schedule-social-piece` takes as approved only `approved`, with at most its date: "approved only the text" was scheduled.
+- `schedule-social-piece` no longer publishes on a channel a video named for another network, nor the archive copy when there are other videos.
+- A step 13 or 14 skipped "for TikTok only" no longer removes the cover or the caption of the other channels, and the plan says when a post goes out without text.
+- `schedule-social-piece` blocks the video when `edit-short-video` is installed without its compressed-audio test, and reads the record of that test also where the skill is not installed.
+
 ## [1.16.1] - 2026-12-24
 
 ### Added
