@@ -1,0 +1,21 @@
+{
+  "id": "before-after",
+  "version": 1,
+  "name": "Before and after",
+  "what": "Two real clips of the same thing share one screen: a lit curtain sweeps from the first to the second and stops halfway, with each side named.",
+  "moments": ["comparison", "result", "demo"],
+  "use": "The voice compares two states of the same thing (the old version and the new one, the start and the result) and there is a real clip of each.",
+  "avoid": "A second clip that is only a filter or was generated, two clips that are not of the same thing, and presenting it as a proof: it illustrates, and the figures and their source go apart.",
+  "layer": "front",
+  "needs": [],
+  "layouts": ["around", "split", "scene", "full-screen"],
+  "values": {
+    "before": {"type": "clip", "chars": 18, "required": true, "help": "the first state: its file in the project, its name on screen, the second it starts from and, if wanted, the part of the picture that is seen"},
+    "after": {"type": "clip", "chars": 18, "required": true, "help": "the second state, of the same thing and with the same framing"},
+    "source": {"type": "text", "min": 4, "max": 48, "required": true, "help": "whose clips they are, and whether they were sped up"},
+    "box": {"type": "box", "help": "[x, y, width, height] of the place it takes on the canvas; by default the largest free one"}
+  },
+  "limits": {"seconds": [2.4, 5], "size": [44, 64], "box": [600, 460], "perVideo": 1},
+  "sound": "one long, soft swish that goes with the curtain, and nothing when it stops",
+  "alternatives": ["real-chart, when what changes is a figure", "the two clips one after the other, each with its name", "strike-replace, when the change is an idea and there are no clips"]
+}

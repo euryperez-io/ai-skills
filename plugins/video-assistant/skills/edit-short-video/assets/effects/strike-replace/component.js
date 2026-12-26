@@ -58,7 +58,7 @@
     tl.fromTo(old.el, {y: 0, scale: 1, filter: "brightness(1) saturate(1)"}, {y: p.back.y, scale: p.back.scale, filter: "brightness(.68) saturate(.75)", duration: landed - replace, ease: "power3.inOut", immediateRender: false}, replace);
   else {
     tl.fromTo(old.el, {z: 0, x: 0, y: 0, rotationX: 0, filter: "brightness(1)"}, {z: -900, ...still, rotationX: -80 * p.side, filter: "brightness(.35)", duration: (landed - replace) * 0.75, ease: "power2.in", immediateRender: false}, replace);
-    tl.fromTo(old.el, {autoAlpha: 1}, {autoAlpha: 0, duration: 0.12, immediateRender: false}, replace + (landed - replace) * 0.63);
+    tl.fromTo(old.el, {opacity: 1}, {opacity: 0, duration: 0.12, immediateRender: false}, replace + (landed - replace) * 0.63);
   }
   tl.fromTo(next.el, {autoAlpha: 0}, {autoAlpha: 1, duration: 0.05}, replace);
   tl.fromTo(next.el, {y: 240 * p.side, z: 300, rotationX: 60 * p.side}, {y: 0, z: 0, rotationX: 0, duration: landed - replace, ease: "back.out(1.15)"}, replace);

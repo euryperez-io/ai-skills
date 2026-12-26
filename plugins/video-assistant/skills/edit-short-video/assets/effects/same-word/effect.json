@@ -1,0 +1,20 @@
+{
+  "id": "same-word",
+  "version": 1,
+  "name": "Same word",
+  "what": "Real headlines from different outlets fall one on top of another, each with its outlet and its date, and the word they share stays still in the same place, marked.",
+  "moments": ["proof", "context", "news"],
+  "use": "The voice says that something was news, or that many are talking about the same thing, and the word is the name of that thing.",
+  "avoid": "Headlines that were not published as they are written, one outlet repeated, a word taken out of its meaning, and more than three changes per second.",
+  "layer": "front",
+  "needs": ["camera"],
+  "layouts": ["around", "split"],
+  "values": {
+    "word": {"type": "text", "min": 2, "max": 16, "required": true, "help": "the word or name that every headline has"},
+    "headlines": {"type": "headlines", "min": 4, "max": 6, "chars": 110, "required": true, "help": "each headline as it was published, with its outlet and its date"},
+    "place": {"type": "choice", "options": ["auto", "below", "above"], "default": "auto", "help": "below the chin or above the head"}
+  },
+  "limits": {"seconds": [2, 5], "lines": 2, "size": [40, 64], "word": [72, 150], "perSecond": 3, "perVideo": 1},
+  "sound": "one short tap of paper for each headline, softer as they pile up",
+  "alternatives": ["shorter headlines, or outlets whose headline is shorter", "one capture of the strongest headline, with its outlet and date, and marker on the word", "logo-link, when what matters is which brands are involved"]
+}

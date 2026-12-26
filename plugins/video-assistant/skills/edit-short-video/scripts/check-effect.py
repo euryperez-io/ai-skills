@@ -16,6 +16,8 @@ It takes frames of the whole composition and of versions of it that isolate one 
   and 4.5 to 1 in the rest; the brand's text on its accent passes with the contrast the brand gives it, and it is said;
 - zones: a letter to read falls where the app puts its own (outside x 60-1020 and y 210-1400, or in the button column);
 - logo: a logo did not load or has the color of its card;
+- stroke: the pen's mark is not drawn or cannot be seen over what it crosses;
+- clip: one of the two clips of a comparison did not load;
 - scale: the columns of a chart are not proportional to their figures from zero;
 - cutout: the speaker's cutout jumps, leaves out part of the head or does not match the camera;
 - edited: the effect was changed by hand, or effects.json was changed and not placed again.
@@ -64,6 +66,9 @@ ALONE = "[data-effect]{background:#000!important;box-shadow:none!important}[data
         "[data-effect] [data-read],[data-effect] [data-read] *{visibility:visible!important}html,body{background:#000!important}"
 FLAT = "[data-effect] *{filter:none!important}"
 LOOSE = "*{overflow:visible!important;clip-path:none!important;mask:none!important;-webkit-mask:none!important}"
+# The render runs the timeline to its end and back before its first frame: a tween that takes its start from what it finds
+# then leaves its element hidden in the video, and not in a frame taken on its own.
+REHEARSE = 'window.__timelines["main"].progress(1).progress(0);'
 BARS = "[data-effect] *{visibility:hidden!important}[data-effect] [data-bar]{visibility:visible!important;background:#0f0!important;box-shadow:none!important}" \
        "html,body{background:#000!important}"
 
@@ -71,7 +76,7 @@ BARS = "[data-effect] *{visibility:hidden!important}[data-effect] [data-bar]{vis
 def placed(project):
     """{id: (effect, parameters)} as they are in the page."""
     out = {}
-    for name, effect, data in re.findall(r'<div id="([\w-]+)" class="clip fx-[\w-]+" data-effect="([\w-]+)"[^>]*></div>(?=.*?<script type="application/json" id="\1-values">(.*?)</script>)',
+    for name, effect, data in re.findall(r'<div id="([\w-]+)" class="clip fx-[\w-]+" data-effect="([\w-]+)"[^>]*>(?:<video[^>]*></video>)*</div>(?=.*?<script type="application/json" id="\1-values">(.*?)</script>)',
                                          project.html, flags=re.S):
         out[name] = (effect, json.loads(data))
     return out
@@ -103,7 +108,7 @@ def letters(effect, p, fonts):
                 own = fonts[plain].ink(c)
                 code = len(out) % len(COLORS)
                 out.append({"char": c, "group": group, "line": line, "text": text, "size": size, "baseline": row["baseline"], "wide": (ink[2] - ink[0]) * size, "own": (own[2] - own[0]) * size,
-                            "lean": (own[1] + own[3]) * size * lean, "accent": effect == "strike-replace" and group == "new" or row.get("on") == "accent",
+                            "lean": (own[1] + own[3]) * size * abs(lean), "accent": effect == "strike-replace" and group == "new" or row.get("on") == "accent",
                             "code": code, "color": COLORS[code]})
     return out
 
@@ -261,6 +266,33 @@ def check_marks(p, times, frames, problems):
             problems.append(f'logo: the one of {mark["name"]} cannot be seen on its {card["base"]} card: use the other "base", or the version of the logo made for it')
 
 
+def check_stroke(p, times, frames, problems):
+    """The ink has to be seen over what it crosses, and what it marks has to be as clear as before."""
+    x, y, w, h = p["marks"]["on"]
+    points = np.array([q[:2] for s in p["strokes"] for q in s["points"]])
+    rows, cols = points.round().astype(int).T[::-1].clip(0, [[H - 1], [W - 1]])
+    for t in [t for t in times["all"] if p["marks"]["from"] <= t <= p["leave"]]:
+        plain, real = frames["plain"][t].astype(np.int16), frames["real"][t].astype(np.int16)
+        away = np.abs(real - plain).max(axis=2)
+        if (away[rows, cols] > 40).mean() < 0.85:
+            problems.append(f"stroke: at {t:.2f} s only {(away[rows, cols] > 40).mean():.0%} of the mark can be seen")
+            return
+        inside = away[y + 2:y + h - 2, x + 2:x + w - 2] > 40
+        if inside.mean() > 0.03:
+            problems.append(f"covered: at {t:.2f} s the mark hides {inside.mean():.0%} of what it points at")
+            return
+
+
+def check_clips(p, times, frames, problems):
+    """Both clips have to be there: one that did not load leaves its half in black."""
+    t, box, screen = times["read"][-1], p["box"], p["screen"]
+    x, y, w, h = (round(n) for n in (box["left"] + screen["left"], box["top"] + screen["top"], screen["width"], screen["height"]))
+    for name, x0 in (("first", x + 30), ("second", x + w // 2 + 60)):
+        half = frames["real"][t][y + 30:y + h - 130, x0:x0 + w // 2 - 90]
+        if half.std() < 6:
+            problems.append(f"clip: the {name} one cannot be seen at {t:.2f} s: its half is a flat color")
+
+
 def sheet(path, rows):
     cells = []
     for name, shots, problems in rows:
@@ -311,10 +343,10 @@ def main():
         if effect == "real-chart":
             want["bars"].add(max(read))
     cutouts = sorted({c.attrs["id"] for _, p in here.values() if (c := project.layers(p)[1]) and c.attrs.get("id")})
-    colors = f"const COLORS={json.dumps(COLORS)};"
-    pages = {"real": project.html, "plain": project.clean, "painted": inject(project.html, FLAT, colors + PAINT),
+    colors = REHEARSE + f"const COLORS={json.dumps(COLORS)};"
+    pages = {"real": inject(project.html, js=REHEARSE), "plain": project.clean, "painted": inject(project.html, FLAT, colors + PAINT),
              "alone": inject(project.html, HIDE + ALONE, colors + PAINT + hide_rest()), "loose": inject(project.html, HIDE + ALONE + LOOSE, colors + PAINT + hide_rest()),
-             "body": inject(project.clean, GREEN, only(cutouts)), "bars": inject(project.html, HIDE + BARS, hide_rest())}
+             "body": inject(project.clean, GREEN, only(cutouts)), "bars": inject(project.html, HIDE + BARS, REHEARSE + hide_rest())}
     frames = project.shoot({k: (pages[k], want[k]) for k in pages if want[k]}, args.jobs)
     faces = Faces()
 
@@ -333,7 +365,11 @@ def main():
         check_face(p, library[effect]["layer"] != "front", times[name], frames, faces, problems)
         if effect == "real-chart":
             check_bars(p, frames["bars"][max(times[name]["read"])], problems)
-        if "marks" in p:
+        if effect == "marker":
+            check_stroke(p, times[name], frames, problems)
+        if effect == "before-after":
+            check_clips(p, times[name], frames, problems)
+        if effect == "logo-link":
             check_marks(p, times[name], frames, problems)
         if library[effect]["layer"] != "front":
             problems += [f"cutout: {x}" for x in effects.cutout_of(project, p, frames, faces, times[name]["read"] or times[name]["all"])]

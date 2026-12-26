@@ -1,0 +1,22 @@
+{
+  "id": "tag",
+  "version": 1,
+  "name": "Tag",
+  "what": "A term, a name or a price arrives written on a real thing: a strip of tape that is pressed on, a taped note, or a price tag that swings from its string.",
+  "moments": ["term", "name", "price"],
+  "use": "The voice gives something its name or its price and the person has to keep it while the explanation goes on.",
+  "avoid": "Repeating the subtitle that is on screen, a whole sentence, more than one at a time, and a price that is not in the piece's sources.",
+  "layer": "front",
+  "needs": [],
+  "layouts": ["full-camera", "around", "split", "scene"],
+  "values": {
+    "text": {"type": "text", "min": 2, "max": 28, "required": true, "help": "the term, the name or the price, as it reads on screen"},
+    "kind": {"type": "choice", "options": ["tape", "paper", "price"], "default": "tape", "help": "a strip of tape, a note held with tape, or a price tag on a string"},
+    "tone": {"type": "choice", "options": ["accent", "light"], "default": "accent", "help": "the color of the object: the brand's accent or its light color"},
+    "place": {"type": "choice", "options": ["auto", "above", "below", "left", "right"], "default": "auto", "help": "above the head, below the chin, or at one side of the head"},
+    "on": {"type": "box", "help": "[x, y, width, height] of the thing on screen it names: the tag goes stuck on its top edge, instead of next to the head"}
+  },
+  "limits": {"seconds": [1.6, 5], "lines": 2, "size": [52, 132], "perVideo": 3},
+  "sound": "tape pulled off its roll, a tap on paper, or the light knock of card when it swings",
+  "alternatives": ["a shorter text", "another \"place\", or a take with more air next to the head", "the term in the subtitle, in the accent color"]
+}

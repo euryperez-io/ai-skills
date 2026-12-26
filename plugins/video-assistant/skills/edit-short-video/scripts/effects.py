@@ -107,6 +107,34 @@ def values_of(record, given):
                 if not isinstance(logo, dict) or not {"name", "src"} <= set(logo) <= {"name", "src", "base", "at"} or logo.get("base", "light") not in ("light", "dark") or not number(logo.get("at", 0)):
                     raise Problem(f'each logo is {{"name": text, "src": file of the project, "base": "light" or "dark", "at": second}}, not {json.dumps(logo, ensure_ascii=False)}')
             out[name] = [{"name": text_value("name", {"min": 1, "max": 18}, x["name"]), "src": str(x["src"]), "base": x.get("base", "light"), "at": x.get("at")} for x in value]
+        elif rule["type"] == "headlines":
+            if not isinstance(value, list) or not rule["min"] <= len(value) <= rule["max"]:
+                raise Problem(f'"{name}" takes from {rule["min"]} to {rule["max"]} headlines')
+            for item in value:
+                if not isinstance(item, dict) or not {"text", "source", "date"} <= set(item) <= {"text", "source", "date", "at"} or not number(item.get("at", 0)):
+                    raise Problem(f'each headline is {{"text": as it was published, "source": its outlet, "date": its date, "at": second}}, not {json.dumps(item, ensure_ascii=False)}')
+            out[name] = [{"text": text_value("text", {"min": 8, "max": rule["chars"]}, x["text"]), "source": text_value("source", {"min": 2, "max": 26}, x["source"]),
+                          "date": text_value("date", {"min": 4, "max": 18}, x["date"]), "at": x.get("at")} for x in value]
+        elif rule["type"] == "names":
+            if not isinstance(value, list) or not rule["min"] <= len(value) <= rule["max"]:
+                raise Problem(f'"{name}" takes from {rule["min"]} to {rule["max"]} names')
+            out[name] = [text_value(name, {"min": 1, "max": rule["chars"]}, x) for x in value]
+            if len({x.casefold() for x in out[name]}) < len(value):
+                raise Problem(f'"{name}" has the same name twice')
+        elif rule["type"] == "ranked":
+            if not isinstance(value, list) or not rule["min"] <= len(value) <= rule["max"]:
+                raise Problem(f'"{name}" takes from {rule["min"]} to {rule["max"]} things')
+            for item in value:
+                if not isinstance(item, dict) or set(item) != {"text", "level", "at"} or not number(item["at"]):
+                    raise Problem(f'each one of "{name}" is {{"text": text, "level": its level, "at": second of the video}}, not {json.dumps(item, ensure_ascii=False)}')
+            out[name] = [{"text": text_value("text", {"min": 1, "max": rule["chars"]}, x["text"]), "level": str(x["level"]), "at": x["at"]} for x in value]
+            if [x["at"] for x in value] != sorted(x["at"] for x in value):
+                raise Problem(f'the seconds of "{name}" go in order')
+        elif rule["type"] == "clip":
+            if not isinstance(value, dict) or not {"src", "label"} <= set(value) <= {"src", "label", "from", "crop"} or not number(value.get("from", 0)) or value.get("from", 0) < 0 \
+                    or "crop" in value and not (isinstance(value["crop"], list) and len(value["crop"]) == 4 and all(map(number, value["crop"])) and min(value["crop"]) >= 0 and min(value["crop"][2:]) > 0):
+                raise Problem(f'"{name}" is {{"src": file of the project, "label": text, "from": second of the clip, "crop": [x, y, width, height] in its pixels}}, not {json.dumps(value, ensure_ascii=False)}')
+            out[name] = {"src": str(value["src"]), "label": text_value("label", {"min": 2, "max": rule["chars"]}, value["label"]), "from": value.get("from", 0), "crop": value.get("crop")}
         elif rule["type"] == "box":
             if not isinstance(value, list) or len(value) != 4 or not all(map(number, value)) or min(value[2:]) < 1 \
                     or value[0] < 0 or value[1] < 0 or value[0] + value[2] > W or value[1] + value[3] > H:
@@ -133,8 +161,14 @@ def texts_of(record, values):
         value = values[name]
         if rule["type"] == "text" and value:
             out.append(value)
-        elif rule["type"] in ("bars", "steps", "logos") and value:
+        elif rule["type"] == "names" and value:
+            out += value
+        elif rule["type"] in ("bars", "steps", "logos", "ranked") and value:
             out += [x.get("text") or x.get("label") or x.get("name") for x in value]
+        elif rule["type"] == "clip" and value:
+            out.append(value["label"])
+        elif rule["type"] == "headlines" and value:
+            out += [x[k] for x in value for k in ("text", "source", "date")]
     return "".join(out)
 
 
@@ -166,6 +200,8 @@ class Shot:
         self.people = [faces.people(s) for s in self.camera_view]
         self.hands = faces.hands
         self.heads = [head(f[0], b) if f else None for f, b in zip(self.faces, self.bodies)]
+        if sum(h is not None for h in self.heads) * 2 < len(self.heads):
+            self.heads = [None] * len(self.heads)                    # a drawing or a texture taken for a face in a frame or two
         seen = [h for h in self.heads if h]
         self.head = (min(h[0] for h in seen), min(h[1] for h in seen), max(h[2] for h in seen), max(h[3] for h in seen)) if seen else None
         # what the piece paints over the speaker (subtitles, graphics): the effect cannot cover it nor sit under it
@@ -887,8 +923,399 @@ def logo_link(project, entry, record, v, shot):
     return params, f"{n} cards of {w} px, names of {size} px, joined at {linked:.2f} s"
 
 
+# ---------------------------------------------------------------- marker
+
+def hand(points, width):
+    """A stroke as a hand draws it: [x, y, width] of each point, thinner where the pen lands and leaves, and how far along each one is."""
+    steps = np.hypot(*np.diff(np.array(points), axis=0).T)
+    along = np.concatenate([[0], np.cumsum(steps)]) / steps.sum()
+    widths = width * (0.72 + 0.34 * np.sin(np.pi * np.clip(along * 1.04, 0, 1)) + 0.06 * np.sin(along * 23))
+    return {"points": [[round(x, 1), round(y, 1), round(float(w), 1)] for (x, y), w in zip(points, widths)], "along": [round(float(d), 4) for d in along]}
+
+
+def marker(project, entry, record, v, shot):
+    limits, a, b, leave = record["limits"], entry["start"], entry["end"], leaving(project, entry, 0.18)
+    x, y, w, h = v["on"]
+    least_w, least_h, most_w, most_h = limits["box"]
+    if not (least_w <= w <= most_w and least_h <= h <= most_h):
+        raise Problem(f'"on" is {w:g}x{h:g} px and the mark takes from {least_w}x{least_h} to {most_w}x{most_h}: give the box of the one thing the voice names')
+    cx, cy, width = x + w / 2, y + h / 2, 15 if min(w, h) < 200 else 19
+    head = shot.head
+    if head and x < head[2] and x + w > head[0] and y < head[3] and y + h > head[1]:
+        raise Problem('"on" is over the speaker\'s head: the marker goes on things, never on a person')
+    side = 1 if not head or cy > head[3] else -1                 # where the pen comes from: away from the face
+    if v["shape"] == "circle":
+        rx, ry, power = w / 2 + max(18, w * 0.06), h / 2 + max(22, h * 0.16), 2 / 2.5
+        turn = np.radians(np.linspace(-128, 262, 64))
+        grow = np.linspace(0.985, 1.07, 64) + 0.012 * np.sin(turn * 2.3)
+        raw = [(cx + rx * g * np.sign(np.cos(t)) * abs(np.cos(t)) ** power, cy + ry * g * np.sign(np.sin(t)) * abs(np.sin(t)) ** power) for t, g in zip(turn, grow)]
+        strokes = [(raw, 0.5)]
+    elif v["shape"] == "underline":
+        base, drop = y + h + 16, 20
+        first = [(x - 8 + (w + 22) * s, base + 5 * math.sin(s * 3.1) - 5 * s) for s in np.linspace(0, 1, 26)]
+        second = [(x + w - 4 - (w * 0.84) * s, base + drop + 4 * math.sin(s * 2.6) - 3 * s) for s in np.linspace(0, 1, 22)]
+        strokes = [(first + second, 0.46)]
+    else:
+        left = cx >= 540                                         # it comes from the side that has more room
+        tip = (x - 18, cy) if left else (x + w + 18, cy)
+        reach, sign = min(230, max(0, tip[0] - SAFE[0] if left else SAFE[2] - tip[0])), -1 if left else 1
+        if reach < 120:
+            raise Problem(f'the arrow has {reach:.0f} px at the side of "on" and needs 120: use shape circle or underline')
+        tail = (tip[0] + sign * reach, tip[1] + 96 * side)
+        bend = (tip[0] + sign * reach * 0.42, tip[1] + 116 * side)
+        curve = [((1 - s) ** 2 * tail[0] + 2 * s * (1 - s) * bend[0] + s * s * tip[0], (1 - s) ** 2 * tail[1] + 2 * s * (1 - s) * bend[1] + s * s * tip[1]) for s in np.linspace(0, 1, 30)]
+        angle = math.atan2(tip[1] - bend[1], tip[0] - bend[0])
+        barb = lambda turn: (tip[0] - 52 * math.cos(angle + turn), tip[1] - 52 * math.sin(angle + turn))
+        strokes = [(curve, 0.32), ([tuple(np.array(barb(0.62)) * (1 - s) + np.array(tip) * s) for s in np.linspace(0, 1, 8)]
+                                   + [tuple(np.array(tip) * (1 - s) + np.array(barb(-0.62)) * s) for s in np.linspace(0.1, 1, 8)], 0.18)]
+    every = np.array([q for points, _ in strokes for q in points])
+    x0, y0, x1, y1 = every[:, 0].min() - width / 2, every[:, 1].min() - width / 2, every[:, 0].max() + width / 2, every[:, 1].max() + width / 2
+    if x0 < 14 or x1 > W - 14 or y0 < SAFE[1] - 40 or y1 > SAFE[3] + 40 or x1 > BUTTONS[0] + 40 and y1 > BUTTONS[1]:
+        raise Problem(f"the stroke would go from {x0:.0f},{y0:.0f} to {x1:.0f},{y1:.0f}, off the frame or under the app: use another shape or move what it marks")
+    if head and x0 < head[2] and x1 > head[0] and y0 < head[3] and y1 > head[1]:
+        raise Problem("the stroke would touch the speaker's head: use another shape or move what it marks")
+    at = v["at"] if v["at"] is not None else a + 0.2
+    if at < a + 0.18:
+        raise Problem(f"the pen would touch at {at:.2f} s, before it can come in: from {a + 0.18:.2f} s on")
+    drawn, out = at, []
+    for points, seconds in strokes:
+        out.append({**hand(points, width), "at": round(drawn, 3), "duration": seconds})
+        drawn += seconds + 0.07
+    drawn -= 0.07
+    if leave - drawn < 0.5:
+        raise Problem(f"it ends at {b:.2f} s and the mark needs until {drawn + 0.5 + b - leave:.2f} s to be seen whole")
+    ink = luminance(project.color("--accent" if v["tone"] == "accent" else "--light"))
+    around = [luminance(s[min(H - 1, max(0, round(q[1]))), min(W - 1, max(0, round(q[0])))]) for s in shot.scene[::2] for q in every]
+    seen = float(np.percentile(contrast(ink, np.array(around)), 20))
+    if seen < 1.5:
+        raise Problem(f'the {v["tone"]} ink would not be seen over what it crosses (contrast {seen:.1f}): try the other "tone"')
+    params = {"tone": v["tone"], "width": width, "side": side, "eye": round(cy - 420 * side), "leave": leave, "strokes": out,
+              "marks": {"on": [round(n) for n in v["on"]], "from": round(drawn + 0.3, 3)}, "texts": [], "read": {}}
+    return params, f"{v['shape']} of {x1 - x0:.0f}x{y1 - y0:.0f} px, drawn from {at:.2f} to {drawn:.2f} s"
+
+
+# ---------------------------------------------------------------- tag
+
+def side_zones(shot, place):
+    """{name: (left, top, right, bottom)} of the places at each side of the head, clear of the body and of what the piece paints."""
+    x0, top, x1, chin = shot.need_head()
+    busy, zones = shot.others | np.any(shot.bodies, axis=0), {}
+    for name, (left, right) in {"left": (SAFE[0], x0 - 26), "right": (x1 + 26, SAFE[2])}.items():
+        if place in ("auto", name) and right - left > 160:
+            y0, y1 = clear_rows(busy, left, right, max(SAFE[1], top - 60), min(chin + 60, SAFE[3]))
+            if right > BUTTONS[0]:
+                y1 = min(y1, BUTTONS[1] - 10)
+            if y1 - y0 > 120:
+                zones[name] = (left, y0 + 14, right, y1 - 14)
+    return zones
+
+
+def tag(project, entry, record, v, shot):
+    limits, a, b, leave = record["limits"], entry["start"], entry["end"], leaving(project, entry, 0.22)
+    font, kind = project.font("--font-display", 700), v["kind"]
+    tilt = {"tape": -1.2 if v["on"] is not None else -2.2, "paper": 2.4, "price": 3.0}[kind]
+    if v["on"] is not None:                                      # stuck on the top edge of the thing it names
+        x, y, w, _ = v["on"]
+        x0, x1 = max(x, SAFE[0]), min(x + w, SAFE[2])
+        taken = np.flatnonzero(shot.others[SAFE[1]:max(SAFE[1], int(y) - 4), int(x0):int(x1)].mean(axis=1) > 0.004)
+        zones = {"on": (x0, SAFE[1] + (taken[-1] + 12 if len(taken) else 2), x1, y + 14)}
+        if shot.head and zones["on"][3] > shot.head[1] and zones["on"][1] < shot.head[3] and x0 < shot.head[2] and x1 > shot.head[0]:
+            raise Problem('the tag would fall on the speaker\'s head: "on" is the box of a thing on screen, not of a person')
+    else:
+        zones = {**{n.split()[0]: z for n, z in free_zones(shot, v["place"]).items() if z[0] == 1080 - z[2] or n.startswith("below")}, **side_zones(shot, v["place"])}
+    cos, sin, best = math.cos(math.radians(tilt)), abs(math.sin(math.radians(tilt))), None
+    for name, (left, y0, right, y1) in zones.items():
+        for size in range(limits["size"][1], limits["size"][0] - 1, -2):
+            nose = size * 1.05 if kind == "price" else 0          # the end of a price tag that has the hole
+            string = size * 0.9 if kind == "price" else 26 if kind == "paper" else 0
+            found = largest_plate(font, v["text"], limits["lines"], right - left - nose - 10, y1 - y0 - string - 8, [size])
+            if not found:
+                continue
+            w, h = found[3] + nose, found[4]
+            if w * cos + h * sin <= right - left and h * cos + w * sin + string <= y1 - y0:
+                score = size + (6 if len(found[0]) == 1 else 0) + (4 if name in ("above", "below") else 0)
+                if best is None or score > best[0]:
+                    best = (score, name, found, nose, string, w, h, (left, y0, right, y1))
+                break
+    if best is None:
+        if v["on"] is not None:
+            raise Problem(f'"{v["text"]}" does not fit in letters of {limits["size"][0]} px on the top edge of "on": there are {max(0, round(zones["on"][3] - zones["on"][1]))} px clear over it')
+        rooms = ", ".join(f"{z[2] - z[0]:.0f}x{z[3] - z[1]:.0f} px {n}" for n, z in zones.items()) or "none"
+        raise Problem(f'"{v["text"]}" does not fit in letters of {limits["size"][0]} px without covering the face or what is on screen (free: {rooms})')
+    _, name, (lines, inks, size, _, _, baselines), nose, string, w, h, (left, y0, right, y1) = best
+    tall = h * cos + w * sin + string
+    middle = (y0 + y1) / 2 if name in ("left", "right") else y0 + tall / 2 + 6 if name == "below" else y1 - tall / 2 - 6
+    bx, by = (left + right) / 2 - w / 2, middle + string / 2 - h / 2
+    ready, words = a + {"tape": 0.5, "paper": 0.42, "price": 0.62}[kind], len(v["text"].split())
+    if leave - ready < READ * words + 0.4:
+        raise Problem(f"it lasts {b - a:.1f} s and needs {ready - a + READ * words + 0.4 + b - leave:.1f} s to be read")
+    rows = centered(font, lines, inks, size, nose + (w - nose) / 2, baselines, bx, by)
+    params = {"weight": font.weight, "kind": kind, "tone": v["tone"], "size": size, "tilt": tilt, "depth": {"tape": 2, "paper": 4, "price": 12}[kind], "ready": ready, "leave": leave,
+              "box": {"x": round(bx, 1), "y": round(by, 1), "w": round(w, 1), "h": round(h, 1)}, "nose": round(nose, 1), "away": 1 if name == "below" else -1,
+              "pin": {"x": round(bx + nose * 0.55 + size * 0.12, 1), "y": round(by + h / 2 - string - h * 0.42, 1)}, "eye": {"x": round(bx + w / 2), "y": round(by + h / 2)},
+              "lines": [{k: l[k] for k in ("text", "left", "top")} for l in rows],
+              "texts": [{"group": "tag", "text": l["text"], "size": size, "baseline": l["baseline"], "tilt": tilt, "on": "accent" if v["tone"] == "accent" else None} for l in rows],
+              "read": {"tag": {"from": ready + (0.86 if kind == "price" else 0.1), "until": leave, "visible": 0.95}}}
+    where = "on the thing it names" if name == "on" else f"{name} the head" if name in ("above", "below") else f"at the {name} of the head"
+    return params, f"{kind} {where}, letters of {size} px in {len(lines)} line(s)"
+
+
+# ---------------------------------------------------------------- before-after
+
+def clip_info(project, clip, seconds):
+    """(width, height) of a clip of the project that lasts what the effect needs."""
+    path = project.dir / clip["src"]
+    if not path.is_file():
+        raise Problem(f'{clip["src"]} is not in the project: copy the clip into its assets/ first')
+    done = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height:format=duration", "-of", "json", str(path)], capture_output=True, text=True)
+    try:
+        read = json.loads(done.stdout)
+        w, h, lasts = read["streams"][0]["width"], read["streams"][0]["height"], float(read["format"]["duration"])
+    except (ValueError, KeyError, IndexError):
+        raise Problem(f'{clip["src"]} is not a video that can be read') from None
+    if clip["from"] + seconds > lasts + 0.02:
+        raise Problem(f'{clip["src"]} lasts {lasts:.1f} s and it is needed from {clip["from"]:g} to {clip["from"] + seconds:.1f} s')
+    x, y, cw, ch = clip["crop"] or (0, 0, w, h)
+    if x + cw > w or y + ch > h:
+        raise Problem(f'the "crop" of {clip["src"]} goes out of its picture, which is {w}x{h}')
+    return w, h, (x, y, cw, ch)
+
+
+def before_after(project, entry, record, v, shot):
+    limits, a, b, leave = record["limits"], entry["start"], entry["end"], leaving(project, entry, 0.25)
+    first, second = v["before"], v["after"]
+    if (first["src"], first["from"]) == (second["src"], second["from"]):
+        raise Problem("both sides are the same clip at the same second: a before and after needs a real clip of each state")
+    if first["label"].casefold() == second["label"].casefold():
+        raise Problem("both sides have the same name")
+    if v["box"] is not None:
+        x, y, w, h = v["box"]
+        x0, y0, x1, y1 = max(x, 40), max(y, SAFE[1]), min(x + w, W - 40), min(y + h, SAFE[3])
+        if shot.head and x0 < shot.head[2] and x1 > shot.head[0] and y0 < shot.head[3] and y1 > shot.head[1]:
+            raise Problem('"box" is over the speaker\'s head: choose a place clear of it')
+    elif shot.head:
+        zones = {n: z for n, z in free_zones(shot, "auto").items() if z[0] == 1080 - z[2]}
+        if not zones:
+            raise Problem(f"there is no place clear of the speaker ({heights(zones)})")
+        x0, y0, x1, y1 = max(zones.values(), key=lambda z: z[3] - z[1])
+        y1 = min(y1, y0 + (x1 - x0) * 1.05)
+    else:
+        x0, y0, x1, y1 = 60, 330, 1020, 1330
+    w, h = x1 - x0, y1 - y0
+    if w < limits["box"][0] or h < limits["box"][1]:
+        raise Problem(f'it has {w:.0f}x{h:.0f} px and needs {limits["box"][0]}x{limits["box"][1]} for the clips to be understood')
+    display, small, note, edge = project.font("--font-display", 700), project.font("--font-text", 600), 36, 14
+    strip = 74                                                   # under the clips, for whose they are
+    sw, sh = w - 2 * edge, h - edge - strip
+    ink = small.ink(v["source"])
+    if (ink[2] - ink[0]) * note > sw - 40:
+        raise Problem(f'"{v["source"]}" does not fit in one line of {sw:.0f} px: shorten it')
+    crops = []
+    for clip in (first, second):
+        cw, ch, (x, y, vw, vh) = clip_info(project, clip, b - a)
+        scale = max(sw / vw, sh / vh)
+        if scale > 2.2:
+            raise Problem(f'{clip["src"]} would be enlarged {scale:.1f} times: use a larger crop or a better copy')
+        left, top = sw / 2 - (x + vw / 2) * scale, sh / 2 - (y + vh / 2) * scale
+        left, top = min(0, max(sw - cw * scale, left)), min(0, max(sh - ch * scale, top))
+        crops.append({"left": round(left, 1), "top": round(top, 1), "width": round(cw * scale, 1), "height": round(ch * scale, 1)})
+    inks = [display.ink(c["label"]) for c in (first, second)]
+    size = next((s for s in range(limits["size"][1], limits["size"][0] - 1, -2) if max(i[2] - i[0] for i in inks) * s + 1.0 * s < sw / 2 - 40), None)
+    if not size:
+        raise Problem(f'"{first["label"]}" and "{second["label"]}" do not fit in letters of {limits["size"][0]} px, each on its half')
+    names, texts, tall = [], [], size * 1.32
+    high = x1 > BUTTONS[0] and y0 + edge + sh - 22 > BUTTONS[1]      # the names go up when the app's buttons are over the lower corner
+    for n, (clip, i) in enumerate(zip((first, second), inks)):
+        wide = (i[2] - i[0]) * size + size * 0.9
+        plate = {"left": round(22 if n == 0 else sw - 22 - wide, 1), "top": 22 if high else round(sh - 22 - tall, 1), "width": round(wide, 1), "height": round(tall, 1)}
+        base = (tall + display.cap * size) / 2
+        names.append({"text": clip["label"], "size": size, "left": round(size * 0.45 - i[0] * size, 1), "top": display.top(base, size), "plate": plate})
+        texts.append({"group": "names", "text": clip["label"], "size": size, "baseline": round(y0 + edge + plate["top"] + base), "font": "display", "on": "accent" if n else None})
+    base = edge + sh + (strip + small.cap * note) / 2
+    source = {"text": v["source"], "size": note, "left": round(w / 2 - (ink[0] + ink[2]) * note / 2, 1), "top": small.top(base, note)}
+    texts.append({"group": "source", "text": v["source"], "size": note, "baseline": round(y0 + base), "font": "text"})
+    # The first state is seen whole, then the second, and the comparison stays until the end.
+    room = leave - a - 0.4
+    sweep = a + 0.4 + room * 0.16
+    turn = sweep + min(0.85, room * 0.32)
+    still = turn + 0.42
+    if leave - still < 0.6:
+        raise Problem(f"it lasts {b - a:.1f} s and both sides are together for {leave - still:.1f} s: it needs 0.6 s, so give it more time")
+    params = {"weight": display.weight, "weightText": small.weight, "box": {"left": x0, "top": y0, "width": w, "height": h}, "depth": 24, "far": 7, "grip": 0.5,
+              "screen": {"left": edge, "top": edge, "width": w - 2 * edge, "height": round(sh, 1)}, "crops": crops, "names": names, "source": source,
+              "sweep": sweep, "settle": {"from": turn, "until": still}, "leave": leave, "clips": [{"src": c["src"], "from": c["from"]} for c in (first, second)],
+              "texts": texts, "read": {"names": {"from": still, "until": leave, "visible": 0.97}, "source": {"from": a + 0.45, "until": leave, "visible": 0.97}}}
+    return params, f"{w:.0f}x{h:.0f} px, names of {size} px, both sides together from {still:.2f} s"
+
+
+# ---------------------------------------------------------------- same-word
+
+def same_word(project, entry, record, v, shot):
+    limits, a, b, leave = record["limits"], entry["start"], entry["end"], leaving(project, entry, 0.2)
+    items, word = v["headlines"], v["word"]
+    if len({i["source"].casefold() for i in items}) < len(items):
+        raise Problem("two headlines are from the same outlet: the effect says that different ones are talking about it")
+    parts = []
+    for item in items:
+        found = re.search(rf"(?<!\w){re.escape(word)}(?!\w)[,.:;!?»”’']*", item["text"], re.I)
+        if not found:
+            raise Problem(f'the headline "{item["text"]}" does not have the word "{word}"')
+        parts.append((item["text"][:found.start()].strip(), found.group(), item["text"][found.end():].strip()))
+    display, small, zones = project.font("--font-display", 700), project.font("--font-text", 600), free_zones(shot, v["place"])
+    shapes, best = [display.ink(p[1]) for p in parts], None
+    up, down, broad = max(i[1] for i in shapes), max(0, *(i[3] for i in shapes)), max(i[2] - i[0] for i in shapes)
+
+    def rows(text, size, wide):
+        """The text in as few lines as fit, as even as they can be."""
+        if not text:
+            return []
+        for most in range(1, limits["lines"] + 1):
+            ways = [(max(i[2] - i[0] for i in inks), ls) for ls in splits(text, most) if len(ls) == most for inks in [[display.ink(l) for l in ls]]]
+            ways = [x for x in ways if x[0] * size <= wide]
+            if ways:
+                return min(ways)[1]
+        return None
+
+    pad, note = 40, 36
+    for name, (left, y0, right, y1) in zones.items():
+        w = right - left
+        for size in range(limits["size"][1], limits["size"][0] - 1, -2):
+            before, after = [rows(p[0], size, w - 2 * pad) for p in parts], [rows(p[2], size, w - 2 * pad) for p in parts]
+            if None in before or None in after:
+                continue
+            big = int(min(limits["word"][1], size * 2.3, (w - 2 * pad) / (broad + 0.5)))
+            pitch, most, least = size * 1.14, max(map(len, before)), max(map(len, after))
+            top = pad * 0.8 + note * 1.0 + 20                      # where the rule goes, under the outlet and the date
+            plate = (top + 26 + most * pitch + 6, (up + down + 0.42) * big)
+            h = plate[0] + plate[1] + 14 + least * pitch + pad * 0.75
+            if big >= limits["word"][0] and h + 22 <= y1 - y0:
+                if best is None or size > best["size"]:
+                    best = {"size": size, "big": big, "before": before, "after": after, "pitch": pitch, "most": most, "top": top, "plate": plate, "h": h, "w": w,
+                            "name": name.split()[0], "x": left, "y": y0 + 8 if name.startswith("below") else y1 - 14 - h}
+                break
+    if best is None:
+        raise Problem(f'the headlines do not fit in letters of {limits["size"][0]} px without covering the face ({heights(zones)})')
+    size, big, w, x, y, (py, ph) = best["size"], best["big"], best["w"], best["x"], best["y"], best["plate"]
+    said = [i["at"] for i in items]
+    if any(s is not None for s in said):
+        if None in said[1:]:
+            raise Problem('"at" goes in every headline after the first, or in none')
+        when = [a + 0.2] + said[1:]
+    else:
+        step = min(0.62, (leave - 0.8 - a - 0.2) / (len(items) - 1))
+        when = [a + 0.2 + step * i for i in range(len(items))]
+    gaps = np.diff([*when, leave])
+    if min(gaps[:-1]) < 1 / limits["perSecond"] - 0.002 or gaps[-1] < 0.7:
+        need = 0.2 + (len(items) - 1) / limits["perSecond"] + 0.7 + b - leave
+        raise Problem(f"{len(items)} headlines need at least {need:.1f} s, with {limits['perSecond']} changes per second at most and the last one still at the end")
+    cards, texts, read = [], [], {}
+    for n, (item, part, shape) in enumerate(zip(items, parts, shapes)):
+        tilt = (-1.0, 0.8, -0.6, 1.1, -0.8, 0.5)[n]
+        line = lambda text, font, s, left, base: {"text": text, "size": s, "left": round(left, 1), "top": font.top(base, s), "baseline": round(y + base)}
+        outlet, date = small.ink(item["source"]), small.ink(item["date"])
+        if (outlet[2] + date[2] - date[0]) * note + 40 > w - 2 * pad:
+            raise Problem(f'"{item["source"]}" and "{item["date"]}" do not fit in one line: shorten the date')
+        base = pad * 0.8 + small.cap * note
+        head = [line(item["source"], small, note, pad - outlet[0] * note, base), line(item["date"], small, note, w - pad - date[2] * note, base)]
+        lines = lambda ls, first: [line(t, display, size, w / 2 - size * (i[0] + i[2]) / 2, first + best["pitch"] * k) for k, t in enumerate(ls) for i in [display.ink(t)]]
+        over = lines(best["before"][n], py - 20 - display.ink("p")[3] * size * 0.7 - best["pitch"] * (len(best["before"][n]) - 1))
+        under = lines(best["after"][n], py + ph + 14 + display.cap * size * 1.12)
+        mark = line(part[1], display, big, w / 2 - big * (shape[0] + shape[2]) / 2, py + (0.21 + up) * big)
+        cards.append({"at": round(when[n], 3), "tilt": tilt, "head": head, "before": over, "word": mark, "after": under})
+        for l, extra in [*((l, {"font": "text"}) for l in head), *((l, {}) for l in over), (mark, {"on": "accent"}), *((l, {}) for l in under)]:
+            texts.append({"group": f"card-{n}", "text": l["text"], "size": l["size"], "baseline": l["baseline"], "tilt": tilt, "font": "display", **extra})
+        read[f"card-{n}"] = {"from": when[n] + 0.02, "until": (when[n + 1] - 0.12 if n + 1 < len(items) else leave), "visible": 0.97}
+    wide = (broad + 0.5) * big
+    params = {"weight": display.weight, "weightText": small.weight, "box": {"x": x, "y": round(y, 1), "w": w, "h": round(best["h"], 1)}, "pad": pad, "rule": round(best["top"], 1),
+              "mark": {"x": round((w - wide) / 2, 1), "y": round(py, 1), "w": round(wide, 1), "h": round(ph, 1)}, "depth": 6, "drop": 0.1, "away": 1 if best["name"] == "below" else -1,
+              "leave": leave, "cards": cards, "texts": texts, "read": read}
+    return params, f"{len(items)} headlines {best['name']} the head in letters of {size} px, the word in {big} px, a change every {min(gaps[:-1]):.2f} s"
+
+
+# ---------------------------------------------------------------- tier list
+
+def tier_list(project, entry, record, v, shot):
+    limits, a, b, fly, full = record["limits"], entry["start"], entry["end"], 0.4, v["place"] == "full"
+    leave = b if full else leaving(project, entry, 0.25)            # the whole frame comes and goes with a cut
+    items, names, ready = v["items"], v["levels"], a + 0.45
+    known = [n.casefold() for n in names]
+    for item in items:
+        if item["level"].casefold() not in known:
+            raise Problem(f'"{item["text"]}" goes to the level "{item["level"]}" and the board has {", ".join(names)}')
+    if items[0]["at"] < ready:
+        raise Problem(f'"{items[0]["text"]}" would fly at {items[0]["at"]:.2f} s, before the board is there: from {ready:.2f} s on')
+    for one, two in zip(items, items[1:]):
+        if two["at"] - one["at"] < fly - 0.001:
+            raise Problem(f'"{two["text"]}" would fly {two["at"] - one["at"]:.2f} s after the one before it, and each one needs {fly:.1f} s to land')
+    if items[-1]["at"] + fly > leave - 0.7:
+        raise Problem(f"the last one lands at {items[-1]['at'] + fly:.2f} s and the finished board has to be seen: it has to end at {items[-1]['at'] + fly + 0.7 + b - leave:.2f} s or later")
+    words = sum(len(t.split()) for t in [v["title"], v["opinion"], *(x["text"] for x in items)])
+    if leave - ready < READ * words:
+        raise Problem(f"it lasts {b - a:.1f} s and its {words} words need {READ * words + ready - a + b - leave:.1f} s to be read")
+    font, best = project.font("--font-display", 700), None
+    zones = {"full": (60, 236, 1020, BUTTONS[1] - 10)} if full else free_zones(shot, v["place"])
+    ink = {t: font.ink(t) for t in [v["title"], v["opinion"], *names, *(x["text"] for x in items)]}
+    broad = lambda t, size: (ink[t][2] - ink[t][0]) * size
+    pad, gap, small = 26, 10, 40
+    for name, (left, y0, right, y1) in zones.items():
+        w = right - left
+        tag = broad(v["opinion"], limits["size"][0]) + 36
+        head = small if broad(v["title"], small) + tag + 30 <= w - 2 * pad else limits["size"][0]
+        if broad(v["title"], head) + tag + 30 > w - 2 * pad:
+            continue
+        for size in range(limits["size"][1], limits["size"][0] - 1, -2):
+            row, tile = size * 1.86, max(size * 1.86, max(broad(n, size) for n in names) + size * 0.8)
+            used = [sum(broad(x["text"], size) + size * 0.8 + 12 for x in items if x["level"].casefold() == n) + 12 for n in known]
+            h = pad + 60 + 14 + len(names) * (row + gap) - gap + pad
+            if max(used) <= w - 2 * pad - tile - gap and h + 20 <= y1 - y0:
+                score = size + (8 if left == 1080 - right else 0) + (4 if name.startswith("below") else 0)
+                if best is None or score > best[0]:
+                    best = (score, size, name.split()[0], left, y0 + 8 if name.startswith("below") else y1 - 12 - h, w, h, row, tile, head, tag)
+                break
+    if best is None:
+        raise Problem(f"the board does not fit in letters of {limits['size'][0]} px" + ("" if full else f" without covering the face ({heights(zones)})"))
+    _, size, where, x, y, w, h, row, tile, head, tag = best
+    base = lambda size, tall: tall / 2 + font.cap * size / 2           # capitals in the middle of a box
+    line = lambda text, size, left, base: {"text": text, "size": size, "left": round(left - ink[text][0] * size, 1), "top": font.top(base, size)}
+    middle = lambda text, size, wide: (wide - broad(text, size)) / 2
+    texts, read, first = [], {}, pad + 60 + 14
+    texts.append({"group": "title", "text": v["title"], "size": head, "baseline": round(y + pad + base(head, 60))})
+    levels, taken = [], []
+    for i, text in enumerate(names):
+        top = first + i * (row + gap)
+        levels.append({"tile": {"x": pad, "y": round(top, 1), "w": round(tile, 1), "h": round(row, 1)}, "slot": {"x": round(pad + tile + gap, 1), "y": round(top, 1), "w": round(w - 2 * pad - tile - gap, 1), "h": round(row, 1)},
+                       "warm": round(100 - 78 * i / (len(names) - 1)), "name": line(text, size, middle(text, size, tile), base(size, row))})
+        texts.append({"group": "levels", "text": text, "size": size, "baseline": round(y + top + base(size, row)), **({"on": "accent"} if i == 0 else {})})
+        taken.append(pad + tile + gap + 12)
+    label = limits["size"][0]
+    texts.append({"group": "title", "text": v["opinion"], "size": label, "baseline": round(y + pad + base(label, 60)), "tilt": 2})
+    chips, tall = [], size * 1.5
+    for n, item in enumerate(items):
+        i = known.index(item["level"].casefold())
+        wide = broad(item["text"], size) + size * 0.8
+        cx, cy = taken[i], first + i * (row + gap) + (row - tall) / 2
+        taken[i] += wide + 12
+        start = (w / 2 + (-1) ** n * w * 0.2 - cx - wide / 2, (-tall - 60 if where == "above" else h + 60) - cy)     # from the side away from the face
+        chips.append({"x": round(cx, 1), "y": round(cy, 1), "w": round(wide, 1), "h": round(tall, 1), "level": i, "at": item["at"], "group": f"item-{n}", "turn": 16 * (-1) ** n, "push": round(2.4 * (0.5 - (cy + tall / 2) / h) * 2, 2),
+                      "from": {"x": round(start[0], 1), "y": round(start[1], 1)}, "line": line(item["text"], size, size * 0.4, base(size, tall))})
+        texts.append({"group": f"item-{n}", "text": item["text"], "size": size, "baseline": round(y + cy + base(size, tall))})
+        # An item flies over the ones between its side of the board and its level: those are read once the last of them has landed.
+        over = [x["at"] for x in items[n + 1:] if (known.index(x["level"].casefold()) - i) * (1 if where == "above" else -1) >= 0]
+        read[f"item-{n}"] = {"from": max([item["at"], *over]) + fly + 0.05, "until": leave, "visible": 0.97}
+    # And all of them fly over what is written on the board.
+    done = items[-1]["at"] + fly + 0.35
+    read["title"] = read["levels"] = {"from": done, "until": leave, "visible": 0.97}
+    params = {"weight": font.weight, "size": size, "depth": 20, "covers": "frame" if full else "part", "side": -1 if where == "above" else 1, "fly": fly, "ready": ready, "leave": leave,
+              "box": {"x": round(x, 1), "y": round(y, 1), "w": round(w, 1), "h": round(h, 1)}, "eye": {"x": 540, "y": round(y + h / 2)}, "title": line(v["title"], head, pad + 4, pad + base(head, 60)),
+              "label": {"x": round(w - pad - tag, 1), "y": pad, "w": round(tag, 1), "h": 60, "line": line(v["opinion"], label, 18, base(label, 60))},
+              "levels": levels, "items": chips, "texts": texts, "read": read}
+    where = "on the whole frame" if full else f"{where} the head"
+    return params, f"{len(items)} things in {len(names)} levels {where}, letters of {size} px"
+
+
 PLAN = {"word-behind": word_behind, "strike-replace": strike_replace, "real-chart": real_chart, "live-checklist": live_checklist, "stamp": ink_stamp,
-        "lights-out": lights_out, "color-punch": color_punch, "logo-link": logo_link}
+        "lights-out": lights_out, "color-punch": color_punch, "logo-link": logo_link, "marker": marker, "tag": tag, "same-word": same_word,
+        "before-after": before_after, "tier-list": tier_list}
 
 
 # ---------------------------------------------------------------- commands
@@ -1030,9 +1457,11 @@ def write(project, blocks):
         def layer(at, extra, z, track):
             style = f' style="z-index:{int(z)}"' if z is not None else ""
             inserts.append((at, wrap(name, f'<div id="{name}{"-front" if extra else ""}" class="clip fx-{record["id"]}" data-effect="{record["id"]}"{extra} data-start="{params["start"]:g}" '
-                                           f'data-duration="{params["end"] - params["start"]:.4g}" data-track-index="{track}"{style}>{files if extra else ""}</div>')))
+                                           f'data-duration="{params["end"] - params["start"]:.4g}" data-track-index="{track}"{style}>{files if extra else clips}</div>')))
         # HyperFrames only serves the files it reads in the page: a component cannot ask for one by itself.
         files = "".join(f'<img src="{escape(src)}" alt="">' for src in params.pop("files", []))
+        clips = "".join(f'<video id="{name}-clip-{i}" class="clip" src="{escape(c["src"])}" muted playsinline data-start="{params["start"]:g}" data-duration="{params["end"] - params["start"]:.4g}" '
+                        f'data-media-start="{c["from"]:g}" data-track-index="{15 + 2 * (n % 5) + i}"></video>' for i, c in enumerate(params.pop("clips", [])))
         if record["layer"] == "front":
             layer(project.root.close, "", z[0], 5 + n % 5)
         else:
