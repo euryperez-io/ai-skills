@@ -1,12 +1,16 @@
 """Offline tests of the effects. Run from the plugin:
 uv run -q --with numpy --with pillow --with uharfbuzz --with fonttools --with brotli --with scipy python -m unittest tests/test_effects.py
 Without those packages only the records and the components are tested."""
+import contextlib
+import io
 import json
 import re
 import sys
 import tempfile
 import unittest
+from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
+from unittest import mock
 
 SKILL = Path(__file__).resolve().parents[1] / "skills/edit-short-video"
 LIBRARY = SKILL / "assets/effects"
@@ -28,10 +32,21 @@ PAGE = """<!doctype html><html><head><style>:root{--accent:#E07A1F;--text:var(--
 </body></html>"""
 
 
+class Letters:
+    """A font in which every letter is half as wide as its size, for what does not depend on the brand's."""
+    weight, cap = 700, 0.7
+
+    def ink(self, text):
+        return 0, 0.7, 0.5 * len(text), 0.2
+
+    def top(self, base, size):
+        return base - size
+
+
 class Library(unittest.TestCase):
     def test_every_effect_is_complete_and_generic(self):
-        folders = [p for p in LIBRARY.iterdir() if p.is_dir()]
-        self.assertGreaterEqual(len(folders), 8)
+        folders = [p for p in LIBRARY.iterdir() if p.is_dir() and p.name[0] != "."]
+        self.assertGreaterEqual(len(folders), 13)
         plan = (SKILL / "scripts/effects.py").read_text().split("PLAN = ")[1].split("}")[0]
         for folder in folders:
             with self.subTest(folder.name):
@@ -43,7 +58,10 @@ class Library(unittest.TestCase):
                 self.assertIn(f'"{folder.name}"', plan)
                 code, style = (folder / "component.js").read_text(), (folder / "component.css").read_text()
                 self.assertIn(f'["{folder.name}"] = function', code)
-                self.assertIn("dataset.read", code)
+                if folder.name != "marker":                     # it writes no text: check-effect.py looks for its stroke
+                    self.assertIn("dataset.read", code)
+                moves = lambda first, last: set(re.findall(rf"fromTo\(([\w.]+), \{{[^{{}}]*autoAlpha: {first}[^{{}}]*\}}, \{{[^{{}}]*autoAlpha: {last}\b", code))
+                self.assertLessEqual(moves(1, 0), moves(0, 1), "what only leaves with autoAlpha is lost when the render rehearses the timeline: use opacity")
                 for banned in ("Math.random", "Date", "performance.now", "requestAnimationFrame", "setTimeout", "fetch(", "getBoundingClientRect"):
                     self.assertNotIn(banned, code)
                 self.assertNotRegex(style, r"animation|transition|@import")
@@ -53,6 +71,19 @@ class Library(unittest.TestCase):
                 self.assertNotRegex(code + style, r"font-family\s*:\s*[^v;]|fontFamily")
                 for rule in re.findall(r"(?m)^([^{}/]+)\{", style):
                     self.assertTrue(rule.startswith(f".fx-{folder.name}"), rule)
+
+
+    @unittest.skipIf(effects is None, "needs numpy, pillow, uharfbuzz and fonttools")
+    def test_the_list_says_which_ones_are_not_offered_like_the_others(self):
+        self.assertEqual({k: r["offer"] for k, r in effects.records().items() if "offer" in r},
+                         {"same-word": "only when the user asks for it", "tier-list": "only when the script sorts things into levels"})
+        out = io.StringIO()
+        with mock.patch("sys.argv", ["effects.py", "list"]), contextlib.redirect_stdout(out):
+            effects.main()
+        shown = {block.split(":")[0]: block for block in re.split(r"\n(?=\S)", out.getvalue())}
+        self.assertEqual(set(shown), set(effects.records()))
+        self.assertIn("offer: only when the user asks for it", shown["same-word"])
+        self.assertNotIn("offer:", shown["marker"] + shown["tag"] + shown["before-after"])
 
 
 @unittest.skipIf(effects is None, "needs numpy, pillow, uharfbuzz and fonttools")
@@ -66,6 +97,12 @@ class Placing(unittest.TestCase):
 
     def values(self, effect, **given):
         return effects.values_of(self.library[effect], given)
+
+    def check(self):
+        spec = spec_from_file_location("check_effect", SKILL / "scripts/check-effect.py")
+        module = module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module
 
     def refuses(self, reason, run, *args, **kwargs):
         with self.assertRaises(Problem) as caught:
@@ -95,6 +132,24 @@ class Placing(unittest.TestCase):
         self.refuses("each logo is", self.values, "logo-link", logos=[logos[0], {**logos[1], "base": "red"}])
         self.refuses("pixels of the canvas", self.values, "stamp", text="NO", on=[900, 100, 400, 200])
         self.assertEqual(effects.texts_of(self.library["logo-link"], self.values("logo-link", logos=logos)), "Crumb TheoryMill")
+
+    def test_headlines_clips_and_ranked_things_are_checked(self):
+        news = [{"text": f"Sourdough is back in town {n}", "source": f"Outlet {n}", "date": "3 May 2026"} for n in range(4)]
+        self.assertEqual(self.values("same-word", word="Sourdough", headlines=news)["headlines"][0]["at"], None)
+        self.refuses("from 4 to 6 headlines", self.values, "same-word", word="Sourdough", headlines=news[:3])
+        self.refuses("each headline is", self.values, "same-word", word="Sourdough", headlines=[{"text": "Sourdough is back", "source": "Outlet"}, *news[1:]])
+        clip = {"src": "assets/old.mp4", "label": "Old oven"}
+        given = {"before": clip, "after": {**clip, "label": "New oven", "from": 2, "crop": [0, 0, 640, 480]}, "source": "Clips: Crumb Theory"}
+        self.assertEqual(self.values("before-after", **given)["before"]["from"], 0)
+        self.refuses('"source" is missing', self.values, "before-after", before=clip, after=clip)
+        self.refuses('"after" is', self.values, "before-after", **{**given, "after": {**clip, "crop": [0, 0, 0, 480]}})
+        items = [{"text": t, "level": "A", "at": n} for n, t in enumerate(("Rye", "Spelt", "Corn"))]
+        board = self.values("tier-list", title="For a weekday loaf", opinion="Opinion", items=items)
+        self.assertEqual(board["levels"], ["S", "A", "B", "C"])
+        self.assertEqual(effects.texts_of(self.library["tier-list"], board), "For a weekday loafOpinionSABCRyeSpeltCorn")
+        self.refuses('"opinion" is missing', self.values, "tier-list", title="For a weekday loaf", items=items)
+        self.refuses("go in order", self.values, "tier-list", title="For a weekday loaf", opinion="Opinion", items=items[::-1])
+        self.refuses("same name twice", self.values, "tier-list", title="For a weekday loaf", opinion="Opinion", items=items, levels=["S", "s", "B"])
 
     def test_text_keeps_its_accents_as_single_letters(self):
         self.assertEqual(self.values("word-behind", text="  CAN\u0303O\u0301N ")["text"], "CA\u00d1\u00d3N")
@@ -160,6 +215,69 @@ class Placing(unittest.TestCase):
         self.assertIn('style="z-index:3"><img src="a&amp;b.svg" alt=""></div>', page)
         self.assertEqual(Project(self.dir).clean, PAGE)
 
+    def test_the_clips_of_an_effect_go_in_its_layer(self):
+        project = Project(self.dir)
+        entry = {"id": "ovens", "effect": "before-after", "start": 3.0, "end": 6.0, "asked": "x"}
+        shot = type("Shot", (), dict(zip(("camera", "cutout"), project.layers(entry))))
+        effects.write(project, [(entry, self.library["before-after"], {"start": 3.0, "end": 6.0, "clips": [{"src": "old.mp4", "from": 0}, {"src": "new.mp4", "from": 2.5}]}, shot)])
+        page = (self.dir / "index.html").read_text()
+        self.assertIn('<video id="ovens-clip-1" class="clip" src="new.mp4" muted playsinline data-start="3" data-duration="3" data-media-start="2.5"', page)
+        self.assertEqual(self.check().placed(Project(self.dir))["ovens"][0], "before-after")
+        self.assertEqual(Project(self.dir).clean, PAGE)
+
+    def test_headlines_have_the_word_and_an_outlet_each(self):
+        project, record, entry = Project(self.dir), self.library["same-word"], {"start": 3.0, "end": 6.0}
+        news = [{"text": f"Sourdough is back in town {n}", "source": f"Outlet {n}", "date": "3 May 2026"} for n in range(4)]
+        run = lambda items, word="Sourdough": effects.same_word(project, entry, record, self.values("same-word", word=word, headlines=items), None)
+        self.refuses("from the same outlet", run, [*news[:3], {**news[3], "source": "outlet 0"}])
+        self.refuses('does not have the word "Sour"', run, news, "Sour")
+
+    def test_a_board_only_takes_its_levels_and_is_seen_finished(self):
+        project, record, entry = Project(self.dir), self.library["tier-list"], {"start": 3.0, "end": 8.0}
+        def run(*items):
+            items = [{"text": t, "level": l, "at": at} for t, l, at in items]
+            return effects.tier_list(project, entry, record, self.values("tier-list", title="For a weekday loaf", opinion="Opinion", items=items), None)
+        self.refuses("the board has S, A, B, C", run, ("Rye", "S", 4), ("Spelt", "E", 5), ("Corn", "A", 6))
+        self.refuses("before the board is there", run, ("Rye", "S", 3.2), ("Spelt", "B", 5), ("Corn", "A", 6))
+        self.refuses("to land", run, ("Rye", "S", 4), ("Spelt", "B", 4.2), ("Corn", "A", 6))
+        self.refuses("the finished board has to be seen", run, ("Rye", "S", 4), ("Spelt", "B", 5), ("Corn", "A", 7.5))
+        project.font = lambda *_: Letters()
+        read = run(("Rye", "S", 4), ("Spelt", "C", 5), ("Corn", "B", 6))[0]["read"]
+        self.assertEqual([round(read[f"item-{n}"]["from"], 2) for n in range(3)], [4.45, 6.45, 6.45], "Corn flies over Spelt, not over Rye")
+
+    def test_a_tilt_to_either_side_gives_the_same_room(self):
+        font = Letters()
+        lean = lambda tilt: [l["lean"] for l in self.check().letters("tag", {"texts": [{"group": "tag", "text": "Ñu", "size": 100, "baseline": 500, "tilt": tilt}]}, (font, font))]
+        self.assertEqual(lean(-3), lean(3))
+        self.assertGreater(min(lean(-3)), 0)
+
+    def test_a_before_and_after_needs_two_states(self):
+        project, record, entry = Project(self.dir), self.library["before-after"], {"start": 3.0, "end": 6.0}
+        old, new = {"src": "old.mp4", "label": "Old oven"}, {"src": "new.mp4", "label": "New oven"}
+        run = lambda a, b: effects.before_after(project, entry, record, self.values("before-after", before=a, after=b, source="Clips: Crumb Theory"), None)
+        self.refuses("the same clip at the same second", run, old, {**old, "label": "New oven"})
+        self.refuses("the same name", run, old, {**new, "label": "old oven"})
+        self.refuses("is not in the project", effects.clip_info, project, {**old, "from": 0, "crop": None}, 3)
+
+    def test_the_marker_never_goes_on_a_person_nor_over_what_it_marks(self):
+        project, record, entry = Project(self.dir), self.library["marker"], {"start": 3.0, "end": 6.0}
+        shot = type("Shot", (), {"head": (380, 600, 700, 1000)})
+        self.refuses("never on a person", effects.marker, project, entry, record, self.values("marker", on=[400, 700, 200, 80]), shot)
+        check, plain = self.check(), np.full((H, W, 3), 240, np.uint8)
+        loop = [[x, y, 14] for x, y in [(x, 280) for x in range(180, 520, 20)] + [(x, 400) for x in range(180, 520, 20)]]
+        p = {"marks": {"on": [200, 300, 300, 70], "from": 1.0}, "leave": 2.0, "strokes": [{"points": loop}]}
+
+        def found(real):
+            problems = []
+            check.check_stroke(p, {"all": [1.5]}, {"plain": {1.5: plain}, "real": {1.5: real}}, problems)
+            return " ".join(problems)
+        drawn = plain.copy()
+        drawn[272:288, 170:510] = drawn[392:408, 170:510] = (224, 122, 31)
+        self.assertEqual(found(drawn), "")
+        self.assertIn("only 0% of the mark", found(plain))
+        drawn[320:350, 200:500] = (224, 122, 31)
+        self.assertIn("hides", found(drawn))
+
     def test_a_stamp_needs_one_thing_to_judge(self):
         project, record = Project(self.dir), self.library["stamp"]
         entry = {"start": 3.0, "end": 6.0}
@@ -198,10 +316,7 @@ class Placing(unittest.TestCase):
         self.assertEqual(len(Tree(PAGE).nodes), 10)
 
     def test_a_shadow_on_the_face_is_not_covering_it(self):
-        from importlib.util import module_from_spec, spec_from_file_location
-        spec = spec_from_file_location("check_effect", SKILL / "scripts/check-effect.py")
-        check = module_from_spec(spec)
-        spec.loader.exec_module(check)
+        check = self.check()
 
         class Seen:
             def boxes(self, shot):

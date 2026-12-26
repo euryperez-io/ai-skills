@@ -1,0 +1,21 @@
+{
+  "id": "marker",
+  "version": 1,
+  "name": "Marker",
+  "what": "A marker pen comes in, circles, underlines or points at something that is already on screen, and leaves its ink on it.",
+  "moments": ["demo", "proof", "detail"],
+  "use": "The voice names one thing among several on screen (a button, a row, a figure, a word of a capture) and the eye has to go to it.",
+  "avoid": "Circling a face or a person, marking everything, a figure that already stands alone, and pointing at something that moves.",
+  "layer": "front",
+  "needs": [],
+  "layouts": ["around", "split", "scene", "full-screen"],
+  "values": {
+    "on": {"type": "box", "required": true, "help": "[x, y, width, height] of what gets the mark, in pixels of the canvas: the word or the button itself, without its margins"},
+    "shape": {"type": "choice", "options": ["circle", "underline", "arrow"], "default": "circle", "help": "a loop around it, two strokes under it, or an arrow that ends at its side"},
+    "at": {"type": "seconds", "help": "when the pen touches, in the video's time; by default as soon as it comes in"},
+    "tone": {"type": "choice", "options": ["accent", "light"], "default": "accent", "help": "the ink: the brand's accent or its light color"}
+  },
+  "limits": {"seconds": [1.2, 5], "box": [40, 30, 860, 560], "perVideo": 3},
+  "sound": "the squeak of a marker while it draws, no longer than the stroke",
+  "alternatives": ["shape underline, when a loop has no room", "a closer crop of the capture, so what matters is alone on screen", "the word in the subtitle, in the accent color"]
+}

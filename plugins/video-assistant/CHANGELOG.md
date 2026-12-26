@@ -2,6 +2,18 @@
 
 All notable changes to the video-assistant plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.21.0] - 2026-12-26
+
+### Added
+
+- Five more effects in `edit-short-video/assets/effects/`: a pen that circles, underlines or points at something on screen (`marker`), two real clips of the same thing under one curtain (`before-after`), a board where things fly to their level and that says it is an opinion (`tier-list`), real headlines that pile up around the word they share (`same-word`) and a term, a name or a price on a strip of tape, a note or a price tag (`tag`). `same-word` is never proposed, only used when the user asks for it, and `tier-list` is proposed only when the script sorts things into levels: their records say so in `offer`, which `effects.py list` shows.
+- `check-effect.py` also fails when the pen's stroke cannot be seen or a clip did not load.
+
+### Fixed
+
+- `check-effect.py` takes its frames after running the timeline to its end and back, as the render does. An element that comes back hidden from that run passed the check and was missing from the video.
+- `check-effect.py` could fail a short text on a tilted plate as if the browser had drawn another font.
+
 ## [1.20.0] - 2026-12-26
 
 ### Added

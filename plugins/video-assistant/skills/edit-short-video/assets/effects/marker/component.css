@@ -1,0 +1,14 @@
+.fx-marker{font-variant-ligatures:none;position:absolute;inset:0;perspective:1500px}
+.fx-marker div{position:absolute}
+.fx-marker svg{position:absolute;inset:0;width:1080px;height:1920px;overflow:visible}
+.fx-marker .fall{fill:#000;opacity:.42;filter:blur(5px)}
+.fx-marker .ink{fill:var(--fx-ink)}
+.fx-marker .deep{fill:none;stroke:#000;stroke-opacity:.2;stroke-linecap:round}
+.fx-marker .wet{fill:none;stroke:#fff;stroke-opacity:.42;stroke-linecap:round}
+.fx-marker .cut{fill:none;stroke:#fff;stroke-linecap:round;stroke-linejoin:round}
+.fx-marker .pen,.fx-marker .shade{width:0;height:0}
+.fx-marker .shade div{background:#000;filter:blur(12px);opacity:.5}
+.fx-marker .nib{background:linear-gradient(90deg,color-mix(in srgb,var(--fx-ink) 70%,#000),var(--fx-ink) 45%,color-mix(in srgb,var(--fx-ink) 60%,#000))}
+.fx-marker .collar{background:linear-gradient(90deg,color-mix(in srgb,var(--mid) 45%,#000),color-mix(in srgb,var(--mid) 60%,#fff) 32%,var(--mid) 55%,color-mix(in srgb,var(--mid) 40%,#000))}
+.fx-marker .barrel{background:linear-gradient(90deg,color-mix(in srgb,var(--light) 55%,#000),#fff 30%,var(--light) 52%,color-mix(in srgb,var(--light) 50%,#000))}
+.fx-marker .band{background:linear-gradient(90deg,color-mix(in srgb,var(--fx-ink) 55%,#000),color-mix(in srgb,var(--fx-ink) 55%,#fff) 30%,var(--fx-ink) 55%,color-mix(in srgb,var(--fx-ink) 45%,#000))}
