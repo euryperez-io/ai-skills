@@ -1,0 +1,18 @@
+{
+  "id": "logo-link",
+  "version": 1,
+  "name": "Brands joined",
+  "what": "The official logos of two to five brands arrive on solid cards around the speaker, each when it is named, and a lit cable joins them, behind the head when they are at its sides.",
+  "moments": ["hook", "comparison", "integration"],
+  "use": "A sentence that names two or more brands or products and what matters is that they go together, or face each other.",
+  "avoid": "Only one brand is named, a relation between them that the piece's sources do not hold, a logo redrawn or in other colors, and a logo as decoration.",
+  "layer": "around",
+  "needs": ["camera", "cutout"],
+  "layouts": ["full-camera", "around"],
+  "values": {
+    "logos": {"type": "logos", "min": 2, "max": 5, "required": true, "help": "[{\"name\": \"Crumb Theory\", \"src\": \"assets/logos/crumb.svg\", \"base\": \"light\", \"at\": 0.9}, ...]: the brand's own file, whether its card is light or dark, and the second when it is named"}
+  },
+  "limits": {"seconds": [1.8, 7], "card": [168, 268], "name": [34, 46], "perVideo": 1},
+  "sound": "a soft tap for each card and a short electric rise when the cable joins them",
+  "alternatives": ["fewer logos", "a wider shot, with more space at the sides or above the head", "the logos on a scene of their own, without the speaker"]
+}

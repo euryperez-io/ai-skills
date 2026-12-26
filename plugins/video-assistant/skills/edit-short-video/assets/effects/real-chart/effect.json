@@ -4,7 +4,7 @@
   "name": "Chart with real figures",
   "what": "Two to five figures as lit columns on a studio floor, drawn to scale from zero, with the one that matters in the accent color and the source on screen.",
   "moments": ["proof", "comparison", "growth"],
-  "use": "Only when the user asks for a chart or the figures have no other image; never proposed by default. Figures the script says and the piece's sources hold, compared in the same unit.",
+  "use": "The voice gives figures that are understood better side by side, in the same unit, and the piece's sources hold them.",
   "avoid": "Replacing an approved scene or metaphor, taking off the screen a figure the voice says, a figure on its own, figures in different units, estimates presented as data, and figures so far apart that the small one cannot be seen.",
   "layer": "front",
   "needs": [],

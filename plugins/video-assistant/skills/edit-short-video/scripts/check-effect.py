@@ -15,6 +15,7 @@ It takes frames of the whole composition and of versions of it that isolate one 
 - contrast: a letter does not stand out from what surrounds it: 3 to 1 in large text (24 px bold on a phone, 48 px here)
   and 4.5 to 1 in the rest; the brand's text on its accent passes with the contrast the brand gives it, and it is said;
 - zones: a letter to read falls where the app puts its own (outside x 60-1020 and y 210-1400, or in the button column);
+- logo: a logo did not load or has the color of its card;
 - scale: the columns of a chart are not proportional to their figures from zero;
 - cutout: the speaker's cutout jumps, leaves out part of the head or does not match the camera;
 - edited: the effect was changed by hand, or effects.json was changed and not placed again.
@@ -23,6 +24,7 @@ Exit code 0 when all pass, 1 when one fails, 2 when something could not be read.
 """
 import argparse
 import json
+import math
 import re
 import sys
 
@@ -41,8 +43,10 @@ COLORS = [COLORS[n * 23 % len(COLORS)] for n in range(len(COLORS))]
 
 # Every letter to read in a flat color of its own, without light, shadow or filters.
 PAINT = """
+const counts = {};
 for (const layer of document.querySelectorAll("[data-effect]")) {
-  let n = 0;
+  const own = layer.dataset.part || layer.id;                  // an effect with two layers keeps counting in the second
+  let n = counts[own] || 0;
   for (const line of layer.querySelectorAll("[data-read]")) {
     line.style.setProperty("background-image", "none", "important");
     line.style.setProperty("text-shadow", "none", "important");
@@ -53,9 +57,10 @@ for (const layer of document.querySelectorAll("[data-effect]")) {
       n++;
     }
   }
+  counts[own] = n;
 }"""
 # Only those letters, on black: what they would look like with nothing over them.
-ALONE = "[data-effect]{background:#000!important;box-shadow:none!important}[data-effect] *{visibility:hidden!important;filter:none!important;mix-blend-mode:normal!important}" \
+ALONE = "[data-effect]{background:#000!important;box-shadow:none!important}[data-part]{background:transparent!important}[data-effect] *{visibility:hidden!important;filter:none!important;mix-blend-mode:normal!important}" \
         "[data-effect] [data-read],[data-effect] [data-read] *{visibility:visible!important}html,body{background:#000!important}"
 FLAT = "[data-effect] *{filter:none!important}"
 LOOSE = "*{overflow:visible!important;clip-path:none!important;mask:none!important;-webkit-mask:none!important}"
@@ -78,6 +83,8 @@ def letters_of(effect, p):
         return [("behind", l["text"], p["size"], l) for l in p["lines"]]
     if effect == "strike-replace":
         return [(k, l["text"], p[k]["size"], l) for k in ("old", "new") for l in p[k]["lines"]]
+    if "texts" in p:
+        return [(x["group"], x["text"], x["size"], x) for x in p["texts"]]
     rows = [("title", l["text"], p["title"]["size"], l) for l in p["title"]["lines"]]
     rows += [("source", l["text"], p["source"]["size"], l) for l in p["source"]["lines"]]
     for i, bar in enumerate(p["bars"]):
@@ -89,13 +96,14 @@ def letters_of(effect, p):
 def letters(effect, p, fonts):
     out = []
     for line, (group, text, size, row) in enumerate(letters_of(effect, p)):
-        plain = group == "source" or group.startswith("label")
-        ink = fonts[plain].ink(text)
+        plain = row["font"] == "text" if "font" in row else group == "source" or group.startswith("label")
+        ink, lean = fonts[plain].ink(text), math.sin(math.radians(row.get("tilt") or 0))
         for c in text:
             if c.strip():
                 own = fonts[plain].ink(c)
                 code = len(out) % len(COLORS)
                 out.append({"char": c, "group": group, "line": line, "text": text, "size": size, "baseline": row["baseline"], "wide": (ink[2] - ink[0]) * size, "own": (own[2] - own[0]) * size,
+                            "lean": (own[1] + own[3]) * size * lean, "accent": effect == "strike-replace" and group == "new" or row.get("on") == "accent",
                             "code": code, "color": COLORS[code]})
     return out
 
@@ -178,7 +186,7 @@ def check_text(effect, p, times, frames, brand, fonts, problems, notes):
             face, ring = np.median(luminance(real[y0:y1, x0:x1][seen])), luminance(real[box][around])
             ratio = float(np.percentile(contrast(face, ring), 25))
             needed = 3 if letter["size"] >= 48 else 4.5
-            if effect == "strike-replace" and letter["group"] == "new" and brand < 3.6:
+            if letter["accent"] and brand < 3.6:
                 needed = 0.8 * brand
                 notes.add(f"the brand's text on its accent has a contrast of {brand:.1f}: it passes because the brand sets it, in letters of {letter['size']} px")
             worst[letter["group"]] = min(worst.get(letter["group"], 99), ratio)
@@ -189,16 +197,21 @@ def check_text(effect, p, times, frames, brand, fonts, problems, notes):
             wide, high = max(f[1] for f in found) - min(f[0] for f in found), np.median([f[2] for f in found])
             whole = sum(l["line"] == letter["line"] for l in reading) == len(found)
             scale = wide / letter["wide"]
-            drift = sum(max(0, abs(f[1] - f[0] - f[3]["own"] * scale) - 2.5) for f in found) / sum(f[3]["own"] for f in found)      # 0.01 with the font it was measured in
+            drift = sum(max(0, max(gap := f[1] - f[0] - f[3]["own"] * scale, -gap) - 2.5 - f[3]["lean"]) for f in found) / sum(f[3]["own"] for f in found)      # 0.01 with the font it was measured in
             if whole and (abs(scale - 1) > 0.05 and abs(wide - letter["wide"]) > 10 or drift > 0.03) or abs(high - letter["baseline"]) > 0.16 * letter["size"] + 12:
                 fail("cut", letter, t, "is not as wide or as high as it was measured: the browser is drawing another font")
     return min(worst.values(), default=0)
 
 
-def check_face(p, effect, times, frames, faces, problems):
+def gray(shot, contrast=1):
+    """What the browser draws with grayscale(1) contrast(contrast)."""
+    level = (shot @ np.array([0.2126, 0.7152, 0.0722]) - 127.5) * contrast + 127.5
+    return np.repeat(np.clip(level, 0, 255).astype(np.uint8)[..., None], 3, axis=2)
+
+
+def check_face(p, behind, times, frames, faces, problems):
     if p.get("covers") == "frame":
         return
-    behind = effect == "word-behind"
     for t in times["all"]:
         plain, real = frames["plain"][t], frames["real"][t]
         found = faces.boxes(plain)
@@ -210,6 +223,12 @@ def check_face(p, effect, times, frames, faces, problems):
         zone[top:chin, x0:x1] = body[top:chin, x0:x1]
         if behind:                                              # the soft edge of the cutout lets the new background through
             zone = ndimage.binary_erosion(zone, iterations=5)
+        if p.get("speaker") == "gray":                          # an effect that takes the color out of the speaker: what is left has to be them
+            full = p["start"] + 0.3 <= t <= p["leave"]
+            if full and np.ptp(real.astype(np.int16), axis=2)[zone].mean() > 12:
+                problems.append(f"face: at {t:.2f} s the speaker should be in black and white and is not")
+                return
+            plain, real = gray(plain, p["contrast"] if full else 1), gray(real)
         left = (real + 4.0) / (plain + 4.0)                         # what is left of each channel: a soft shadow takes as much from all
         shadow = (left.min(axis=2) > 0.55) & (left.max(axis=2) < 1.02) & (np.ptp(left, axis=2) < 0.14)
         changed = (np.abs(real.astype(np.int16) - plain).max(axis=2) > 26) & zone & ~shadow
@@ -230,6 +249,16 @@ def check_bars(p, shot, problems):
         right = heights[tallest] * bar["value"] / p["bars"][tallest]["value"]
         if abs(height - right) > max(2, 0.01 * heights[tallest]):
             problems.append(f'scale: the column of {bar["figure"]["text"]} is {height} px tall and its figure asks for {right:.0f}')
+
+
+def check_marks(p, times, frames, problems):
+    """A logo that did not load, or that has the color of its card, cannot be seen."""
+    for mark, card in zip(p["marks"], p["cards"]):
+        t = min(times["read"], key=lambda t: abs(t - (p["linked"] + p["leave"]) / 2))
+        area = luminance(frames["real"][t][mark["y"]:mark["y"] + mark["h"], mark["x"]:mark["x"] + mark["w"]])
+        stands = contrast(area, np.median(luminance(frames["real"][t][mark["y"] - 8:mark["y"] - 3, mark["x"]:mark["x"] + mark["w"]]))) >= 2
+        if stands.mean() < 0.03:
+            problems.append(f'logo: the one of {mark["name"]} cannot be seen on its {card["base"]} card: use the other "base", or the version of the logo made for it')
 
 
 def sheet(path, rows):
@@ -301,14 +330,16 @@ def main():
             if not copy.is_file() or copy.read_bytes() != (LIBRARY / effect / f"component.{ext}").read_bytes():
                 problems.append(f"edited: {copy.relative_to(project.dir)} is not the plugin's component: place the effects again")
         least = check_text(effect, p, times[name], frames, brand, fonts, problems, notes)
-        check_face(p, effect, times[name], frames, faces, problems)
+        check_face(p, library[effect]["layer"] != "front", times[name], frames, faces, problems)
         if effect == "real-chart":
             check_bars(p, frames["bars"][max(times[name]["read"])], problems)
-        if library[effect]["layer"] == "behind":
-            problems += [f"cutout: {x}" for x in effects.cutout_of(project, p, frames, faces, times[name]["read"])]
+        if "marks" in p:
+            check_marks(p, times[name], frames, problems)
+        if library[effect]["layer"] != "front":
+            problems += [f"cutout: {x}" for x in effects.cutout_of(project, p, frames, faces, times[name]["read"] or times[name]["all"])]
         shown = times[name]["all"]
         rows.append((name, [frames["real"][shown[round(i)]] for i in np.linspace(0, len(shown) - 1, min(8, len(shown)))], problems))
-        print(f"{'FAIL' if problems else 'ok  '} {name} ({effect})" + ("" if problems else f": lowest contrast {least:.1f}"))
+        print(f"{'FAIL' if problems else 'ok  '} {name} ({effect})" + (f": lowest contrast {least:.1f}" if least and not problems else ""))
         for text in problems:
             print(f"     {text}")
         for text in sorted(notes):

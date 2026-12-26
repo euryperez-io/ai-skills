@@ -31,7 +31,7 @@ PAGE = """<!doctype html><html><head><style>:root{--accent:#E07A1F;--text:var(--
 class Library(unittest.TestCase):
     def test_every_effect_is_complete_and_generic(self):
         folders = [p for p in LIBRARY.iterdir() if p.is_dir()]
-        self.assertGreaterEqual(len(folders), 3)
+        self.assertGreaterEqual(len(folders), 8)
         plan = (SKILL / "scripts/effects.py").read_text().split("PLAN = ")[1].split("}")[0]
         for folder in folders:
             with self.subTest(folder.name):
@@ -39,7 +39,7 @@ class Library(unittest.TestCase):
                 self.assertEqual(record["id"], folder.name)
                 for key in ("what", "moments", "use", "avoid", "layouts", "values", "limits", "sound", "alternatives"):
                     self.assertTrue(record[key], key)
-                self.assertIn(record["layer"], ("behind", "front"))
+                self.assertIn(record["layer"], ("behind", "front", "around"))
                 self.assertIn(f'"{folder.name}"', plan)
                 code, style = (folder / "component.js").read_text(), (folder / "component.css").read_text()
                 self.assertIn(f'["{folder.name}"] = function', code)
@@ -47,6 +47,7 @@ class Library(unittest.TestCase):
                 for banned in ("Math.random", "Date", "performance.now", "requestAnimationFrame", "setTimeout", "fetch(", "getBoundingClientRect"):
                     self.assertNotIn(banned, code)
                 self.assertNotRegex(style, r"animation|transition|@import")
+                self.assertIn(f".fx-{folder.name}{{font-variant-ligatures:none;", style, "a joined fi has no i of its own")
                 for color in re.findall(r"#[0-9a-fA-F]{3,8}\b", code + style):
                     self.assertIn(color, ("#fff", "#000"), "colors come from the brand tokens")
                 self.assertNotRegex(code + style, r"font-family\s*:\s*[^v;]|fontFamily")
@@ -81,6 +82,20 @@ class Placing(unittest.TestCase):
         self.refuses("from zero up", self.values, "real-chart", title="Loaves", source="Sales", bars=[bars[0], {"label": "July", "value": -1}])
         self.refuses("from 2 to 5 columns", self.values, "real-chart", title="Loaves", source="Sales", bars=bars[:1])
 
+    def test_steps_logos_and_boxes_are_checked(self):
+        steps = [{"text": "Weigh the flour", "at": 2.0}, {"text": "Feed the starter", "at": 3.0}]
+        self.assertEqual(self.values("live-checklist", items=steps)["items"], steps)
+        self.refuses("from 2 to 5", self.values, "live-checklist", items=steps[:1])
+        self.refuses("second of the video", self.values, "live-checklist", items=[steps[0], {"text": "Bake"}])
+        self.refuses("go in order", self.values, "live-checklist", items=steps[::-1])
+        self.assertIsNone(self.values("color-punch", text="BREAD")["lines"])
+        self.assertEqual(self.values("color-punch", text="BREAD", lines=[{"text": "No rush"}])["lines"], [{"text": "No rush", "at": None}])
+        logos = [{"name": "Crumb Theory", "src": "crumb.svg"}, {"name": "Mill", "src": "mill.svg", "base": "dark"}]
+        self.assertEqual([x["base"] for x in self.values("logo-link", logos=logos)["logos"]], ["light", "dark"])
+        self.refuses("each logo is", self.values, "logo-link", logos=[logos[0], {**logos[1], "base": "red"}])
+        self.refuses("pixels of the canvas", self.values, "stamp", text="NO", on=[900, 100, 400, 200])
+        self.assertEqual(effects.texts_of(self.library["logo-link"], self.values("logo-link", logos=logos)), "Crumb TheoryMill")
+
     def test_text_keeps_its_accents_as_single_letters(self):
         self.assertEqual(self.values("word-behind", text="  CAN\u0303O\u0301N ")["text"], "CA\u00d1\u00d3N")
 
@@ -94,7 +109,9 @@ class Placing(unittest.TestCase):
         project = Project(self.dir)
         camera, cutout = project.layers({"start": 3, "end": 5})
         self.assertEqual((camera.attrs["id"], cutout.attrs["id"]), ("a-roll", "cut-01"))
-        self.assertTrue(project.clean[project.behind(camera, cutout):].startswith('<video id="cut-01"'))
+        under, over = project.around(camera, cutout)
+        self.assertTrue(project.clean[under:].startswith('<video id="cut-01"'))
+        self.assertTrue(project.clean[under:over].endswith("</video>"))
         self.assertIsNone(project.layers({"start": 9, "end": 12})[1])
         self.assertTrue(project.clean[project.root.close:].startswith("</div>\n<script>"))
         self.assertEqual(project.color("--text"), (255, 248, 236))
@@ -111,8 +128,9 @@ class Placing(unittest.TestCase):
 
     def test_an_effect_that_ends_with_the_piece_stays_to_the_last_frame(self):
         project = Project(self.dir)
-        self.assertEqual(effects.leaving(project, project.end, 0.34), project.end)
-        self.assertAlmostEqual(effects.leaving(project, project.end - 1, 0.34), project.end - 1.34)
+        self.assertEqual(effects.leaving(project, {"end": project.end}, 0.34), project.end)
+        self.assertEqual(effects.leaving(project, {"end": 9.0, "cut": True}, 0.34), 9.0)
+        self.assertAlmostEqual(effects.leaving(project, {"end": project.end - 1}, 0.34), project.end - 1.34)
 
     def test_writing_and_clearing_leave_the_page_as_it_was(self):
         project = Project(self.dir)
@@ -129,6 +147,34 @@ class Placing(unittest.TestCase):
         self.assertEqual(Project(self.dir).clean, PAGE)
         effects.write(Project(self.dir), [])
         self.assertEqual((self.dir / "index.html").read_text(), PAGE)
+
+    def test_an_effect_on_both_sides_of_the_speaker_has_two_layers(self):
+        project = Project(self.dir)
+        entry = {"id": "pair", "effect": "logo-link", "start": 3.0, "end": 6.0, "asked": "x", "z": [2, 3]}
+        shot = type("Shot", (), dict(zip(("camera", "cutout"), project.layers(entry))))
+        effects.write(project, [(entry, self.library["logo-link"], {"start": 3.0, "end": 6.0, "files": ["a&b.svg"]}, shot)])
+        page = (self.dir / "index.html").read_text()
+        order = [page.index(x) for x in ('id="a-roll"', 'id="pair" ', 'id="cut-01"', 'id="pair-front"', 'id="sub"')]
+        self.assertEqual(order, sorted(order))
+        self.assertIn('data-part="pair"', page)
+        self.assertIn('style="z-index:3"><img src="a&amp;b.svg" alt=""></div>', page)
+        self.assertEqual(Project(self.dir).clean, PAGE)
+
+    def test_a_stamp_needs_one_thing_to_judge(self):
+        project, record = Project(self.dir), self.library["stamp"]
+        entry = {"start": 3.0, "end": 6.0}
+        for given in ({}, {"on": [100, 300, 800, 300], "subject": "Bread needs sugar"}):
+            values = self.values("stamp", text="FALSE", **given)
+            project.font = lambda *a: None
+            self.refuses('give either "on"', effects.ink_stamp, project, entry, record, values, None)
+
+    def test_ticks_need_time_to_be_seen(self):
+        project, record = Project(self.dir), self.library["live-checklist"]
+        entry, late = {"start": 3.0, "end": 8.0}, {"text": "Bake", "at": 7.9}
+        items = [{"text": "Weigh", "at": 4.0}, late]
+        self.refuses("before it can be seen", effects.live_checklist, project, entry, record, {"items": [{"text": "Weigh", "at": 3.1}, late]}, None)
+        self.refuses("the finished list has to be seen", effects.live_checklist, project, entry, record, {"items": items}, None)
+        self.refuses("each tick needs", effects.live_checklist, project, entry, record, {"items": [items[0], {"text": "Bake", "at": 4.2}]}, None)
 
     def test_changing_the_parameters_by_hand_shows(self):
         params = {"size": 200, "lines": [{"text": "STARTER"}]}
@@ -169,11 +215,18 @@ class Placing(unittest.TestCase):
 
         def found(real):
             problems = []
-            check.check_face({}, "strike-replace", {"all": [1.0]}, {"plain": {1.0: plain}, "real": {1.0: real}}, Seen(), problems)
+            check.check_face({}, False, {"all": [1.0]}, {"plain": {1.0: plain}, "real": {1.0: real}}, Seen(), problems)
             return problems
         self.assertEqual(found(plain), [])
         self.assertEqual(found(shaded), [])
         self.assertIn("face: at 1.00 s it covers", found(covered)[0])
+
+        def punched(real):
+            problems = []
+            check.check_face({"speaker": "gray", "contrast": 1.12, "start": 0.0, "leave": 2.0}, True, {"all": [1.0]}, {"plain": {1.0: plain}, "real": {1.0: real}}, Seen(), problems)
+            return problems
+        self.assertEqual(punched(check.gray(plain, 1.12)), [])
+        self.assertIn("black and white and is not", punched(plain)[0])
 
 
 if __name__ == "__main__":

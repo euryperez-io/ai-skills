@@ -1,0 +1,9 @@
+.fx-lights-out{font-variant-ligatures:none;position:absolute;inset:0;overflow:hidden;font-family:var(--font-display);font-weight:var(--fx-weight)}
+.fx-lights-out div{position:absolute}
+.fx-lights-out .dark,.fx-lights-out .shade,.fx-lights-out .glow{inset:0}
+.fx-lights-out .air{inset:-60px;filter:blur(22px)}
+.fx-lights-out .beam{inset:0}
+.fx-lights-out .pool,.fx-lights-out .halo{border-radius:50%}
+.fx-lights-out .line{line-height:1;white-space:pre;letter-spacing:0}
+.fx-lights-out .edge{color:color-mix(in srgb,var(--accent) 62%,#000)}
+.fx-lights-out .lit{color:color-mix(in srgb,var(--text) 92%,var(--accent));text-shadow:0 0 5px rgba(var(--accent-rgb),.55)}

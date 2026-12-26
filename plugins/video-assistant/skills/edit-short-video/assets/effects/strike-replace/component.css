@@ -1,4 +1,4 @@
-.fx-strike-replace{position:absolute;inset:0;perspective:1500px}
+.fx-strike-replace{font-variant-ligatures:none;position:absolute;inset:0;perspective:1500px}
 .fx-strike-replace .rig{position:absolute;inset:0;transform-style:preserve-3d}
 .fx-strike-replace .plate{position:absolute;transform-style:preserve-3d;font-family:var(--font-display);font-weight:var(--fx-weight)}
 .fx-strike-replace .plate>div{position:absolute}

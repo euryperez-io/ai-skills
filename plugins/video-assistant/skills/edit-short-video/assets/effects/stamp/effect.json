@@ -1,0 +1,23 @@
+{
+  "id": "stamp",
+  "version": 1,
+  "name": "Stamp",
+  "what": "A stamp comes down on an idea or on something that is already on screen, hits it, and lifts to leave a verdict of one to three words in ink.",
+  "moments": ["verdict", "myth", "approval"],
+  "use": "The voice passes judgment on a claim, a message or a result (rejected, false, approved) and what is judged is on screen.",
+  "avoid": "Judging a person, a verdict the voice does not give, a joke over something serious, and hiding a figure or a text that still has to be read.",
+  "layer": "front",
+  "needs": [],
+  "layouts": ["full-camera", "around", "split", "scene"],
+  "values": {
+    "text": {"type": "text", "min": 2, "max": 18, "required": true, "help": "the verdict as it reads on screen, capitals included"},
+    "on": {"type": "box", "help": "[x, y, width, height] of what is already on screen and gets the stamp, in pixels of the canvas"},
+    "subject": {"type": "text", "min": 3, "max": 40, "help": "the idea to write on a card and stamp, when it is not on screen yet"},
+    "at": {"type": "seconds", "help": "when it hits, in the video's time; by default as soon as what it judges can be read"},
+    "tone": {"type": "choice", "options": ["accent", "light"], "default": "accent", "help": "the ink: the brand's accent or its light color"},
+    "place": {"type": "choice", "options": ["auto", "below", "above"], "default": "auto", "help": "for the card: below the chin or above the head"}
+  },
+  "limits": {"seconds": [1.2, 7], "lines": 2, "size": [56, 150], "card": [52, 104], "perVideo": 2},
+  "sound": "one dry, heavy blow when it hits, with no echo",
+  "alternatives": ["a shorter verdict", "strike-replace, when another idea replaces the one that is denied", "the verdict in the subtitle, in the accent color"]
+}

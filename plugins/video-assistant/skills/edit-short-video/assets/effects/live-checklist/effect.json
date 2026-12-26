@@ -1,0 +1,19 @@
+{
+  "id": "live-checklist",
+  "version": 1,
+  "name": "List that gets done",
+  "what": "Two to five steps on solid rows with an empty socket each: when a step is said, its mark drops into the socket, the row gives way under the blow and lights up.",
+  "moments": ["steps", "summary", "requirements"],
+  "use": "Steps, conditions or parts that the voice goes through one by one, when seeing how many are left helps to follow.",
+  "avoid": "A list whose items are not said one by one, steps that are not real, a single step, and repeating the subtitle word for word while it is also on screen.",
+  "layer": "front",
+  "needs": ["camera"],
+  "layouts": ["full-camera", "around", "split"],
+  "values": {
+    "items": {"type": "steps", "min": 2, "max": 5, "chars": 38, "timed": true, "required": true, "help": "[{\"text\": \"Weigh the flour\", \"at\": 12.4}, ...]: each step and the second of the video when it is said, which is when it is ticked"},
+    "place": {"type": "choice", "options": ["auto", "below", "above"], "default": "auto", "help": "below the chin or above the head"}
+  },
+  "limits": {"seconds": [2, 14], "lines": 2, "size": [50, 92], "perVideo": 1},
+  "sound": "a dry click on each tick, a little higher on the last one",
+  "alternatives": ["fewer words in each step", "fewer steps, or two lists one after the other", "a wider shot, with more space under the chin or above the head", "word-behind with the step that matters"]
+}

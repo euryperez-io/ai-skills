@@ -1,4 +1,4 @@
-.fx-real-chart{position:absolute;overflow:hidden;background:var(--bg);color:var(--text);font-family:var(--font-text)}
+.fx-real-chart{font-variant-ligatures:none;position:absolute;overflow:hidden;background:var(--bg);color:var(--text);font-family:var(--font-text)}
 .fx-real-chart.window{border-radius:40px;box-shadow:0 34px 60px rgba(0,0,0,.55),inset 0 0 0 2px rgba(255,255,255,.12)}
 .fx-real-chart .abs,.fx-real-chart .stage,.fx-real-chart .col,.fx-real-chart .col i{position:absolute}
 .fx-real-chart .stage{inset:0}
