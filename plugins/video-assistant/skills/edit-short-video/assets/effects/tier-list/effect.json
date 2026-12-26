@@ -5,6 +5,7 @@
   "what": "A board with its levels lit from the best to the last: each thing flies to its level when it is said, lands in its place and the row gives way under it.",
   "moments": ["comparison", "opinion"],
   "use": "The speaker ranks things by their own opinion and says them one by one: tools, habits, options.",
+  "offer": "only when the script sorts things into levels",
   "avoid": "Results that were measured, which are a chart; an order that the voice does not give; more than six things; anything that could be taken for a fact, because this is an opinion and says so on screen.",
   "layer": "front",
   "needs": [],

@@ -5,6 +5,7 @@
   "what": "Real headlines from different outlets fall one on top of another, each with its outlet and its date, and the word they share stays still in the same place, marked.",
   "moments": ["proof", "context", "news"],
   "use": "The voice says that something was news, or that many are talking about the same thing, and the word is the name of that thing.",
+  "offer": "only when the user asks for it",
   "avoid": "Headlines that were not published as they are written, one outlet repeated, a word taken out of its meaning, and more than three changes per second.",
   "layer": "front",
   "needs": ["camera"],

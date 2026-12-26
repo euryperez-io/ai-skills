@@ -1,6 +1,8 @@
 """Offline tests of the effects. Run from the plugin:
 uv run -q --with numpy --with pillow --with uharfbuzz --with fonttools --with brotli --with scipy python -m unittest tests/test_effects.py
 Without those packages only the records and the components are tested."""
+import contextlib
+import io
 import json
 import re
 import sys
@@ -8,6 +10,7 @@ import tempfile
 import unittest
 from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
+from unittest import mock
 
 SKILL = Path(__file__).resolve().parents[1] / "skills/edit-short-video"
 LIBRARY = SKILL / "assets/effects"
@@ -68,6 +71,19 @@ class Library(unittest.TestCase):
                 self.assertNotRegex(code + style, r"font-family\s*:\s*[^v;]|fontFamily")
                 for rule in re.findall(r"(?m)^([^{}/]+)\{", style):
                     self.assertTrue(rule.startswith(f".fx-{folder.name}"), rule)
+
+
+    @unittest.skipIf(effects is None, "needs numpy, pillow, uharfbuzz and fonttools")
+    def test_the_list_says_which_ones_are_not_offered_like_the_others(self):
+        self.assertEqual({k: r["offer"] for k, r in effects.records().items() if "offer" in r},
+                         {"same-word": "only when the user asks for it", "tier-list": "only when the script sorts things into levels"})
+        out = io.StringIO()
+        with mock.patch("sys.argv", ["effects.py", "list"]), contextlib.redirect_stdout(out):
+            effects.main()
+        shown = {block.split(":")[0]: block for block in re.split(r"\n(?=\S)", out.getvalue())}
+        self.assertEqual(set(shown), set(effects.records()))
+        self.assertIn("offer: only when the user asks for it", shown["same-word"])
+        self.assertNotIn("offer:", shown["marker"] + shown["tag"] + shown["before-after"])
 
 
 @unittest.skipIf(effects is None, "needs numpy, pillow, uharfbuzz and fonttools")

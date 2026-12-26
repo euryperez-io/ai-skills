@@ -1494,7 +1494,7 @@ def main():
     if args.command == "list":
         for r in library.values():
             if not args.moment or any(args.moment.casefold() in m for m in r["moments"]):
-                print(f"{r['id']}: {r['what']}\n  moments: {', '.join(r['moments'])}\n  use: {r['use']}\n  avoid: {r['avoid']}")
+                print(f"{r['id']}: {r['what']}\n  moments: {', '.join(r['moments'])}\n  use: {r['use']}\n" + (f"  offer: {r['offer']}\n" if "offer" in r else "") + f"  avoid: {r['avoid']}")
         return 0
     if args.command == "show":
         if args.effect not in library:

@@ -14,8 +14,8 @@ Closed effects for a moment of a vertical HyperFrames composition. The piece giv
 | `logo-link` | two to five brands named in one sentence: their official logos on solid cards, joined by a lit cable | on both sides of the speaker |
 | `marker` | one thing the voice names among several on screen: a pen circles it, underlines it or points at it, and leaves its ink | in front, on what it marks |
 | `before-after` | two states of the same thing with a real clip of each: a lit curtain sweeps from the first to the second and stops halfway | in front, clear of the face |
-| `tier-list` | things the speaker ranks by their own opinion, one by one: each flies to its level of a lit board that says it is an opinion | in front, the whole frame by default |
-| `same-word` | something that was in the news: real headlines pile up, each with its outlet and date, and the word they share stays still | in front, clear of the face |
+| `tier-list` | things the script sorts into levels by the speaker's own opinion, and only then: each flies to its level of a lit board that says it is an opinion | in front, the whole frame by default |
+| `same-word` | something that was in the news: real headlines pile up, each with its outlet and date, and the word they share stays still. Never proposed: only when the user asks for it | in front, clear of the face |
 | `tag` | a term, a name or a price to keep in mind: it arrives on a strip of tape, a taped note or a price tag | in front, next to the head or on what it names |
 
 ## Using one
@@ -70,7 +70,7 @@ What the project needs: the brand tokens of `references/visual-system/brand-toke
 
 A folder with three files, and a function that places it:
 
-- `effect.json`, its record: `what` it does, `moments` and `use`, what to `avoid`, the `layer` (`behind` the speaker, in `front`, or `around`, with one layer on each side), what it `needs` (`camera`, `cutout`), the `layouts` it suits, its `values` with type and range, its `limits` (seconds, sizes, times per video), the `sound` it asks for and the `alternatives` to propose when it does not fit.
+- `effect.json`, its record: `what` it does, `moments` and `use`, `offer` when it is not offered like the others (only when the user asks for it, or only in one case), what to `avoid`, the `layer` (`behind` the speaker, in `front`, or `around`, with one layer on each side), what it `needs` (`camera`, `cutout`), the `layouts` it suits, its `values` with type and range, its `limits` (seconds, sizes, times per video), the `sound` it asks for and the `alternatives` to propose when it does not fit.
 - `component.js`: `effects["<id>"](id, parameters, timeline)` builds the elements and adds its tweens to the composition's timeline, in seconds of the video. It decides nothing: every size, position and time comes in the parameters. With `layer: around`, the element `<id>` is behind the speaker and `<id>-front` in front. A file it needs comes already in the page, a logo as an `<img>` in `<id>-front` and a clip as a `<video>` in the effect's layer, because HyperFrames only serves the files it finds in the page.
 - `component.css`: rules under `.fx-<id>`.
 - In `scripts/effects.py`, a function in `PLAN` that receives the measured shot and returns the parameters, or raises `Problem` with what is wrong and what to do.
