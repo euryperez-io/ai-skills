@@ -5,6 +5,17 @@
 3. **Dynamic zoom into the screen.** The virtual camera goes in from the creator to the window or screenshot and back. Target scale = (1080 minus 2 margins of 12 px) divided by the window width, so the window fills the width and the text is never cut. Zoom origin at the center of the window. In 700 ms and back 600 ms with a smooth ease-in-out curve; whoosh going in and coming back. Once or twice per piece, in demos.
 4. **Parallax and depth.** Card with perspective (1800 px) and layers at different depths; rotation of about -18 to -5 degrees over 3 to 4 s with continuous linear motion, with no change of speed after the entry (a curve change midway looks like a jump). The layers start from their initial position set at second 0. Only over static screenshots longer than 4 s.
 
+## Effects of the catalog
+
+`assets/effects/` holds closed effects for a moment of a vertical video. Its records are the only list of them, so read it each time (`<skill-dir>` is the folder of `edit-short-video`): `uv run -q <skill-dir>/scripts/effects.py list` says what each one shows, what it is for (`use`) and what it is not for (`avoid`), and `show <id>`, what it needs, the layouts it suits, its values and its limits. Without `uv`, read the `effect.json` of each folder.
+
+They are offered with the hooks, the script and the edit proposal:
+
+1. **Which moments.** The ones with no scene of their own. An effect never replaces a scene or a metaphor that is already approved, though it can go on one that stays whole, and it never takes off the screen a figure the voice says: the figure is in the effect or stays visible next to it.
+2. **Which effect.** One whose `use` is what the script says at that moment, with nothing of its `avoid`, and that makes the moment easier to understand; `moments` is only a hint. The kind of video has to have what it `needs`: without a camera, only the ones that do not need it; with camera only, only the ones that show nothing but text. One per moment and three at most in the piece, hook included. When none fits, offer none and say so in one line.
+3. **How.** One sentence each: the words it goes on, what will be seen and why there. Add what it still lacks, to get or record it in time: a source, an official logo, space above the head.
+4. **The user chooses,** also none. Only the chosen ones enter the piece, with their `id` in the visual of their beat. Whether one fits the shot is measured when it is placed (`assets/effects/README.md`).
+
 ## See also
 
 - `references/hyperframes/cutout.md`: the brand background recipe

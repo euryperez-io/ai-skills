@@ -18,7 +18,7 @@ The source of truth for the finish and for every number; the other files point t
 | `on-screen-text.md` | Text that does not repeat the voice, key phrases, credential, headlines, labels, lists, figures, quotes, humor label | Proposal, and build when there is text |
 | `broll.md` | B-roll timing, functions and modes, screenshots, photos in motion, b-roll behind a cutout | Proposal and build, when there is b-roll or a screenshot |
 | `generated-scenes.md` | Screens, chats, documents and data built instead of recorded, and their reference screenshots | Proposal and build, when a scene is built |
-| `showpiece-effects.md` | Brand background with the creator cut out, giant typography, dynamic zoom, parallax | Proposal, and build when the piece has one |
+| `showpiece-effects.md` | Brand background with the creator cut out, giant typography, dynamic zoom, parallax, and when an effect of the catalog is offered | Proposal, and build when the piece has one |
 | `punch-ins-and-sounds.md` | Shot sizes, emphasis zoom, the system sounds and the sound budget, transitions | Proposal, build and renders |
 | `motion.md` | Default curves and durations, icons and stickers | Proposal and build |
 | `sound.md` | Voice level, effects, music, rhythm, room tone | Proposal and build |
@@ -66,5 +66,6 @@ The source of truth for the finish and for every number; the other files point t
 |---|---|---|
 | `references/proposal-template.md` | Template for the edit proposal, the layer map and the space map | Proposal |
 | `references/quality-control.md` | The layout gate, the render review, binary criteria, what applies to each format, export preset, platform limits | Visual test (the layout gate), review render and final render; the proposal of a piece for one platform other than Instagram |
+| `assets/effects/README.md` | The catalog of effects: placing one, checking it and making a new one | Build, when the piece has one |
 | `assets/layout-references/` | The approved reference frame of each layout: split view, split view with the subtitle at the seam, full camera, graphic only | The layout gate |
 | `assets/visual-video/` | The base template of a visual video: a HyperFrames project with five example scenes | Build of a visual video |

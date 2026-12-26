@@ -2,6 +2,12 @@
 
 All notable changes to the video-assistant plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.20.0] - 2026-12-26
+
+### Added
+
+- The effects of `edit-short-video/assets/effects/` are offered where they fit: in the first frame of a hook, with the visuals of the script and in the edit proposal. Each one comes in a sentence, with what will be seen and why there, and the user chooses; when none fits, none is offered. The skills read the catalog each time, so a new effect is offered as soon as it is in it.
+
 ## [1.19.0] - 2026-12-26
 
 ### Added

@@ -1,6 +1,6 @@
 # Effects
 
-Closed effects for a moment of a vertical HyperFrames composition. The piece gives only the values (a word, two ideas, the figures and their source); the effect brings its own light, depth, timing and limits, and takes colors and fonts from the project's brand tokens. No skill offers them yet: they are used by running the scripts below.
+Closed effects for a moment of a vertical HyperFrames composition. The piece gives only the values (a word, two ideas, the figures and their source); the effect brings its own light, depth, timing and limits, and takes colors and fonts from the project's brand tokens. `references/visual-system/showpiece-effects.md` says when one is offered and what it never replaces.
 
 | Effect | For | Layer |
 |---|---|---|
@@ -45,8 +45,6 @@ In a project that orders its layers with `z-index`, `"z"` gives the effect its o
 What the voice says at a given second goes with its second: `at` in each step of `live-checklist`, in each logo and line, and in `stamp` and `lights-out`. Take them from the words of the cut, not by eye.
 
 After any change to the cut, the camera or `effects.json`, place and check again: the sizes are frozen for the shot that was measured. `effects.py clear .` leaves `index.html` as it was before the first effect.
-
-No effect replaces a scene or a metaphor that is already approved: it goes in a moment that has none, or together with it, as a stamp on a dialog that stays. No effect takes off the screen a figure the voice says either: with `real-chart`, that figure is in the chart or stays visible next to it. The chart is proposed as the rest are, when the voice gives figures that are understood better side by side.
 
 When an effect writes what a subtitle or a label also says at that moment, take that subtitle or label off: the same words twice compete with each other.
 
