@@ -36,6 +36,8 @@ from effect_scene import (BUTTONS, H, HIDE, LIBRARY, SAFE, W, Faces, Problem, Pr
 
 LEVELS = (0, 64, 128, 192, 255)
 COLORS = [(r, g, b) for r in LEVELS for g in LEVELS for b in LEVELS if max(r, g, b) >= 128 and max(r, g, b) - min(r, g, b) >= 128]
+# In an order in which no letter's color is a darker shade of one of its neighbors', as the soft edges of that neighbor are.
+COLORS = [COLORS[n * 23 % len(COLORS)] for n in range(len(COLORS))]
 
 # Every letter to read in a flat color of its own, without light, shadow or filters.
 PAINT = """

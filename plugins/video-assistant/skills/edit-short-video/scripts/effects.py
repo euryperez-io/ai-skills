@@ -224,11 +224,16 @@ def clear_rows(mask, x0, x1, top, bottom):
     return best
 
 
+def leaving(project, end, seconds):
+    """When an effect starts to leave the screen: never, if it ends with the piece, so the last frame still says it."""
+    return end if project.end and end > project.end - 0.05 else end - seconds
+
+
 # ---------------------------------------------------------------- word-behind
 
 def word_behind(project, entry, record, v, shot):
     limits, a, b = record["limits"], entry["start"], entry["end"]
-    settle, leave = a + 0.6, b - 0.34
+    settle, leave = a + 0.6, leaving(project, b, 0.34)
     words = len(v["text"].split())
     need = 0.6 + 0.34 + READ * words + 0.4
     if b - a < need:
@@ -382,7 +387,7 @@ def strike_replace(project, entry, record, v, shot):
     if strike < a + 0.45 + read_old - 0.001:
         raise Problem(f"the bar would cross the old idea at {strike:.2f} s, before it can be read: from {a + 0.45 + read_old:.2f} s on")
     replace = strike + stroke * len(old["lines"]) + 0.42
-    landed, leave = replace + 0.55, b - 0.3
+    landed, leave = replace + 0.55, leaving(project, b, 0.3)
     if leave - landed < read_new:
         raise Problem(f"it ends at {b:.2f} s and the new idea needs until {landed + read_new + 0.3:.2f} s to be read")
     params = {"weight": font.weight, "depth": 26, "round": 26, "bar": round(max(12, old["size"] * 0.15)), "eye": round(y0 + (y1 - y0) / 2 - 420),

@@ -26,8 +26,8 @@
   add(root, "div", "abs", {inset: "0", background: `radial-gradient(${w * 0.8}px ${h * 0.46}px at ${mainX}px ${base - main.h * 0.55}px,color-mix(in srgb,var(--mid) 70%,#fff),var(--mid) 46%,transparent),linear-gradient(180deg,var(--bg),color-mix(in srgb,var(--mid) 60%,var(--bg)) 62%,var(--bg))`});
   const stage = add(root, "div", "stage", {perspective: "1500px"});
   const plane = add(stage, "div", "stage", {transformStyle: "preserve-3d"});
-  const floor = add(plane, "div", "floor", px({left: -w, top: base, width: 3 * w, height: 1900, transformOrigin: "50% 0", transform: `translateZ(520px) rotateX(-90deg)`,
-    background: `radial-gradient(${w * 0.95}px 620px at ${w + mainX}px 560px,color-mix(in srgb,var(--mid) 48%,#fff),color-mix(in srgb,var(--mid) 80%,transparent) 52%,transparent)`}));
+  const floor = add(plane, "div", "floor", px({left: -w, top: base, width: 3 * w, height: 1980, transformOrigin: "50% 0", transform: `translateZ(600px) rotateX(-90deg)`,
+    background: `radial-gradient(${w * 0.95}px 620px at ${w + mainX}px 640px,color-mix(in srgb,var(--mid) 48%,#fff),color-mix(in srgb,var(--mid) 80%,transparent) 52%,transparent)`}));
   const glow = add(plane, "div", "abs", px({left: main.x - 260, top: base - 1, width: p.barWidth + 520, height: 760, transformOrigin: "50% 0", transform: "translateZ(330px) rotateX(-90deg)",
     background: "radial-gradient(closest-side,rgba(var(--accent-rgb),.6),rgba(var(--accent-rgb),.16) 55%,transparent)"}));
 

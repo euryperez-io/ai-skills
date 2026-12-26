@@ -109,6 +109,11 @@ class Placing(unittest.TestCase):
         self.refuses("takes from", effects.check_entry, project, {**entry, "end": 9.5}, self.library, [])
         self.refuses("the composition at", effects.check_entry, project, {**entry, "start": 18, "end": 21}, self.library, [])
 
+    def test_an_effect_that_ends_with_the_piece_stays_to_the_last_frame(self):
+        project = Project(self.dir)
+        self.assertEqual(effects.leaving(project, project.end, 0.34), project.end)
+        self.assertAlmostEqual(effects.leaving(project, project.end - 1, 0.34), project.end - 1.34)
+
     def test_writing_and_clearing_leave_the_page_as_it_was(self):
         project = Project(self.dir)
         entry = {"id": "word", "effect": "word-behind", "start": 3.0, "end": 6.0, "asked": "x"}

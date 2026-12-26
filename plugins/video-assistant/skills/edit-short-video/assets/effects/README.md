@@ -33,6 +33,8 @@ uv run -q <skill-dir>/scripts/check-effect.py . --sheet effects.jpg
 2. `check-effect.py` looks at the frames the video will have and fails with a reason: letters covered or cut, face or hair covered, low contrast, a bad cutout, text where the app puts its own, columns out of scale, an effect edited by hand.
 3. Look at the frames of `--sheet`. The script measures; it does not know whether the word is the right one or the shot looks good. It does not read what the camera recorded either: a plate over a projected slide or a sign can leave half a word at its side.
 
+A word or a plate leaves in its last third of a second, unless its `end` is the end of the piece: then it stays to the last frame, as a call to action has to. A chart always goes with a cut.
+
 After any change to the cut, the camera or `effects.json`, place and check again: the sizes are frozen for the shot that was measured. `effects.py clear .` leaves `index.html` as it was before the first effect.
 
 Every figure of a chart comes from the piece's sources, and its source is on screen: `real-chart` has no way to be placed without one. The script checks the scale, not the truth of the figures.
