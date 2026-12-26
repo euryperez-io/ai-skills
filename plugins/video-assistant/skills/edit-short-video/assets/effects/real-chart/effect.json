@@ -1,0 +1,23 @@
+{
+  "id": "real-chart",
+  "version": 1,
+  "name": "Chart with real figures",
+  "what": "Two to five figures as lit columns on a studio floor, drawn to scale from zero, with the one that matters in the accent color and the source on screen.",
+  "moments": ["proof", "comparison", "growth"],
+  "use": "Figures the script says and the piece's sources hold, compared in the same unit.",
+  "avoid": "A figure on its own, figures in different units, estimates presented as data, and figures so far apart that the small one cannot be seen.",
+  "layer": "front",
+  "needs": [],
+  "layouts": ["graphic-only", "scene", "split"],
+  "values": {
+    "title": {"type": "text", "min": 4, "max": 52, "required": true, "help": "what is measured, unit included"},
+    "bars": {"type": "bars", "min": 2, "max": 5, "required": true, "help": "[{\"label\": \"2025\", \"value\": 58}, ...] in the order they are read"},
+    "highlight": {"type": "index", "default": -1, "help": "position of the column that matters, from 0; by default the last one"},
+    "source": {"type": "text", "min": 4, "max": 70, "required": true, "help": "who published the figures and when, as it reads on screen"},
+    "format": {"type": "format", "default": {}, "help": "{\"prefix\": \"\", \"suffix\": \" %\", \"decimals\": 0, \"thousands\": \".\", \"decimal\": \",\"}"},
+    "place": {"type": "choice", "options": ["full", "above"], "default": "full", "help": "the whole frame, with the speaker off screen, or the free space above the head"}
+  },
+  "limits": {"seconds": [3, 9], "shortest": 16, "perVideo": 3},
+  "sound": "a soft rise under the columns and one accent when the highlighted one stops",
+  "alternatives": ["the comparison as a ratio in words (\"1,500 times more\")", "fewer columns or shorter labels", "the figure and its source as a large text"]
+}

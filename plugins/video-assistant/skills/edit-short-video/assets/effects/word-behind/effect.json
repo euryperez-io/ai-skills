@@ -1,0 +1,19 @@
+{
+  "id": "word-behind",
+  "version": 1,
+  "name": "Word behind the head",
+  "what": "One or two words with thickness and light rise from behind the speaker's head while the room dims, rest on the head and go down behind it again.",
+  "moments": ["hook", "key word"],
+  "use": "The word the whole sentence hangs on, said while the speaker is on camera with free space above the head.",
+  "avoid": "Sentences, figures that need a source, takes where the head almost touches the top of the frame, and more than twice in a video.",
+  "layer": "behind",
+  "needs": ["camera", "cutout"],
+  "layouts": ["full-camera", "around"],
+  "values": {
+    "text": {"type": "text", "min": 2, "max": 26, "required": true, "help": "the word as it reads on screen, capitals included"},
+    "tone": {"type": "choice", "options": ["light", "accent"], "default": "light", "help": "color of the letters: the brand's text color or its accent"}
+  },
+  "limits": {"seconds": [1.8, 6], "lines": 2, "cap": [84, 300], "hidden": 0.09, "perVideo": 2},
+  "sound": "a low, short rise that ends when the word stops, 0.6 s after the start",
+  "alternatives": ["a shorter word", "a wider shot, with more space above the head", "strike-replace, when the word replaces another idea", "a subtitle with the word in the accent color"]
+}
