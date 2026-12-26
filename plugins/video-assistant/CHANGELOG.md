@@ -6,7 +6,7 @@ All notable changes to the video-assistant plugin. The format follows [Keep a Ch
 
 ### Added
 
-- The base of a library of effects in `edit-short-video/assets/effects/`, with its first three: a word that rises from behind the speaker's head (`word-behind`), an idea struck out and replaced (`strike-replace`) and a chart to scale with its source on screen (`real-chart`). The piece gives only the values; colors and fonts come from the brand tokens. No skill offers them yet: its `README.md` says how to use them and how to make another.
+- The base of a library of effects in `edit-short-video/assets/effects/`, with its first three: a word that rises from behind the speaker's head (`word-behind`), an idea struck out and replaced (`strike-replace`) and a chart to scale with its source on screen (`real-chart`), which is used only when the user asks for it or the figures have no other image. The piece gives only the values; colors and fonts come from the brand tokens. No skill offers them yet: its `README.md` says how to use them and how to make another.
 - `effects.py` measures the shot, places the effects of `effects.json` in the composition and refuses the ones that do not fit, saying why and what to use instead.
 - `check-effect.py` checks them on the frames of the composition: letters covered or cut, the speaker's face covered, low contrast, a bad cutout, text under the app's interface, columns out of scale and effects edited by hand.
 

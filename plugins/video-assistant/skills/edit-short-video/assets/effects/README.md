@@ -6,7 +6,7 @@ Closed effects for a moment of a vertical HyperFrames composition. The piece giv
 |---|---|---|
 | `word-behind` | the word a sentence hangs on: it rises with thickness and light from behind the speaker's head | between the camera and the speaker's cutout |
 | `strike-replace` | an idea the video denies and the one that replaces it: solid plates, a bar that strikes the first out | in front, clear of the face |
-| `real-chart` | two to five figures with their source: lit columns on a floor, to scale from zero | in front, the whole frame or the space above the head |
+| `real-chart` | only when the user asks for it or the figures have no other image: two to five figures with their source, as lit columns on a floor, to scale from zero | in front, the whole frame or the space above the head |
 
 ## Using one
 
@@ -36,6 +36,8 @@ uv run -q <skill-dir>/scripts/check-effect.py . --sheet effects.jpg
 A word or a plate leaves in its last third of a second, unless its `end` is the end of the piece: then it stays to the last frame, as a call to action has to. A chart always goes with a cut.
 
 After any change to the cut, the camera or `effects.json`, place and check again: the sizes are frozen for the shot that was measured. `effects.py clear .` leaves `index.html` as it was before the first effect.
+
+`real-chart` is not proposed by default: an image that shows the thing itself says more than columns. Use it when the user asks for a chart or when the figures have no other image. It never replaces a scene or a metaphor that is already approved, and it never takes off the screen a figure the voice says: that figure is in the chart or stays visible next to it.
 
 Every figure of a chart comes from the piece's sources, and its source is on screen: `real-chart` has no way to be placed without one. The script checks the scale, not the truth of the figures.
 
