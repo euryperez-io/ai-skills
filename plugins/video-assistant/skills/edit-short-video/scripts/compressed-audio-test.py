@@ -19,7 +19,8 @@ starts with "s-cut-") and keeps one test per deliverable in edit/compressed-audi
 words a transcription hears in both, with the analyze-video skill, the loudness, the true peak, the level of every second
 and the length), writes "measured": {"date", "measures": {the figures}}, leaves "listened" as it was and, if one is out
 of its limit, accepts nothing. Measures find a lost word, a drop or a clipped peak, not a voice that is understood but sounds bad.
-Both refuse when the deliverable changed after the test, and --check says which of the two approved it.
+Both refuse when the deliverable changed after the test, and --check says which of the two approved it: an acceptance
+without a figure does not count.
 Testing a deliverable again replaces its own test and leaves the others as they are. A file with a single test at the top
 level ({"export", "sha1", …}) is read the same way and takes this form the next time it is written.
 Any skill or script that publishes a vertical video runs --check first and stops when it does not exit with 0.
@@ -211,11 +212,15 @@ if args.listened or args.measured or args.check:
     if test.get("sha1") != sha1(video):
         fail("the deliverable changed after the test: run it again and listen again")
     if args.check:
-        record = test.get("measured")
+        record = test.get("measured") if isinstance(test.get("measured"), dict) else {}
+        measures = record.get("measures") if isinstance(record.get("measures"), dict) else {}
+        has_measure = any(isinstance(m, (int, float)) and not isinstance(m, bool) and math.isfinite(m) for m in measures.values())
         if test.get("listened"):
             print(f"approved by ear on {test['listened']}: {video}")
-        elif isinstance(record, dict) and record.get("date") and isinstance(record.get("measures"), dict):
+        elif record.get("date") and has_measure:
             print(f"accepted by measurements on {record['date']}, nobody has listened to it: {video}")
+        elif record.get("date"):
+            fail("it was accepted by measurements without a single measure and the user has not listened to it: --measured again, or --listened")
         else:
             fail("the user has not listened to it and approved it yet: --listened (or --measured, if they asked to go on without listening)")
         sys.exit(0)

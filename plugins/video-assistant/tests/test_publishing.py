@@ -507,6 +507,122 @@ exit 0""")
         self.assertEqual((done.returncode, self.buffer.created), (2, []))
         self.assertIn("not a real date", done.stdout)
 
+    def test_the_record_names_the_video_and_the_cover(self):
+        folder = self.piece("instagram", "tiktok")
+        (folder / "art").mkdir()
+        self.export(folder / "art/final cut.mp4", "red")
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", folder / "art/final cut.mp4", "-frames:v", "1", folder / "art/front.png"], check=True)
+        (folder / "edit/compressed-audio.json").write_text(json.dumps({"exports": {
+            name: {"listened": "2030-01-01", "sha1": hashlib.sha1((folder / name).read_bytes()).hexdigest()}
+            for name in ("export/item.mp4", "art/final cut.mp4")}}))
+        record = folder / "piece.md"
+        head, tiktok = record.read_text().split("## TikTok")
+
+        def plan(instagram="", other="", *args):
+            record.write_text(head.replace("- Title", f"{instagram}\n- Title") + "## TikTok" + tiktok.replace("- Title", f"{other}\n- Title"))
+            done = self.schedule("plan", "item", *args)
+            return done, {r["channel"]: r for r in json.loads(done.stdout).get("results", [])}
+
+        # Each channel takes its own lines, before the names it would look for.
+        done, found = plan("- Cover: `art/front.png` · source in `cover-src/`", "- File: `art/final cut.mp4`, 6 s")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(found["instagram"]["cover"], "social/item/art/front.png")
+        self.assertEqual((found["tiktok"]["video"], found["tiktok"]["cover"]), ("social/item/art/final cut.mp4", None))
+        # Another cover makes the copy again, also when its image is older than the copy.
+        frame = folder / "edit/tests/buffer-instagram-frame0.jpg"
+        first = frame.read_bytes()
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=blue:s=90x160", "-frames:v", "1", folder / "art/old.png"], check=True)
+        os.utime(folder / "art/old.png", (0, 0))
+        plan("- Cover: `art/old.png`")
+        self.assertNotEqual(frame.read_bytes(), first)
+        self.assertEqual(self.schedule("cover", "item", "--channel", "instagram").returncode, 0)
+        # Without backticks the whole line is the path, and an empty line counts as none.
+        done, found = plan("- File:\n- Cover:", "- File: art/final cut.mp4")
+        self.assertEqual([found[c]["video"] for c in ("instagram", "tiktok")], ["social/item/export/item.mp4", "social/item/art/final cut.mp4"])
+        # The file it names is the one to publish or none: it never falls back to another.
+        for line, message in (("- File: `art/gone.mp4`", "no file there"), ("- File: `art/front.png`", "is not a video"),
+                              ("- Cover: `art/gone.png`", "no file there"), ("- Cover: `art/final cut.mp4`", "is not an image"),
+                              ("- File: `export/item-instagram-buffer.mp4`", "already has a cover")):
+            with self.subTest(line=line):
+                done, _ = plan(line)
+                self.assertEqual(done.returncode, 2)
+                self.assertIn(message, done.stdout)
+        self.assertEqual(self.schedule("cover", "item", "--channel", "instagram").returncode, 2)
+        # Beside a carousel, the named video is the one approved.
+        (folder / "slides/01.jpg").write_text("slide")
+        done, found = plan("- File: `art/final cut.mp4`", "", "--channels", "instagram")
+        self.assertEqual(found["instagram"]["video"], "social/item/art/final cut.mp4", done.stdout)
+        # The label is the workspace's.
+        (self.root / "video-assistant.json").write_text(json.dumps({"fields": {"File": "Deliverable"}}))
+        done, found = plan("", "- Deliverable: `art/final cut.mp4`", "--channels", "tiktok")
+        self.assertEqual(found["tiktok"]["video"], "social/item/art/final cut.mp4", done.stdout)
+
+    def test_slides_named_slide_nn(self):
+        self.piece("instagram", slides=["slide-01.png", "02.jpg", "slide-03.png"])
+        done = self.schedule("run", "item", "--yes")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        sent = [re.sub(r"buffer-(?:slide-)?(\d+)-.*", r"\1", asset["url"].split("/")[-1]) for asset in self.buffer.created[0]["assets"]]
+        self.assertEqual(sent, ["01", "02", "03"])
+        for slides, message in ((["slide-01.png", "slide-03.png"], "goes up to 03 and has no 02"),
+                                (["01.png", "slide-01.png"], "slide 01 is repeated in slides/ (01.png, slide-01.png)")):
+            self.piece("instagram", slides=slides)
+            done = self.schedule("run", "item", "--yes")
+            self.assertEqual(done.returncode, 2)
+            self.assertIn(message, done.stdout)
+        self.assertEqual(len(self.buffer.created), 1)
+
+    def test_an_acceptance_by_measurements_needs_a_measure(self):
+        folder = self.piece("instagram")
+        state = folder / "edit/compressed-audio.json"
+        test = {**json.loads(state.read_text()), "listened": None}
+        for measures in ({}, {"words": None, "files": []}):
+            state.write_text(json.dumps({**test, "measured": {"date": "2026-01-02", "measures": measures}}))
+            done = self.schedule("run", "item", "--yes")
+            self.assertEqual((done.returncode, self.buffer.created), (2, []), measures)
+            self.assertIn("without a single measure", done.stdout)
+        # The user's own listening is enough by itself.
+        state.write_text(json.dumps({**test, "listened": "2026-01-02", "measured": {"date": "2026-01-02", "measures": {}}}))
+        self.assertEqual(self.schedule("plan", "item").returncode, 0)
+
+    def test_a_story_does_not_take_slides(self):
+        folder = self.piece("instagram", slides=["01.png", "02.png"])
+        for kind in ("story", "Story"):
+            done = self.schedule("run", "item", "--type", kind, "--yes")
+            self.assertEqual((done.returncode, self.buffer.created), (2, []))
+            self.assertIn("a Story takes a video, not slides", done.stdout)
+        self.assertEqual(list((folder / "export").iterdir()), [])
+
+    def test_a_time_zone_is_read_whole_or_blocks(self):
+        self.env["BUFFER_TIMEZONE"] = "Europe/Madrid"
+        for zone, problem in (("(UTC-4)", "UTC-4"), ("UTC-4", "UTC-4"), ("(RD)", "RD"), ("(AST)", "AST"), ("h", "h"),
+                              ("(Europe/London) or later", "(Europe/London) or later")):
+            with self.subTest(zone=zone):
+                self.piece("instagram", slides=["01.jpg"], when=f"2030-01-02 12:00 {zone}")
+                done = self.schedule("run", "item", "--yes")
+                self.assertEqual((done.returncode, self.buffer.created), (2, []))
+                self.assertIn(f"unknown time zone: {problem}", done.stdout)
+        for zone, utc in (("", "11:00"), ("(UTC)", "12:00"), ("UTC", "12:00"), ("(Asia/Kolkata)", "06:30"), ("(Etc/GMT+4)", "16:00"),
+                          ("America/Argentina/Buenos_Aires", "15:00")):
+            with self.subTest(zone=zone):
+                self.buffer.created.clear()
+                self.piece("instagram", slides=["01.jpg"], when=f"2030-01-02 12:00 {zone}")
+                done = self.schedule("run", "item", "--yes")
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                self.assertIn(f"2030-01-02T{utc}", self.buffer.created[0]["dueAt"])
+        # A zone from the configuration follows the same rule.
+        self.env["BUFFER_TIMEZONE"] = "AST"
+        self.piece("instagram", slides=["01.jpg"], when="2030-01-02 12:00")
+        self.assertIn("unknown time zone: AST", self.schedule("plan", "item").stdout)
+        # What is already scheduled is still followed, in the piece's zone.
+        del self.env["BUFFER_TIMEZONE"]
+        folder = self.piece("instagram", slides=["01.jpg"], when="2030-01-02 12:00 (RD)")
+        record = (folder / "piece.md").read_text().replace("# Item\n", "# Item\n\n- Time zone: Asia/Kolkata\n")
+        (folder / "piece.md").write_text(record.replace("- Status: approved", "- Status: scheduled\n- Buffer: old"))
+        self.buffer.status = {"old": "scheduled"}
+        done = self.schedule("sync", "item")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(json.loads(done.stdout)[0]["time"], "2026-01-02 17:30")
+
     def test_nothing_is_scheduled_without_the_queue(self):
         folder = self.piece(*CHANNELS)
         self.buffer.refused_queues = len(CHANNELS)    # the ones asked before scheduling; the next would answer

@@ -52,6 +52,7 @@ Each effect is generated to the user's request; there is no fixed effect library
 Commands are run from the workspace root; `<skills>` is the folder where these skills are installed and `<work>` the piece's `<destination>/generated/` folder.
 
 1. **Define.** What is needed, in which mode and where it will be used (cover, graphic, video; size and crop). In mode 1, choose the base photo with the user: if the requested gesture exists in some take, look for it first, with the gesture search of the `analyze-video` skill (`analyze-video/references/find-gesture.md`) when it is installed, or otherwise in sheets of frames from the takes (`ffmpeg -i <take> -vf "fps=4,scale=270:-2,tile=6x5" <work>/sheet-%02d.png`, 30 frames per sheet) reviewed with the user; AI is for what the material does not have.
+   When there are several ideas for one image, make a simple sketch of each first (idea and composition, little detail), show them together as in step 5 and take to final quality only the one the user chooses. The frames that present the directions of a visual video follow `edit-short-video/references/visual-video/ideation.md` instead.
 2. **Prepare.** Working images go in the piece folder (`social/<piece>/<destination>/generated/`, for example `cover-src/generated/`): a copy of the base with its long side at 2048 px at most and, if needed, a reference crop of the gesture or the style. The original is never touched.
    ```bash
    ffmpeg -y -i <original> -vf "scale='min(2048,iw)':'min(2048,ih)':force_original_aspect_ratio=decrease" <work>/base.png

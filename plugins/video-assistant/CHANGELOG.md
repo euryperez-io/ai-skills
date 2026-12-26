@@ -2,6 +2,24 @@
 
 All notable changes to the video-assistant plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.16.1] - 2026-12-24
+
+### Added
+
+- `schedule-social-piece` reads `- File:` and `- Cover:` in a channel's section, the video and the cover of that channel, before looking for them by name. One that does not exist blocks the channel. A workspace with its own labels maps them in `fields`.
+- `schedule-social-piece` also takes carousel slides named `slide-01.png`.
+
+### Changed
+
+- `generate-ai-images`: with several ideas for one image, each is shown first as a simple sketch and only the one the user chooses is generated in final quality.
+
+### Fixed
+
+- `schedule-social-piece` reads as the time zone all that follows the time in `- Schedule:`, and accepts only `Area/City` or `UTC`. `(UTC-4)` was scheduled in UTC, and an abbreviation in the piece's zone or, when it came from the configuration, in the one Node gives it.
+- `schedule-social-piece` and `compressed-audio-test.py --check` refuse a video accepted by measurements when the acceptance has no measure.
+- `schedule-social-piece --type story` with a carousel's slides is refused: it was scheduled as a carousel post.
+- The video with the cover stuck on is made again when another video or cover is chosen, also when it is older than the copy.
+
 ## [1.16.0] - 2026-12-23
 
 ### Added
