@@ -1,0 +1,11 @@
+.fx-real-chart{position:absolute;overflow:hidden;background:var(--bg);color:var(--text);font-family:var(--font-text)}
+.fx-real-chart.window{border-radius:40px;box-shadow:0 34px 60px rgba(0,0,0,.55),inset 0 0 0 2px rgba(255,255,255,.12)}
+.fx-real-chart .abs,.fx-real-chart .stage,.fx-real-chart .col,.fx-real-chart .col i{position:absolute}
+.fx-real-chart .stage{inset:0}
+.fx-real-chart .floor{position:absolute}
+.fx-real-chart .col{transform-style:preserve-3d;transform-origin:50% 100%}
+.fx-real-chart .beam{mix-blend-mode:screen;filter:blur(22px)}
+.fx-real-chart .beam i{position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.42),rgba(255,255,255,.1) 60%,transparent 96%)}
+.fx-real-chart .line{position:absolute;line-height:1;white-space:pre;letter-spacing:0}
+.fx-real-chart .show{font-family:var(--font-display);font-weight:var(--fx-weight);text-shadow:0 8px 22px rgba(0,0,0,.55)}
+.fx-real-chart .plain{font-weight:var(--fx-text-weight);text-shadow:0 3px 10px rgba(0,0,0,.6)}

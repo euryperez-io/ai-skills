@@ -1,0 +1,8 @@
+.fx-word-behind{position:absolute;inset:0;overflow:hidden;perspective:1500px;perspective-origin:50% 22%}
+.fx-word-behind .dim,.fx-word-behind .halo{position:absolute;opacity:0}
+.fx-word-behind .dim{inset:0}
+.fx-word-behind .halo{border-radius:50%;mix-blend-mode:screen}
+.fx-word-behind .rig{position:absolute;inset:0;transform-style:preserve-3d}
+.fx-word-behind .line{position:absolute;white-space:pre;line-height:1;font-family:var(--font-display);font-weight:var(--fx-weight);font-kerning:normal;letter-spacing:0}
+.fx-word-behind .shade{color:#000;filter:blur(24px);opacity:.72}
+.fx-word-behind .face{color:transparent;-webkit-background-clip:text;background-clip:text}

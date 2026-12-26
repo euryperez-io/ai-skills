@@ -1,0 +1,16 @@
+.fx-strike-replace{position:absolute;inset:0;perspective:1500px}
+.fx-strike-replace .rig{position:absolute;inset:0;transform-style:preserve-3d}
+.fx-strike-replace .plate{position:absolute;transform-style:preserve-3d;font-family:var(--font-display);font-weight:var(--fx-weight)}
+.fx-strike-replace .plate>div{position:absolute}
+.fx-strike-replace .cast{inset:6px;background:#000;border-radius:40px;filter:blur(34px);opacity:.66}
+.fx-strike-replace .thick,.fx-strike-replace .front{inset:0;border-radius:var(--fx-round)}
+.fx-strike-replace .front{overflow:hidden}
+.fx-strike-replace .front::after{content:"";position:absolute;inset:0;border-radius:var(--fx-round);box-shadow:inset 0 3px 1px rgba(255,255,255,.5),inset 2px 0 1px rgba(255,255,255,.16),inset 0 -5px 8px rgba(0,0,0,.32)}
+.fx-strike-replace .sheen{position:absolute;top:-60%;height:220%;width:30%;left:-50%;transform:rotate(18deg);background:linear-gradient(90deg,transparent,rgba(255,255,255,.3),transparent)}
+.fx-strike-replace .old{color:var(--light)}
+.fx-strike-replace .new{color:var(--on-accent)}
+.fx-strike-replace .old .front{background:radial-gradient(110% 170% at 20% -10%,color-mix(in srgb,var(--mid) 76%,#fff),var(--mid) 48%,color-mix(in srgb,var(--mid) 55%,var(--bg)))}
+.fx-strike-replace .new .front{background:radial-gradient(110% 190% at 20% -30%,color-mix(in srgb,var(--accent) 80%,#fff),var(--accent) 40%,color-mix(in srgb,var(--accent) 88%,#000))}
+.fx-strike-replace .line{line-height:1;white-space:pre;letter-spacing:0;text-shadow:0 3px 5px rgba(0,0,0,.3)}
+.fx-strike-replace .bar{transform-style:preserve-3d;transform-origin:0 50%}
+.fx-strike-replace .bar i{position:absolute;inset:0;border-radius:99px}

@@ -1,0 +1,21 @@
+{
+  "id": "strike-replace",
+  "version": 1,
+  "name": "Struck out and replaced",
+  "what": "The idea the video denies stands on a solid plate, a bar strikes it out with a blow, and the idea that replaces it lands in front in the accent color.",
+  "moments": ["myth", "correction", "before and after"],
+  "use": "A sentence of the script that denies one idea and gives another, each in a few words.",
+  "avoid": "Two ideas that are both true, a denial without a replacement, quotes of a person or a brand that did not say those words.",
+  "layer": "front",
+  "needs": ["camera"],
+  "layouts": ["full-camera", "around"],
+  "values": {
+    "old": {"type": "text", "min": 2, "max": 32, "required": true, "help": "the idea that is struck out"},
+    "new": {"type": "text", "min": 2, "max": 32, "required": true, "help": "the idea that replaces it"},
+    "strike": {"type": "seconds", "help": "when the bar crosses the old idea, in the video's time; by default as soon as it has been read"},
+    "place": {"type": "choice", "options": ["auto", "below", "above"], "default": "auto", "help": "below the chin or above the head"}
+  },
+  "limits": {"seconds": [2.6, 8], "lines": 2, "size": [60, 168], "perVideo": 2},
+  "sound": "a dry blow when the bar ends its stroke and a heavier one when the new plate lands",
+  "alternatives": ["fewer words in each idea", "a wider shot, with more space under the chin or above the head", "word-behind with only the new idea", "the two ideas in the subtitle, one after the other"]
+}
