@@ -19,14 +19,14 @@ Make short vertical videos from an idea or a recording. Review the script, takes
 
 ## From the idea to the publication
 
-Tell the agent your idea ("I want to make a short video about…") or give it what you already have, such as a recording. It takes the piece through 15 steps and shows you the list at the start, with what it will need from you:
+Tell the agent your idea ("I want to make a short video about…") or give it what you already have, such as a recording. It takes the piece through 16 steps and shows you the list at the start, with what it will need from you:
 
 | Steps | You | Web page |
 |---|---|---|
-| 1 Brief, 2 Research, 3 Plan and hook, 4 Script, 5 Visual direction | Say what you want, choose the kind of video (**camera only**, **to camera** with b-roll or graphics, **voice-over** or **visual only**), the hook and the look, and approve the plan and the script. Camera only skips step 5 by itself; in the others you can skip it | 4: review the script and change the hook |
+| 1 Brief, 2 Research, 3 Plan and hook, 4 Script, 5 Visual direction | Say what you want, choose the kind of video (**camera only**, **to camera** with b-roll or graphics, **voice-over** or **visual only**), the hook and the look (the image you already have in mind, if you have one), and approve the plan and the script. Camera only skips step 5 by itself; in the others you can skip it | 4: review the script and change the hook |
 | 6 Recording, 7 Takes | Record and choose your best takes. A visual-only video skips both | 6: read while you record. 7: choose the takes |
 | 8 Edit proposal, 9 Sound, 10 Visual test, 11 Review render, 12 Final render | Approve the proposal, choose the sounds by ear and approve what you see before each render | 9: listen and choose. 10: review the visuals, only when they are built before the recording |
-| 13 Cover, 14 Caption, 15 Publication | Choose the frame and the design, approve the cover and the captions, and authorize the publication | No |
+| 13 Cover, 14 Caption, 15 Publication, 16 Results | Choose the frame and the design, approve the cover and the captions, and authorize the publication. Seven days later, choose what to repeat, change or drop with its metrics | No |
 
 When a step opens a page, the message gives you its address and says whether you answer on it or in the chat. In the others the images, the video and the audio come in the conversation itself, so you can follow it from another device, and you ask for each change to the video with its second ("0:12, the title covers the hand"). After each step it says what came out, whether it needs anything from you and what comes next. The progress stays in the piece's `piece.md`: open another conversation, ask to continue the piece and it goes on from the same step. You can also join midway, with a video already recorded or edited. [PROCESS.md](PROCESS.md) has every step in full.
 
@@ -140,8 +140,8 @@ Both default to the key itself. Use exact English keys.
 
 | Area | Default field keys |
 |---|---|
-| Piece | Status, Date, Time zone, Schedule, Caption, Title, Privacy, Category, Buffer, Link, AI, Source, Brands |
-| States | approved, scheduled, published, error in Buffer, yes |
+| Piece | Status, Date, Time zone, Schedule, File, Cover, Caption, Slides, Title, Privacy, Category, Buffer, Link, AI, Source, Brands, Metrics, Decision |
+| States | approved, scheduled, published, error in Buffer, yes, none |
 | Script | Agreed plan, Concept, Hook, Spoken script, For recording, Unified script, Presenter, Speaker, Who, Say, Voice-over, Voice over, On screen, Sound, Words, Total words |
 | Hooks and cues | Template, Type, Hook type, Spoken line, Line, Second line, Second sentence, First frame, Frame 0, On-screen text, On screen text, Delivery, Why this one, Why not, Stops the scroll, Points, Chosen hook, Round, chosen, open, none |
 

@@ -1,6 +1,6 @@
 ---
 name: schedule-social-piece
-description: Schedule in Buffer an already approved piece from `social/<YYYY-MM-DD-slug>/` at the time set in its piece record (`piece.md`) and in the time zone configured for it, and keep the record up to date when Buffer publishes. A video goes to Instagram, TikTok and YouTube Shorts with the cover stuck on as the first frames; a carousel (the approved slides in `slides/`) goes to Instagram as JPEG. Use it when the user asks to schedule a piece, book a Reel or a carousel for a given day and time, upload it to TikTok and Shorts, put it on the calendar, check what already went out or update the piece records with what was published. Runs on the `buffer` CLI of the `buffer-api` skill, installed beside it. Does not write captions or titles and does not design covers.
+description: Schedule in Buffer an already approved piece from `social/<YYYY-MM-DD-slug>/` at the time set in its piece record (`piece.md`) and in the time zone configured for it, and keep the record up to date when Buffer publishes. A video goes to Instagram, TikTok and YouTube Shorts with the cover stuck on as the first frames; a carousel (the approved slides in `slides/`) goes to Instagram as JPEG. Use it when the user asks to schedule a piece, book a Reel or a carousel for a given day and time, upload it to TikTok and Shorts, put it on the calendar, check what already went out or what is still pending or update the piece records with what was published. Runs on the `buffer` CLI of the `buffer-api` skill, installed beside it. Does not write captions or titles and does not design covers.
 ---
 
 # Schedule social piece
@@ -38,8 +38,8 @@ Check these when the skill is invoked, before doing anything else. Check that en
 | The approved piece record `social/<YYYY-MM-DD-slug>/piece.md`, and its video in `export/` or its slides in `slides/` | Yes | What gets scheduled: caption, time, YouTube title, category and privacy, file (see "What the piece record needs") | Written by the earlier stages of the workspace (edit, captions, slides); layout in "A piece folder" of `CONVENTIONS.md` |
 | A time zone for each schedule | Yes, except with `--now` | Reading `- Schedule:`; which zone wins is in "What the piece record needs". Without one, that channel is blocked | Set `schedule.timeZone` in `video-assistant.json`, or write `- Time zone: <IANA zone>` in the header of `piece.md` |
 | A YouTube category for each Short | Yes, for YouTube | Buffer requires a category id to create a YouTube post; without one, that channel is blocked | Write `- Category: <id>` in the YouTube section of `piece.md`, or set `schedule.youtubeCategory` as the workspace default |
-| `cover-<channel>.png` or `.jpg` in the piece folder, or the image the channel's `- Cover:` names | Yes, for a video | The cover stuck on as the first frames of a video. Without it the channel is blocked, unless step 13 is marked `[-]` in the progress of `piece.md` (the user said the piece goes without a cover): then the thumbnail is the video's first frame. A Story needs none and gets none | Any approved cover image at the video's aspect ratio (the `design-reel-cover` skill makes one when it is installed) |
-| The compressed-audio test of the `edit-short-video` skill (`scripts/compressed-audio-test.py`), installed beside this one | No | With it, a video is scheduled only once the user listened to that exact export as the platforms serve it at a low bitrate or, if they asked to go on without listening, once its measurements accepted it (`edit/compressed-audio.json`); the plan says when nobody listened, and so does the agent. Without it, the plan warns and the user listens to the export at a low bitrate before approving | Install `edit-short-video` of the video-assistant plugin in the same skills folder |
+| `cover-<channel>.png` or `.jpg` in the piece folder, or the image the channel's `- Cover:` names | Yes, for a video | The cover stuck on as the first frames of a video. Without it the channel is blocked, unless the user said it goes without one ("What the piece record needs"): then the thumbnail is the video's first frame. A Story needs none and gets none | Any approved cover image at the video's aspect ratio (the `design-reel-cover` skill makes one when it is installed) |
+| The compressed-audio test of the `edit-short-video` skill (`scripts/compressed-audio-test.py`), installed beside this one | No | With it, a video is scheduled only once the user listened to that exact export as the platforms serve it at a low bitrate or, if they asked to go on without listening, once its measurements accepted it (`edit/compressed-audio.json`); the plan says when nobody listened, and so does the agent. Without that skill, the plan warns and the user listens to the export at a low bitrate before approving | Install `edit-short-video` of the video-assistant plugin in the same skills folder |
 | `social/index.md` | No | Checking after publishing that the piece has its row | Write it following `CONVENTIONS.md` |
 | `schedule.queueLimit`, `schedule.secondaryTimeZone`, `BUFFER_STATE_DIR`, `WORKSPACE_ROOT`, `BUFFER_API_URL`, `BUFFER_UPLOADS_URL`, `BUFFER_ORGANIZATION`, `BUFFER_MEDIA`, `BUFFER_R2_PREFIX` | No | As in `buffer-api`; `WORKSPACE_ROOT` (default as in `buffer-api`) must contain `social/` | Prerequisites of the `buffer-api` skill |
 
@@ -69,6 +69,7 @@ schedule plan 2026-11-02-example-piece --check    # also validates on the server
 schedule run 2026-11-02-example-piece --yes       # schedules and records in piece.md
 schedule sync --write                              # marks published with link, records errors and cleans up the media
 schedule sync 2026-11-02-example-piece --write     # the same for one piece: it touches no other piece's media
+schedule review                                    # where each channel of every piece really is (only reads)
 ```
 
 `--channels instagram,tiktok` limits the channels (one written twice counts
@@ -114,9 +115,12 @@ Caption:
   cover, from the piece folder: `` - File: `export/final.mp4` ``. The path goes
   in backticks when text follows it. They win over the search by name of "What
   it does", and one that does not exist blocks the channel.
-- `Caption:` is required too, unless step 14 is marked `[-]` in the progress
-  of `piece.md`. The `Alt text:` of a carousel is not sent: tell the user to
-  paste it in the app.
+- `Caption:` is required too. The `Alt text:` of a carousel is not sent:
+  tell the user to paste it in the app.
+- Without a cover or a caption, only when the user said so: for the whole
+  piece, step 13 or 14 marked `[-]` in the progress of `piece.md`, in a line
+  that names no channel; for one channel, `- Cover: none` or
+  `- Caption: none` in its section.
 - YouTube also needs `- Title:` (100 characters at most, no `<` or `>`)
   and a category: `- Category: <id>` (the numeric YouTube category id;
   text after it, such as the category name, is ignored), or
@@ -124,7 +128,8 @@ Caption:
   `- Privacy: public|unlisted|private` (public by default). That section's
   caption is the Short's description.
 - A carousel has only the `## Instagram` section: the other channels are
-  blocked for it.
+  blocked for it. `- Slides: <number>`, in any section of the record, says how
+  many it has.
 - `- AI: yes` in the record's header (before the first `##` section) flags
   the content as AI-generated on every channel; written in a channel's
   section, only on that channel. The line counts nowhere else in the
@@ -139,9 +144,10 @@ Caption:
 
 ## What it does
 
-1. Reads each section with `Status: approved`. Skips the channels with no
-   section, those that are not approved or that already have
-   `- Buffer: <id>`, and blocks if the schedule time or its time zone
+1. Reads each section with `Status: approved`, with at most the date of the
+   approval after it: `approved only the text` is not an approval of the
+   channel. Skips the channels with no section, those that are not approved
+   or that already have `- Buffer: <id>`, and blocks if the schedule time or its time zone
    (unless `--now`), the caption, the YouTube title or category, or the
    media (video or slides) is missing. With the compressed-audio test of
    `edit-short-video` installed, it also blocks a video whose export has
@@ -151,11 +157,12 @@ Caption:
    - Video: the section's `- File:`; without it,
      `export/<slug>-<channel>.mp4` (`-instagram`, `-tiktok`, `-youtube`), if
      it does not exist `export/<slug>.mp4`, and otherwise the only video in
-     `export/`. An `-archive.mp4` copy is only used as a last resort, with a
-     warning.
+     `export/`, unless its name says another network. An `-archive.mp4` copy is
+     only used when there is no other, with a warning.
    - Carousel: the approved slides `slides/01.png`, `02.jpg`… or
      `slide-01.png`… (PNG, JPEG or both), numbered in a row. A missing or
-     repeated number blocks the channel. The PNG ones are converted to
+     repeated number blocks the channel, and so does another number of slides
+     than the record's `- Slides:`; without that line, the plan warns. The PNG ones are converted to
      `export/`, with the same name (JPEG at quality 92, regenerated when a PNG
      changes, because Instagram only takes JPEG images) and the JPEG ones go
      as they are, all in one Instagram post (`--files`, `--type post`) whose
@@ -200,6 +207,22 @@ Caption:
    it deletes the media of the posts already published. With a piece, only
    the files its own posts used; without one, everything
    `buffer media cleanup` marks.
+7. `review` looks in Buffer for every channel its record does not give as
+   published, by its id or by the start of its caption, and lists it as
+   `published`, `scheduled`, `past its time`, `error` or `not in Buffer`. It
+   also lists the pieces without a record and the channels published 7 to 37
+   days ago that lack `- Metrics:` or `- Decision:` (`results due`). It exits
+   with 1 when a record is behind.
+
+## Before counting a piece as pending
+
+In a calendar, a plan of the week or an answer about what is left to publish,
+the records are not enough. Run `schedule review` first. What it gives as
+`published` is out: `sync --write` records it when it has its Buffer id, and
+otherwise write its status and its link by hand. What it gives as `past its
+time` or `not in Buffer` may have been published from the app: look for it in
+the account itself, and when you cannot see the account, ask the user. Only
+what is in neither place is pending.
 
 ## Flow with the user
 
@@ -235,6 +258,7 @@ Caption:
    an explicit yes, nothing is scheduled.
 6. `schedule run <piece> --yes` and verify with `buffer queue`.
 7. After the scheduled time, `schedule sync --write` and check the link.
+   Seven days later comes step 16 of the process.
    After a YouTube time, also look for an `error` (see "Limits"). Check
    that `social/index.md` has the row with the channels the piece went to.
 
