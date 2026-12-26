@@ -1,0 +1,18 @@
+.fx-logo-link{font-variant-ligatures:none;position:absolute;inset:0;perspective:1500px;font-family:var(--font-text);font-weight:var(--fx-weight)}
+.fx-logo-link div{position:absolute}
+.fx-logo-link .dim{inset:0}
+.fx-logo-link svg{position:absolute;inset:0;width:1080px;height:1920px;overflow:visible;fill:none;stroke-linecap:round}
+.fx-logo-link .halo{stroke:rgba(var(--accent-rgb),.5);stroke-width:34;filter:blur(14px)}
+.fx-logo-link .cord{stroke:color-mix(in srgb,var(--accent) 45%,#000);stroke-width:17}
+.fx-logo-link .core{stroke:var(--accent);stroke-width:10}
+.fx-logo-link .shine{stroke:color-mix(in srgb,var(--accent) 30%,#fff);stroke-width:4}
+.fx-logo-link .pulse{stroke:#fff;stroke-width:12;filter:blur(3px)}
+.fx-logo-link .card{transform-style:preserve-3d}
+.fx-logo-link .cast{inset:4px;background:#000;border-radius:44px;filter:blur(28px);opacity:.62}
+.fx-logo-link .thick,.fx-logo-link .front{inset:0;border-radius:36px}
+.fx-logo-link .light .front{background:#fff;box-shadow:inset 0 -6px 10px rgba(0,0,0,.14)}
+.fx-logo-link .dark .front{background:var(--bg);box-shadow:inset 0 3px 1px rgba(255,255,255,.4),inset 0 -6px 10px rgba(0,0,0,.3)}
+.fx-logo-link .light .line{color:var(--bg)}
+.fx-logo-link .dark .line{color:var(--text)}
+.fx-logo-link img{position:absolute;object-fit:contain}
+.fx-logo-link .line{line-height:1;white-space:pre;letter-spacing:0}

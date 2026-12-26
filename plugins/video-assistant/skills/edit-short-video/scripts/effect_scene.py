@@ -139,13 +139,13 @@ class Project:
             or next((n for n in here if n is not cutout), None)
         return camera, cutout
 
-    def behind(self, camera, cutout):
-        """Offset where a layer goes to be painted over the camera and under the cutout."""
+    def around(self, camera, cutout):
+        """Offsets where a layer goes to be painted over the camera and under the cutout, and right over the cutout."""
         a, b = camera.path(), cutout.path()
         n = next(i for i, (x, y) in enumerate(zip(a, b)) if x is not y)
         if a[n].start > b[n].start:
             raise Problem("the cutout comes before the camera in index.html: it has to be painted over it")
-        return b[n].start
+        return b[n].start, self.clean.index(">", b[n].close) + 1 if b[n].close > b[n].opened or b[n].tag == "video" else b[n].opened
 
     def css_files(self):
         for n in self.tree.nodes:
@@ -281,18 +281,28 @@ class Faces:
         import mediapipe as mp
         self.near = mp.solutions.face_detection.FaceDetection(model_selection=0, min_detection_confidence=0.5)
         self.far = mp.solutions.face_detection.FaceDetection(model_selection=1, min_detection_confidence=0.5)
+        self.fingers = mp.solutions.hands.Hands(static_image_mode=True, max_num_hands=2, min_detection_confidence=0.5)
         self.person = mp.solutions.selfie_segmentation.SelfieSegmentation(model_selection=0)
 
     def boxes(self, shot):
-        """(x0, y0, x1, y1) of each face from the eyebrows to the chin, the largest first."""
+        """(x0, y0, x1, y1) of each face from the eyebrows to the chin; first the speaker's, large and sure: a fist can pass for a face."""
         found = [d for model in (self.near, self.far) for d in (model.process(shot).detections or [])]
-        out = []
+        out, sure = [], {}
         for d in found:
             b = d.location_data.relative_bounding_box
             box = (int(b.xmin * W), int(b.ymin * H), int((b.xmin + b.width) * W), int((b.ymin + b.height) * H))
             if box[2] - box[0] >= 40 and not any(box[0] < o[2] and o[0] < box[2] and box[1] < o[3] and o[1] < box[3] for o in out):
                 out.append(box)
-        return sorted(out, key=lambda b: (b[0] - b[2]) * (b[3] - b[1]))
+                sure[box] = d.score[0]
+        return sorted(out, key=lambda b: (b[0] - b[2]) * (b[3] - b[1]) * sure[b])
+
+    def hands(self, shot):
+        """Mask with the boxes of the hands."""
+        out = np.zeros((H, W), bool)
+        for hand in self.fingers.process(shot).multi_hand_landmarks or []:
+            xs, ys = [p.x * W for p in hand.landmark], [p.y * H for p in hand.landmark]
+            out[max(0, int(min(ys)) - 20):max(0, int(max(ys)) + 20), max(0, int(min(xs)) - 20):max(0, int(max(xs)) + 20)] = True
+        return out
 
     def people(self, shot):
         return self.person.process(shot).segmentation_mask > 0.6
@@ -351,7 +361,7 @@ class Font:
         buffer = self.hb.Buffer()
         buffer.add_str(text)
         buffer.guess_segment_properties()
-        self.hb.shape(self.font, buffer, {"kern": True, "liga": False})
+        self.hb.shape(self.font, buffer, {"kern": True, "liga": False, "clig": False, "calt": False})      # font-variant-ligatures: none in the components
         x, out = 0, []
         for info, pos in zip(buffer.glyph_infos, buffer.glyph_positions):
             out.append((info.cluster, (x + pos.x_offset) / self.em, info.codepoint))

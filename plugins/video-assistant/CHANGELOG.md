@@ -2,6 +2,23 @@
 
 All notable changes to the video-assistant plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.19.0] - 2026-12-26
+
+### Added
+
+- Five more effects in `edit-short-video/assets/effects/`: a list whose steps are ticked when they are said (`live-checklist`), the official logos of two to five brands joined by a cable (`logo-link`), a room that goes dark and leaves a light on the speaker (`lights-out`), a stamp that hits what is on screen (`stamp`) and the accent color flooding the room around the speaker in black and white (`color-punch`).
+- Effects with a layer behind the speaker and another in front, and `"cut": true` for an effect that stays whole until the cut at its end.
+- `check-effect.py` also fails when a logo did not load or cannot be seen on its card.
+
+### Changed
+
+- `real-chart` can be proposed like the other effects, when the voice gives figures that are understood better side by side. No effect replaces a scene or a metaphor that is already approved, nor takes off the screen a figure the voice says.
+
+### Fixed
+
+- The effects of 1.18.0 drew words with "fi" or "fl" with joined letters in the fonts that have them, not as they had been measured.
+- `check-effect.py` could take a hand for the speaker's face and fail an effect that covered nothing.
+
 ## [1.18.0] - 2026-12-26
 
 ### Added

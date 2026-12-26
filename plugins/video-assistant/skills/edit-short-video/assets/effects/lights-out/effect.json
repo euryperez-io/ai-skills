@@ -1,0 +1,20 @@
+{
+  "id": "lights-out",
+  "version": 1,
+  "name": "The room goes dark",
+  "what": "The room goes dark in a fifth of a second, a light from above stays on the speaker's face and, if there is text, its letters go on like a lamp.",
+  "moments": ["question", "key sentence", "confession", "turning point"],
+  "use": "A question, a pause or a sentence that changes the tone and has to be heard on its own.",
+  "avoid": "A cheerful sentence, a room that is already dark, a shot with something on it that the viewer still has to look at, and twice in a row.",
+  "layer": "around",
+  "needs": ["camera", "cutout"],
+  "layouts": ["full-camera"],
+  "values": {
+    "text": {"type": "text", "min": 2, "max": 40, "help": "the words that light up; without them only the light changes"},
+    "at": {"type": "seconds", "help": "when the words light up, in the video's time; by default as soon as the room is dark"},
+    "place": {"type": "choice", "options": ["auto", "behind", "below"], "default": "auto", "help": "behind the head or below the chin; by default behind the head when there is space above it"}
+  },
+  "limits": {"seconds": [1.2, 7], "lines": 3, "cap": [72, 190], "size": [64, 140], "perVideo": 2},
+  "sound": "a switch and the room's own noise gone; nothing under the sentence",
+  "alternatives": ["fewer words, or none", "word-behind with the key word", "a slow push in on the camera"]
+}

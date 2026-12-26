@@ -1,4 +1,4 @@
-.fx-word-behind{position:absolute;inset:0;overflow:hidden;perspective:1500px;perspective-origin:50% 22%}
+.fx-word-behind{font-variant-ligatures:none;position:absolute;inset:0;overflow:hidden;perspective:1500px;perspective-origin:50% 22%}
 .fx-word-behind .dim,.fx-word-behind .halo{position:absolute;opacity:0}
 .fx-word-behind .dim{inset:0}
 .fx-word-behind .halo{border-radius:50%;mix-blend-mode:screen}
