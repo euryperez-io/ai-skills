@@ -2,6 +2,15 @@
 
 All notable changes to the video-assistant plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.23.1] - 2026-12-27
+
+### Changed
+
+- The copy of a video the user reviews keeps 1080x1920 and loads fast, also when it has to be lighter to be sent.
+- A choice between versions says first what is being decided and then only how they differ.
+- An educational script about how something works explains the mechanism before the advice, simplified and never left out.
+- A brand guide can ask for a small logo on screen from the start in a piece made to be shared. Without it, there is still no logo.
+
 ## [1.23.0] - 2026-12-27
 
 ### Added

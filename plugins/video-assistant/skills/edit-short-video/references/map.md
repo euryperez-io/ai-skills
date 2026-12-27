@@ -12,7 +12,7 @@ The source of truth for the finish and for every number; the other files point t
 | `brand-tokens.md` | Colors and fonts by role, their tokens in `brand.css`, a light variant | Proposal, build and renders |
 | `layouts.md` | The three screen layouts and when each one fits | Proposal and space map, and build when the visuals go ahead of the recording |
 | `split-view.md` | Split view in detail: construction, when the cutout fails, variants 2a and 2b, the card inside a to-camera video, the three modes, its reference frames | Proposal, space map and build, when a section uses split view |
-| `zones.md` | Canvas, safe zone and how it was measured, button column, subtitle limit, no logo | Proposal, space map, build and renders |
+| `zones.md` | Canvas, safe zone and how it was measured, button column, subtitle limit, when a logo goes in | Proposal, space map, build and renders |
 | `typography.md` | Type scale per role, and legibility and composition (36 px minimum, balance, space around text) | Proposal, space map, build and renders |
 | `subtitles.md` | Subtitle blocks, position, key word, motion, reading time of text read without voice; word limits in languages without spaces | Proposal, space map, build and renders |
 | `on-screen-text.md` | Text that does not repeat the voice, key phrases, credential, headlines, labels, lists, figures, quotes, humor label | Proposal, and build when there is text |
