@@ -86,6 +86,34 @@ Reload or start a fresh session, verify all 12 skills and run check-setup.
 Report missing tools and any steps you could not verify.
 ```
 
+## Gemini
+
+**Antigravity** (its app, its CLI and its IDE) installs a plugin from a folder, so clone the repository first:
+
+```
+git clone --depth 1 https://github.com/euryperez-io/ai-skills
+agy plugin install ./ai-skills/plugins/video-assistant
+```
+
+`agy plugin list` shows it. To update, run `git -C ai-skills pull` and the second command again. For a single project, copy `plugins/video-assistant` to `.agents/plugins/video-assistant` in it.
+
+**Gemini CLI** is what Google keeps for organizations with Gemini Code Assist Standard or Enterprise and for paid API keys; personal accounts use Antigravity. It installs the 12 skills, not the plugin:
+
+```
+gemini skills install https://github.com/euryperez-io/ai-skills.git --path plugins/video-assistant/skills
+```
+
+Add `--scope workspace` for a single project, in a folder that Gemini CLI trusts. To update, run it again.
+
+Then ask in your own words ("I want to make a short video about…"). To call a skill by name, type `/write-short-video-script` in Antigravity, or name it in the request in Gemini CLI.
+
+What is not the same there:
+
+- **Long skills.** Antigravity loads the first 24,000 bytes of a skill and reads a file in parts of up to 800 lines or 45 KiB. `edit-short-video`, `write-short-video-script` and `design-reel-cover` are longer: ask the agent to read the whole `SKILL.md` before it starts.
+- **Images.** `generate-ai-images` always runs Codex, so it needs the Codex CLI installed and signed in.
+- **Questions.** The choices that Claude Code shows as buttons can come as text in the chat.
+- **Without the plugin folder**, as in Gemini CLI, the skills read [PROCESS.md](PROCESS.md), [CONVENTIONS.md](CONVENTIONS.md) and the example brand on GitHub.
+
 ## Workspace configuration (video-assistant.json)
 
 Put optional `video-assistant.json` at the workspace root. Scripts find it from any folder inside the workspace, looking up to the repository root, and the Python scripts run from outside it also look up from their first argument; otherwise set `WORKSPACE_ROOT`. Missing keys keep their defaults. An example:

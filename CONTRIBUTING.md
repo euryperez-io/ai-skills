@@ -10,6 +10,7 @@ Thanks for helping. Issues and pull requests are welcome: a bug in a skill, a to
 plugins/video-assistant/
   .claude-plugin/plugin.json        name, version and metadata for Claude Code
   .codex-plugin/plugin.json         the same for Codex, plus its interface fields
+  .antigravity-plugin/plugin.json   the same for Antigravity, only with the fields of its schema
   skills/<skill>/SKILL.md           one folder per skill, with its scripts/, references/, assets/ and agents/openai.yaml
   CONVENTIONS.md, examples/         the workspace layout and the Crumb Theory example brand
   README.md, CHANGELOG.md, LICENSE
@@ -35,7 +36,7 @@ The skills in `skills/` are not in the marketplace: users copy them or install t
 
 ## Versions and the changelog
 
-The plugin has its own [semantic version](https://semver.org), written in its two `plugin.json` files and nowhere else (the marketplace entries carry none). Claude Code and Codex install a new copy only when that version changes, so every pull request that changes the plugin raises its version and adds an entry at the top of its `CHANGELOG.md`, in the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format:
+The plugin has its own [semantic version](https://semver.org), written in its three `plugin.json` files and nowhere else (the marketplace entries carry none). The agents install a new copy only when that version changes, so every pull request that changes the plugin raises its version and adds an entry at the top of its `CHANGELOG.md`, in the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format:
 
 - **Patch** (1.0.0 → 1.0.1): a fix or a clearer instruction that changes nothing the user has to do.
 - **Minor** (1.0.0 → 1.1.0): a new skill, a new option or a new optional tool.

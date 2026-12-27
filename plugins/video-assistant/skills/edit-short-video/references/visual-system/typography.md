@@ -8,7 +8,7 @@
 | Beat headline | Display font, bold | 96 to 118 px, line height 1.02 | White with one word in the accent; flat dark background shadow 6 px |
 | Subtitle | Text font 700 | 64 px, line height 1.1 (at 80 px they look big) | White; key word in the accent; dark background box at 80 % with radius 24 and padding 18 x 38 |
 | Label | Text font 700 (kicker and label) or 600 (button) | 36 px minimum (56 px if it is the only piece of text) | White or the accent, with a shadow; the on-accent color when it sits on the accent |
-| Lines of code or data (optional, in a window) | Monospace | 36 to 40 px, line height 1.5 | Light neutral on the window background; active line with accent background at 18 % and accent left bar; the rest at 45 % |
+| Lines of code or data (optional, in a window) | Monospace | 36 to 40 px, line height 1.5 | Light neutral on the window background; active line with accent background at 18 %; the rest at 45 % |
 
 A piece uses at most four text sizes, one value per role it uses: more sizes read as noise.
 

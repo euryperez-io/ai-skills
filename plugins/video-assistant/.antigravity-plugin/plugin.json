@@ -1,0 +1,29 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "video-assistant",
+  "displayName": "Video Assistant",
+  "version": "1.23.0",
+  "description": "Short vertical videos with an agent, from research and script to the edited MP4, its cover, its caption and its schedule in Buffer. Local transcription, takes, sound, HyperFrames edits and quality checks, with every decision of taste approved by you.",
+  "author": {
+    "name": "euryperez-io",
+    "url": "https://github.com/euryperez-io"
+  },
+  "homepage": "https://github.com/euryperez-io/ai-skills/tree/main/plugins/video-assistant",
+  "repository": "https://github.com/euryperez-io/ai-skills",
+  "license": "Apache-2.0",
+  "keywords": [
+    "video",
+    "reels",
+    "tiktok",
+    "shorts",
+    "ffmpeg",
+    "hyperframes",
+    "buffer",
+    "content-creation"
+  ],
+  "suggestedPrompts": [
+    "I want to make a short video about an idea. Take me through it step by step.",
+    "Edit the recording in this folder into a Reel. Show me the proposal first.",
+    "Give me ten hooks for this script and recommend one."
+  ]
+}

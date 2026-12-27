@@ -6,9 +6,9 @@
 .win{position:absolute;left:100px;top:980px;width:880px;background:var(--code-bg,var(--ink));border:3px solid rgba(255,255,255,.14);border-radius:22px;box-shadow:0 30px 60px rgba(0,0,0,.35);overflow:hidden;opacity:0}
 .bar{height:46px;background:var(--ink);display:flex;align-items:center;gap:10px;padding-left:20px}.bar i{width:16px;height:16px;border-radius:50%;background:var(--light);opacity:.5;display:block}
 .code{padding:18px 26px;font:500 38px/1.5 var(--font-mono,monospace);color:var(--light)}.code div{white-space:pre}
-.code .hl{background:rgba(var(--accent-rgb),.18);box-shadow:inset 8px 0 0 var(--accent);margin:0 -26px;padding:0 26px 0 18px}.code .faded{opacity:.45}
+.code .hl{background:rgba(var(--accent-rgb),.18);margin:0 -26px;padding:0 26px}.code .faded{opacity:.45}
 ```
-Entry `fromTo {opacity:0,y:30,scale:.96} {opacity:1,y:0,scale:1,duration:.4,ease:'power3.out'}` with whoosh; exit 200 ms. For a real screenshot, `<img>` inside `.win` without `.bar`, cropped to the relevant region and exported at 2x. The `.code` rules are for pieces that show code, a command or data in lines (one `<div>` per line, `.hl` on the line being discussed, `.faded` on the rest); they use the optional tokens `--code-bg` and `--font-mono`.
+Entry like a page that slides in, `fromTo {opacity:0,y:160} {opacity:1,y:0,duration:.45,ease:'power4.out'}`, with whoosh; exit 200 ms. For a real screenshot, `<img>` inside `.win` without `.bar`, cropped to the relevant region and exported at 2x. The `.code` rules are for pieces that show code, a command or data in lines (one `<div>` per line, `.hl` on the line being discussed, `.faded` on the rest); they use the optional tokens `--code-bg` and `--font-mono`.
 
 ## Dynamic zoom into the screen
 

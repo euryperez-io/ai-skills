@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Checks what `claude plugin validate` does not: that both marketplaces list the same plugins, that each plugin has its
-files, that its Claude Code and Codex manifests agree, that every skill's name matches its folder (in the plugins and in
-`skills/`), and that a plugin changed since BASE raised its version and has a CHANGELOG entry for it.
+files, that its Claude Code, Codex and Antigravity manifests agree and the last one follows Antigravity's schema, that every
+skill's name matches its folder (in the plugins and in `skills/`), and that a plugin changed since BASE raised its version
+and has a CHANGELOG entry for it.
 
 Usage: check-plugins.py [BASE]   BASE is a commit to compare with (in CI, the pull request's base).
 Exit codes: 0 everything passes; 1 a check fails; 2 wrong arguments.
@@ -14,8 +15,13 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SEMVER = re.compile(r"^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$")
-REQUIRED_FILES = [".claude-plugin/plugin.json", ".codex-plugin/plugin.json", "README.md", "CHANGELOG.md", "LICENSE"]
+REQUIRED_FILES = [".claude-plugin/plugin.json", ".codex-plugin/plugin.json", ".antigravity-plugin/plugin.json", "README.md",
+                  "CHANGELOG.md", "LICENSE"]
 SHARED_FIELDS = ["name", "version", "description", "license", "repository"]
+# https://antigravity.google/schemas/v1/plugin.json accepts no other field, and three prompts at most
+ANTIGRAVITY = ".antigravity-plugin/plugin.json"
+ANTIGRAVITY_FIELDS = {"$schema", "name", "displayName", "description", "version", "disabled", "logo", "suggestedPrompts",
+                      "skills", "author", "homepage", "repository", "license", "keywords", "extensions"}
 
 errors = []
 
@@ -73,11 +79,18 @@ def main():
                 fail(f"plugins/{name}/{f} is missing")
         claude = load(plugin / ".claude-plugin/plugin.json")
         codex = load(plugin / ".codex-plugin/plugin.json")
+        antigravity = load(plugin / ANTIGRAVITY)
+        unknown = sorted(set(antigravity) - ANTIGRAVITY_FIELDS)
+        if unknown:
+            fail(f"plugins/{name}/{ANTIGRAVITY}: Antigravity does not accept {unknown}")
+        if len(antigravity.get("suggestedPrompts", [])) > 3:
+            fail(f"plugins/{name}/{ANTIGRAVITY}: suggestedPrompts has more than 3")
         if claude.get("name") != name:
             fail(f"plugins/{name}: plugin.json names it {claude.get('name')}")
         for field in SHARED_FIELDS:
-            if claude.get(field) != codex.get(field):
-                fail(f"plugins/{name}: {field} differs between .claude-plugin and .codex-plugin")
+            for folder, manifest in ((".codex-plugin", codex), (".antigravity-plugin", antigravity)):
+                if claude.get(field) != manifest.get(field):
+                    fail(f"plugins/{name}: {field} differs between .claude-plugin and {folder}")
         version = claude.get("version", "")
         if not SEMVER.match(version):
             fail(f"plugins/{name}: version {version!r} is not semver")

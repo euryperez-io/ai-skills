@@ -2,6 +2,22 @@
 
 All notable changes to the video-assistant plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.23.0] - 2026-12-27
+
+### Added
+
+- Guide for Gemini in the README: how to install and use the plugin in Antigravity and its skills in Gemini CLI, and what is not the same there. The plugin has a manifest for Antigravity, `.antigravity-plugin/plugin.json`.
+- `edit-short-video` and `design-reel-cover` call the `prevent-design-slop` skill, when it is installed, before designing and before the user sees the result. It only warns.
+- `data-enter` in the template of a visual video: how each block of a scene enters.
+
+### Changed
+
+- The background of a video changes with the content: it moves to present the topic, between ideas, in the key line and at the close, and is plain or still while there is something to read or look at.
+- One protagonist per screen focuses in and the rest enters as what it is, instead of the same entry for everything. The recipes of the label, the giant typography and the window follow it.
+- The template of a visual video has a place as its backdrop instead of two glows, one list instead of a card per step, and no line above the headline that adds nothing. The worked example of `design-reel-cover` loses its halo, its rotated pill and its tilted card.
+- A highlighted line has no bar at its side, a glow goes only behind the fact that matters, and a kicker goes in only when it adds a fact.
+- `generate-ai-images` asks for objects that could exist and be used, and checks it.
+
 ## [1.22.0] - 2026-12-27
 
 ### Added

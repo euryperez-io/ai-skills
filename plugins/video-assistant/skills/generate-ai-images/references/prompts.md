@@ -59,7 +59,7 @@ The background follows from how the element will be blended (`compose-effects.md
 
 ```
 Use your image generation tool ($imagegen) to CREATE a new photorealistic image, <width>x<height>:
-<the object with its material, angle and light>, whole and centered, with free space around it, on a PLAIN UNIFORM
+<the object with its material, its wear, angle and light>, built as the real one so it could be used, whole and centered, with free space around it, on a PLAIN UNIFORM
 <color the object does not contain> background with no shadow on the background, no gradient and no floor line.
 No people, no text, no logos, no brand names.
 Save as <name>.png in the current directory. Do not modify any other file and do not finish until the file exists.
@@ -77,7 +77,8 @@ Review the cutout at full size: no halo of the background color, no bitten edge 
 
 ```
 Use your image generation tool ($imagegen) to CREATE a new <photorealistic | illustrated in style X> image, <width>x<height>:
-<scene, objects, light, framing>. <If there are people: fictional people who do not resemble any real person>.
+<scene, with what only this place would have; objects as they are used in real life: what holds them, what they rest on; where the light comes from; framing>.
+<If there are people: fictional people who do not resemble any real person>.
 No text, no logos, no brand names. Colors: <palette if applicable>.
 Save as <name>.png in the current directory. Do not modify any other file and do not finish until the file exists.
 ```

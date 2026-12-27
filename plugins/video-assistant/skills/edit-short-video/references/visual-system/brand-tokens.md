@@ -7,7 +7,7 @@ The rules of the editing system name colors and fonts by role. Map each role to 
 | Dark background | Brand background, subtitle box, card shadows, darkening | `--bg` (and `--bg-rgb`) |
 | Deep ink | Window bars, depth layers, window background when `--code-bg` is not set | `--ink` |
 | On accent | Text on the accent color, the one the brand sets, above any contrast check: if it reads badly, the text gets larger or heavier, and the accent is never darkened | `--on-accent` |
-| Mid tone | Neutral glow, texture strokes | `--mid` |
+| Mid tone | Texture strokes, secondary shapes | `--mid` |
 | Accent | Key words, giant typography, labels, highlights, the glow of the key point | `--accent` (and `--accent-rgb`); a logo-only variant of the accent, if the brand has one, stays inside the logo |
 | Light neutral | Window dots, text inside windows | `--light` |
 | White | Subtitles, headlines: the brand's text color on dark backgrounds, pure white unless the brand sets another | `--text` |
