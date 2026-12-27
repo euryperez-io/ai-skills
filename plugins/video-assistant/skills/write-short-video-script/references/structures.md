@@ -28,7 +28,7 @@ To explain an idea, a mental model or a decision: one lesson, one idea per scree
 
 1. Hook: result first, direct promise, common mistake or real question.
 2. Promise: what the viewer loses or gains, before how anything works inside, and what to do about it.
-3. Beat 1: the cause, in one sentence, with the example on screen. How it works inside comes in only as far as it changes what the viewer does.
+3. Beat 1: the cause, in one sentence, with the example on screen. How it works inside comes in only as far as it changes what the viewer does, unless that is the topic: then the mechanism goes before the advice, simplified and never left out.
 4. Beat 2: what to do, shown on the same example, with the contrast said plainly ("every Monday" against "once").
 5. Beat 3: the proof that it works ("Proof" in the plugin's `PROCESS.md`).
 6. Nuance: the limit or the case where it does not apply, in one sentence.
