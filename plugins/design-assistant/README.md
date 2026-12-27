@@ -12,6 +12,40 @@ It needs no account and no other skill or plugin.
 
 Each agent installs it for all your projects unless noted. Start a new session afterwards.
 
+### With your agent
+
+Copy this prompt into the agent you use:
+
+```text
+Install the design-assistant plugin from euryperez-io/ai-skills for the agents
+I use here. If I did not name them, ask me which. Skip what is already
+installed and marketplaces already registered, and keep my other settings.
+
+Claude Code:
+  claude plugin marketplace add euryperez-io/ai-skills
+  claude plugin install design-assistant@euryperez-io
+
+Codex:
+  codex plugin marketplace add euryperez-io/ai-skills
+  codex plugin add design-assistant@euryperez-io
+
+Antigravity (agy), from a clone kept outside my project:
+  git clone --depth 1 https://github.com/euryperez-io/ai-skills
+  agy plugin install ./ai-skills/plugins/design-assistant
+
+Gemini CLI, which gets the skill without the plugin:
+  gemini skills install https://github.com/euryperez-io/ai-skills.git --path plugins/design-assistant/skills
+
+These commands install it for all my projects. If a copy of prevent-design-slop
+is already in a skills folder, tell me and do not delete it. The plugin has no
+configuration file and needs no key. Do not write a design-exemptions.md: it is
+optional, and I decide what goes in it.
+
+Then confirm that the prevent-design-slop skill is installed, tell me how to
+call it in each agent and that I need a new session to use it, and report
+anything you could not install or verify.
+```
+
 ### Claude Code
 
 ```

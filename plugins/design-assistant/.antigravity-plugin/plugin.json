@@ -2,7 +2,7 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "design-assistant",
   "displayName": "Design Assistant",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Design skills for images, videos and web pages. Before designing, a direction that comes from the subject; on a finished piece, what looks AI-made or templated, with evidence, severity and a fix. It only warns: you decide what changes.",
   "author": {
     "name": "euryperez-io",
