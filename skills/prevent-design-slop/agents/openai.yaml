@@ -1,0 +1,4 @@
+interface:
+  display_name: "Prevent Design Slop"
+  short_description: "Keeps images, videos and pages from looking AI-made"
+  default_prompt: "Use $prevent-design-slop to review this design and tell me what looks generic and how to fix it."

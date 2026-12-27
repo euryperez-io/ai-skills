@@ -13,18 +13,18 @@ plugins/video-assistant/
   skills/<skill>/SKILL.md           one folder per skill, with its scripts/, references/, assets/ and agents/openai.yaml
   CONVENTIONS.md, examples/         the workspace layout and the Crumb Theory example brand
   README.md, CHANGELOG.md, LICENSE
-skills/<skill>/                     the orchestrator pattern's skills, outside any plugin
+skills/<skill>/                     the orchestrator pattern's skills and prevent-design-slop, outside any plugin
 docs/                               the orchestrator pattern's guide, in English and Spanish
 ```
 
 The marketplace is named `euryperez-io` and its plugin `video-assistant`. Users install it as `video-assistant@euryperez-io`, and Claude Code shows its skills as `/video-assistant:<skill>`, so these names do not change; a rename needs a `renames` entry in `.claude-plugin/marketplace.json`.
 
-The orchestrator pattern's skills are not in the marketplace: users copy them or install them with `npx skills`, so they have no version or changelog. Keep each one a self-contained folder.
+The skills in `skills/` are not in the marketplace: users copy them or install them with `npx skills`, so they have no version or changelog. Keep each one a self-contained folder.
 
 ## Writing a skill
 
 - **Generic, not local.** The plugin serves any user, brand and workspace. It never names a user's workspaces, brands, people, accounts or own services, and never assumes which subscriptions or model providers they have. What varies by user (model providers, a script critic, scheduling, brand colors, extra approvals) is local configuration: the plugin defines an optional step or key and the workspace sets its value, in `video-assistant.json` or its own documents. Before adding a rule, decide whether it is generic or local; for a local one, only the hook goes into the plugin.
-- **Where it goes.** A video skill goes in `plugins/video-assistant/skills/`, an orchestrator skill in `skills/`. Skills that call each other's scripts by sibling path (`../buffer-api/scripts/...`) stay in the same set, so an install always brings them together.
+- **Where it goes.** A video skill goes in `plugins/video-assistant/skills/`, an orchestrator skill or one that works on its own in `skills/`. Skills that call each other's scripts by sibling path (`../buffer-api/scripts/...`) stay in the same set, so an install always brings them together.
 - **Paths.** Write paths relative to the skill's own folder (`scripts/`, `references/`, `assets/`). A skill reaches a file at the root of its plugin as two folders above its own, and names the GitHub copy for the case where it was installed alone, as the video skills do with `CONVENTIONS.md`.
 - **Keep the user's data out of the skill's folder.** An installed plugin lives in the agent's cache and is replaced on every update. State, downloads and the user's references go in the user's workspace, a cache folder of the user's or a folder an environment variable names. The one file a skill rewrites in place, `edit-short-video/assets/hyperframes-verified.txt`, goes back on update to the HyperFrames version that release was tested with.
 - **Prerequisites first.** A skill that needs files, tools or keys starts its `SKILL.md` with a "Prerequisites" table of them and how to set each one up; it checks them before doing anything else and reads environment variables without printing them. A tool the video skills need also goes in `check-setup`'s script and in the plugin's README.
