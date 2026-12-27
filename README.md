@@ -111,8 +111,8 @@ Copy the folders you want from `skills/` into your agent's skills folder (for ex
 ## How the repository is organized
 
 - `.claude-plugin/marketplace.json` is the catalog Claude Code reads, and `.agents/plugins/marketplace.json` the one Codex reads; both list the two plugins by path.
-- `plugins/video-assistant/` holds the video plugin: `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`, `skills/`, `CONVENTIONS.md`, `examples/crumb-theory/`, `README.md`, `CHANGELOG.md` and `LICENSE`. Its skills that call each other's scripts live in it, so an install always brings them together.
-- `plugins/design-assistant/` holds the design plugin, with the same files and `.antigravity-plugin/plugin.json` for Antigravity. Each of its skills also works alone.
+- `plugins/video-assistant/` holds the video plugin: `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`, `.antigravity-plugin/plugin.json`, `skills/`, `CONVENTIONS.md`, `examples/crumb-theory/`, `README.md`, `CHANGELOG.md` and `LICENSE`. Its skills that call each other's scripts live in it, so an install always brings them together.
+- `plugins/design-assistant/` holds the design plugin, with the same manifests. Each of its skills also works alone.
 - Each plugin has its own version, in its `plugin.json` files only, following [Semantic Versioning](https://semver.org). Every change to it raises the version and adds an entry to its `CHANGELOG.md`: installed copies update only when the version changes.
 - `skills/` holds the orchestrator pattern's skills, and `docs/` the pattern's guide, both outside any plugin.
 

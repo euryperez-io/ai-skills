@@ -51,7 +51,7 @@ Google keeps Gemini CLI for organizations with Gemini Code Assist Standard or En
 gemini skills install https://github.com/euryperez-io/ai-skills.git --path plugins/design-assistant/skills
 ```
 
-Add `--scope workspace` for a single project. To update, run it again.
+Add `--scope workspace` for a single project, in a folder that Gemini CLI trusts. To update, run it again.
 
 ### Only the skill, in any agent
 

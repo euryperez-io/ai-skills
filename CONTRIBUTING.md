@@ -10,17 +10,18 @@ Thanks for helping. Issues and pull requests are welcome: a bug in a skill, a to
 plugins/video-assistant/
   .claude-plugin/plugin.json        name, version and metadata for Claude Code
   .codex-plugin/plugin.json         the same for Codex, plus its interface fields
+  .antigravity-plugin/plugin.json   the same for Antigravity, only with the fields of its schema
   skills/<skill>/SKILL.md           one folder per skill, with its scripts/, references/, assets/ and agents/openai.yaml
   CONVENTIONS.md, examples/         the workspace layout and the Crumb Theory example brand
   README.md, CHANGELOG.md, LICENSE
-plugins/design-assistant/           the design skills, with the same files and .antigravity-plugin/plugin.json
+plugins/design-assistant/           the design skills, with the same manifests and files
 skills/<skill>/                     the orchestrator pattern's skills, outside any plugin
 docs/                               the orchestrator pattern's guide, in English and Spanish
 ```
 
 The marketplace is named `euryperez-io` and its plugins `video-assistant` and `design-assistant`. Users install them as `<plugin>@euryperez-io`, and Claude Code shows their skills as `/<plugin>:<skill>`, so these names do not change; a rename needs a `renames` entry in `.claude-plugin/marketplace.json`.
 
-A plugin for Antigravity carries `.antigravity-plugin/plugin.json`, which Antigravity reads before any other manifest. Its fields are only those of [its schema](https://antigravity.google/docs/build-plugins#manifest-file-pluginjson), and the CI checks them. Gemini CLI needs no file: it installs the skills from their folder.
+Antigravity reads `.antigravity-plugin/plugin.json` before any other manifest. Its fields are only those of [its schema](https://antigravity.google/docs/build-plugins#manifest-file-pluginjson), and the CI checks them. Gemini CLI needs no file: it installs the skills from their folder.
 
 The skills in `skills/` are not in the marketplace: users copy them or install them with `npx skills`, so they have no version or changelog. Keep each one a self-contained folder.
 

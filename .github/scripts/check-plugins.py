@@ -15,7 +15,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SEMVER = re.compile(r"^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$")
-REQUIRED_FILES = [".claude-plugin/plugin.json", ".codex-plugin/plugin.json", "README.md", "CHANGELOG.md", "LICENSE"]
+REQUIRED_FILES = [".claude-plugin/plugin.json", ".codex-plugin/plugin.json", ".antigravity-plugin/plugin.json", "README.md",
+                  "CHANGELOG.md", "LICENSE"]
 SHARED_FIELDS = ["name", "version", "description", "license", "repository"]
 # https://antigravity.google/schemas/v1/plugin.json accepts no other field, and three prompts at most
 ANTIGRAVITY = ".antigravity-plugin/plugin.json"
@@ -78,19 +79,16 @@ def main():
                 fail(f"plugins/{name}/{f} is missing")
         claude = load(plugin / ".claude-plugin/plugin.json")
         codex = load(plugin / ".codex-plugin/plugin.json")
-        manifests = [(".codex-plugin", codex)]
-        if (plugin / ANTIGRAVITY).is_file():
-            antigravity = load(plugin / ANTIGRAVITY)
-            manifests.append((".antigravity-plugin", antigravity))
-            unknown = sorted(set(antigravity) - ANTIGRAVITY_FIELDS)
-            if unknown:
-                fail(f"plugins/{name}/{ANTIGRAVITY}: Antigravity does not accept {unknown}")
-            if len(antigravity.get("suggestedPrompts", [])) > 3:
-                fail(f"plugins/{name}/{ANTIGRAVITY}: suggestedPrompts has more than 3")
+        antigravity = load(plugin / ANTIGRAVITY)
+        unknown = sorted(set(antigravity) - ANTIGRAVITY_FIELDS)
+        if unknown:
+            fail(f"plugins/{name}/{ANTIGRAVITY}: Antigravity does not accept {unknown}")
+        if len(antigravity.get("suggestedPrompts", [])) > 3:
+            fail(f"plugins/{name}/{ANTIGRAVITY}: suggestedPrompts has more than 3")
         if claude.get("name") != name:
             fail(f"plugins/{name}: plugin.json names it {claude.get('name')}")
         for field in SHARED_FIELDS:
-            for folder, manifest in manifests:
+            for folder, manifest in ((".codex-plugin", codex), (".antigravity-plugin", antigravity)):
                 if claude.get(field) != manifest.get(field):
                     fail(f"plugins/{name}: {field} differs between .claude-plugin and {folder}")
         version = claude.get("version", "")

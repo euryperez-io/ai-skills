@@ -15,11 +15,10 @@
 html,body{width:1080px;height:1920px;overflow:hidden;background:var(--bg)}
 body{font-family:var(--font-text),Helvetica,Arial,sans-serif;color:var(--text)}
 
-/* Track 0: the backdrop, alive from frame 0 and for the whole piece */
+/* Track 0: the backdrop, a place and not only a color: here, a table by a window. It moves with the content */
 #backdrop{position:absolute;inset:0;background:var(--bg);overflow:hidden}
-.glow{position:absolute;width:1100px;height:1100px;border-radius:50%}
-#glow-a{left:600px;top:-600px;background:radial-gradient(closest-side,var(--accent),transparent);opacity:.2}
-#glow-b{left:-600px;top:1400px;background:radial-gradient(closest-side,var(--mid),transparent);opacity:.22}
+#table{position:absolute;left:0;right:0;top:1500px;bottom:0;background:var(--code-bg,var(--ink))}
+#daylight{position:absolute;left:0;top:0;overflow:visible;fill:var(--light);opacity:.14}
 
 /* Tracks 3 and 2, alternating: one scene at a time, two only while a transition runs. The stage is the area a scene
    may fill: the safe zone, left of the button column */
@@ -49,7 +48,7 @@ body{font-family:var(--font-text),Helvetica,Arial,sans-serif;color:var(--text)}
 .rows{padding:22px 0}
 .row{position:relative;display:flex;justify-content:space-between;padding:14px 30px;font:500 40px/1.4 var(--font-mono,monospace);color:var(--light)}
 .row.dim{opacity:.5}
-.row .mark{position:absolute;inset:0;background:rgba(var(--accent-rgb),.3);box-shadow:inset 8px 0 0 var(--accent)}
+.row .mark{position:absolute;inset:0;background:rgba(var(--accent-rgb),.3)}
 .row b{position:relative;font-weight:500}
 .shot{position:relative;overflow:hidden}                       /* a real screenshot, already cropped to what matters */
 .shot-in{position:relative;transform-origin:0 0}
@@ -63,8 +62,9 @@ body{font-family:var(--font-text),Helvetica,Arial,sans-serif;color:var(--text)}
 .calendar span{display:block;background:var(--accent);color:var(--on-accent);padding:16px 70px;font:700 55px/1 var(--font-text)}
 .shot-in video,.shot-in img{display:block;width:100%}
 .shot .frame{position:absolute;border:6px solid var(--accent);border-radius:14px;box-shadow:0 0 0 9999px rgba(var(--bg-rgb),.35);opacity:0}
-.steps{display:flex;flex-direction:column;gap:26px;align-self:stretch}
-.step{display:flex;align-items:center;gap:26px;background:var(--light);color:var(--bg);font:700 60px/1.1 var(--font-text);padding:26px 34px;border-radius:26px}
+.steps{align-self:stretch;background:var(--light);color:var(--bg);border-radius:26px;overflow:hidden}   /* one list, not a card per item */
+.step{display:flex;align-items:center;gap:26px;font:700 60px/1.1 var(--font-text);padding:32px 34px}
+.step + .step{border-top:3px solid rgba(var(--bg-rgb),.15)}
 .tick{flex:none;width:64px;height:64px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center}
 .tick svg{display:block}
 .meter{align-self:stretch}
@@ -81,22 +81,22 @@ body{font-family:var(--font-text),Helvetica,Arial,sans-serif;color:var(--text)}
 <div id="root" data-composition-id="main" data-start="0" data-duration="20.2" data-width="1080" data-height="1920" data-fps="30">
 
   <div id="backdrop" class="clip" data-start="0" data-duration="20.2" data-track-index="0">
-    <div id="glow-a" class="glow" data-layout-allow-overflow></div><div id="glow-b" class="glow" data-layout-allow-overflow></div>
+    <div id="table"></div>
+    <svg id="daylight" width="1080" height="1920" viewBox="0 0 1080 1920" data-layout-allow-overflow><path d="M-700 1500H330L520 1920H-700ZM410 1500H820L1120 1920H600Z"/></svg>
   </div>
 
   <!-- scenes -->
-  <!-- Scene 1, the hook: complete on screen within 2 s, its first block and first word already there on frame 0 -->
+  <!-- Scene 1, the hook: complete on screen within 2 s, its object and first word already there on frame 0 -->
   <div id="s1" class="scene clip" data-start="0" data-duration="3.8" data-track-index="3" data-visual-seconds="0.6">
     <div class="stage">
-      <div class="kicker">Baking basics</div>
-      <h1 class="headline read words">A cup of flour is <em>not</em> a weight</h1>
       <div id="s1-lead" class="strike" data-act="1.3" data-kind="strike">1 cup<i></i></div>
+      <h1 class="headline read words">A cup of flour is <em>not</em> a weight</h1>
     </div>
   </div>
 
   <!-- Scene 2, the source: the struck label becomes the window ("object"), where the real document of a third party has its
        key line marked and its name on screen ("Proof" in PROCESS.md). The mill and its figures are invented for the example -->
-  <div id="s2" class="scene clip" data-start="3.1" data-duration="5.3" data-track-index="2" data-visual-seconds="0.6" data-transition="object">
+  <div id="s2" class="scene clip" data-hold data-start="3.1" data-duration="5.3" data-track-index="2" data-visual-seconds="0.6" data-transition="object">
     <div class="stage">
       <div class="win lead">
         <div class="bar"><i></i><i></i><i></i><span>flour-weights.pdf</span></div>
@@ -112,7 +112,7 @@ body{font-family:var(--font-text),Helvetica,Arial,sans-serif;color:var(--text)}
   <!-- Scene 3, a number climbing to its final value; it arrives from behind, the default -->
   <div id="s3" class="scene clip" data-start="7.9" data-duration="4.9" data-track-index="3" data-visual-seconds="1.2">
     <div class="stage">
-      <div id="s3-lead" class="figure" data-act="0.8" data-kind="count" data-from="120" data-to="158"><span class="num">158</span><small>g</small></div>
+      <div id="s3-lead" class="figure" data-enter="focus" data-act="0.8" data-kind="count" data-from="120" data-to="158"><span class="num">158</span><small>g</small></div>
       <p class="support read words">The same cup, scooped <em>straight from the bag</em>.</p>
     </div>
   </div>
@@ -120,7 +120,6 @@ body{font-family:var(--font-text),Helvetica,Arial,sans-serif;color:var(--text)}
   <!-- Scene 4, steps at the same level as each other: the camera moves sideways to the next table -->
   <div id="s4" class="scene clip" data-start="12.1" data-duration="3.8" data-track-index="2" data-visual-seconds="0.6" data-transition="side">
     <div class="stage">
-      <div class="pill">Do this</div>
       <div id="s4-lead" class="steps read" data-act="0.9" data-kind="check">
         <div class="step"><span class="tick"><svg width="36" height="36" viewBox="0 0 36 36"><path d="M7 19 L15 27 L29 10" stroke="var(--on-accent)" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Tare the bowl</div>
         <div class="step"><span class="tick"><svg width="36" height="36" viewBox="0 0 36 36"><path d="M7 19 L15 27 L29 10" stroke="var(--on-accent)" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Pour to 125 g</div>
@@ -196,6 +195,13 @@ var MORPH = scenes.map(function(sc, k){
 
 function focusIn(el, at){ tl.fromTo(el, {opacity:0, filter:'blur(14px)', scale:0.94}, {opacity:1, filter:'blur(0px)', scale:1, duration:0.42, ease:'power3.out'}, at); }
 function wordIn(el, at){ tl.fromTo(el, {opacity:0, filter:'blur(14px)', y:10}, {opacity:1, filter:'blur(0px)', y:0, duration:0.4, ease:'power3.out'}, at); }
+/* How a block enters. Only the protagonist of a scene focuses in: the block marked data-enter="focus" or, without a mark,
+   its first .words block. The rest is plain, is uncovered with "wipe", or gets an entry of its own that comes from what it is */
+var ENTER = {
+  focus: focusIn,
+  plain: function(el, at){ tl.fromTo(el, {opacity:0}, {opacity:1, duration:0.15, ease:'power1.out'}, at); },
+  wipe: function(el, at){ tl.fromTo(el, {clipPath:'inset(-20% 105% -20% -5%)'}, {clipPath:'inset(-20% -5% -20% -5%)', duration:0.4, ease:'power2.inOut'}, at); }
+};
 
 /* The single action of a lead visual, by data-kind */
 function act(el, at){
@@ -239,9 +245,10 @@ scenes.forEach(function(sc, k){
     tl.to(m.box, {opacity:0, duration:0.18}, s + 0.62);
     tl.fromTo(lead, {opacity:0}, {opacity:1, duration:0.2, ease:'power2.out'}, s + 0.58);
   }
-  // The chain: the words focus in one by one, then each block, then the lead visual; the hook from frame 0 and faster.
+  // The chain: each block in its order, words one by one, then the lead visual; the hook from frame 0 and faster.
   // After a sideways move the content is already set on the next table and travels in with the camera.
   var t = s + (mode === 'first' ? 0 : mode === 'object' ? 0.1 : CUT);
+  var star = q('[data-enter="focus"]', sc) || q('.words', sc);
   [].slice.call(stage.children).forEach(function(block, b){
     if (mode === 'side' || block === lead) return;
     if (block.dataset.at) t = +block.dataset.at;     // a block that waits for a word of the voice-over
@@ -250,13 +257,13 @@ scenes.forEach(function(sc, k){
       words.forEach(function(w, i){
         var at = w.dataset.t !== undefined ? +w.dataset.t : t + i * step.word;
         if (hook && at <= 0) return;                 // already on screen on frame 0
-        wordIn(w, at);
+        (block === star ? wordIn : ENTER.plain)(w, at);
       });
       t += words.length * step.word + 0.25;
     } else if (hook && b === 0) {
       return;                                        // the first block of the hook is on screen on frame 0, and so is
     } else {                                         // the first word of the block after it
-      focusIn(block, t);
+      ENTER[block.dataset.enter || (block === star ? 'focus' : 'plain')](block, t);
       t += step.block;
     }
   });
@@ -266,7 +273,7 @@ scenes.forEach(function(sc, k){
   if (hook) qa('.words em', sc).forEach(function(a){
     tl.fromTo(a, {scale:1}, {scale:1.1, duration:0.16, ease:'power2.out', transformOrigin:'0% 70%'}, accent);
     tl.to(a, {scale:1, duration:0.3, ease:'power3.out'}, accent + 0.16); });
-  // The lead visual acts once and stays still; a photo or a screenshot in a card drifts slowly for the whole scene
+  // The lead visual acts once and stays still; a photo in a card drifts slowly for the whole scene
   qa('[data-act]', sc).forEach(function(v){ act(v, s + +v.dataset.act); });
   qa('.push', sc).forEach(function(img){ tl.fromTo(img, {scale:1}, {scale:1.05, duration:+sc.dataset.duration, ease:'none'}, s); });
   // Exit: toward the camera, sideways with the camera, or replaced by the morph. Never by turning transparent: a scene
@@ -284,9 +291,11 @@ qa('.cap').forEach(function(el){ var s = +el.dataset.start, d = +el.dataset.dura
   tl.fromTo(el, {opacity:0, y:8}, {opacity:1, y:0, duration:0.12, ease:'power2.out'}, s);
   tl.to(el, {opacity:0, duration:0.1, ease:'power2.in'}, s + d - 0.1); });
 
-/* Backdrop: a single slow straight drift from the first frame to the last */
-tl.fromTo('#glow-a', {x:0, y:0}, {x:70, y:-50, duration:total, ease:'none'}, 0);
-tl.fromTo('#glow-b', {x:0, y:0}, {x:-60, y:50, duration:total, ease:'none'}, 0);
+/* Backdrop: the light crosses the table while the hook assembles, at every change of scene and on the close, and stays
+   still while a scene is read */
+scenes.forEach(function(sc, k){ var last = k === scenes.length - 1;
+  tl.fromTo('#daylight', {x:-k * 45}, {x:-k * 45 - 45, duration:last ? total - sc.dataset.start : k ? OVERLAP[kind(sc)] : 2,
+    ease:last ? 'none' : 'power2.inOut', immediateRender:!k}, +sc.dataset.start); });
 
 window.__timelines = window.__timelines || {}; window.__timelines["main"] = tl;
 </script></body></html>

@@ -94,7 +94,7 @@ def build(spec, out):
         word = f' data-word="{int(scene["word"])}"' if cut else ""
         parts.append(f'<div id="s{i+1}" class="scene clip" data-start="{seconds(start)}" '
                      f'data-duration="{seconds(end-start+overlap)}" data-track-index="{3-i%2}" '
-                     f'data-visual-seconds="{float(scene.get("visual", 0))}" data-transition="{mode}"{word}>'
+                     f'data-visual-seconds="{float(scene.get("visual", 0))}" data-transition="{mode}"{word} data-hold>'
                      '<div class="stage">')
         times = " ".join(str(float(t)) for t in scene.get("times", []))
         for label in ("kicker", "pill"):
