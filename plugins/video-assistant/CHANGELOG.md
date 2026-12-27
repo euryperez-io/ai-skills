@@ -2,6 +2,19 @@
 
 All notable changes to the video-assistant plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.22.0] - 2026-12-27
+
+### Added
+
+- The music is chosen on two whole versions of the finished video that differ only in the bed. `music-versions.py` in `edit-short-video` makes them from a single render without music: it encodes the image once and mixes each bed in seconds. `final-encode.sh --image` takes an image that is already encoded and writes only the audio.
+- The voice of a voice-over is chosen on a short fragment of the script with each candidate, before anything is timed.
+- `links` in `video-assistant.json`: the pattern of the short link of each channel. A piece gives every channel its own link, and `schedule-social-piece` checks online that each one reaches its page before it schedules.
+
+### Changed
+
+- The edit proposal of a video without a camera is one frame of each screen, and the user approves them before the edit is built. The visual test asks again only for the screens that changed since then.
+- The choice page is for effects. It takes music only when `edit-short-video` is not installed or the user asks to hear the candidates first.
+
 ## [1.21.0] - 2026-12-26
 
 ### Added

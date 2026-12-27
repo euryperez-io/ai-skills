@@ -14,6 +14,24 @@ ffmpeg -ss <a> -to <e> -i track.mp3 -ss <l> -to <e> -i track.mp3 -ss <l> -to <e>
 3. Place it, entering where the hook ends (`references/visual-system/sound.md`), with `<audio id="music" src="assets/music/bed.wav" data-start="<entry>" data-duration="<length>" data-track-index="12" data-volume="1">`.
 4. Check the end of the bed with `uv run -q --python 3.11 --with numpy python <skill-dir>/scripts/verify-music-end.py assets/music/bed.wav`, and in the render that it plays throughout the video (lows against the clip without music, in `references/quality-control.md`), that it sits about 17 dB below the voice and that it reaches the last frame (the same script on the exported file).
 
+## Choosing the music
+
+The user chooses between two whole versions of the finished video that only differ in the music (step 11 of the process). Rendering the image is what takes long, so it is rendered once, without music, and each bed is mixed into it afterwards, in seconds. When the music is already decided (the user brings it, the series has its own), there is one version and the render carries it.
+
+1. Prepare two beds from different tracks, each one whole as above, with the same entry and length: the favorite in `assets/music/bed.wav`, which is the one the composition carries, and the other in `assets/music/bed-b.wav`. When something on screen lands on the beat, the second one has to land on the same instants; if it does not, say when showing it that choosing it means moving the scenes.
+2. In `edit/project/`:
+
+   ```bash
+   python3 <skill-dir>/scripts/music-versions.py strip .                                          # writes no-music.html
+   $HF render -c no-music.html --quiet --fps 30 -q looks --output renders/review.mp4
+   python3 <skill-dir>/scripts/music-versions.py mix . renders/review.mp4 ../tests/review/<slug>-review.mp4 \
+     --bed assets/music/bed.wav --bed assets/music/bed-b.wav [--speed 1.1]
+   ```
+
+   It writes `<slug>-review-music-a.mp4` and `<slug>-review-music-b.mp4` at the speed and level of the deliverable, with the same image, copied. To try another bed, run only `mix` again.
+3. Review the image on one of them and the sound on both.
+4. Show both in the conversation, the favorite first with its reason, and ask which one stays along with the changes. The chosen one stays as `assets/music/bed.wav`, the other leaves the project, and every later render is a normal one, with its music.
+
 `data-automation` works for simple ramps, with one condition: its times (`t`) are composition times, not from the start of the `<audio>`. Written as relative on a track that starts late, all the points fall in the past and the last value keeps playing.
 
 ## See also

@@ -49,7 +49,7 @@ One line of 2 to 4 words below the face, key word in the accent. Sections where 
 
 ## Sound
 
-- Music: <yes or no>; character: <mood, energy, BPM, instrumentation>; candidates: <list with source and license>
+- Music: <yes or no>; character: <mood, energy, BPM, instrumentation>; the two beds of the review, with source and license, and the favorite: <list>, or the one already decided
 - SFX: <list per moment: time, type, catalog file>
 - Voice: normalization to -14 LUFS, cleanup <yes or no and why>
 
@@ -62,6 +62,7 @@ One line of 2 to 4 words below the face, key word in the accent. Sections where 
 
 In a visual video:
 
+- **Frames.** One of each screen, in `tests/proposal/`: they are what the user approves (`references/visual-video/format.md`), and this file holds the rest.
 - **Source.** The voice recording (`source/recording/<file>`, with its duration) or "no voice", and `script.md`.
 - **Proposed cut.** With voice-over, the same table without the "Shot" column: the best reading of each sentence and what was removed. A piece where nobody speaks has no cut; the section is the screen table, and the resulting duration is the sum of its last column:
 
@@ -72,7 +73,7 @@ In a visual video:
 
   The duration of a scene follows `references/visual-video/without-voice.md`, and `scripts/verify-scenes.py` checks it once the project is built.
 - **Layer map.** One row per scene: its central image, with its planes, its light and the camera move that leads to the next one; its lead visual and what it does, its text, how it arrives (from behind, from the side or as an object) and its sounds.
-- **Space map.** Not part of the proposal: it runs at the visual test, on frames of the built composition.
+- **Space map.** On those frames.
 - **Subtitles.** With voice-over, the same section without the face: default position, sections where a key phrase replaces the subtitle. Without voice: "none".
 - **Showpiece effects.** Only giant typography, the dynamic zoom into a window and the effects of the catalog that need no camera apply; the others need the creator on camera.
 - **Sound.** Without voice, music is required and the "Voice" line is left out; the bed is leveled to -16 LUFS and the final encode brings the mix to -14.

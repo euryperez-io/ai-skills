@@ -96,7 +96,7 @@ uv run -q --with librosa --with soundfile python -I scripts/music-loop.py <track
 
 - `--bpm` is the track's tempo (from its page, `music-profile.py`); the script tracks the beat near it and folds half or double tempo. `--length` goes from where the music enters to the last frame of the video, never beyond it. The bed comes out without a final fade: the mix makes it, once ("Levels by time").
 - It keeps the longest stretch of whole bars inside the body (4-bar phrases first, then 2) whose join holds, joins it with a 0.3 s constant-gain crossfade, keeps the peak under -1 dBFS and writes a 48 kHz WAV. The track itself is never written over.
-- Its JSON report gives the loop points, the bars, the repeats and the join measurements. `join_ok` false means no stretch held: the bed is discarded and another track is chosen. Every bed goes on the choice page so the user hears the join.
+- Its JSON report gives the loop points, the bars, the repeats and the join measurements. `join_ok` false means no stretch held: the bed is discarded and another track is chosen. The user hears every bed before it stays, because only the ear judges the join.
 
 ### Levels by time
 

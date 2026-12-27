@@ -669,6 +669,39 @@ syncBuiltinESMExports();""")
             else:
                 self.assertIn("music-loop.py", self.refused(*build))
 
+    def test_music_versions(self):
+        # Two whole versions from one render: the image is the same one, copied, and only the music changes.
+        tool = EDIT / "music-versions.py"
+        page = '<div data-composition-id="main">\n  <audio id="s-cut-1" src="hit.wav" data-start="0"></audio>\n{}</div>\n'
+        music = '  <audio id="music" src="assets/music/bed.wav" data-start="1" data-duration="3" data-volume="1"></audio>\n'
+        project = self.root / "project"
+        project.mkdir()
+        (project / "index.html").write_text(page.format(music))
+        for name, pitch, length in (("a", 300, 3), ("b", 900, 3), ("short", 900, 2)):
+            self.command("ffmpeg", "-v", "error", "-f", "lavfi", "-i", f"sine={pitch}:duration={length}", f"{name}.wav")
+        self.command(sys.executable, tool, "strip", "project")
+        self.assertEqual((project / "no-music.html").read_text(), page.format(""))
+        self.command("ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc=s=216x384:r=30:d=4", "-f", "lavfi", "-i", "sine=100:duration=4",
+                     "-pix_fmt", "yuv420p", "-shortest", "render.mp4")
+        mix = (sys.executable, tool, "mix", "project", "render.mp4", "review/piece.mp4", "--speed", "1.1")
+        self.command(*mix, "--bed", "a.wav", "--bed", "b.wav")
+        self.assertFalse((project / "no-music.html").exists())      # `check` fails with two compositions in the project
+        versions = [f"review/piece-music-{letter}.mp4" for letter in "ab"]
+        image, sound = ([self.command("ffmpeg", "-v", "error", "-i", path, "-map", stream, "-f", "md5", "-") for path in versions]
+                        for stream in ("0:v", "0:a"))
+        self.assertEqual(image[0], image[1])
+        self.assertNotEqual(sound[0], sound[1])
+        for path in versions:
+            self.assertAlmostEqual(float(self.command("ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", path)), 4 / 1.1, delta=0.1)
+        # Another bed needs no other render; one shorter than its place, or a composition that changed, does not pass.
+        self.command(*mix, "--bed", "b.wav")
+        self.assertIn("its place 3 s", self.refused(*mix, "--bed", "short.wav"))
+        (project / "index.html").write_text(page.format(music).replace("hit.wav", "tap.wav"))
+        self.assertIn("run strip and render it again", self.refused(*mix, "--bed", "a.wav"))
+        self.command(sys.executable, tool, "strip", "project")
+        os.utime(self.root / "render.mp4", (1, 1))
+        self.assertIn("older than no-music.html", self.refused(*mix, "--bed", "a.wav"))
+
     def test_looped_music_fades_once(self):
         # The loop leaves the final fade to the mix: two fades one over the other would end before the piece.
         self.beat("song.wav", 9)
@@ -985,7 +1018,7 @@ print([(h["id"], h["recommended"], h["score"], h["line"], h["template"]) for h i
         for mark, number, name, page in re.findall(r"- \[(.)\] (\d+) ([^(:\n]+?)(?: \((page: )[^)]*\))?(?::.*)?$", example, re.M):
             self.assertEqual(name, steps[int(number)][1])
             self.assertEqual(bool(page), int(number) in pages)
-        self.assertIn("In steps 5, 10 (when it opens no page), 11, 12 and 13 the images, the video or the audio are shown in the conversation itself", process)
+        self.assertIn("In steps 5, 8 (its frames), 10 (when it opens no page), 11, 12 and 13 the images, the video or the audio are shown in the conversation itself", process)
         self.assertRegex(example, r"- Kind: camera only\n(?:.*\n)*\s*- \[-\] 5 Visual direction: camera only")
         # The example piece shows the whole list, so an agent that copies it takes the piece up at the step that is left.
         piece = (PLUGIN / "examples/crumb-theory/social/2026-11-16-soda-vs-powder/piece.md").read_text(encoding="utf-8")

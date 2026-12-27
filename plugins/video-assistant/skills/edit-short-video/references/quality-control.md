@@ -126,7 +126,7 @@ A check that does not apply to a format is not run on it: every script below exi
 | `scripts/build-cut.py` | `master` or `single` with `--vf`: `clip.mp4` | `single --voice-only`: `voice.wav` | Not run: there is no cut |
 | `scripts/verify-cut.py` | Frozen image, clicks, pauses, length | Clicks, pauses, length; no image to check | Not run: no `cut.json` |
 | `scripts/loudness.sh` on the master | `clip.mp4` | `voice.wav` | Not run; the music bed is leveled with `--target -16` |
-| `scripts/space-map.py` | Before the proposal is presented, on frames of the recording | At the visual test, on `"image"` frames of the composition | At the visual test, on `"image"` frames of the composition |
+| `scripts/space-map.py` | Before the proposal is presented, on frames of the recording | On the `"image"` frames of the proposal, before it is presented, and on those of the composition at the visual test | The same as with voice-over |
 | `scripts/verify-scenes.py` | Not run: the composition has no scenes | Scenes on their words, subtitles present | Reading time of each scene, music present, no subtitles |
 | `scripts/verify-sfx.py` | Effects against the voice of `clip.mp4` | Effects against the voice of `voice.wav` | Not run: there is no voice to mask |
 | `scripts/check-cutout.py` | Every cutout of the creator | Not run: no camera take | Not run |
