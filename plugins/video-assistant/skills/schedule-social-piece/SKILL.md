@@ -246,7 +246,10 @@ what is in neither place is pending.
    gets its time asked with the agent's structured question tool, offering
    first the times of the posts already in the queue (`buffer queue`); a
    weekday name means its next date. Write `- Schedule:` in `piece.md`
-   before continuing.
+   before continuing. When the piece gives out a link of the brand's, each
+   channel has its own short one and it already reaches its page:
+   `curl -sIL -o /dev/null -w '%{http_code} %{url_effective}\n' <link>`
+   prints 200 and the address with what identifies the channel.
 4. `schedule plan <piece> --check` and present in the chat, per channel:
    time with its zone (and the secondary zone if configured), file and
    duration (or the number of slides), full caption, YouTube title,

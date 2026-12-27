@@ -9,6 +9,8 @@ $HF render --quiet --fps 30 -q delivery --output renders/final.mp4   # final
 <skill-dir>/scripts/check-render.sh renders/final.mp4                                          # white strip, every frame
 ```
 
+With music still to choose, the review is rendered without it and comes out in two versions ("Choosing the music" in `references/hyperframes/music-bed.md`).
+
 The deliverable is written from the render with `final-encode.sh` (`references/hyperframes/speed-and-encode.md`).
 
 Known render problems:

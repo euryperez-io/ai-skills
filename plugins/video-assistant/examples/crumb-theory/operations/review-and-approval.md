@@ -49,7 +49,7 @@ The user approves each of these before the next step happens:
 | Plan of a script | Angle, payoff, hook options and beats |
 | Script | The full script, with its word count and pending verifications |
 | Edit | The edit proposal, before any final render |
-| Sounds | The music and effects, listened to before they are used |
+| Sounds | The effects, listened to before they are used, and the music, in two whole versions of the video |
 | Cover | The cover at full size and in the profile grid |
 | Caption | The exact text for each channel |
 | Scheduling or publishing | Channel, date, time with its time zone, file, caption and title |

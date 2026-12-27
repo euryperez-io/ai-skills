@@ -38,6 +38,8 @@ Read `video-assistant.json` in the workspace root before using any skill. Script
   "script": {"approach": "direct"},
   "edit": {"screenMode": "split"},
   "closing": {"scene": "brand/closing.html", "sound": "media/audio/brand/signature.wav", "box": [340, 760, 400, 400]},
+  "links": {"instagram": "https://crumbtheory.example/ig/{name}", "tiktok": "https://crumbtheory.example/tt/{name}",
+            "youtube": "https://crumbtheory.example/yt/{name}"},
   "identity": {"name": "Crumb Theory", "sounds": ["media/audio/brand"], "logos": ["brand/kit/logo"], "colors": ["#E76D34"],
                "others": ["../other-brand", {"name": "Second Brand", "colors": ["#2E6BFF"]}]},
   "tokens": {"--font-display": "--font-title", "--font-text": "--font-body",
@@ -59,6 +61,7 @@ Read `video-assistant.json` in the workspace root before using any skill. Script
 - **transcription**, **colors** and **schedule** set the transcription's language, vocabulary and pitch range, the colors of the pages and contact sheets, and the time zones, queue limit and YouTube category of the schedule. README.md has each key, its default and the environment variable that wins over it. Dates and times are always given to the user in `schedule.timeZone`.
 - **flow** is unset by default. `scriptCritic` names who critiques every script before the user sees it and how to reach it; `schedule` set to `true` takes a piece with its cover and caption approved on to `schedule-social-piece`; `publishSkill`, `reviewSkill`, `brollSkill` and `salesSkill` name the workspace's own skills for those parts, and `decider` who decides when the user asks to go on without them ([PROCESS.md](PROCESS.md#without-the-user)). README.md has each one.
 - **script**: `approach` is `"direct"` (the default) or `"story"`, as [PROCESS.md](PROCESS.md#the-approach-of-the-script) defines them.
+- **links** gives the short link of a piece in each channel, with `{name}` for the piece's own word; the workspace instructions say where its redirect is added. [PROCESS.md](PROCESS.md#the-kind-of-video) has the rule, with the rest of what holds for every publication.
 - **identity** declares what identifies the brand (its name, sounds, logos and colors) and `others`, the brands its pieces must not be mistaken for: the folder of another workspace, whose own `identity` is read, or an identity written in place. `check-brand.py` of `edit-short-video` compares every piece with them; each workspace declares its own, and the plugin knows none.
 - **edit**, **closing**, **paidSources**, **platformLimitsDays** and **maintainer**: the starting screen mode, the brand's closing scene, sound and box, whether paid sources may be proposed, how long the platform limits are trusted and whether the user maintains the plugin. README.md has each key and its default.
 
