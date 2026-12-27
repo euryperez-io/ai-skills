@@ -9,7 +9,7 @@
 
 ## Plugins and releases
 
-- The repository is the `euryperez-io` marketplace for Claude Code (`.claude-plugin/marketplace.json`) and Codex (`.agents/plugins/marketplace.json`), with one plugin, `plugins/video-assistant/`. The orchestrator pattern's skills in `skills/` and its guide in `docs/` stay outside any plugin. `CONTRIBUTING.md` holds the layout and the rules for writing a skill.
-- Every change to the plugin raises its version in its three `plugin.json` files and adds the entry to its `CHANGELOG.md`: installed copies update only when the version changes. Never put a version in the marketplace entries.
+- The repository is the `euryperez-io` marketplace for Claude Code (`.claude-plugin/marketplace.json`) and Codex (`.agents/plugins/marketplace.json`), with two plugins: `plugins/video-assistant/`, for short videos, and `plugins/design-assistant/`, for design. The orchestrator pattern's skills in `skills/` and its guide in `docs/` stay outside any plugin. `CONTRIBUTING.md` holds the layout and the rules for writing a skill.
+- Every change to a plugin raises its version in all of its `plugin.json` files and adds the entry to its `CHANGELOG.md`: installed copies update only when the version changes. Never put a version in the marketplace entries.
 - Skills that call each other's scripts stay in the same set.
-- Before a commit, run `claude plugin validate --strict` on the root and on `plugins/video-assistant`, and `python3 .github/scripts/check-plugins.py origin/main`.
+- Before a commit, run `claude plugin validate --strict` on the root and on each plugin, and `python3 .github/scripts/check-plugins.py origin/main`.
