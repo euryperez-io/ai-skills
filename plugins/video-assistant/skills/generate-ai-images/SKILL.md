@@ -68,7 +68,7 @@ Commands are run from the workspace root; `<skills>` is the folder where these s
      uv run -q --python 3.11 --with numpy --with "opencv-python-headless<5" --with pillow python <skills>/generate-ai-images/scripts/compare-face.py <work>/base.png <work>/a.png <work>/a-face.png
      ```
      Look at the crop at full size (features, skin, hair, accessories, expression) and check hands (five fingers, jewelry, proportion), clothes and background in the full image. Discard any version that changes the identity. The script stops when the generated image has other proportions than the base: regenerate asking for the same aspect ratio.
-   - Modes 2 and 3: seen at full size, it looks real (or in the requested style): hands and anatomy, perspective, shadows that agree with the light, no repeated elements, accidental text, brands, watermarks or background edges; the effect is the requested phenomenon.
+   - Modes 2 and 3: seen at full size, it looks real (or in the requested style): hands and anatomy, perspective, objects that could exist and work (handles, hinges, buttons, wheels, what each thing rests on), shadows that agree with the light, no repeated elements, accidental text, brands, watermarks or background edges; the effect is the requested phenomenon.
 5. **Present** the versions side by side in a single image, next to the real photo when there is one, each under a label that says which one is real and which ones are generated:
    ```bash
    python3 <skills>/generate-ai-images/scripts/side-by-side.py <work>/versions.png "<Real photo>" <work>/base.png "<A · generated>" <work>/a.png "<B · generated>" <work>/b.png

@@ -98,8 +98,8 @@ Then ask your agent "make this less generic" or "does this look AI-made?". Two t
 ## How the repository is organized
 
 - `.claude-plugin/marketplace.json` is the catalog Claude Code reads, and `.agents/plugins/marketplace.json` the one Codex reads; both list the `video-assistant` plugin by path.
-- `plugins/video-assistant/` holds the plugin: `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`, `skills/`, `CONVENTIONS.md`, `examples/crumb-theory/`, `README.md`, `CHANGELOG.md` and `LICENSE`. Its skills that call each other's scripts live in it, so an install always brings them together.
-- The plugin has its own version, in its two `plugin.json` files only, following [Semantic Versioning](https://semver.org). Every change to it raises the version and adds an entry to its `CHANGELOG.md`: installed copies update only when the version changes.
+- `plugins/video-assistant/` holds the plugin: `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`, `.antigravity-plugin/plugin.json`, `skills/`, `CONVENTIONS.md`, `examples/crumb-theory/`, `README.md`, `CHANGELOG.md` and `LICENSE`. Its skills that call each other's scripts live in it, so an install always brings them together.
+- The plugin has its own version, in its three `plugin.json` files only, following [Semantic Versioning](https://semver.org). Every change to it raises the version and adds an entry to its `CHANGELOG.md`: installed copies update only when the version changes.
 - `skills/` holds the orchestrator pattern's skills and `prevent-design-slop`, and `docs/` the pattern's guide, all outside any plugin.
 
 [`CONTRIBUTING.md`](CONTRIBUTING.md) explains how to change a skill, test it and release it.

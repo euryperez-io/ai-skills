@@ -35,7 +35,7 @@ tl.to('#headline-1',{opacity:0,y:-16,duration:0.2,ease:'power2.in'},4.3);
 .label{position:absolute;color:var(--text);font:700 44px/1.1 var(--font-text);text-shadow:0 2px 3px rgba(var(--bg-rgb),.9),0 0 22px rgba(var(--bg-rgb),.75);opacity:0}
 .label b{color:var(--accent)}
 ```
-This is the plain version, typography with a shadow. The material and the entry come from the visual world of the piece ("Headlines, labels and text" in `references/visual-system/on-screen-text.md`): a price tag swings in, a stamp lands, a line is written. For the plain one, entry `fromTo {opacity:0,y:10} {opacity:1,y:0,duration:.3,ease:'power3.out'}` and exit of 180 ms `power2.in`.
+This is the plain version, typography with a shadow. The material and the entry come from the visual world of the piece ("Headlines, labels and text" in `references/visual-system/on-screen-text.md`): a price tag swings in, a stamp lands, a line is written. The plain one only appears, `fromTo {opacity:0} {opacity:1,duration:.15}`, with an exit of 180 ms `power2.in`.
 
 ## Giant typography
 
@@ -45,9 +45,9 @@ This is the plain version, typography with a shadow. The material and the entry 
 #giant2{position:absolute;left:0;right:0;top:1010px;text-align:center;font:700 120px/1 var(--font-display);color:var(--text);opacity:0}
 ```
 ```js
-tl.to('#dim',{opacity:1,duration:0.3,ease:'power2.out'},1.0);
-tl.fromTo('#giant',{opacity:0,scale:0.96},{opacity:1,scale:1,duration:0.4,ease:'power3.out'},1.0);   // low hit at 1.0
-tl.fromTo('#giant2',{opacity:0,y:20},{opacity:1,y:0,duration:0.35,ease:'power3.out'},1.1);
+tl.to('#dim',{opacity:1,duration:0.3,ease:'power2.out'},0.7);
+tl.fromTo('#giant',{opacity:0,scale:1.3},{opacity:1,scale:1,duration:0.3,ease:'power4.in'},0.7);   // it lands: low hit at 1.0
+tl.fromTo('#giant2',{opacity:0},{opacity:1,duration:0.15},1.1);
 tl.to(['#giant','#giant2'],{opacity:0,scale:1.02,duration:0.2,ease:'power2.in'},2.9);
 tl.to('#dim',{opacity:0,duration:0.25,ease:'power2.in'},2.95);
 ```

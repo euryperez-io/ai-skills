@@ -5,7 +5,7 @@
 
   EXAMPLE BRAND. The colors and font names in :root below belong to Crumb Theory, the fictional example brand of
   the video-assistant plugin (examples/crumb-theory/brand-guide/visual-identity.md). Replace them with the values of the
-  workspace's brand-guide/visual-identity.md. The style of this example (sentence-case headline, rotated pill, strokes
+  workspace's brand-guide/visual-identity.md. The style of this example (sentence-case headline, strokes
   and flat shadows, a person as the subject) is one possible finish, not a rule: the workspace's visual-identity.md
   decides the headline case, the pills, the finish and what the subject of a cover is. Fonts, logo and icons are not bundled with this skill: they are
   loaded from the workspace's brand-guide/assets/. The relative paths below assume this file lives in
@@ -26,8 +26,7 @@
   --bg-dark:#2A211B;        /* dark background (Rye) */
   --bg-dark-rgb:42,33,27;   /* the dark background as r,g,b for tints and gradients */
   --light:#F7F1E6;          /* light background, text on dark and the light outline (Flour) */
-  --accent:#C23B5A;         /* accent color for the keyword, pills and halo (Berry) */
-  --accent-rgb:194,59,90;   /* the accent as r,g,b for translucent halos */
+  --accent:#C23B5A;         /* accent color for the keyword and the prop's open row (Berry) */
   --on-accent:#F7F1E6;      /* text on the accent (Flour) */
   --shadow:#6B4A33;         /* flat headline shadow (Crust) */
   --ink-secondary:#7A8F5C;  /* secondary ink for drawn props (Sage) */
@@ -42,13 +41,12 @@ html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:var(--b
 /* Background: frame of the place, blurred and tinted with the dark background color so the headline can breathe */
 .bg{position:absolute;inset:-40px;background:url(background.png) center 30%/cover;filter:blur(7px) saturate(1.1)}
 .tint{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 35%,rgba(var(--bg-dark-rgb),0) 0%,rgba(var(--bg-dark-rgb),.55) 75%),linear-gradient(to bottom,rgba(var(--bg-dark-rgb),.2) 0%,rgba(var(--bg-dark-rgb),.1) 35%,rgba(var(--bg-dark-rgb),.85) 60%,var(--bg-dark) 72%)}
-.halo{position:absolute;left:470px;top:760px;width:1300px;height:1300px;transform:translate(-50%,-50%);background:radial-gradient(circle,rgba(var(--accent-rgb),.75) 0%,rgba(var(--accent-rgb),.28) 33%,rgba(var(--accent-rgb),0) 60%)}
 /* Subject (here, a person): bleeds off the left so the cutout's straight edge is not visible; light + accent outline */
 .person{position:absolute;left:-90px;top:165px;width:1030px;height:1831px;background:url(cut.png) center/100% 100%;
   -webkit-mask-image:linear-gradient(to bottom,#000 60%,transparent 80%);
   filter:drop-shadow(7px 0 0 var(--light)) drop-shadow(-7px 0 0 var(--light)) drop-shadow(0 7px 0 var(--light)) drop-shadow(0 -7px 0 var(--light)) drop-shadow(6px 0 0 var(--accent)) drop-shadow(-6px 0 0 var(--accent)) drop-shadow(0 -6px 0 var(--accent)) drop-shadow(0 6px 0 var(--accent))}
 /* Prop: light card that goes IN FRONT of the person so nothing covers its text */
-.card{position:absolute;left:615px;top:290px;width:410px;padding:26px 28px 24px;background:var(--light);border:7px solid var(--bg-dark);border-radius:30px;transform:rotate(7deg);box-shadow:12px 14px 0 var(--bg-dark);font-family:var(--font-label);color:var(--bg-dark)}
+.card{position:absolute;left:615px;top:290px;width:410px;padding:26px 28px 24px;background:var(--light);border:7px solid var(--bg-dark);border-radius:30px;box-shadow:12px 14px 0 var(--bg-dark);font-family:var(--font-label);color:var(--bg-dark)}
 .card h4{margin:0 0 14px;font-weight:700;font-size:36px;letter-spacing:1px;white-space:nowrap} /* 36 px: legible minimum on the 1080 canvas */
 .row{display:flex;align-items:center;justify-content:space-between;font-weight:700;font-size:36px;padding:9px 0;border-top:3px solid rgba(var(--bg-dark-rgb),.15)}
 .row svg{width:38px;height:38px}
@@ -65,7 +63,7 @@ html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:var(--b
 .logo{position:absolute;left:60px;top:290px;width:118px;height:118px;background:var(--logo-url) center/contain no-repeat}
 /* Text block: inside the 3:4 crop (y 240-1680) */
 .block{position:absolute;left:0;right:0;top:1180px;text-align:center}
-.kicker{display:inline-block;background:var(--accent);color:var(--on-accent);font-family:var(--font-label);font-weight:700;font-size:40px;letter-spacing:3px;padding:12px 30px 14px;border-radius:999px;border:5px solid var(--bg-dark);transform:rotate(-4deg);margin-bottom:14px}
+.kicker{display:inline-block;color:var(--light);font-family:var(--font-label);font-weight:700;font-size:60px;margin-bottom:18px;-webkit-text-stroke:10px var(--bg-dark);paint-order:stroke fill}
 .h1{font-family:var(--font-headline);font-weight:700;line-height:.9;-webkit-text-stroke:14px var(--bg-dark);paint-order:stroke fill}
 .h1 .a{font-size:158px;display:block;color:var(--light);text-shadow:0 12px 0 var(--shadow)}
 .h1 .b{font-size:184px;display:block;letter-spacing:-3px;color:var(--light);text-shadow:0 12px 0 var(--shadow)}
@@ -83,7 +81,7 @@ html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:var(--b
 .g.ui.col{left:945px;right:0;top:1095px;height:755px;border-width:3px}
 #warn{display:none;position:absolute;top:0;left:0;right:0;background:red;color:#fff;font:40px Arial;padding:20px;z-index:9}
 </style></head><body>
-<div class="bg"></div><div class="tint"></div><div class="halo"></div>
+<div class="bg"></div><div class="tint"></div>
 <div class="person"></div>
 <!-- SLOT prop: graphic object that names the joke or the topic without revealing the punchline -->
 <div class="card"><h4>PROOFING LOG</h4>
@@ -102,8 +100,8 @@ html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:var(--b
 <div class="sticker"></div>
 <div class="logo"></div>
 <div class="block">
-  <!-- SLOT kicker: 1-3 words of context; it counts toward the headline's total -->
-  <div class="kicker">STARTER: DAY 3</div>
+  <!-- SLOT kicker: only a fact the headline does not say, in 1-3 words; it counts toward the headline's total -->
+  <div class="kicker">Starter, day 3</div>
   <!-- SLOT headline: 4-6 words counting the kicker, one keyword in .o (accent) -->
   <div class="h1"><span class="a">Still no</span><span class="b"><span class="o">rise</span>?</span></div>
 </div>
