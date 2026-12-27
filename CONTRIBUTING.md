@@ -6,25 +6,28 @@ Thanks for helping. Issues and pull requests are welcome: a bug in a skill, a to
 
 ```
 .claude-plugin/marketplace.json     catalog for Claude Code (marketplace "euryperez-io")
-.agents/plugins/marketplace.json    catalog for Codex, same plugin
+.agents/plugins/marketplace.json    catalog for Codex, same plugins
 plugins/video-assistant/
   .claude-plugin/plugin.json        name, version and metadata for Claude Code
   .codex-plugin/plugin.json         the same for Codex, plus its interface fields
   skills/<skill>/SKILL.md           one folder per skill, with its scripts/, references/, assets/ and agents/openai.yaml
   CONVENTIONS.md, examples/         the workspace layout and the Crumb Theory example brand
   README.md, CHANGELOG.md, LICENSE
-skills/<skill>/                     the orchestrator pattern's skills and prevent-design-slop, outside any plugin
+plugins/design-assistant/           the design skills, with the same files and .antigravity-plugin/plugin.json
+skills/<skill>/                     the orchestrator pattern's skills, outside any plugin
 docs/                               the orchestrator pattern's guide, in English and Spanish
 ```
 
-The marketplace is named `euryperez-io` and its plugin `video-assistant`. Users install it as `video-assistant@euryperez-io`, and Claude Code shows its skills as `/video-assistant:<skill>`, so these names do not change; a rename needs a `renames` entry in `.claude-plugin/marketplace.json`.
+The marketplace is named `euryperez-io` and its plugins `video-assistant` and `design-assistant`. Users install them as `<plugin>@euryperez-io`, and Claude Code shows their skills as `/<plugin>:<skill>`, so these names do not change; a rename needs a `renames` entry in `.claude-plugin/marketplace.json`.
+
+A plugin for Antigravity carries `.antigravity-plugin/plugin.json`, which Antigravity reads before any other manifest. Its fields are only those of [its schema](https://antigravity.google/docs/build-plugins#manifest-file-pluginjson), and the CI checks them. Gemini CLI needs no file: it installs the skills from their folder.
 
 The skills in `skills/` are not in the marketplace: users copy them or install them with `npx skills`, so they have no version or changelog. Keep each one a self-contained folder.
 
 ## Writing a skill
 
-- **Generic, not local.** The plugin serves any user, brand and workspace. It never names a user's workspaces, brands, people, accounts or own services, and never assumes which subscriptions or model providers they have. What varies by user (model providers, a script critic, scheduling, brand colors, extra approvals) is local configuration: the plugin defines an optional step or key and the workspace sets its value, in `video-assistant.json` or its own documents. Before adding a rule, decide whether it is generic or local; for a local one, only the hook goes into the plugin.
-- **Where it goes.** A video skill goes in `plugins/video-assistant/skills/`, an orchestrator skill or one that works on its own in `skills/`. Skills that call each other's scripts by sibling path (`../buffer-api/scripts/...`) stay in the same set, so an install always brings them together.
+- **Generic, not local.** A plugin serves any user, brand and workspace. It never names a user's workspaces, brands, people, accounts or own services, and never assumes which subscriptions or model providers they have. What varies by user (model providers, a script critic, scheduling, brand colors, extra approvals) is local configuration: the plugin defines an optional step or key and the workspace sets its value, in `video-assistant.json` or its own documents. Before adding a rule, decide whether it is generic or local; for a local one, only the hook goes into the plugin.
+- **Where it goes.** A video skill goes in `plugins/video-assistant/skills/`, a design skill in `plugins/design-assistant/skills/` and an orchestrator skill in `skills/`. A design skill is a self-contained folder that works in any project, also copied or installed with `npx skills` without its plugin. Skills that call each other's scripts by sibling path (`../buffer-api/scripts/...`) stay in the same set, so an install always brings them together.
 - **Paths.** Write paths relative to the skill's own folder (`scripts/`, `references/`, `assets/`). A skill reaches a file at the root of its plugin as two folders above its own, and names the GitHub copy for the case where it was installed alone, as the video skills do with `CONVENTIONS.md`.
 - **Keep the user's data out of the skill's folder.** An installed plugin lives in the agent's cache and is replaced on every update. State, downloads and the user's references go in the user's workspace, a cache folder of the user's or a folder an environment variable names. The one file a skill rewrites in place, `edit-short-video/assets/hyperframes-verified.txt`, goes back on update to the HyperFrames version that release was tested with.
 - **Prerequisites first.** A skill that needs files, tools or keys starts its `SKILL.md` with a "Prerequisites" table of them and how to set each one up; it checks them before doing anything else and reads environment variables without printing them. A tool the video skills need also goes in `check-setup`'s script and in the plugin's README.
@@ -35,7 +38,7 @@ The skills in `skills/` are not in the marketplace: users copy them or install t
 
 ## Versions and the changelog
 
-The plugin has its own [semantic version](https://semver.org), written in its two `plugin.json` files and nowhere else (the marketplace entries carry none). Claude Code and Codex install a new copy only when that version changes, so every pull request that changes the plugin raises its version and adds an entry at the top of its `CHANGELOG.md`, in the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format:
+Each plugin has its own [semantic version](https://semver.org), written in all its `plugin.json` files and nowhere else (the marketplace entries carry none). The agents install a new copy only when that version changes, so every pull request that changes a plugin raises its version and adds an entry at the top of its `CHANGELOG.md`, in the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format:
 
 - **Patch** (1.0.0 → 1.0.1): a fix or a clearer instruction that changes nothing the user has to do.
 - **Minor** (1.0.0 → 1.1.0): a new skill, a new option or a new optional tool.
@@ -50,10 +53,11 @@ Run the same checks as the CI from the repository's root:
 ```
 claude plugin validate --strict .
 claude plugin validate --strict plugins/video-assistant
+claude plugin validate --strict plugins/design-assistant
 python3 .github/scripts/check-plugins.py origin/main
 ```
 
-Then install your copy the way users do and try the skills you changed on a real case:
+Then install your copy of the plugin you changed the way users do, here `video-assistant`, and try the skills you changed on a real case:
 
 ```
 claude plugin marketplace add ./

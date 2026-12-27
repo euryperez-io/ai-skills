@@ -1,5 +1,5 @@
 <!-- One paragraph: what changes and why. -->
 
-- [ ] If this changes `plugins/video-assistant`, its version is raised in `.claude-plugin/plugin.json` and `.codex-plugin/plugin.json`, with its entry in `CHANGELOG.md`
+- [ ] If this changes a plugin, its version is raised in all its `plugin.json` files, with its entry in `CHANGELOG.md`
 - [ ] `claude plugin validate --strict .` and `python3 .github/scripts/check-plugins.py origin/main` pass
 - [ ] The changed skills were tried on a real case

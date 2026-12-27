@@ -1,0 +1,27 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "design-assistant",
+  "displayName": "Design Assistant",
+  "version": "1.0.0",
+  "description": "Design skills for images, videos and web pages. Before designing, a direction that comes from the subject; on a finished piece, what looks AI-made or templated, with evidence, severity and a fix. It only warns: you decide what changes.",
+  "author": {
+    "name": "euryperez-io",
+    "url": "https://github.com/euryperez-io"
+  },
+  "homepage": "https://github.com/euryperez-io/ai-skills/tree/main/plugins/design-assistant",
+  "repository": "https://github.com/euryperez-io/ai-skills",
+  "license": "Apache-2.0",
+  "keywords": [
+    "design",
+    "ai-slop",
+    "design-review",
+    "ui",
+    "visual-design",
+    "social-media"
+  ],
+  "suggestedPrompts": [
+    "I need a landing page for my project. Before designing, tell me what direction to take.",
+    "Review this page and tell me what looks AI-made and how to fix it.",
+    "Does this image look generic? Show me the evidence."
+  ]
+}
