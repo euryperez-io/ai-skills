@@ -66,10 +66,24 @@ Step 16 stays pending from the publication, and `schedule review` says when it i
 
 `script.approach` in `video-assistant.json` says how a piece is told, in its hook, script, on-screen text, cover and caption:
 
-- **Direct** (`"direct"`, the default). First the idea or the concrete problem, then what to do or what is gained, and the action. A news piece gives the news and explains it, with no lesson or stance the user did not ask for. It speaks to the person who watches, in sentences understood the first time. No characters, imagined scenes, opening metaphors, suspense, or closing lines that sound good and say nothing. A real case fits as proof, in one sentence, without becoming the structure. Direct removes the detour, never the warmth, the humor or the concrete examples. Names and titles say what the thing is, also those of a guide or a resource.
+- **Direct** (`"direct"`, the default). It opens with [the plain promise](#the-plain-promise); then come the idea or the concrete problem, what to do and the action. A news piece gives the news and explains it, with no lesson or stance the user did not ask for. It speaks to the person who watches, in sentences understood the first time. No characters, imagined scenes, opening metaphors, suspense, or closing lines that sound good and say nothing. A real case fits as proof, in one sentence, without becoming the structure. Direct removes the detour, never the warmth, the humor or the concrete examples. Names and titles say what the thing is, also those of a guide or a resource.
 - **Story** (`"story"`). A story is the thread of the piece: someone in a situation, what goes wrong, what changes.
 
 With `direct`, a piece is a story only when the user asks for it (a sketch is one), or when it is offered as an alternative that says why it wins in this piece; it is never the recommended option. The approach agreed for the piece goes in "Concept" of `script.md`, and every review checks the piece against it.
+
+### The plain promise
+
+With the direct approach, the hook, the title, the cover headline and the first line of the caption say **what the person who watches gets**, with a result verb and the concrete thing, as an instruction or a plain statement: "Get your dough to rise in a cold kitchen". The support line says how or with what: "Leave it in the oven with only the light on".
+
+- The main line has up to 10 words, is understood alone and the first time, and the piece gives all of it.
+- In a list, what they get is the number of things and what those do: "Four checks that tell you the bread is done". In a news piece, the line gives the news: who, and what can be done now.
+- It does not describe the problem, tell a scene, scold or forbid ("Stop…", "Don't…"), set two things against each other, ask, or leave anything to guess or complete. No metaphor, riddle or wordplay.
+- It says its whole answer, and that is not a flaw: the person stays because they want that result.
+- It is never lowered or apologized for. The honest nuance comes later, where there is already value.
+
+**The exception.** A line built on a problem, a mistake, a contrast, a question or curiosity is offered only when the workspace instructions or the user ask for it, it says so, and it is never the recommended one.
+
+This is the only definition: the skills and the guides of a workspace link here. What the user approved or rejected ([hook references](CONVENTIONS.md#layout)) decides between two lines that both comply.
 
 ## Proof
 

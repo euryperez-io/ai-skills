@@ -83,7 +83,7 @@ Developers and other technical people, in general. What is known about the works
 - George Hotz rejects two kinds of hype: fear ("the window is closing", "you'll be left behind") and the leap from "a better search engine" to "it changes everything" ([2026-07-12](https://geohot.github.io/blog/jekyll/update/2026/07/12/i-love-llms.html)). Opinion.
 - Developers distrust excessive promises, fluffy copy, trend predictions, hollow case studies and prominent calls to action; they respond to guides that say what something cannot do, technical essays by engineers and tutorials ([Heavybit, 2023-06-29](https://www.heavybit.com/library/article/developer-marketing-mistakes)). Practitioner opinion.
 - Practitioners agree on the result or the problem first, a direct promise with a measurable result, a concrete number and the common mistake; and no jargon in the first line ([OpusClip, 2025-11-11](https://www.opus.pro/blog/youtube-shorts-hook-formulas); [snappify, 2026-06-03](https://snappify.com/blog/how-to-create-engaging-coding-tutorial-videos); [George Blackman, 2022-12-09](https://georgeblackman.substack.com/p/retention-review-5-why-should-i-care)).
-- What follows (inference): "this changes everything" and urgency work against the creator. The shown result (B1), the common mistake (C2), the comparison with its trade-off (C4) and recognition humor (D2) connect.
+- What follows (inference): "this changes everything" and urgency work against the creator. The shown result (B1) connects as the opening; the common mistake (C2), the comparison with its trade-off (C4) and recognition humor (D2) connect in the body, or in the hook when they were asked for.
 
 ## Sketch hooks
 

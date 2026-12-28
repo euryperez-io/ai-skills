@@ -6,7 +6,7 @@ Make short vertical videos from an idea or a recording. Review the script, takes
 |---|---|
 | [check-setup](skills/check-setup) | Checks tools, encoders and credentials by skill. |
 | [research-content-topic](skills/research-content-topic) | Verifies claims and proposes an angle. |
-| [recommend-video-hook](skills/recommend-video-hook) | Writes many openings, compares them blind and shows the best in a table with their type and one recommended: videos, carousel covers and posts. |
+| [recommend-video-hook](skills/recommend-video-hook) | Reads what you approved and rejected before, writes openings that say plainly what the viewer gets and shows the best in a table with their type and one recommended: videos, carousel covers and posts. |
 | [write-short-video-script](skills/write-short-video-script) | Drafts a script and builds review and recording pages for one or more speakers. |
 | [analyze-video](skills/analyze-video) | Transcribes footage, previews frames and lets you choose takes. |
 | [edit-short-video](skills/edit-short-video) | Edits footage or builds a visual video in HyperFrames, renders and checks the MP4. |
@@ -171,7 +171,7 @@ Both default to the key itself. Use exact English keys.
 | Piece | Status, Date, Time zone, Schedule, File, Cover, Caption, Slides, Title, Privacy, Category, Buffer, Link, AI, Source, Brands, Metrics, Decision |
 | States | approved, scheduled, published, error in Buffer, yes, none |
 | Script | Agreed plan, Concept, Hook, Spoken script, For recording, Unified script, Presenter, Speaker, Who, Say, Voice-over, Voice over, On screen, Sound, Words, Total words |
-| Hooks and cues | Template, Type, Hook type, Spoken line, Line, Second line, Second sentence, First frame, Frame 0, On-screen text, On screen text, Delivery, Why this one, Why not, Stops the scroll, Points, The question it leaves, Score, Chosen hook, Round, chosen, open, none |
+| Hooks and cues | Template, Type, Hook type, Spoken line, Line, Second line, Second sentence, First frame, Frame 0, On-screen text, On screen text, Delivery, Why this one, Why not, Stops the scroll, Points, What they get, The question it leaves, Score, Chosen hook, Round, chosen, open, none |
 
 ### tokens, commands and fillerPhrases
 
@@ -225,7 +225,7 @@ How the workspace takes part in [the process](PROCESS.md). Every key is unset by
 
 | Key | Default | Effect |
 |---|---|---|
-| `script.approach` | `"direct"` | `"direct"`: the idea or the problem first, then what to do and the action. `"story"`: a story is the thread of the piece. See [The approach of the script](PROCESS.md#the-approach-of-the-script) |
+| `script.approach` | `"direct"` | `"direct"`: it opens with the plain promise, what the person gets. `"story"`: a story is the thread of the piece. See [The approach of the script](PROCESS.md#the-approach-of-the-script) |
 | `edit.screenMode` | Unset: chosen for each beat by its function | Screen mode a talking-head piece starts from: `"split"`, `"graphic"` or `"camera"` |
 | `edit.minTextSize` | Unset: what the brand guide says or, without it, `[56, 48]` | Least size in px of the text of a video and of a cover, on the 1080 canvas: one number for every text, or two, for a sentence (four words or more) and for everything else. What goes under it is refused when it is placed and fails the render ([Legibility and composition](skills/edit-short-video/references/visual-system/typography.md#legibility-and-composition)) |
 | `closing.scene` | Unset: payoff, call to action and hard cut | HTML scene, clip or image that closes every piece, from the root |

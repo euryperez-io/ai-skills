@@ -5,7 +5,7 @@ Cards for F1 to F3. How to read the fields, the general length rule and the evid
 ## F1. Visual or sound interruption
 
 - **Type:** Sensory interruption. Also called "be fast and loud", "confuse your audience" and "cool editing" (Hootsuite), "visual interruption" (Go-Viral) and "pattern interrupt" (OpusClip).
-- **Approach:** Direct: while what interrupts is the topic itself.
+- **Approach:** With a promise: what interrupts is the topic itself, and the line that goes with it says what the person gets.
 - **What stops the scroll:** Surprise of the senses: a movement, an object or a sound that does not belong in the feed.
 - **Why it works:** Abrupt changes trigger an orienting response. It buys attention, not interest: a question or a promise has to come with it.
 - **Structure:**
@@ -24,7 +24,7 @@ Cards for F1 to F3. How to read the fields, the general length rule and the evid
   - "Pattern interrupt" as such has no evidence of its own: the term comes from neuro-linguistic programming.
   - Preferred for entertainment ([OpusClip, 2025-11-11](https://www.opus.pro/blog/youtube-shorts-hook-formulas)), and the payoff has to follow ([Hootsuite, 2024-01-29](https://blog.hootsuite.com/social-media-hooks/)). Practitioner opinion.
   - Movement in the first 2 seconds: [Skeepers (February 2026)](https://community.skeepers.io/es/blog/ideas-de-hooks-que-detienen-el-scroll-visuales-verbales/) and [AdMove (2026)](https://www.admove.ai/blog/social-media-hooks-guide). Practitioner opinion.
-- **Score:** Inference: alone it scores low in "Topic clear in 1 to 2 s", "Specificity" and "Open unknown"; as the sensory layer of another template it helps "Aligned layers" and "Contrast or tension". Record the candidate with the code of the semantic layer when that one carries the promise.
+- **Score:** Inference: alone it scores low in "Result", "Topic clear in 1 to 2 s" and "Specificity"; as the sensory layer of another template it helps "Aligned layers". Record the candidate with the code of the semantic layer when that one carries the promise.
 
 ## F2. Discovery humor or absurd frame
 
@@ -48,12 +48,12 @@ Cards for F1 to F3. How to read the fields, the general length rule and the evid
   - Listed among viral hooks by [vidIQ (updated 2026-02-05)](https://vidiq.com/blog/post/viral-video-hooks-youtube-shorts/). Practitioner opinion.
   - "I was today years old when I learned this" is named as worn out ([Muthership, 2026-07-10](https://share.transistor.fm/s/2173a763)). Practitioner opinion.
   - In a sample of comedy TikToks from Spain, the most successful humor was the one about everyday situations, not the surreal ([Molina-Fuster and Díaz-Lucena 2024](https://revistascientificas.us.es/index.php/Ambitos/article/download/24546/22552/121249)). Observational study: start the absurdity from something recognizable.
-- **Score:** Inference: wins "Contrast or tension" and "Creator's voice"; risks "Topic clear in 1 to 2 s" and "Open unknown" when the joke closes by itself.
+- **Score:** Inference: wins "Creator's voice"; risks "Result" and "Topic clear in 1 to 2 s".
 
 ## F3. Trend, sound or stitch
 
 - **Type:** Native format. Also called "hop on a trend" and "declare your stitches" (Hootsuite).
-- **Approach:** Direct: it answers something that already exists. A trend that is acted out is narrative.
+- **Approach:** With a promise: it answers something that already exists with what the person gets from it. A trend that is acted out is narrative.
 - **What stops the scroll:** Familiarity: a sound, a format or a name the person already recognizes.
 - **Why it works:** What is familiar is processed at once, and that others use it works as social proof.
 - **Structure:**
@@ -73,4 +73,4 @@ Cards for F1 to F3. How to read the fields, the general length rule and the evid
   - YouTube asks to use trends "as a tool, not a crutch" (YouTube blog, 2025-08-04, no link recorded). Platform statement.
   - TikTok leaves out of its For You feed the reused material "without anything new" ([Community Guidelines, in force since 2026-09-24](https://www.tiktok.com/community-guidelines/en/integrity-authenticity)); Instagram stops recommending accounts that mostly repost ([2026-04-30](https://creators.instagram.com/blog/rewarding-original-creators-on-instagram)). Platform statements.
   - Varun Mayya opened with "Ben Affleck just revealed he codes in Python": 420 K views on 2026-11-02, no link recorded. Case of V11.
-- **Score:** Inference: wins "Topic clear in 1 to 2 s" when the reference is known; risks "Specificity", "Creator's voice" and "Open unknown", which only the creator's own contribution solves.
+- **Score:** Inference: wins "Topic clear in 1 to 2 s" when the reference is known; risks "Result", "Specificity" and "Creator's voice", which only the creator's own contribution solves.

@@ -27,7 +27,7 @@ Cards for E1 to E3. How to read the fields, the general length rule and the evid
   - For build in public, guides for companies say stories of failure reach fewer people and convert more (2026; the research does not name them). Practitioner opinion.
   - Shares come from opinions people identify with, real moments and surprising results (CreatorsJet, 2025-06-07, no link recorded). Practitioner opinion: editorial review of 200 Reels by a vendor.
   - Sources of the formulas: V14 in [Skeepers (February 2026)](https://community.skeepers.io/es/blog/ideas-de-hooks-que-detienen-el-scroll-visuales-verbales/) and [Geotelecom (October 2026)](https://www.geotelecom.es/blog/mejores-hooks-para-triunfar-en-tiktok/); V15 in [Leo Transforma (August 2026)](https://www.leotransforma.co/blog/hooks-para-reels), [AdMove (2026)](https://www.admove.ai/blog/social-media-hooks-guide) and [Backstage (March 2026)](https://www.backstage.com/magazine/article/social-media-hook-examples-80055/). Practitioner opinion.
-- **Score:** Inference: wins "Open unknown", "Creator's voice" and "Contrast or tension"; risks "Truth" (it has to have happened), "Topic clear in 1 to 2 s" and "Speed to value" if the story takes long to reach its point.
+- **Score:** Inference: wins "Creator's voice"; risks "Result", "Truth" (it has to have happened), "Topic clear in 1 to 2 s" and "Speed to value" if the story takes long to reach its point.
 
 ## E2. Visible reaction
 
@@ -51,7 +51,7 @@ Cards for E1 to E3. How to read the fields, the general length rule and the evid
   - In a Short with more than 21 M views, exaggerated expressions tell the viewer how to feel ([Demand Curve, 2024-06-11](https://www.demandcurve.com/newsletters/growth-newsletter-187)). Case, entertainment.
   - The genuine reaction is listed among the openings still working, and forced enthusiasm among the worn-out ones ([Pixis, 2026-03-25](https://pixis.ai/blog/ugc-in-2026-whats-working-whats-stale-and-how-to-refresh-your-hook-library/)). Practitioner opinion of a vendor.
   - Matt Wolfe opened with the astonished line: 1.7 M views on 2026-11-02, no link recorded. Case.
-- **Score:** Inference: wins "Open unknown" and "Creator's voice"; risks "Topic clear in 1 to 2 s" and "Specificity", which the on-screen text has to carry.
+- **Score:** Inference: wins "Creator's voice"; risks "Result", "Topic clear in 1 to 2 s" and "Specificity", which the on-screen text has to carry.
 
 ## E3. Experiment or Day N
 
@@ -75,4 +75,4 @@ Cards for E1 to E3. How to read the fields, the general length rule and the evid
   - Jenny Hoyos, "How many ice cream flavors can you get with $1?": more than 21 M views; the bill on the cup says the premise without a word ([Demand Curve, 2024-06-11](https://www.demandcurve.com/newsletters/growth-newsletter-187)). Case, entertainment.
   - Varun Mayya, an opening of this type: 392 K views on 2026-11-02, line and link not recorded. Case of V9.
   - For build in public, screen recordings of "building something in X time" are said to be widely watched and saved (guides for companies, 2026; the research does not name them). Practitioner opinion; there is no comparative evidence.
-- **Score:** Inference: wins "Open unknown" and "Specificity"; risks "Truth" (it has to have been done) and "Contrast or tension" if nothing could go wrong.
+- **Score:** Inference: wins "Specificity"; risks "Truth" (it has to have been done) and "Result" until the line says what was found.

@@ -5,7 +5,7 @@ Cards for A1 to A6. How to read the fields, the general length rule and the evid
 ## A1. Question the audience already has
 
 - **Type:** Information gap. Also called "ask and answer a question" (Hootsuite), "start with a question" (YouTube Creators) and "the question the audience already asks itself" (cut.pro).
-- **Approach:** Direct: it names the problem in the first line.
+- **Approach:** On request ("Plain, with a promise, on request or narrative" in [hook-templates.md](../hook-templates.md)): it asks instead of saying what the person gets.
 - **What stops the scroll:** Curiosity about something the person lives with and cannot explain.
 - **Why it works:** An explicit, specific question makes the person notice a gap in what they know and feel it can be closed. The pull grows when the answer exists, matters to them and is not obvious.
 - **Structure:**
@@ -26,12 +26,12 @@ Cards for A1 to A6. How to read the fields, the general length rule and the evid
   - Confident statements beat roundabout questions in one strategist's analysis of viral hooks (Kallaway, [undated transcript](https://sozai.app/transcript/studied-100-viral-hooks-6-go-viral/index.md)). Practitioner opinion.
   - LinkedIn: open with a hook that makes people stay, such as a question or a common problem ([Social Media Today, 2025-03-17](https://www.socialmediatoday.com/news/linkedin-video-creation-tips-newsletter/742728/)). Platform statement.
   - Nate Gentile opened with "How much RAM does your computer have? 32, 16… I bought 128": 5.5 M views on 2026-11-02, no link recorded. Case of V4.
-- **Score:** Inference: wins "Open unknown" and "Topic clear in 1 to 2 s"; risks "Contrast or tension" when the question names no failure, and "Specificity" when it could be asked of anyone. The research adds a cost: more clicks, slightly worse perception, so the answer has to exceed what the question promised.
+- **Score:** Inference: wins "Topic clear in 1 to 2 s"; scores 0 in "Result", because a question does not say what the person gets, and risks "Specificity" when it could be asked of anyone. The research adds a cost: more clicks, slightly worse perception, so the answer has to exceed what the question promised.
 
 ## A2. Curiosity gap
 
 - **Type:** Information gap. Also called "curiosity gap" (Clipspeed, Go-Viral), "forward reference" (Blom and Hansen) and "open loop" (Buffer).
-- **Approach:** Direct: while the line names the symptom or the topic and holds back only the cause. "This will surprise you" is suspense, not a direct hook. V3 starts from the fact people accept, never from a scene.
+- **Approach:** On request ("Plain, with a promise, on request or narrative" in [hook-templates.md](../hook-templates.md)): it holds back the cause. "This will surprise you" is suspense and stays out also then. V3 starts from the fact people accept, never from a scene.
 - **What stops the scroll:** Curiosity about something announced and not named yet ("the reason", "what changes").
 - **Why it works:** It signals that an answer exists and holds back only that. It pulls hardest when the person thinks they almost know the answer, so the line gives part of the information and rules out the obvious explanation.
 - **Structure:**
@@ -53,12 +53,12 @@ Cards for A1 to A6. How to read the fields, the general length rule and the evid
   - Unfinished things are not remembered better, people only tend to resume them ([Ghibellini and Meier 2025](https://ideas.repec.org/a/pal/palcom/v12y2025i1d10.1057_s41599-025-05000-w.html)). Meta-analysis: the loop works while the question is alive, not by itself.
   - Jeff Su opened with "NotebookLM has had many updates. But its main advantage has not changed": 145 K views on 2026-11-02, no link recorded. Case of V3.
   - Kallaway reports that his own video on "the future of storytelling" failed because the opening was abstract and showed nothing. Case of V19, self-reported; no link recorded for that video.
-- **Score:** Inference: wins "Open unknown" by construction; risks "Truth" (late or missing payoff), "Specificity" ("this", "the reason" with no subject) and "Speed to value".
+- **Score:** Inference: scores 0 in "Result" by construction; risks "Truth" (late or missing payoff), "Specificity" ("this", "the reason" with no subject) and "Speed to value".
 
 ## A3. Secret or "they don't want you to know"
 
 - **Type:** Information gap with an "us against them" frame. Also called "they don't want you to know this secret" (vidIQ) and "what nobody tells you" (several guides).
-- **Approach:** Direct: it says what the hidden option solves.
+- **Approach:** On request ("Plain, with a promise, on request or narrative" in [hook-templates.md](../hook-templates.md)): it leans on what others hide. What the hidden option lets the person do is a B2.
 - **What stops the scroll:** Curiosity about something others know and the person does not.
 - **Why it works:** A gap weighs more when the answer is known by someone else. The secret also makes the person feel part of the group that knows.
 - **Structure:**
@@ -76,7 +76,7 @@ Cards for A1 to A6. How to read the fields, the general length rule and the evid
   - Attention to a question rises when others know the answer and the person does not ([Golman and Loewenstein 2016](https://www.cmu.edu/dietrich/sds/docs/golman/Information%20Gaps--Golman%20and%20Loewenstein.pdf)). Theory.
   - Listed among viral hooks by [vidIQ (updated 2026-02-05)](https://vidiq.com/blog/post/viral-video-hooks-youtube-shorts/), and in the V13 form by [Leo Transforma (August 2026)](https://www.leotransforma.co/blog/hooks-para-reels), [Skeepers (February 2026)](https://community.skeepers.io/es/blog/ideas-de-hooks-que-detienen-el-scroll-visuales-verbales/) and [AdMove (2026)](https://www.admove.ai/blog/social-media-hooks-guide). Practitioner opinion, without performance data.
   - "Nobody's talking about this" is named as worn out ([Muthership, 2026-07-10](https://share.transistor.fm/s/2173a763)). Practitioner opinion.
-- **Score:** Inference: wins "Open unknown"; risks "Truth" (a trivial secret breaks the promise) and "Creator's voice" (it easily sounds like someone else's template).
+- **Score:** Inference: scores 0 or 1 in "Result"; risks "Truth" (a trivial secret breaks the promise) and "Creator's voice" (it easily sounds like someone else's template).
 
 ## A4. Ending teaser
 
@@ -100,7 +100,7 @@ Cards for A1 to A6. How to read the fields, the general length rule and the evid
   - People tend to resume unfinished tasks, but do not remember them better ([Ghibellini and Meier 2025](https://ideas.repec.org/a/pal/palcom/v12y2025i1d10.1057_s41599-025-05000-w.html)). Meta-analysis; in a feed, leaving costs one swipe.
   - Hootsuite recommends referring to the end at the beginning ([2024-01-29](https://blog.hootsuite.com/social-media-hooks/)), and Crescitaly a preview with its time mark, warning that it loses effect when abused ([2026-05-21](https://blog.crescitaly.com/estrategia-crecimiento-youtube-shorts-hooks-curiosity-loops/)). Practitioner opinion.
   - Backstage lists the visual "wait", with something about to happen, among its five types ([Rex Provost, March 2026](https://www.backstage.com/magazine/article/social-media-hook-examples-80055/)). Practitioner opinion.
-- **Score:** Inference: wins "Open unknown" when the moment is concrete; risks "Speed to value" (it postpones the value by design, so something has to pay before second 10) and "Topic clear in 1 to 2 s".
+- **Score:** Inference: scores 0 in "Result"; risks "Speed to value" (it postpones the value by design, so something has to pay before second 10) and "Topic clear in 1 to 2 s".
 
 ## A5. In medias res
 
@@ -127,12 +127,12 @@ Cards for A1 to A6. How to read the fields, the general length rule and the evid
   - Jenny Hoyos opens a Short with more than 21 M views on immediate action, with a one-dollar bill on the cup that states the premise ([Demand Curve, 2024-06-11](https://www.demandcurve.com/newsletters/growth-newsletter-187)). Case, entertainment.
   - For sketches, premises about everyday situations did better than surreal ones in 914 TikTok videos by five comedy creators from Spain ([Molina-Fuster and Díaz-Lucena 2024](https://revistascientificas.us.es/index.php/Ambitos/article/download/24546/22552/121249)). Observational study: it supports the recognizable premise, not the headline format.
   - For V17, [Skeepers (February 2026)](https://community.skeepers.io/es/blog/ideas-de-hooks-que-detienen-el-scroll-visuales-verbales/). Practitioner opinion.
-- **Score:** Inference: wins "Speed to value" and "Open unknown"; risks "Topic clear in 1 to 2 s", which the on-screen text has to solve, and "Aligned layers" when the line talks about something else.
+- **Score:** Inference: wins "Speed to value"; risks "Result" and "Topic clear in 1 to 2 s", which the on-screen text has to solve, and "Aligned layers" when the line talks about something else.
 
 ## A6. Challenge or quiz
 
 - **Type:** Information gap with active participation. Other names: Not in the research.
-- **Approach:** Direct: the person takes part from the first second.
+- **Approach:** On request ("Plain, with a promise, on request or narrative" in [hook-templates.md](../hook-templates.md)): the person takes part from the first second, and the answer comes later.
 - **What stops the scroll:** The challenge: the person wants to know if they can see it.
 - **Why it works:** The person tries to solve it before being told, and measures themselves against it.
 - **Structure:**
@@ -152,4 +152,4 @@ Cards for A1 to A6. How to read the fields, the general length rule and the evid
   - Curiosity peaks when people give themselves about a 50 % chance of knowing the answer ([Kang et al. 2009](https://www.cmu.edu/dietrich/sds/docs/loewenstein/WickCandleLearning.pdf)). Experiment; applying it to the difficulty of a challenge is an inference.
   - Instagram's definition of engagement bait ([Social Media Today, 2024-06-05](https://www.socialmediatoday.com/news/instagram-clarifies-advice-single-word-ctas-longer-reels/718151/)). Platform statement.
   - Whether it retains more than other types: Not in the research.
-- **Score:** Inference: wins "Open unknown" and "Contrast or tension" (it looks right and fails); risks "Topic clear in 1 to 2 s" if the object is hard to read, and "Speed to value" if the solution is late.
+- **Score:** Inference: wins "Aligned layers"; scores 0 in "Result" and risks "Topic clear in 1 to 2 s" if the object is hard to read, and "Speed to value" if the solution is late.

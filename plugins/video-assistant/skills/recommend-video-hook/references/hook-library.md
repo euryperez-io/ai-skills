@@ -2,16 +2,17 @@
 
 Devices and rubric for writing and scoring hooks. The templates and the table that says which template each spoken formula (`V1` to `V23`) executes are in `hook-templates.md`; the formulas themselves, with their slots, example and failure, are in the cards of `hooks/`. The evidence is in `evidence.md`.
 
-**Idea before example.** The hook says the central idea of the piece, in a line no other video could open with. "The dough decides when to bake, not the clock" beats "My ciabatta needed twenty more minutes", which makes the idea look smaller. An example that is stronger than the idea (step 1 of "Choose the hook" in `SKILL.md`) goes in that same line; it does not build a scene around it.
+**Idea before example.** The hook says the central idea of the piece, in a line no other video could open with. "Know when your dough is ready without a clock" beats "Get twenty more minutes into your ciabatta", which makes the idea look smaller. An example that is stronger than the idea (step 1 of "Choose the hook" in `SKILL.md`) goes in that same line; it does not build a scene around it.
 
-A well-known formula is not a problem. The problem is generic execution: a line that could open any video on the topic, with no contrast or with a promise the video does not keep. Copy the structure, never the content. Write the formulas in the language of the video.
+A well-known formula is not a problem. The problem is generic execution: a line that could open any video on the topic, or a promise the video does not keep. Copy the structure, never the content. Write the formulas in the language of the video.
 
 ## Where an angle comes from
 
-- **Reasons to stop:** something recent, relevant to the person, famous, close to them, in conflict, unusual or still going on. The hook is written for someone who does not know the creator.
+- **Results to promise:** the whole outcome, the part of it this audience wants most, what gets done by itself, how little it takes, how soon, or with what they already have. The hook is written for someone who does not know the creator.
+- **Reasons to stop:** something recent, relevant to the person, famous, close to them, unusual or still going on. They choose which result goes in the line; they do not replace it.
 - **Origin of the topic:** the distant past, something recent, what is happening now, a trend, or something done on purpose to tell it (a test, a challenge).
 
-Both lists are Hormozi's, from [notes on *$100M Leads*](https://www.maxmednik.com/blog/notes-on-100m-leads-by-alex-hormozi) (practitioner opinion).
+The last two are Hormozi's, from [notes on *$100M Leads*](https://www.maxmednik.com/blog/notes-on-100m-leads-by-alex-hormozi) (practitioner opinion).
 
 ## Visual, text and sound devices
 
@@ -40,14 +41,16 @@ When the video is edited with the `edit-short-video` skill (if it is installed),
 
 ## Gates
 
-Four questions with a yes or a no, before any score. Write the answer in the words of the piece: an answer that takes a paragraph, or that would fit any piece on the topic, is a no. When nothing passes, look for another angle rather than lowering the gate.
+Four questions with a yes or a no, before any score. Write the answer in the words of the piece: an answer that takes a paragraph, or that would fit any piece on the topic, is a no. When nothing passes, look for another result the piece gives rather than lowering the gate.
 
 | Gate | What to write | It passes when | It fails when |
 |---|---|---|---|
-| Stake | What the person loses, gains, gets wrong or sees happen | It is one concrete thing, and it is in the line or in its second line: "you throw away half the dough" | The line describes or announces the topic ("Your bread is dense for two reasons", "The key to a good crust"), or what is at stake is general ("you waste time") |
-| Question | What they want to know next, in their words | Its answer is in the piece and they cannot give it themselves | The line already answers it ("Cold dough tears. Warm dough does not."), anyone knows the answer, or they think "so what?" |
-| Two seconds | What someone new to the topic says the piece is about, after one reading | They say it right | It takes a second reading, the second line or a term they do not know |
+| Result | What the person gets, in their words | The main line says it, with a result verb and the concrete thing: "Get your dough to rise in a cold kitchen" (or it gives the news, or the number of things and what they do) | The line describes the topic ("The key to a good crust"), the problem, a scene or a mistake; it scolds, contrasts or asks; or it needs the next line to mean something |
+| This piece | What makes the line of this piece and no other | It names the thing the piece is about: the tool, the object, the task | It could open any video on the topic ("Bake better bread") |
+| Two seconds | What someone new to the topic says they will get, after one reading | They say it right | It takes a second reading, the second line or a term they do not know |
 | Promise | The beat that keeps it, and its source | The beat gives what the line announces, all of it | The line is bigger than the beat, or true only with a nuance it leaves out |
+
+No gate takes out a plain promise for having its answer inside, for having no contrast or for leaving no question. What the exceptions of "The plain promise" (`PROCESS.md`) have to pass, when they were asked for, is the last three.
 
 ## Rubric
 
@@ -55,10 +58,10 @@ It orders the candidates that passed the gates, and says nothing about whether t
 
 | Criterion | 0 | 1 | 2 |
 |---|---|---|---|
+| Result | The line does not say what the person gets: it is a problem, a scene, a contrast, a question or a tease | It is implied, or only in the second line | The main line says it, with a result verb and the concrete thing |
+| How or with what | Neither line says it, or the second one repeats the first | It is said in general ("with a trick") | The second line names it: the tool, the object, the step |
 | Topic clear in 1 to 2 s | It is unclear what it is about | It can be guessed | Clear without audio |
 | Specificity | Could open any video on the topic | Says part of this piece's idea, or an example that makes it look smaller | Says this piece's idea, or an example stronger than it |
-| Contrast or tension | None | Implicit | Explicit: before and after, a belief and the fact, a cost and a gain |
-| Open unknown | The line already answers itself | A weak doubt remains | The how or the why of something already named stays open, and the video closes it |
 | Aligned layers | They contradict each other | Two out of three | What is seen, read and said name the same thing |
 | Truth | Promise the video does not keep or data without a source | True with a pending nuance | Verified and delivered in the video |
 | Creator's voice | Generic creator template | Neutral, or no voice guide or samples to compare with | The creator would say it as is on camera |
@@ -68,13 +71,13 @@ What each criterion rests on, to settle a doubtful score:
 
 | Criterion | What raises it |
 |---|---|
+| Result | The verb is what the person will be able to do or have, not what the video does ("I'll show you", "let's see"). In a news piece, what can be done now; in a list, what its items do for them |
+| How or with what | One concrete noun the person can picture. When the main line already carries it, the second one says how soon, with how little or what is needed |
 | Topic clear in 1 to 2 s | It is understood without sound. TikTok asks for the proposition within 3 seconds; jargon in the first line loses people |
 | Specificity | The line has a subject, an action and a result, and no other piece could open with it. An example or a figure adds nothing by itself; a time or a proof goes in the second line |
-| Contrast or tension | The before and the after, not only the after; something familiar with something unexpected |
-| Open unknown | The person almost knows the answer. A confident statement usually beats a roundabout question; a question holds if the person answers it alone or the answer arrives in under 2 seconds |
 | Aligned layers | The on-screen text repeats the words that are spoken, over the object they name |
 | Truth | The point where the video pays it off can be named, and every figure has a source |
 | Creator's voice | No throat-clearing ("today I bring you…") and no series name instead of a promise |
-| Speed to value | The first piece of value is inside the hook or right after it. A data point goes with a second line that compares or twists it: alone, it loses |
+| Speed to value | The first piece of value is inside the hook or right after it |
 
-These notes are practitioner opinion (Kallaway, Hormozi, Brendan Kane) except TikTok's, which is its own guide; sources in "What separates a strong hook" and "Time window" in `evidence.md`. The research does not weigh the criteria. Six of them are met by any correct sentence; "Specificity" and "Contrast or tension" are the ones that separate two candidates, so the ranking looks at them first.
+These notes are practitioner opinion (Kallaway, Hormozi, Brendan Kane) except TikTok's, which is its own guide, and "Result" and "How or with what", which come from the definition of the plain promise; sources in "What separates a strong hook" and "Time window" in `evidence.md`. "Result" and "Specificity" are the ones that separate two candidates, so the ranking looks at them first.

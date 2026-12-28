@@ -5,7 +5,7 @@ Cards for C1 to C4. How to read the fields, the general length rule and the evid
 ## C1. Contrarian or unpopular opinion
 
 - **Type:** Contrast and tension. Also called "contrarian statement" (Buffer, Youshaei), "I never do this" (vidIQ), "do or don't" and "make a command" (Hootsuite), "bold statement" (Clipspeed) and "challenge hook" (Kontentino).
-- **Approach:** Direct: the stance goes first. V20 and V21 are direct only when the question or the clash is about the topic itself; built on an imagined situation, they are narrative.
+- **Approach:** On request ("Plain, with a promise, on request or narrative" in [hook-templates.md](../hook-templates.md)): the stance goes first. V20 and V21 built on an imagined situation are narrative.
 - **What stops the scroll:** Disagreement: someone denies something the person takes for granted.
 - **Why it works:** It breaks an expectation, and negative words weigh more than positive ones. The contrast makes the question behind it more visible: if not that, then what?
 - **Structure:**
@@ -27,12 +27,12 @@ Cards for C1 to C4. How to read the fields, the general length rule and the evid
   - It has to sound like conviction, not empty provocation ([cut.pro, 2026-05-03](https://cut.pro/es/blog/ganchos-primeros-3-segundos-2026)). Practitioner opinion.
   - A contrarian opening that really changes the frame is listed among those still working ([Pixis, 2026-03-25](https://pixis.ai/blog/ugc-in-2026-whats-working-whats-stale-and-how-to-refresh-your-hook-library/)). Practitioner opinion of a vendor.
   - Sources of the formulas: V12 in [Leo Transforma (August 2026)](https://www.leotransforma.co/blog/hooks-para-reels), [AdMove (2026)](https://www.admove.ai/blog/social-media-hooks-guide) and [Backstage (March 2026)](https://www.backstage.com/magazine/article/social-media-hook-examples-80055/); V20 in [Kristo Olli (undated)](https://kristoolli.com/blog/5-types-of-hooks-that-instantly-make-your-social-media-posts-more-engaging), whose figures are made up as examples; V21 in a Reddit post, "I analyzed 1000+ viral hooks" (r/SocialMediaMarketing, no link or date recorded, no published method). Practitioner opinion.
-- **Score:** Inference: wins "Contrast or tension" and "Open unknown"; risks "Truth" (the stance needs proof in the video) and "Creator's voice" if the creator does not really think so.
+- **Score:** Inference: risks "Result" (a stance is not something the person gets), "Truth" (the stance needs proof in the video) and "Creator's voice" if the creator does not really think so.
 
 ## C2. Common mistake
 
 - **Type:** Contrast and tension. Also called "common error" (Trastienda), "you've been doing X wrong" (Clipspeed) and "top 3 mistakes" (vidIQ).
-- **Approach:** Direct: the mistake and its fix are the content.
+- **Approach:** On request ("Plain, with a promise, on request or narrative" in [hook-templates.md](../hook-templates.md)): it names what the person does wrong. The same fix, said as what it gives them, is a B2.
 - **What stops the scroll:** Recognized pain: "am I doing that?"
 - **Why it works:** The negative weighs more, and the person checks themselves against it.
 - **Structure:**
@@ -53,12 +53,12 @@ Cards for C1 to C4. How to read the fields, the general length rule and the evid
   - What refers to oneself is encoded better (Rogers, Kuiper and Kirker 1977, no link recorded). Experiment on memory, with mixed replication.
   - Recommended by [Trastienda (2025-06-23)](https://www.trastienda.com.sv/ganchos-en-videos-cortos-que-son-por-que-importan-y-como-crearlos/), [Clipspeed (2026-04-09)](https://clipspeed.ai/blog/viral-hooks-formula.html) and, for V7, [Leo Transforma (August 2026)](https://www.leotransforma.co/blog/hooks-para-reels) and [AdMove (2026)](https://www.admove.ai/blog/social-media-hooks-guide). Practitioner opinion.
   - Jeff Su opened with "a huge mistake I used to make…" (views and link not recorded). Case of V7.
-- **Score:** Inference: wins "Contrast or tension", "Specificity" and "Topic clear in 1 to 2 s"; risks "Creator's voice" (guru tone) and "Open unknown" when the line already says the fix. The research places it with B1 and B2 for educational content, on a mechanism with causal evidence in headlines.
+- **Score:** Inference: wins "Specificity" and "Topic clear in 1 to 2 s"; scores 0 or 1 in "Result" and risks "Creator's voice" (guru tone). The research places it with B1 and B2 for educational content, on a mechanism with causal evidence in headlines.
 
 ## C3. Warning
 
 - **Type:** Contrast and tension. Also called "conflict" (Hormozi) and "negative framing"; Hootsuite's example is a "do not throw … away".
-- **Approach:** Direct: the risk goes first and what to do comes right after.
+- **Approach:** On request ("Plain, with a promise, on request or narrative" in [hook-templates.md](../hook-templates.md)): the risk goes first and what to do comes right after.
 - **What stops the scroll:** Alarm: something the person has or is about to do carries a risk.
 - **Why it works:** The frame is negative by definition, and the loss it names is the viewer's.
 - **Structure:**
@@ -77,12 +77,12 @@ Cards for C1 to C4. How to read the fields, the general length rule and the evid
   - Hootsuite uses it as a command, "Do not throw your turkey carcass away" ([2024-01-29](https://blog.hootsuite.com/social-media-hooks/)). Practitioner opinion.
   - A well-known engineer rejects the hype that works through fear, as designed to make people feel bad ([George Hotz, 2026-07-12](https://geohot.github.io/blog/jekyll/update/2026/07/12/i-love-llms.html)). Opinion.
   - Removal of "egregious clickbait" ([Google India blog, 2024-12-18](https://blog.google/intl/en-in/products/platforms/strengthening-enforcement-against-egregious-clickbait-on-youtube/)). Platform statement.
-- **Score:** Inference: wins "Contrast or tension" and "Topic clear in 1 to 2 s"; risks "Truth" (the risk has to be real and proportional) and "Creator's voice" when it turns alarmist.
+- **Score:** Inference: wins "Topic clear in 1 to 2 s"; risks "Result", "Truth" (the risk has to be real and proportional) and "Creator's voice" when it turns alarmist.
 
 ## C4. X versus Y, before and after
 
 - **Type:** Contrast and tension. Also called "X vs. Y" (vidIQ) and "visual or verbal contrast" (Trastienda, Crescitaly).
-- **Approach:** Direct: the comparison is the content.
+- **Approach:** On request ("Plain, with a promise, on request or narrative" in [hook-templates.md](../hook-templates.md)): it sets two things against each other. What the winner gives the person is a B2.
 - **What stops the scroll:** Curiosity about who wins, with the difference already in view.
 - **Why it works:** Comparison and contrast make a question stand out. Showing the before next to the after weighs more than the after alone.
 - **Structure:**
@@ -103,4 +103,4 @@ Cards for C1 to C4. How to read the fields, the general length rule and the evid
   - A vague before and after is named as worn out ([Pixis, 2026-03-25](https://pixis.ai/blog/ugc-in-2026-whats-working-whats-stale-and-how-to-refresh-your-hook-library/)). Practitioner opinion of a vendor.
   - Jeff Su opened with "I use ChatGPT, Gemini and Claude, and each one has a superpower": 232 K views on 2026-11-02, no link recorded. Case of V8.
   - V22 comes from a Reddit post, "I analyzed 1000+ viral hooks", with "3 years of back progress in 30 seconds" as its example (no link or date recorded, no published method). Practitioner opinion.
-- **Score:** Inference: wins "Contrast or tension", "Topic clear in 1 to 2 s" and "Aligned layers"; risks "Open unknown" if the winner is obvious in the frame, and "Truth" if the method is not fair.
+- **Score:** Inference: wins "Topic clear in 1 to 2 s" and "Aligned layers"; risks "Result" until the line says what the winner gives, and "Truth" if the method is not fair.

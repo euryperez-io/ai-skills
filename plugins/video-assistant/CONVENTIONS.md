@@ -85,7 +85,7 @@ editorial/
   pillars.md              content pillars
   <channel>.md            one guide per channel (instagram.md, linkedin.md, ...)
   concepts.md             optional concepts for scripts (paths.concepts)
-  hook-references.md      hooks from creators the user likes, analyzed (recommend-video-hook)
+  hook-references.md      hooks the user approved and rejected, and hooks from creators they like, analyzed (recommend-video-hook)
   series/<series>/series.md   plan of a recurring series (intro, cover composition)
 operations/
   research-policy.md      what must be verified and how
