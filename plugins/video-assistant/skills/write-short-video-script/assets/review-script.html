@@ -107,76 +107,55 @@
 
 .round-note strong { color: var(--ds-text-strong); }
 
-.hooks-grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 12px;
+/* The hooks in a table: on a phone, the number, the hook with the question it leaves, and its type */
+.hook-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  border: 1px solid var(--ds-border);
 }
 
-@media (min-width: 820px) {
-  .hooks-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
-  }
-}
-
-.hook-card {
-  gap: 10px;
-  padding: 16px;
-  cursor: pointer;
-}
-
-.hook-card__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.hook-card__left {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-}
-
-.hook-card__score {
+.hook-table th {
+  text-align: left;
+  padding: 10px 12px;
+  background: var(--ds-sunken);
+  border-bottom: 1px solid var(--ds-border);
   font-family: var(--ds-font-mono);
   font-size: 12px;
-  font-weight: 600;
   color: var(--ds-text-muted);
-  white-space: nowrap;
 }
 
-.hook-card__line {
-  margin: 2px 0 0;
+.hook-table td {
+  padding: 14px 12px;
+  border-bottom: 1px solid var(--ds-border-subtle);
+  vertical-align: top;
+  line-height: 1.44;
+  color: var(--ds-text);
+}
+
+.hook-table tr:last-child td { border-bottom: 0; }
+.hook-row { cursor: pointer; }
+.hook-row.is-selected { background: var(--ds-surface-2); box-shadow: inset 3px 0 0 var(--ds-accent); }
+
+.hook-row__line {
+  margin: 0;
   font-size: 16px;
   font-weight: 600;
   line-height: 1.38;
   color: var(--ds-text-strong);
 }
 
-.hook-card__sub {
-  margin: -4px 0 0;
-  font-size: 14px;
-  line-height: 1.44;
-  color: var(--ds-text);
-}
+.hook-row__sub { margin: 4px 0 0; }
+.hook-row__score { margin-top: 6px; font-family: var(--ds-font-mono); font-size: 12px; color: var(--ds-text-muted); white-space: nowrap; }
+.hook-row .pv-badge { margin-bottom: 6px; }
+.hook-row__asks { display: none; margin: 8px 0 0; color: var(--ds-text-muted); }
 
-.hook-card__props {
-  margin-top: 4px;
+@media (max-width: 819px) {
+  .hook-table .is-wide { display: none; }
+  .hook-table th, .hook-table td { padding-left: 8px; padding-right: 8px; }
+  .hook-row__type { width: 26%; }
+  .hook-row__asks { display: block; }
 }
-
-.hook-card__why {
-  margin: 2px 0 0;
-  padding-top: 8px;
-  border-top: 1px solid var(--ds-border-subtle);
-  font-size: 13px;
-  line-height: 1.44;
-  color: var(--ds-text-muted);
-}
-
-.hook-card.is-hidden { display: none; }
 
 /* Script reader tabs & beats */
 .script-tabs {
@@ -418,7 +397,7 @@
       </div>
 
       <div class="round-note" id="round-note" style="display:none"></div>
-      <div class="hooks-grid" id="hooks-grid"></div>
+      <div id="hooks-grid"></div>
     </section>
 
     <!-- The whole script with the hook being looked at -->
@@ -474,6 +453,7 @@ const isHook = text => String(text || "").toLowerCase().startsWith({{HOOK_LABEL}
 (() => {
   const t = (key, values = {}) => String(L[key] ?? key).replace(/\{(\w+)\}/g, (m, k) => (k in values ? values[k] : m));
   const live = location.protocol.startsWith("http");
+  const REPLY_LIMIT = 5000;   // ms: a server that does not answer shows as not saved, never "Saving…" forever
   const saveTop = document.getElementById("save-top");
   const saveDock = document.getElementById("save-dock");
   const secSave = document.getElementById("hook-sec-save");
@@ -564,10 +544,11 @@ const isHook = text => String(text || "").toLowerCase().startsWith({{HOOK_LABEL}
         method: "POST",
         cache: "no-store",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ clip: "hook", choice: id })
+        body: JSON.stringify({ clip: "hook", choice: id }),
+        signal: AbortSignal.timeout(REPLY_LIMIT)
       });
       let data = null;
-      try { data = await r.json(); } catch (_) {}
+      try { data = await r.json(); } catch (e) { if (e.name === "TimeoutError") throw e; }
       if (!(r.ok && data && data.ok === true && String(data.choice) === id)) reason = (data && data.error) || `HTTP ${r.status}`;
     } catch (_) {
       reason = t("no_server");
@@ -618,10 +599,11 @@ const isHook = text => String(text || "").toLowerCase().startsWith({{HOOK_LABEL}
     subEl.style.display = h.second ? "" : "none";
 
     const props = [];
+    if (h.template) props.push([t("template"), `<span class="pv-prop__strong">${esc(h.template)}</span>`]);
+    if (h.question) props.push([t("question"), esc(h.question)]);
     if (h.score) props.push([t("score"), `<span class="pv-prop__mono">${esc(h.score)}/16</span>`]);
     if (h.lever) props.push([t("lever"), `<span class="pv-prop__strong">${esc(h.lever)}</span>`]);
     if (h.points) props.push([t("points"), esc(h.points)]);
-    if (h.template) props.push([t("template"), esc(h.template)]);
     if (h.on_screen_text) props.push([t("on_screen_text"), `<span class="pv-prop__mono">${esc(h.on_screen_text)}</span>`]);
     if (h.frame0) props.push([t("frame0"), esc(h.frame0)]);
     const extra = h.why || h.delivery || h.round_title;
@@ -684,31 +666,26 @@ const isHook = text => String(text || "").toLowerCase().startsWith({{HOOK_LABEL}
       return;
     }
 
-    grid.innerHTML = list.map(h => {
-      const checked = String(h.id) === selectedId;
-      const props = [];
-      if (h.lever) props.push([t("lever"), `<span class="pv-prop__strong">${esc(h.lever)}</span>`]);
-      if (h.points) props.push([t("points"), esc(h.points)]);
-      if (h.template) props.push([t("template"), esc(h.template)]);
-      if (h.frame0) props.push([t("frame0"), esc(h.frame0)]);
-      if (h.on_screen_text) props.push([t("on_screen_text"), `<span class="pv-prop__mono">${esc(h.on_screen_text)}</span>`]);
-      return (
-        `<article class="pv-card hook-card${checked ? " is-selected" : ""}" data-hook-id="${esc(h.id)}">` +
-        `<div class="hook-card__head">` +
-        `<div class="hook-card__left">` +
-        `<label class="pv-radio-label"><input type="radio" name="hook-choice" value="${esc(h.id)}"${checked ? " checked" : ""}>` +
-        `<span class="pv-eyebrow">#${esc(h.id)}</span></label>` +
-        (h.recommended ? `<span class="pv-badge pv-badge--fav">${esc(t("recommended"))}</span>` : "") +
-        `</div>` +
-        (h.score ? `<span class="hook-card__score">${esc(h.score)}/16</span>` : "") +
-        `</div>` +
-        `<p class="hook-card__line">“${esc(h.line)}”</p>` +
-        (h.second ? `<p class="hook-card__sub">${esc(h.second)}</p>` : "") +
-        (props.length ? `<dl class="pv-props hook-card__props">${props.map(([k, v]) => prop(k, v)).join("")}</dl>` : "") +
-        (h.why ? `<p class="hook-card__why">${esc(h.why)}</p>` : "") +
-        `</article>`
-      );
-    }).join("");
+    // The last column says why the person stays: the question the hook leaves or, in older files, its lever
+    const asks = h => h.question || h.lever || "";
+    const asksName = t(list.some(h => h.question) || !list.some(h => h.lever) ? "question" : "lever");
+    grid.innerHTML =
+      `<table class="hook-table"><thead><tr><th>#</th><th>${esc(t("hook"))}</th><th>${esc(t("template"))}</th>` +
+      `<th class="is-wide">${esc(t("frame0"))}</th><th class="is-wide">${esc(asksName)}</th></tr></thead><tbody>` +
+      list.map(h => {
+        const checked = String(h.id) === selectedId;
+        return (
+          `<tr class="hook-row${checked ? " is-selected" : ""}" data-hook-id="${esc(h.id)}">` +
+          `<td><label class="pv-radio-label"><input type="radio" name="hook-choice" value="${esc(h.id)}"${checked ? " checked" : ""}>${esc(h.id)}</label>` +
+          (h.score ? `<div class="hook-row__score">${esc(h.score)}/16</div>` : "") + `</td>` +
+          `<td>` + (h.recommended ? `<span class="pv-badge pv-badge--fav">${esc(t("recommended"))}</span>` : "") +
+          `<p class="hook-row__line">“${esc(h.line)}”</p>` +
+          (h.second ? `<p class="hook-row__sub">${esc(h.second)}</p>` : "") +
+          (asks(h) ? `<p class="hook-row__asks">${esc(asksName)}: ${esc(asks(h))}</p>` : "") + `</td>` +
+          `<td class="hook-row__type">${esc(h.template)}</td>` +
+          `<td class="is-wide">${esc(h.frame0)}</td><td class="is-wide">${esc(asks(h))}</td></tr>`
+        );
+      }).join("") + `</tbody></table>`;
   }
 
   function renderScript() {
@@ -792,9 +769,9 @@ const isHook = text => String(text || "").toLowerCase().startsWith({{HOOK_LABEL}
   }
 
   document.getElementById("hooks-grid").addEventListener("click", e => {
-    const card = e.target.closest(".hook-card[data-hook-id]");
-    if (!card) return;
-    const id = card.dataset.hookId;
+    const row = e.target.closest(".hook-row[data-hook-id]");
+    if (!row) return;
+    const id = row.dataset.hookId;
     if (id !== selectedId) selectHook(id, true);
   });
 
@@ -846,7 +823,7 @@ const isHook = text => String(text || "").toLowerCase().startsWith({{HOOK_LABEL}
 
   function restoreHook() {
     restoreFailed = false;
-    fetch("state", { cache: "no-store" })
+    fetch("state", { cache: "no-store", signal: AbortSignal.timeout(REPLY_LIMIT) })
       .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
       .then(state => {
         if (hookTouched) return;

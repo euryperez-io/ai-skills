@@ -6,7 +6,7 @@ Make short vertical videos from an idea or a recording. Review the script, takes
 |---|---|
 | [check-setup](skills/check-setup) | Checks tools, encoders and credentials by skill. |
 | [research-content-topic](skills/research-content-topic) | Verifies claims and proposes an angle. |
-| [recommend-video-hook](skills/recommend-video-hook) | Scores opening lines and recommends one. |
+| [recommend-video-hook](skills/recommend-video-hook) | Writes many openings, compares them blind and shows the best in a table with their type and one recommended: videos, carousel covers and posts. |
 | [write-short-video-script](skills/write-short-video-script) | Drafts a script and builds review and recording pages for one or more speakers. |
 | [analyze-video](skills/analyze-video) | Transcribes footage, previews frames and lets you choose takes. |
 | [edit-short-video](skills/edit-short-video) | Edits footage or builds a visual video in HyperFrames, renders and checks the MP4. |
@@ -157,7 +157,7 @@ Paths start at the workspace root unless noted. Explicit files override folder d
 | `reports` | `reports/`, created when it is missing: research that belongs to no piece |
 | `icons`, `textures` | Under `brand` at `assets/icons/`, `assets/textures/` |
 | `bufferRegistry` | `.buffer-state/media.json` (keep out of Git) |
-| `integration`, `workMedia` | Unset. Optional tool guide and scratch directory. |
+| `integration`, `workMedia` | Unset. Optional tool guide, and scratch directory with one folder per piece, which `schedule cleanup` empties when the piece is finished. |
 
 ### names and fields
 
@@ -171,7 +171,7 @@ Both default to the key itself. Use exact English keys.
 | Piece | Status, Date, Time zone, Schedule, File, Cover, Caption, Slides, Title, Privacy, Category, Buffer, Link, AI, Source, Brands, Metrics, Decision |
 | States | approved, scheduled, published, error in Buffer, yes, none |
 | Script | Agreed plan, Concept, Hook, Spoken script, For recording, Unified script, Presenter, Speaker, Who, Say, Voice-over, Voice over, On screen, Sound, Words, Total words |
-| Hooks and cues | Template, Type, Hook type, Spoken line, Line, Second line, Second sentence, First frame, Frame 0, On-screen text, On screen text, Delivery, Why this one, Why not, Stops the scroll, Points, Chosen hook, Round, chosen, open, none |
+| Hooks and cues | Template, Type, Hook type, Spoken line, Line, Second line, Second sentence, First frame, Frame 0, On-screen text, On screen text, Delivery, Why this one, Why not, Stops the scroll, Points, The question it leaves, Score, Chosen hook, Round, chosen, open, none |
 
 ### tokens, commands and fillerPhrases
 
@@ -202,6 +202,10 @@ The environment variable named in a row, when it is set, wins over the key.
 | `schedule.secondaryTimeZone` | Unset | Second zone shown next to it (`BUFFER_SECONDARY_TIMEZONE`) |
 | `schedule.queueLimit` | Unset: the queue is counted, never blocked | Scheduled posts per channel your Buffer plan allows; a full queue stops the plan (`BUFFER_QUEUE_LIMIT`) |
 | `schedule.youtubeCategory` | Unset | YouTube category id of the pieces that name none (`BUFFER_YOUTUBE_CATEGORY`) |
+| `cleanup.materialAfterHours` | Unset: only when the user asks | Hours after its last network when `schedule cleanup` counts a piece's recordings, project and final video as no longer needed |
+| `cleanup.since` | Unset | First day (`YYYY-MM-DD`) of the pieces `schedule cleanup` touches by itself; the ones finished before only by their name |
+| `cleanup.folders` | `[]` | Folders with loose files of the pieces, such as `["deliveries", "~/scratch"]`, relative to each checkout or absolute. In them, the folder named like a piece, with or without its date, goes with its material |
+| `cleanup.ignoreSections` | `[]` | Headings of a record that have a status and are not a network, such as `["DM campaign"]`. Any other section that `schedule cleanup` cannot read as one network counts as not published |
 
 ### flow
 

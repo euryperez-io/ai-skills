@@ -2,9 +2,11 @@
 the pages.
 
 script.md and hooks.md have their headings, field names and column names in the user's language. Map headings and
-labels in the workspace's video-assistant.json under fields. Match recording headers by label in any order. The alternatives of hooks.md are a numbered
-list, `1. ★ **"<spoken line>"** 15/16` with its `- Label: value` lines below, or the table # | Template | What stops the
-scroll | Spoken line | Second line | Frame 0 | On-screen text | Score.
+labels in the workspace's video-assistant.json under fields. Match recording headers by label in any order. The alternatives of hooks.md are the
+table of recommend-video-hook, # | Hook | Type | First frame | The question it leaves | On-screen text | Score, whose
+columns are found by their name. Older files also open: a numbered list, `1. ★ **"<spoken line>"** 15/16` with its
+`- Label: value` lines below, or the table # | Template | What stops the scroll | Spoken line | Second line | Frame 0 |
+On-screen text | Score.
 
 The pages' own texts are LABELS, in English. To show them in the user's language, write labels.json in the pages'
 folder (social/<piece>/edit/script/) with the keys to replace (any subset of LABELS, plus "lang" for the page
@@ -59,11 +61,16 @@ FIELDS = {
     "why": labels_for("Why this one", "Why not"),
     "lever": labels_for("Stops the scroll", "What stops the scroll"),
     "points": labels_for("Points"),
+    "question": labels_for("The question it leaves", "Question it leaves"),
     "say": labels_for("Say", "Voice-over", "Voice over"),
     "on_screen": labels_for("On screen"),
     "sound": labels_for("Sound"),
     "words": labels_for("Words", "Total words"),
 }
+
+# Columns of the table of hooks, besides the fields above
+HOOK_COLUMNS = {"hook": labels_for("Hook"), "score": labels_for("Score"),
+                **{k: FIELDS[k] for k in ("template", "frame0", "on_screen_text", "question")}}
 
 NONE_WORDS = labels_for("none") | {"—", "–", "-"}
 OPEN_WORDS = rf"\b{re.escape(workspace.field('open'))}\b"
@@ -121,7 +128,8 @@ LABELS = {
     "score": "Score",
     "lever": "Lever",
     "points": "Points",
-    "template": "Template",
+    "question": "The question it leaves",
+    "template": "Type",
     "on_screen_text": "On-screen text",
     "frame0": "Frame 0",
     "why": "Why",
@@ -363,6 +371,24 @@ def listed_hooks(text):
     return [h for h in out if any(k in h for k in ("template", "frame0", "on_screen_text"))]
 
 
+def tabled_hooks(headers, rows):
+    """The hooks of the table of recommend-video-hook: `**"<line>"** / <second line>` in the Hook column."""
+    names = [plain(h).lower() for h in headers]
+    at = {key: names.index(label) for key, labels in HOOK_COLUMNS.items() for label in labels if label in names}
+    if "hook" not in at:
+        return []
+    out = []
+    for r in rows:
+        cell = r[at["hook"]]
+        bold = re.match(r"\*\*(.+?)\*\*\s*/?\s*(.*)$", cell)
+        line, _, second = (bold.group(1), "", bold.group(2)) if bold else cell.partition(" / ")
+        score = re.search(r"\d+", r[at["score"]]) if "score" in at else None
+        out.append({"id": re.sub(r"[^0-9A-Za-z_-]", "", r[0]) or str(len(out) + 1), "recommended": "★" in r[0],
+                    "line": unquote(line), "second": second_line(second), "score": score.group(0) if score else "",
+                    **{k: plain(r[at[k]]) for k in ("template", "frame0", "on_screen_text", "question") if k in at}})
+    return out
+
+
 def is_open(how):
     return bool(re.search(OPEN_WORDS, how or "", re.I))
 
@@ -514,8 +540,10 @@ def parse_hooks(path, labels):
     rounds, hooks = [], []
     for h_title, body in sections:
         headers, rows = table(body)
-        in_table = len(headers) >= 6 and headers[0].strip() == "#"
-        listed = [] if in_table else listed_hooks(body)
+        listed = tabled_hooks(headers, rows)
+        in_table = not listed and len(headers) >= 6 and headers[0].strip() == "#"
+        if not in_table and not listed:
+            listed = listed_hooks(body)
         if not in_table and not listed:
             continue
         n = len(rounds) + 1
@@ -537,7 +565,9 @@ def parse_hooks(path, labels):
                        "recommendation": " ".join(rec), "count": len(rows) if in_table else len(listed)})
         for h in listed:
             hooks.append({"round_id": rid, "round_title": plain(h_title), "template": "", "lever": "", "second": "", "frame0": "",
-                          "on_screen_text": "", "delivery": "", "why": "", "points": "", **h, "score_num": int(h["score"] or 0)})
+                          "on_screen_text": "", "delivery": "", "why": "", "points": "", "question": "", **h,
+                          "score_num": int(h["score"] or 0),
+                          **{k: v for k, v in cards.get(h["id"], {}).items() if v}})
         if listed:
             continue
         full = len(headers) >= 8          # # | Template | Lever | Spoken line | Second line | Frame 0 | On-screen text | Score

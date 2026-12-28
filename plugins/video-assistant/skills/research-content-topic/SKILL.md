@@ -71,7 +71,7 @@ Save the recommendation as a Markdown file and answer in the chat with its path,
 |---|---|---|---|---|
 
 ## Main angle
-- Possible hook
+- What the person loses, gains or gets wrong, and the question the piece answers (its hooks come from `recommend-video-hook`)
 - Line of argument
 - Demonstration or example
 - Limit that must be included

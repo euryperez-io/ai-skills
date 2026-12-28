@@ -83,7 +83,8 @@
 - `editPost` replaces the whole post: with only `id` and `dueAt` it fails
   with "Post must have either text or media" and the channel's required
   fields. `post edit` reads the post and sends again its text, media (same
-  URL and `thumbnailOffset`), publishing type and channel metadata
+  URL and `thumbnailOffset`, and the alternative text and tagged people of each
+  image), publishing type and channel metadata
   (Instagram type and feed, YouTube title, category and privacy, AI flags),
   changing only what was asked; the rehearsal lists what it keeps.
 - On a plan that caps scheduled posts per channel, that cap runs out long
