@@ -103,7 +103,7 @@ These are Instagram's figures. When the piece goes to another network, work out 
 - Textured background from `brand-guide/assets/textures/` if the brand has them. Low-resolution textures go blurred or very subtle, never sharp at full screen.
 
 **Composition** (the same rules as the brand's static social graphics, when the brand guide describes them)
-- Default legibility floor: no sentence below 56 px and no other text below 48 px on the 1080 canvas, the size from which a phone is read without effort, unless the brand guide sets its own minimum. Supporting text does not look tiny and does not compete with the headline.
+- Legibility floor: the one the workspace sets, in `edit.minTextSize` of `video-assistant.json` (one number for every text, or a sentence and everything else) or in its brand guide. Without one, no sentence below 56 px and no other text below 48 px on the 1080 canvas, the size from which a phone is read without effort. Supporting text does not look tiny and does not compete with the headline.
 - Every word reads whole. The headline can pass in front of the subject (a shoulder, a hand, the edge of an object) when it looks good; it never goes behind it: no hand, shoulder, head or prop covers a letter. If one does, shorten the line or move the photo. The face is never covered.
 - Headline and supporting text in balanced lines, without a single word on the last line; force the break if needed.
 - No shape, prop or sticker touches the headline or the supporting text.

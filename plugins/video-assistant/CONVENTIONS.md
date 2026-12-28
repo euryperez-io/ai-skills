@@ -36,7 +36,7 @@ Read `video-assistant.json` in the workspace root before using any skill. Script
   "flow": {"scriptCritic": "operations/video.md", "reviewSkill": "brand-review", "schedule": true,
            "decider": {"default": "agent", "cover": "user"}},
   "script": {"approach": "direct"},
-  "edit": {"screenMode": "split"},
+  "edit": {"screenMode": "split", "minTextSize": 60},
   "closing": {"scene": "brand/closing.html", "sound": "media/audio/brand/signature.wav", "box": [340, 760, 400, 400]},
   "links": {"instagram": "https://crumbtheory.example/ig/{name}", "tiktok": "https://crumbtheory.example/tt/{name}",
             "youtube": "https://crumbtheory.example/yt/{name}"},
@@ -63,7 +63,7 @@ Read `video-assistant.json` in the workspace root before using any skill. Script
 - **script**: `approach` is `"direct"` (the default) or `"story"`, as [PROCESS.md](PROCESS.md#the-approach-of-the-script) defines them.
 - **links** gives the short link of a piece in each channel, with `{name}` for the piece's own word; the workspace instructions say where its redirect is added. [PROCESS.md](PROCESS.md#the-kind-of-video) has the rule, with the rest of what holds for every publication.
 - **identity** declares what identifies the brand (its name, sounds, logos and colors) and `others`, the brands its pieces must not be mistaken for: the folder of another workspace, whose own `identity` is read, or an identity written in place. `check-brand.py` of `edit-short-video` compares every piece with them; each workspace declares its own, and the plugin knows none.
-- **edit**, **closing**, **paidSources**, **platformLimitsDays** and **maintainer**: the starting screen mode, the brand's closing scene, sound and box, whether paid sources may be proposed, how long the platform limits are trusted and whether the user maintains the plugin. README.md has each key and its default.
+- **edit**, **closing**, **paidSources**, **platformLimitsDays** and **maintainer**: the starting screen mode, the least size of a text, the brand's closing scene, sound and box, whether paid sources may be proposed, how long the platform limits are trusted and whether the user maintains the plugin. README.md has each key and its default.
 
 ## Layout
 

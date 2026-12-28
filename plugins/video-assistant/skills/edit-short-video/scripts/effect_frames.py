@@ -7,7 +7,7 @@ import numpy as np
 from PIL import Image
 
 from effect_scene import BUTTONS, H, READ, SAFE, W, Problem, clip_info, figure, splits
-from text_sizes import least_size
+from text_sizes import least_size, least_sizes, raised
 
 LOW = 2 * 540 - BUTTONS[0], BUTTONS[0]          # the columns where a centered text can go beside the app's buttons
 COIN = {"x": 540, "y": 960, "r": 390}           # what a figure leaves for the parts to come out of
@@ -136,7 +136,7 @@ def ink_burst(project, entry, record, v, joined):
     base = 240 + (ink[1] - ink[3]) * size / 2
     setup = []
     if v["setup"]:
-        block = largest(font, v["setup"], 2, down((64, 92)), within(900, 190))
+        block = largest(font, v["setup"], 2, down(raised((64, 92))), within(900, 190))
         if not block:
             raise Problem(f'"{v["setup"]}" does not fit over the word')
         setup = lines_at(font, block, center - (ink[1] + ink[3]) * size / 2 - 64 - block[4], "setup")
@@ -398,7 +398,7 @@ def share_out(project, entry, record, v, joined):
     total, digits, before, after = total_of(v)
     font, small = project.font("--font-display", 700), project.font("--font-text", 600)
     amounts = [figure(p["value"], v["format"]) for p in parts]
-    title = largest(font, v["title"], 1, down((56, 84)), within(960, 110))
+    title = largest(font, v["title"], 1, down(raised((56, 84))), within(960, 110))
     if not title:
         raise Problem(f'"{v["title"]}" does not fit over the coin')
     written = f"{before}{digits}{after}"
@@ -552,7 +552,7 @@ def cursor_walk(project, entry, record, v, joined):
         raise Problem(f"it ends at {b:.2f} s and what the last click did has to be seen until {ends:.2f} s")
     address, texts, read = None, [], {}
     if v["address"]:
-        size = 48
+        size = least_sizes().other
         address = line(font, v["address"], size, y + bar / 2 + font.cap * size / 2, "address", left=x + 132, font="text")
         if (font.ink(v["address"])[2] - font.ink(v["address"])[0]) * size > w - 132 - 40:
             raise Problem(f'"{v["address"]}" does not fit in the bar of the window')

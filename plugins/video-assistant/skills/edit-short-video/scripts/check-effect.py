@@ -30,7 +30,6 @@ import json
 import math
 import re
 import sys
-from html import unescape
 
 import numpy as np
 from PIL import Image, ImageDraw

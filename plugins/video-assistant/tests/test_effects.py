@@ -4,7 +4,9 @@ Without those packages only the records and the components are tested."""
 import contextlib
 import io
 import json
+import os
 import re
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -19,6 +21,7 @@ try:
     import numpy as np
     import effect_frames
     import effects
+    import text_sizes
     from effect_scene import H, W, Problem, Project, Tree, head, silhouette, splits
 except ImportError:
     effects = None
@@ -104,6 +107,24 @@ class Library(unittest.TestCase):
         self.assertIn("at most: 1 per video; it takes the whole frame, with no speaker", shown["eclipse"])
         self.assertRegex(shown["marker"], r"at most: 3 per video$")
         self.assertNotIn("offer:", shown["marker"] + shown["tag"] + shown["before-after"])
+
+    @unittest.skipIf(effects is None, "needs numpy, pillow, uharfbuzz and fonttools")
+    def test_no_text_goes_under_the_least_size_of_the_workspace(self):
+        with tempfile.TemporaryDirectory() as temp:
+            found = {}
+            for name, config in (("none", {}), ("sixty", {"edit": {"minTextSize": 60}})):
+                (Path(temp) / "video-assistant.json").write_text(json.dumps(config))
+                done = subprocess.run([sys.executable, "-c", "import json, effect_scene; print(json.dumps({k: r['limits'] for k, r in effect_scene.records().items()}))"],
+                                      cwd=SKILL / "scripts", env={**os.environ, "WORKSPACE_ROOT": temp}, capture_output=True, text=True)
+                self.assertEqual(done.returncode, 0, done.stderr)
+                found[name] = json.loads(done.stdout)
+        kept = {p.parent.name: json.loads(p.read_text())["limits"] for p in LIBRARY.glob("*/effect.json")}
+        self.assertEqual(found["none"], kept)
+        for name, limits in found["sixty"].items():
+            for key in {"size", "name", "source", "card", "word"} & set(limits):
+                self.assertGreaterEqual(limits[key][0], 60, (name, key))
+                self.assertGreaterEqual(limits[key][0], kept[name][key][0], (name, key))
+                self.assertGreaterEqual(limits[key][1], limits[key][0], (name, key))
 
 
 @unittest.skipIf(effects is None, "needs numpy, pillow, uharfbuzz and fonttools")
@@ -251,6 +272,11 @@ class Placing(unittest.TestCase):
         run = lambda items, word="Sourdough": effects.same_word(project, entry, record, self.values("same-word", word=word, headlines=items), None)
         self.refuses("from the same outlet", run, [*news[:3], {**news[3], "source": "outlet 0"}])
         self.refuses('does not have the word "Sour"', run, news, "Sour")
+        project.font = lambda *_: Letters()
+        room = {"below the chin": (60, 1000, 1020, 1680)}
+        with mock.patch.object(effects, "free_zones", lambda *_: room), mock.patch.object(effects, "least_sizes", lambda: text_sizes.Least(60, 60, "the test")):
+            cards = run(news)[0]["cards"]
+        self.assertEqual([(len(c["before"]), {l["size"] for l in c["head"]}) for c in cards], [(0, {60})] * 4)
 
     def test_a_board_only_takes_its_levels_and_is_seen_finished(self):
         project, record, entry = Project(self.dir), self.library["tier-list"], {"start": 3.0, "end": 8.0}

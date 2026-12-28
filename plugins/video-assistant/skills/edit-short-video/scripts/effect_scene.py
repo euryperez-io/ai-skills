@@ -16,6 +16,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 from edit_workspace import workspace
+from text_sizes import raised
 
 SCRIPTS = Path(__file__).resolve().parent
 LIBRARY = SCRIPTS.parent / "assets/effects"
@@ -31,7 +32,15 @@ class Problem(Exception):
 
 
 def records():
-    return {p.parent.name: json.loads(p.read_text()) for p in sorted(LIBRARY.glob("*/effect.json"))}
+    """The catalog, with no text of an effect under the least size of the workspace."""
+    found = {p.parent.name: json.loads(p.read_text()) for p in sorted(LIBRARY.glob("*/effect.json"))}
+    try:
+        for record in found.values():
+            limits = record["limits"]
+            limits.update({key: raised(limits[key]) for key in ("size", "name", "source", "card", "word") if key in limits})
+    except ValueError as e:
+        raise Problem(e)
+    return found
 
 
 def hyperframes():

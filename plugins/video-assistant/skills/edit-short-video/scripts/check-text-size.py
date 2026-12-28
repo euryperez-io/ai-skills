@@ -6,10 +6,12 @@ Usage: uv run -q --python 3.11 --with numpy --with rapidocr-onnxruntime python c
 
 What counts is the size as seen, on a canvas 1080 wide, not the one the composition declares: a card at 80% or a camera
 that moves back shrinks its text. The video is read twice a second, and each text counts at the size it keeps for as long
-as it takes to read (0.3 s a word, 1 s at least); one that is seen for less than that is not judged. The least it can have:
+as it takes to read (0.3 s a word, 1 s at least); one that is seen for less than that is not judged. The least it can have
+is the one of the workspace: edit.minTextSize in video-assistant.json or, without it, what brand-guide/visual-identity.md
+says ("Minimum text size: 60 px"). When it sets none:
   56 px  a sentence: four words or more (figures do not count), on one line or on lines that go together
   48 px  everything else: a label, a name, a figure, a line of code, and the line that says a source, an account or a date
-8% under them still passes, which is what the measurement can miss by.
+8% under them still passes, which is what the measurement can miss by. The first line says which sizes hold and who sets them.
 
 Every text of the screen counts, also the one of a screenshot or a product. What is there only as part of the thing shown
 (the menus around the line that is read) and the small logo of the brand are declared in edit/small-text.json, in seconds of
@@ -30,7 +32,7 @@ from statistics import median
 
 import numpy as np
 
-from text_sizes import least_size
+from text_sizes import least_size, least_sizes
 
 FPS = 2
 MISS = 0.92                                  # the share of the least size that still passes
@@ -100,6 +102,11 @@ def main():
         print(f"check-text-size: {message}", file=sys.stderr)
         sys.exit(2)
 
+    try:
+        rule = least_sizes()
+    except (OSError, ValueError) as e:
+        stop(e)
+    print(f"least size: {rule.sentence} px a sentence, {rule.other} px the rest ({rule.origin})")
     allowed = []
     if args.speed <= 0:
         stop("--speed is a number above 0")
@@ -142,15 +149,15 @@ def main():
             if not still and len(track) < SHORTEST * FPS:
                 brief += 1
                 continue
-            size, least, (n, text, _, (x, y, w, h), _) = settled(track)
+            size, needed, (n, text, _, (x, y, w, h), _) = settled(track)
             sizes.append(size)
-            if size >= least * MISS:
+            if size >= needed * MISS:
                 continue
             start, end = track[0][0] / FPS, track[-1][0] / FPS
             entry = next((a for a in allowed if a["box"][0] <= x + w / 2 <= a["box"][0] + a["box"][2] and a["box"][1] <= y + h / 2 <= a["box"][1] + a["box"][3]
                           and (still or (a["from"] - .5 <= start and end <= a["to"] + .5))), None)
             when = Path(name).name if still else f"{start:5.1f}-{end:.1f} s"
-            print(f"{'ok  ' if entry else 'SMALL'} {when}: \"{text}\" at {size:.0f} px, and it needs {least:.0f}" + (f"; declared: {entry['reason']}" if entry else ""))
+            print(f"{'ok  ' if entry else 'SMALL'} {when}: \"{text}\" at {size:.0f} px, and it needs {needed:.0f}" + (f"; declared: {entry['reason']}" if entry else ""))
             if entry:
                 entry["used"] = True
                 continue
