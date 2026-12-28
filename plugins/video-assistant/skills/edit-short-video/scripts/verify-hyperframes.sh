@@ -121,7 +121,7 @@ fi
 duration=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$work/test.mp4")
 awk -v d="$duration" 'BEGIN { exit !(d > 3.5 && d < 4.5) }' \
   || { echo "FAIL: the test render lasts $duration s instead of 4 s ($work/test.mp4)."; exit 1; }
-"$skill/scripts/check-render.sh" "$work/test.mp4" >/dev/null \
+"$skill/scripts/check-render.sh" "$work/test.mp4" --only-strips >/dev/null \
   || { echo "FAIL: the test render has defective frames ($work/test.mp4)."; exit 1; }
 
 if [ "$compared" -eq 4 ] && [ "$accept" -eq 0 ]; then

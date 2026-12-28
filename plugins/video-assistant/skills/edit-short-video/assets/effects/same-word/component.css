@@ -1,4 +1,4 @@
-.fx-same-word{font-variant-ligatures:none;position:absolute;inset:0;perspective:1500px;font-family:var(--font-display);font-weight:var(--fx-weight)}
+.fx-same-word{font-variant-ligatures:none;font-variation-settings:"opsz" 72;position:absolute;inset:0;perspective:1500px;font-family:var(--font-display);font-weight:var(--fx-weight)}
 .fx-same-word div{position:absolute}
 .fx-same-word .card{transform-style:preserve-3d}
 .fx-same-word .cast{inset:8px;background:#000;border-radius:14px;filter:blur(26px);opacity:.5}

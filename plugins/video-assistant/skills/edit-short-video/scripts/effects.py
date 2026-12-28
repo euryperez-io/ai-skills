@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # /// script
 # requires-python = ">=3.10,<3.13"
-# dependencies = ["numpy", "pillow", "mediapipe<0.10.22", "uharfbuzz", "fonttools", "brotli"]
+# dependencies = ["numpy", "pillow", "scipy", "mediapipe<0.10.22", "uharfbuzz", "fonttools", "brotli", "skia-pathops"]
 # ///
 """Closed effects for a HyperFrames composition: the piece only gives the values, and the script measures the shot, works
 out size, position and times, and writes the effect or says why it does not fit.
@@ -41,11 +41,12 @@ from pathlib import Path
 
 import numpy as np
 
-from effect_scene import (BUTTONS, GREEN, H, HIDE, LIBRARY, SAFE, SCRIPTS, W, Faces, Problem, Project, contrast, head,
-                          inject, luminance, only, records, silhouette, splits, window)
+from effect_frames import FRAMES, join
+from effect_scene import (BUTTONS, GREEN, H, HIDE, LIBRARY, READ, SAFE, SCRIPTS, W, Faces, Problem, Project, clip_info,
+                          contrast, figure, head, inject, luminance, only, records, silhouette, splits, window)
+from text_sizes import least_size, least_sizes, steps
 
 GRID = 4                       # masks are compared at a quarter of the size
-READ = 0.3                     # seconds a person needs to read a word
 
 
 # ---------------------------------------------------------------- values
@@ -131,10 +132,23 @@ def values_of(record, given):
             if [x["at"] for x in value] != sorted(x["at"] for x in value):
                 raise Problem(f'the seconds of "{name}" go in order')
         elif rule["type"] == "clip":
-            if not isinstance(value, dict) or not {"src", "label"} <= set(value) <= {"src", "label", "from", "crop"} or not number(value.get("from", 0)) or value.get("from", 0) < 0 \
+            takes, named = ({"src", "label"}, '"label": text, ') if "chars" in rule else ({"src"}, "")
+            if not isinstance(value, dict) or not takes <= set(value) <= takes | {"from", "crop"} or not number(value.get("from", 0)) or value.get("from", 0) < 0 \
                     or "crop" in value and not (isinstance(value["crop"], list) and len(value["crop"]) == 4 and all(map(number, value["crop"])) and min(value["crop"]) >= 0 and min(value["crop"][2:]) > 0):
-                raise Problem(f'"{name}" is {{"src": file of the project, "label": text, "from": second of the clip, "crop": [x, y, width, height] in its pixels}}, not {json.dumps(value, ensure_ascii=False)}')
-            out[name] = {"src": str(value["src"]), "label": text_value("label", {"min": 2, "max": rule["chars"]}, value["label"]), "from": value.get("from", 0), "crop": value.get("crop")}
+                raise Problem(f'"{name}" is {{"src": file of the project, {named}"from": second of the clip, "crop": [x, y, width, height] in its pixels}}, not {json.dumps(value, ensure_ascii=False)}')
+            out[name] = {"src": str(value["src"]), "from": value.get("from", 0), "crop": value.get("crop"), **({"label": text_value("label", {"min": 2, "max": rule["chars"]}, value["label"])} if "label" in takes else {})}
+        elif rule["type"] == "screens":
+            if not isinstance(value, list) or not rule["min"] <= len(value) <= rule["max"]:
+                raise Problem(f'"{name}" takes from {rule["min"]} to {rule["max"]} screenshots')
+            for shot in value:
+                if not isinstance(shot, dict) or not {"src"} <= set(shot) <= {"src", "click", "at"} or not number(shot.get("at", 0)) \
+                        or "click" in shot and not (isinstance(shot["click"], list) and len(shot["click"]) == 2 and all(map(number, shot["click"]))):
+                    raise Problem(f'each screenshot is {{"src": file of the project, "click": [x, y] in its pixels, "at": second of the video}}, not {json.dumps(shot, ensure_ascii=False)}')
+            out[name] = [{**shot, "src": str(shot["src"])} for shot in value]
+        elif rule["type"] == "area":
+            if not isinstance(value, list) or len(value) != 4 or not all(map(number, value)) or min(value[:2]) < 0 or min(value[2:]) <= 0:
+                raise Problem(f'"{name}" is [x, y, width, height] in pixels of the screenshot')
+            out[name] = value
         elif rule["type"] == "box":
             if not isinstance(value, list) or len(value) != 4 or not all(map(number, value)) or min(value[2:]) < 1 \
                     or value[0] < 0 or value[1] < 0 or value[0] + value[2] > W or value[1] + value[3] > H:
@@ -166,19 +180,10 @@ def texts_of(record, values):
         elif rule["type"] in ("bars", "steps", "logos", "ranked") and value:
             out += [x.get("text") or x.get("label") or x.get("name") for x in value]
         elif rule["type"] == "clip" and value:
-            out.append(value["label"])
+            out.append(value.get("label", ""))
         elif rule["type"] == "headlines" and value:
             out += [x[k] for x in value for k in ("text", "source", "date")]
     return "".join(out)
-
-
-def figure(value, form):
-    """The number as it reads on screen; it fails when the format would show a different number."""
-    text = f"{value:,.{form['decimals']}f}"
-    if abs(float(text.replace(",", "")) - value) > 1e-9 * max(1, abs(value)):
-        raise Problem(f'{value} does not fit in {form["decimals"]} decimals: it would read {text}')
-    text = text.replace(",", "\0").replace(".", form["decimal"]).replace("\0", form["thousands"])
-    return f"{form['prefix']}{text}{form['suffix']}"
 
 
 # ---------------------------------------------------------------- the shot
@@ -550,13 +555,13 @@ def real_chart(project, entry, record, v, shot):
             out.append({"text": text, "left": round(place(ink, size), 1), "top": font.top(base, size), "baseline": round(box[1] + base)})
         return out
 
-    title = lines_in(v["title"], show, range(84 if v["place"] == "full" else 64, 47, -4), wide, 2)
-    source = lines_in(v["source"], plain, (38, 36), wide, 2)
+    title = lines_in(v["title"], show, steps(84 if v["place"] == "full" else 64, least_sizes().sentence, 4), wide, 2)
+    source = lines_in(v["source"], plain, (least_size(v["source"]),), wide, 2)
     if not title or not source:
         raise Problem(f'the {"title" if not title else "source"} does not fit in two lines')
     pitch = min(wide / len(bars), 330)
-    label_width = pitch - 16
-    label = next(([size, [lines_in(x["label"], plain, [size], label_width, 2) for x in bars]] for size in range(48, 35, -2)
+    label_width = pitch - 36
+    label = next(([size, [lines_in(x["label"], plain, [size], label_width, 2) for x in bars]] for size in steps(least_sizes().sentence, max(least_size(x["label"]) for x in bars), 2)
                   if all(lines_in(x["label"], plain, [size], label_width, 2) for x in bars)), None)
     if not label:
         longest = max(bars, key=lambda x: plain.ink(x["label"])[2])["label"]
@@ -566,8 +571,8 @@ def real_chart(project, entry, record, v, shot):
     def figure_size(text, sizes):
         ink = show.ink(text)
         return next((s for s in sizes if (ink[2] - ink[0]) * s <= pitch - 14), None)
-    big = figure_size(texts[light], range(108, 43, -4))
-    small = min((figure_size(t, range(68, 43, -4)) or 0 for i, t in enumerate(texts) if i != light), default=0)
+    big = figure_size(texts[light], steps(108, least_sizes().other, 4))
+    small = min((figure_size(t, steps(68, least_sizes().other, 4)) or 0 for i, t in enumerate(texts) if i != light), default=0)
     if not big or not small:
         raise Problem(f'the figure "{max(texts, key=len)}" does not fit over its column: use a larger unit in the title, or fewer columns')
     small = min(small, big)
@@ -1062,25 +1067,6 @@ def tag(project, entry, record, v, shot):
 
 # ---------------------------------------------------------------- before-after
 
-def clip_info(project, clip, seconds):
-    """(width, height) of a clip of the project that lasts what the effect needs."""
-    path = project.dir / clip["src"]
-    if not path.is_file():
-        raise Problem(f'{clip["src"]} is not in the project: copy the clip into its assets/ first')
-    done = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height:format=duration", "-of", "json", str(path)], capture_output=True, text=True)
-    try:
-        read = json.loads(done.stdout)
-        w, h, lasts = read["streams"][0]["width"], read["streams"][0]["height"], float(read["format"]["duration"])
-    except (ValueError, KeyError, IndexError):
-        raise Problem(f'{clip["src"]} is not a video that can be read') from None
-    if clip["from"] + seconds > lasts + 0.02:
-        raise Problem(f'{clip["src"]} lasts {lasts:.1f} s and it is needed from {clip["from"]:g} to {clip["from"] + seconds:.1f} s')
-    x, y, cw, ch = clip["crop"] or (0, 0, w, h)
-    if x + cw > w or y + ch > h:
-        raise Problem(f'the "crop" of {clip["src"]} goes out of its picture, which is {w}x{h}')
-    return w, h, (x, y, cw, ch)
-
-
 def before_after(project, entry, record, v, shot):
     limits, a, b, leave = record["limits"], entry["start"], entry["end"], leaving(project, entry, 0.25)
     first, second = v["before"], v["after"]
@@ -1104,12 +1090,15 @@ def before_after(project, entry, record, v, shot):
     w, h = x1 - x0, y1 - y0
     if w < limits["box"][0] or h < limits["box"][1]:
         raise Problem(f'it has {w:.0f}x{h:.0f} px and needs {limits["box"][0]}x{limits["box"][1]} for the clips to be understood')
-    display, small, note, edge = project.font("--font-display", 700), project.font("--font-text", 600), 36, 14
-    strip = 74                                                   # under the clips, for whose they are
+    display, small, note, edge = project.font("--font-display", 700), project.font("--font-text", 600), least_size(v["source"]), 14
+    reach = (BUTTONS[0] - 12 - x0 if y1 > BUTTONS[1] and x1 > BUTTONS[0] else w - edge - 20)         # the lines end before the app's buttons
+    credit = next((ls for ls in sorted(splits(v["source"], 2), key=lambda ls: (len(ls), max(map(len, ls))))
+                   if all((i[2] - i[0]) * note <= reach - edge - 20 for i in map(small.ink, ls))), None)
+    if not credit:
+        raise Problem(f'"{v["source"]}" does not fit in two lines of {reach - edge - 20:.0f} px in letters of {note} px: shorten it')
+    band, pitch = max(90, round(note * 1.6)), max(64, round(note * 1.14))
+    strip = band + pitch * (len(credit) - 1)                     # under the clips, for whose they are
     sw, sh = w - 2 * edge, h - edge - strip
-    ink = small.ink(v["source"])
-    if (ink[2] - ink[0]) * note > sw - 40:
-        raise Problem(f'"{v["source"]}" does not fit in one line of {sw:.0f} px: shorten it')
     crops = []
     for clip in (first, second):
         cw, ch, (x, y, vw, vh) = clip_info(project, clip, b - a)
@@ -1131,9 +1120,11 @@ def before_after(project, entry, record, v, shot):
         base = (tall + display.cap * size) / 2
         names.append({"text": clip["label"], "size": size, "left": round(size * 0.45 - i[0] * size, 1), "top": display.top(base, size), "plate": plate})
         texts.append({"group": "names", "text": clip["label"], "size": size, "baseline": round(y0 + edge + plate["top"] + base), "font": "display", "on": "accent" if n else None})
-    base = edge + sh + (strip + small.cap * note) / 2
-    source = {"text": v["source"], "size": note, "left": round(w / 2 - (ink[0] + ink[2]) * note / 2, 1), "top": small.top(base, note)}
-    texts.append({"group": "source", "text": v["source"], "size": note, "baseline": round(y0 + base), "font": "text"})
+    source = []
+    for n, text in enumerate(credit):
+        ink, base = small.ink(text), edge + sh + (band + small.cap * note) / 2 + pitch * n
+        source.append({"text": text, "size": note, "left": round(min(w / 2 - (ink[0] + ink[2]) * note / 2, reach - ink[2] * note), 1), "top": small.top(base, note)})
+        texts.append({"group": "source", "text": text, "size": note, "baseline": round(y0 + base), "font": "text"})
     # The first state is seen whole, then the second, and the comparison stays until the end.
     room = leave - a - 0.4
     sweep = a + 0.4 + room * 0.16
@@ -1176,19 +1167,21 @@ def same_word(project, entry, record, v, shot):
                 return min(ways)[1]
         return None
 
-    pad, note = 40, 36
+    pad, note = 40, least_sizes().other
     for name, (left, y0, right, y1) in zones.items():
         w = right - left
         for size in range(limits["size"][1], limits["size"][0] - 1, -2):
             before, after = [rows(p[0], size, w - 2 * pad) for p in parts], [rows(p[2], size, w - 2 * pad) for p in parts]
             if None in before or None in after:
                 continue
-            big = int(min(limits["word"][1], size * 2.3, (w - 2 * pad) / (broad + 0.5)))
             pitch, most, least = size * 1.14, max(map(len, before)), max(map(len, after))
             top = pad * 0.8 + note * 1.0 + 20                      # where the rule goes, under the outlet and the date
+            rest = top + 26 + most * pitch + 6 + 14 + least * pitch + pad * 0.75
+            # The word is as large as the room allows: it gives way before the headlines do.
+            big = int(min(limits["word"][1], size * 2.3, (w - 2 * pad) / (broad + 0.5), (y1 - y0 - 22 - rest) / (up + down + 0.42)))
             plate = (top + 26 + most * pitch + 6, (up + down + 0.42) * big)
-            h = plate[0] + plate[1] + 14 + least * pitch + pad * 0.75
-            if big >= limits["word"][0] and h + 22 <= y1 - y0:
+            h = rest + plate[1]
+            if big >= limits["word"][0]:
                 if best is None or size > best["size"]:
                     best = {"size": size, "big": big, "before": before, "after": after, "pitch": pitch, "most": most, "top": top, "plate": plate, "h": h, "w": w,
                             "name": name.split()[0], "x": left, "y": y0 + 8 if name.startswith("below") else y1 - 14 - h}
@@ -1256,30 +1249,30 @@ def tier_list(project, entry, record, v, shot):
     zones = {"full": (60, 236, 1020, BUTTONS[1] - 10)} if full else free_zones(shot, v["place"])
     ink = {t: font.ink(t) for t in [v["title"], v["opinion"], *names, *(x["text"] for x in items)]}
     broad = lambda t, size: (ink[t][2] - ink[t][0]) * size
-    pad, gap, small = 26, 10, 40
+    pad, gap, small, head = 26, 10, limits["size"][0], least_size(v["title"])
+    top_row = max(60, small + 4, head + 4)                       # the title and the label at its side
     for name, (left, y0, right, y1) in zones.items():
         w = right - left
-        tag = broad(v["opinion"], limits["size"][0]) + 36
-        head = small if broad(v["title"], small) + tag + 30 <= w - 2 * pad else limits["size"][0]
+        tag = broad(v["opinion"], small) + 36
         if broad(v["title"], head) + tag + 30 > w - 2 * pad:
             continue
         for size in range(limits["size"][1], limits["size"][0] - 1, -2):
             row, tile = size * 1.86, max(size * 1.86, max(broad(n, size) for n in names) + size * 0.8)
             used = [sum(broad(x["text"], size) + size * 0.8 + 12 for x in items if x["level"].casefold() == n) + 12 for n in known]
-            h = pad + 60 + 14 + len(names) * (row + gap) - gap + pad
+            h = pad + top_row + 14 + len(names) * (row + gap) - gap + pad
             if max(used) <= w - 2 * pad - tile - gap and h + 20 <= y1 - y0:
                 score = size + (8 if left == 1080 - right else 0) + (4 if name.startswith("below") else 0)
                 if best is None or score > best[0]:
-                    best = (score, size, name.split()[0], left, y0 + 8 if name.startswith("below") else y1 - 12 - h, w, h, row, tile, head, tag)
+                    best = (score, size, name.split()[0], left, y0 + 8 if name.startswith("below") else y1 - 12 - h, w, h, row, tile, tag)
                 break
     if best is None:
         raise Problem(f"the board does not fit in letters of {limits['size'][0]} px" + ("" if full else f" without covering the face ({heights(zones)})"))
-    _, size, where, x, y, w, h, row, tile, head, tag = best
+    _, size, where, x, y, w, h, row, tile, tag = best
     base = lambda size, tall: tall / 2 + font.cap * size / 2           # capitals in the middle of a box
     line = lambda text, size, left, base: {"text": text, "size": size, "left": round(left - ink[text][0] * size, 1), "top": font.top(base, size)}
     middle = lambda text, size, wide: (wide - broad(text, size)) / 2
-    texts, read, first = [], {}, pad + 60 + 14
-    texts.append({"group": "title", "text": v["title"], "size": head, "baseline": round(y + pad + base(head, 60))})
+    texts, read, first = [], {}, pad + top_row + 14
+    texts.append({"group": "title", "text": v["title"], "size": head, "baseline": round(y + pad + base(head, top_row))})
     levels, taken = [], []
     for i, text in enumerate(names):
         top = first + i * (row + gap)
@@ -1287,8 +1280,7 @@ def tier_list(project, entry, record, v, shot):
                        "warm": round(100 - 78 * i / (len(names) - 1)), "name": line(text, size, middle(text, size, tile), base(size, row))})
         texts.append({"group": "levels", "text": text, "size": size, "baseline": round(y + top + base(size, row)), **({"on": "accent"} if i == 0 else {})})
         taken.append(pad + tile + gap + 12)
-    label = limits["size"][0]
-    texts.append({"group": "title", "text": v["opinion"], "size": label, "baseline": round(y + pad + base(label, 60)), "tilt": 2})
+    texts.append({"group": "title", "text": v["opinion"], "size": small, "baseline": round(y + pad + base(small, top_row)), "tilt": 2})
     chips, tall = [], size * 1.5
     for n, item in enumerate(items):
         i = known.index(item["level"].casefold())
@@ -1306,8 +1298,8 @@ def tier_list(project, entry, record, v, shot):
     done = items[-1]["at"] + fly + 0.35
     read["title"] = read["levels"] = {"from": done, "until": leave, "visible": 0.97}
     params = {"weight": font.weight, "size": size, "depth": 20, "covers": "frame" if full else "part", "side": -1 if where == "above" else 1, "fly": fly, "ready": ready, "leave": leave,
-              "box": {"x": round(x, 1), "y": round(y, 1), "w": round(w, 1), "h": round(h, 1)}, "eye": {"x": 540, "y": round(y + h / 2)}, "title": line(v["title"], head, pad + 4, pad + base(head, 60)),
-              "label": {"x": round(w - pad - tag, 1), "y": pad, "w": round(tag, 1), "h": 60, "line": line(v["opinion"], label, 18, base(label, 60))},
+              "box": {"x": round(x, 1), "y": round(y, 1), "w": round(w, 1), "h": round(h, 1)}, "eye": {"x": 540, "y": round(y + h / 2)}, "title": line(v["title"], head, pad + 4, pad + base(head, top_row)),
+              "label": {"x": round(w - pad - tag, 1), "y": pad, "w": round(tag, 1), "h": top_row, "line": line(v["opinion"], small, 18, base(small, top_row))},
               "levels": levels, "items": chips, "texts": texts, "read": read}
     where = "on the whole frame" if full else f"{where} the head"
     return params, f"{len(items)} things in {len(names)} levels {where}, letters of {size} px"
@@ -1315,7 +1307,7 @@ def tier_list(project, entry, record, v, shot):
 
 PLAN = {"word-behind": word_behind, "strike-replace": strike_replace, "real-chart": real_chart, "live-checklist": live_checklist, "stamp": ink_stamp,
         "lights-out": lights_out, "color-punch": color_punch, "logo-link": logo_link, "marker": marker, "tag": tag, "same-word": same_word,
-        "before-after": before_after, "tier-list": tier_list}
+        "before-after": before_after, "tier-list": tier_list, **FRAMES}
 
 
 # ---------------------------------------------------------------- commands
@@ -1385,7 +1377,7 @@ def place(folder, jobs):
             failed.append((entry, e))
     times, kinds = {}, {"scene": set(), "camera": set(), "cutout": set(), "bare": set()}
     for entry, record, values in ready:
-        alone = values.get("place") == "full"                       # the speaker is off screen: there is no shot to measure
+        alone = "covers" in record or values.get("place") == "full"  # the speaker is off screen: there is no shot to measure
         n = 0 if alone else max(4, min(8, math.ceil((entry["end"] - entry["start"]) / 0.6)))
         times[entry["id"]] = [project.frame(t) for t in np.linspace(entry["start"] + 0.1, entry["end"] - 0.1, n)]
         for kind in ("scene", "camera") + (("cutout",) if project.layers(entry)[1] else ()):
@@ -1400,11 +1392,15 @@ def place(folder, jobs):
                  "cutout": inject(project.clean, GREEN, only(cutouts)),
                  "bare": inject(project.clean, HIDE + "".join(f"#{i}{{opacity:0!important}}" for i in cutouts), only(cameras, after=True))}
         frames = project.shoot({k: (pages[k], kinds[k]) for k in pages if kinds[k]}, jobs)
-        faces = Faces()
+        faces = Faces() if any("covers" not in r for _, r, _ in ready) else None
+    for entry, record, values in ready:                             # an effect can hand its object to the one that starts where it ends
+        for other, after, theirs in ready:
+            if other["start"] == entry["end"] and (joined := join((record["id"], values), (after["id"], theirs))):
+                entry["joined"], other["after"] = joined, entry["id"]
     blocks = []
     for entry, record, values in ready:
         try:
-            shot = Shot(project, entry, frames, faces, times[entry["id"]])
+            shot = "covers" not in record and Shot(project, entry, frames, faces, times[entry["id"]])
             if record["layer"] != "front":
                 bad = cutout_problems(project, entry, shot)
                 if bad:
@@ -1413,7 +1409,9 @@ def place(folder, jobs):
                 lost = project.font(token, 700).missing(texts_of(record, values))
                 if lost:
                     raise Problem(f"the {name} font of the brand does not have {' '.join(lost)}")
-            params, said = PLAN[record["id"]](project, entry, record, values, shot)
+            params, said = PLAN[record["id"]](project, entry, record, values, entry.get("joined") if "covers" in record else shot)
+            if "covers" in record:
+                params["covers"] = record["covers"]
             blocks.append((entry, record, {"start": entry["start"], "end": entry["end"], **params}, shot))
             print(f"ok   {entry['id']} ({record['id']}): {said}")
         except Problem as e:
@@ -1423,6 +1421,7 @@ def place(folder, jobs):
         print(f"FAIL {entry.get('id')} ({entry.get('effect')}): {reason}")
         if entry.get("effect") in library:
             print("     instead: " + "; ".join(library[entry["effect"]]["alternatives"]))
+    print(f"least size of a text: {least_sizes().sentence} px a sentence, {least_sizes().other} px the rest ({least_sizes().origin})")
     print(f"{len(blocks)} of {len(entries)} effects placed in {project.index}")
     return 1 if failed else 0
 
@@ -1441,11 +1440,16 @@ def write(project, blocks):
             if name.is_dir() and name.name in used:
                 folder.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(name / f"component.{ext}", folder / f"{name.name}.{ext}")
+    drawn = any("webgl" in record["needs"] for _, record, _, _ in blocks)
+    if drawn:
+        shutil.copyfile(LIBRARY / "gl.js", folder / "gl.js")
     lower = html.lower()
     ends = {"head": lower.find("</head>"), "body": lower.rfind("</body>")}
     if blocks and min(ends.values()) < 0:
         raise Problem("index.html needs its </head> and </body> tags")
     wrap = lambda name, text: f"<!-- effect:{name} -->{text}<!-- /effect:{name} -->\n"
+    if drawn:
+        inserts.append((ends["body"], wrap("gl", '<script src="assets/effects/gl.js"></script>')))
     for name in sorted(used):
         inserts.append((ends["head"], wrap(name, f'<link rel="stylesheet" href="assets/effects/{name}.css">')))
         inserts.append((ends["body"], wrap(name, f'<script src="assets/effects/{name}.js"></script>')))
@@ -1457,7 +1461,7 @@ def write(project, blocks):
         def layer(at, extra, z, track):
             style = f' style="z-index:{int(z)}"' if z is not None else ""
             inserts.append((at, wrap(name, f'<div id="{name}{"-front" if extra else ""}" class="clip fx-{record["id"]}" data-effect="{record["id"]}"{extra} data-start="{params["start"]:g}" '
-                                           f'data-duration="{params["end"] - params["start"]:.4g}" data-track-index="{track}"{style}>{files if extra else clips}</div>')))
+                                           f'data-duration="{params["end"] - params["start"]:.4g}" data-track-index="{track}"{style}>{files if extra or record["layer"] == "front" else ""}{"" if extra else clips}</div>')))
         # HyperFrames only serves the files it reads in the page: a component cannot ask for one by itself.
         files = "".join(f'<img src="{escape(src)}" alt="">' for src in params.pop("files", []))
         clips = "".join(f'<video id="{name}-clip-{i}" class="clip" src="{escape(c["src"])}" muted playsinline data-start="{params["start"]:g}" data-duration="{params["end"] - params["start"]:.4g}" '
@@ -1494,7 +1498,8 @@ def main():
     if args.command == "list":
         for r in library.values():
             if not args.moment or any(args.moment.casefold() in m for m in r["moments"]):
-                print(f"{r['id']}: {r['what']}\n  moments: {', '.join(r['moments'])}\n  use: {r['use']}\n" + (f"  offer: {r['offer']}\n" if "offer" in r else "") + f"  avoid: {r['avoid']}")
+                print(f"{r['id']}: {r['what']}\n  moments: {', '.join(r['moments'])}\n  use: {r['use']}\n" + (f"  offer: {r['offer']}\n" if "offer" in r else "") + f"  avoid: {r['avoid']}\n  at most: {r['limits']['perVideo']} per video"
+                      + ("; it takes the whole frame, with no speaker" if "covers" in r else ""))
         return 0
     if args.command == "show":
         if args.effect not in library:

@@ -1,0 +1,13 @@
+.fx-share-out{font-variant-ligatures:none;font-variation-settings:"opsz" 72;position:absolute;inset:0;overflow:hidden;background:var(--bg);font-family:var(--font-display);font-weight:var(--fx-weight)}
+.fx-share-out svg{position:absolute;inset:0;width:1080px;height:1920px}
+.fx-share-out .room{position:absolute;inset:0;background:radial-gradient(900px 1100px at 40% 34%,color-mix(in srgb,var(--mid) 58%,var(--bg)),var(--bg))}
+.fx-share-out .main .near{stop-color:color-mix(in srgb,var(--accent) 94%,#fff)}
+.fx-share-out .main .half{stop-color:var(--accent)}
+.fx-share-out .main .far{stop-color:color-mix(in srgb,var(--accent) 90%,#000)}
+.fx-share-out .rest .near{stop-color:color-mix(in srgb,var(--mid) 74%,var(--bg))}
+.fx-share-out .rest .half{stop-color:color-mix(in srgb,var(--mid) 66%,var(--bg))}
+.fx-share-out .rest .far{stop-color:color-mix(in srgb,var(--mid) 54%,var(--bg))}
+.fx-share-out .cast{fill:#000;opacity:.09}
+.fx-share-out .line{position:absolute;line-height:1;white-space:pre;letter-spacing:0;color:var(--text)}
+.fx-share-out .on{color:var(--on-accent)}
+.fx-share-out .plain{font-family:var(--font-text);font-weight:var(--fx-weight-text)}

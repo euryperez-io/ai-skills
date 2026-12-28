@@ -13,7 +13,7 @@ The source of truth for the finish and for every number; the other files point t
 | `layouts.md` | The three screen layouts and when each one fits | Proposal and space map, and build when the visuals go ahead of the recording |
 | `split-view.md` | Split view in detail: construction, when the cutout fails, variants 2a and 2b, the card inside a to-camera video, the three modes, its reference frames | Proposal, space map and build, when a section uses split view |
 | `zones.md` | Canvas, safe zone and how it was measured, button column, subtitle limit, when a logo goes in | Proposal, space map, build and renders |
-| `typography.md` | Type scale per role, and legibility and composition (36 px minimum, balance, space around text) | Proposal, space map, build and renders |
+| `typography.md` | Type scale per role, and legibility and composition (least sizes and how they are measured, balance, space around text) | Proposal, space map, build and renders |
 | `subtitles.md` | Subtitle blocks, position, key word, motion, reading time of text read without voice; word limits in languages without spaces | Proposal, space map, build and renders |
 | `on-screen-text.md` | Text that does not repeat the voice, key phrases, credential, headlines, labels, lists, figures, quotes, humor label | Proposal, and build when there is text |
 | `broll.md` | B-roll timing, functions and modes, screenshots, photos in motion, b-roll behind a cutout | Proposal and build, when there is b-roll or a screenshot |
@@ -23,7 +23,7 @@ The source of truth for the finish and for every number; the other files point t
 | `motion.md` | Default curves and durations, icons and stickers | Proposal and build |
 | `sound.md` | Voice level, effects, music, rhythm, room tone | Proposal and build |
 | `color.md` | Rec. 709, HDR clips, skin and matching | Ingest |
-| `opening-and-closing.md` | The spectacular hook without music, no opening card, the series intro, the end | Proposal and build |
+| `opening-and-closing.md` | The spectacular hook without music, what the first 2 seconds have to say, no opening card, the series intro, the end | Proposal and build |
 | `formats.md` | Per-format adjustments | Proposal |
 
 ## Visual video: `references/visual-video/`
@@ -67,6 +67,6 @@ The source of truth for the finish and for every number; the other files point t
 |---|---|---|
 | `references/proposal-template.md` | Template for the edit proposal, the layer map and the space map | Proposal |
 | `references/quality-control.md` | The layout gate, the render review, binary criteria, what applies to each format, export preset, platform limits | Visual test (the layout gate), review render and final render; the proposal of a piece for one platform other than Instagram |
-| `assets/effects/README.md` | The catalog of effects: placing one, checking it and making a new one | Build, when the piece has one |
+| `assets/effects/README.md` | The catalog of effects, over the shot and on the whole frame: what each one is for, placing it, checking it and making a new one | Build, when the piece has one |
 | `assets/layout-references/` | The approved reference frame of each layout: split view, split view with the subtitle at the seam, full camera, graphic only | The layout gate |
 | `assets/visual-video/` | The base template of a visual video: a HyperFrames project with five example scenes | Build of a visual video |

@@ -36,6 +36,8 @@ A real source, such as a news headline or a page, goes in a `.win` as a `.shot`:
 
 The chain inside a scene: blocks enter one after the other, 0.28 s apart, only the protagonist from blurred to sharp, and a `words` block reveals a word every 0.11 s; the hook goes faster (0.15 s and 0.04 s). A scene that arrives from behind starts its chain 0.2 s in, one that arrives as an object 0.1 s in, and one that arrives from the side has its content already set. These are the template's defaults; `brand-guide/motion.md` can set others. A lead visual the template does not have (another object, a chart, a calendar whose days run and brake on a date, a lock that closes) is drawn in the same flat style (brand palette, rounded shapes, soft shadow), given a `data-kind` of its own and its action added to the `act` function (and, when its entry comes from what it is, a name of its own in `ENTER`), with class names the template does not already use: the template styles and animates its own classes (`.w`, `.lead`, `.mark`, `.frame`, `.shot`, `.meter`, `.push` and the rest), so a reused name picks up their look and their motion.
 
+An effect of the catalog that takes the whole frame (`assets/effects/README.md`) is a scene of its own: an empty one, with only its `stage`, that starts and ends with the effect. Its `data-visual-seconds` is what it lasts minus 0.45 s, the entry of a scene. The effect comes in with a cut over the change of scene, and the next scene arrives as usual.
+
 Tracks, the same convention as the recipes (`references/hyperframes/composition.md`) with three differences: there is no camera, so track 1 holds the voice-over (`#voice`), and the scenes alternate between tracks 3 and 2.
 
 | Track | Content |

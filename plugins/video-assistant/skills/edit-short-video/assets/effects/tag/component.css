@@ -1,4 +1,4 @@
-.fx-tag{font-variant-ligatures:none;position:absolute;inset:0;perspective:1500px;font-family:var(--font-display);font-weight:var(--fx-weight)}
+.fx-tag{font-variant-ligatures:none;font-variation-settings:"opsz" 72;position:absolute;inset:0;perspective:1500px;font-family:var(--font-display);font-weight:var(--fx-weight)}
 .fx-tag div{position:absolute}
 .fx-tag .hang,.fx-tag .body{transform-style:preserve-3d}
 .fx-tag .cast{background:#000;filter:blur(20px);opacity:.55}

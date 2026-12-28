@@ -1,4 +1,4 @@
-.fx-before-after{font-variant-ligatures:none;position:absolute;inset:0;perspective:1700px;font-family:var(--font-display);font-weight:var(--fx-weight)}
+.fx-before-after{font-variant-ligatures:none;font-variation-settings:"opsz" 72;position:absolute;inset:0;perspective:1700px;font-family:var(--font-display);font-weight:var(--fx-weight)}
 .fx-before-after div{position:absolute}
 .fx-before-after .rig{transform-style:preserve-3d}
 .fx-before-after .cast{inset:14px;background:#000;border-radius:40px;filter:blur(34px);opacity:.6}

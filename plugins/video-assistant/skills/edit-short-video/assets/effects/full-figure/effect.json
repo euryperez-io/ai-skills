@@ -1,0 +1,22 @@
+{
+  "id": "full-figure",
+  "version": 1,
+  "name": "A percentage that fills the screen",
+  "what": "A disc grows until it covers exactly the part of the screen the figure says, while the figure counts up inside it.",
+  "moments": ["proof", "surprise", "result"],
+  "use": "One percentage is the proof of the piece and it is a large part of a whole: it is seen before it is read, because the disc takes that same share of the frame.",
+  "avoid": "Two or more figures, which are a real-chart; a percentage that grows or falls, which is not a part of anything; less than 30 %, which would look small; an estimate without its source. One figure of the video gets this place, the one it is about.",
+  "layer": "front",
+  "covers": "frame",
+  "needs": [],
+  "layouts": ["graphic-only", "scene"],
+  "values": {
+    "value": {"type": "number", "required": true, "help": "the percentage, from 30 to 99"},
+    "label": {"type": "text", "min": 4, "max": 42, "required": true, "help": "what part of what it is, as it completes the figure: \"of the bread was sold before noon\""},
+    "source": {"type": "text", "min": 4, "max": 44, "required": true, "help": "who measured it and when, as it reads on screen"},
+    "format": {"type": "format", "default": {}, "help": "{\"decimals\": 0, \"thousands\": \".\", \"decimal\": \",\"}; the % sign is always there"}
+  },
+  "limits": {"seconds": [2.6, 6], "value": [30, 99], "size": [56, 84], "source": [48, 56], "perVideo": 1},
+  "sound": "a rise that goes with the disc and one soft hit when it stops",
+  "alternatives": ["real-chart, when it is compared with something", "the figure and its source as a large text", "a shorter label or source"]
+}

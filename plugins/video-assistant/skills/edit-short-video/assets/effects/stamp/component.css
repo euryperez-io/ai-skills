@@ -1,4 +1,4 @@
-.fx-stamp{font-variant-ligatures:none;position:absolute;inset:0;perspective:1500px;font-family:var(--font-display);font-weight:var(--fx-weight)}
+.fx-stamp{font-variant-ligatures:none;font-variation-settings:"opsz" 72;position:absolute;inset:0;perspective:1500px;font-family:var(--font-display);font-weight:var(--fx-weight)}
 .fx-stamp div{position:absolute}
 .fx-stamp .rig,.fx-stamp .card,.fx-stamp .tool{transform-style:preserve-3d}
 .fx-stamp .rig{inset:0}

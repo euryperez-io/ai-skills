@@ -1,0 +1,23 @@
+{
+  "id": "word-window",
+  "version": 1,
+  "name": "A video inside a word",
+  "what": "The camera pulls out of a real clip and it turns out to be playing inside the letters of a word cut in a plate; at the end it goes back in through a letter.",
+  "moments": ["hook", "chapter", "place"],
+  "use": "One short word names what the clip shows (a place, a trade, a material) and the two are better understood together than one after the other.",
+  "avoid": "A clip whose detail has to be seen, because the letters hide most of it; a clip that is only a texture; a word of more than six letters, which leaves them too thin; text or a screen inside the clip. It opens a piece or a chapter, not each idea.",
+  "layer": "front",
+  "covers": "frame",
+  "needs": [],
+  "layouts": ["graphic-only", "scene"],
+  "values": {
+    "word": {"type": "text", "min": 2, "max": 6, "required": true, "help": "the word, as it reads on screen; capitals leave more room for the clip"},
+    "clip": {"type": "clip", "required": true, "help": "what plays inside: its file in the project, the second it starts from and, if wanted, the part of the picture that is seen"},
+    "line": {"type": "text", "min": 2, "max": 44, "help": "what is read under the word, in up to two lines"},
+    "plate": {"type": "choice", "options": ["dark", "light"], "default": "dark", "help": "the color of the plate: the one the clip stands out from"},
+    "leave": {"type": "choice", "options": ["through", "cut"], "default": "through", "help": "through: it ends inside a letter, with the clip on the whole frame; cut: it stays on the word"}
+  },
+  "limits": {"seconds": [2.4, 6], "word": [240, 1240], "size": [56, 84], "perVideo": 1},
+  "sound": "a wide whoosh when the camera pulls out and the same one, backwards, when it goes in",
+  "alternatives": ["the clip on the whole frame with the word over it", "a shorter word, or in capitals", "the other plate, or a lighter clip"]
+}

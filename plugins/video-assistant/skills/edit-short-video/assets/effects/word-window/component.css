@@ -1,0 +1,14 @@
+.fx-word-window{font-variant-ligatures:none;font-variation-settings:"opsz" 72;position:absolute;inset:0;overflow:hidden;background:#000;font-family:var(--font-display);font-weight:var(--fx-weight);--plate:var(--bg);--write:var(--text)}
+.fx-word-window.light{--plate:var(--light);--write:var(--bg)}
+.fx-word-window video,.fx-word-window img{position:absolute;max-width:none;transform-origin:0 0}
+.fx-word-window .card{position:absolute;left:0;top:0;width:1080px;height:1920px;transform-origin:0 0}
+.fx-word-window svg{position:absolute;inset:0;width:1080px;height:1920px;overflow:visible}
+.fx-word-window .cast{fill:#000;opacity:.13}
+.fx-word-window .wall{fill:color-mix(in srgb,var(--plate) 62%,#000)}
+.fx-word-window.light .wall{fill:color-mix(in srgb,var(--plate) 74%,#000)}
+.fx-word-window .edge{fill:color-mix(in srgb,var(--plate) 70%,#fff)}
+.fx-word-window .near{stop-color:color-mix(in srgb,var(--plate) 78%,var(--mid))}
+.fx-word-window.light .near{stop-color:var(--plate)}
+.fx-word-window .far{stop-color:var(--plate)}
+.fx-word-window.light .far{stop-color:color-mix(in srgb,var(--plate) 90%,#000)}
+.fx-word-window .line{position:absolute;line-height:1;white-space:pre;letter-spacing:0;color:var(--write)}

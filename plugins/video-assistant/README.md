@@ -131,7 +131,7 @@ Put optional `video-assistant.json` at the workspace root. Scripts find it from 
   "schedule": {"timeZone": "Europe/London", "queueLimit": 10},
   "flow": {"scriptCritic": "a second reviewer, reached as operations/video.md says", "schedule": true},
   "script": {"approach": "direct"},
-  "edit": {"screenMode": "split"},
+  "edit": {"screenMode": "split", "minTextSize": 60},
   "closing": {"scene": "brand-guide/closing/closing.html", "sound": "media/audio/brand/signature.wav"},
   "identity": {"name": "Crumb Theory", "sounds": ["media/audio/brand"], "logos": ["brand-guide/assets/logo"],
                "colors": ["#E76D34"], "others": ["../other-brand"]},
@@ -227,6 +227,7 @@ How the workspace takes part in [the process](PROCESS.md). Every key is unset by
 |---|---|---|
 | `script.approach` | `"direct"` | `"direct"`: the idea or the problem first, then what to do and the action. `"story"`: a story is the thread of the piece. See [The approach of the script](PROCESS.md#the-approach-of-the-script) |
 | `edit.screenMode` | Unset: chosen for each beat by its function | Screen mode a talking-head piece starts from: `"split"`, `"graphic"` or `"camera"` |
+| `edit.minTextSize` | Unset: what the brand guide says or, without it, `[56, 48]` | Least size in px of the text of a video and of a cover, on the 1080 canvas: one number for every text, or two, for a sentence (four words or more) and for everything else. What goes under it is refused when it is placed and fails the render ([Legibility and composition](skills/edit-short-video/references/visual-system/typography.md#legibility-and-composition)) |
 | `closing.scene` | Unset: payoff, call to action and hard cut | HTML scene, clip or image that closes every piece, from the root |
 | `closing.sound` | Unset | Sound that goes with it |
 | `closing.box` | Unset: not checked | `[x, y, width, height]` on 1080x1920 where the closing's mark must be; `verify-closing.py` checks it in the render |

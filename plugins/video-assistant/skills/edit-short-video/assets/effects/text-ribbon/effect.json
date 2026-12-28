@@ -1,0 +1,19 @@
+{
+  "id": "text-ribbon",
+  "version": 1,
+  "name": "Text on a ribbon",
+  "what": "A ribbon in the accent color winds around an invisible column and carries one phrase on each turn, which runs with it past the camera.",
+  "moments": ["list", "overview", "series"],
+  "use": "The voice runs through two to four names of the same family that are seen as one thing: the chapters of a series, the parts of a method, what a tool includes.",
+  "avoid": "Steps in order or conditions to fulfil, which are a live-checklist; phrases that have to be compared or remembered one by one; long sentences; a second ribbon in the same video. It is the overview of something, not a background for any list.",
+  "layer": "front",
+  "covers": "frame",
+  "needs": ["webgl"],
+  "layouts": ["graphic-only", "scene"],
+  "values": {
+    "lines": {"type": "names", "min": 2, "max": 4, "chars": 20, "required": true, "help": "[\"Flour and water\", \"The first fold\", ...]: what each turn says, from top to bottom"}
+  },
+  "limits": {"seconds": [2.6, 6], "size": [62, 112], "perVideo": 1},
+  "sound": "one long cloth swish while it winds, and nothing on each phrase",
+  "alternatives": ["live-checklist, when each one is said on its own", "fewer phrases, or shorter ones", "the names as a plain list on a scene"]
+}

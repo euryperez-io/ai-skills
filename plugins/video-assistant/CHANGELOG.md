@@ -2,6 +2,32 @@
 
 All notable changes to the video-assistant plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.26.0] - 2026-12-28
+
+### Added
+
+- Eight effects that take the whole frame, for the moment of a video that matters and with nobody on camera: `word-window` (a clip plays inside a word), `text-ribbon`, `ink-burst`, `neon-sign`, `eclipse`, `full-figure` (a disc covers the share of the screen the percentage says), `share-out` (a total splits into parts to scale) and `cursor-walk` (a cursor uses real screenshots of a page). Each one says what it is for, what it is not for and how many times it can go in a video. The brand guide wins over the catalog: `neon-sign` is not offered when the guide rules out neon.
+- An `eclipse` hands its ring to the `full-figure` that follows it, and a `full-figure` its disc to a `share-out` of that same number.
+- `check-pace.py` in `edit-short-video` finds where nothing new comes on screen for 2 seconds or more (5 with a person on camera), a closing that lasts longer than it takes to read it and react, and a video whose first 2 seconds do not say what it is about. `check-render.sh` runs it on every render, and what it finds is fixed before the user sees anything.
+- `check-text-size.py` in `edit-short-video` measures the letters on the rendered frames, not the size the composition declares, and fails the render when one is seen below its least size. `check-render.sh` runs it too. What is not there to be read (the menus of a real screen, the small logo of the brand) is declared in `edit/small-text.json` with its reason.
+- The review looks at the video once at normal speed with someone who has not seen it, who says what they read, what they saw and what they missed.
+- What the viewer has just read becomes the object of the next scene, when both talk about the same thing.
+
+### Changed
+
+- The thing itself is shown by default: the product, the screen, the document or the result the line names. A visual world or a metaphor goes in only when the user asks for it, or as an alternative beside a direct direction, which always comes first and is the recommended one. The script, hook, ideation, cover and editing skills say the same.
+- One thing to look at at a time: a text to read and an action to follow do not run at once in two places. Short subtitles close to what is being looked at do not count.
+- The least a text can have goes up from 36 px to 56 px for a sentence and 48 px for everything else, on the 1080 canvas. The effects, the visual video template, the space map and the cover example follow it: a text that does not fit at that size is refused, never shrunk.
+- A workspace sets its own least size with `edit.minTextSize` in `video-assistant.json`, one number or a sentence and everything else, and it wins. Without it, a guide that says it ("Minimum text size: 60 px") is followed when it asks for more.
+- `effects.py list` says how many times each effect can go in a video.
+- The effects ask a font with optical sizes for the one of its large letters, whose thin strokes still show on a phone.
+
+### Fixed
+
+- `check-effect.py` could take the thin strokes of a serif font for another font.
+- `real-chart` and `tier-list` mix their backgrounds with the one of the brand, so their letters stand out in a dark brand too.
+- The line under a `before-after` goes in two lines when it needs them and stays clear of the buttons of the app.
+
 ## [1.25.1] - 2026-12-28
 
 ### Changed

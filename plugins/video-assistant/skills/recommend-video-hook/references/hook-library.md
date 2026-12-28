@@ -36,7 +36,7 @@ Both lists are Hormozi's, from [notes on *$100M Leads*](https://www.maxmednik.co
 
 Decide the frame and the text before the spoken line: they are read and seen faster than speech is heard. The devices come from guides by Kallaway, Skeepers, AdMove, Backstage and Jenny Hoyos ("What separates a strong hook" and "Sources of the catalog" in `evidence.md`): practitioner opinion, with no measured effect for any of them.
 
-When the video is edited with the `edit-short-video` skill (if it is installed), its editing system makes the opening a spectacular hook: no subtitles and no music, animated typography synced with the voice, animations and effect transitions with impactful sounds on the camera shots and the b-roll, and the piece's visual world (or darkened b-roll) moving from frame 0 (`edit-short-video/references/visual-system/opening-and-closing.md`). The devices in this table combine with that rule, they do not replace it.
+When the video is edited with the `edit-short-video` skill (if it is installed), its editing system makes the opening a spectacular hook: no subtitles and no music, animated typography synced with the voice, animations and effect transitions with impactful sounds on the camera shots and the b-roll, and what the piece is about (or darkened b-roll) moving from frame 0 (`edit-short-video/references/visual-system/opening-and-closing.md`). The devices in this table combine with that rule, they do not replace it.
 
 ## Gates
 

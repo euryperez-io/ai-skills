@@ -1,4 +1,4 @@
-"""What effects.py and check-effect.py share: the composition of a project, frames of it as the person will see them,
+"""What effects.py, effect_frames.py and check-effect.py share: the composition of a project, frames of it as the person will see them,
 where the speaker is in those frames, and the brand's fonts and colors measured from the project's own files."""
 import json
 import os
@@ -16,12 +16,14 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 from edit_workspace import workspace
+from text_sizes import raised
 
 SCRIPTS = Path(__file__).resolve().parent
 LIBRARY = SCRIPTS.parent / "assets/effects"
 W, H = 1080, 1920
 SAFE = (60, 210, 1020, 1400)          # x0, y0, x1, y1 where text can be read: the app covers what is outside
 BUTTONS = (945, 1095, 1080, 1850)     # the column of the app's buttons
+READ = 0.3                            # seconds a person needs to read a word
 VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
 
 
@@ -30,7 +32,15 @@ class Problem(Exception):
 
 
 def records():
-    return {p.parent.name: json.loads(p.read_text()) for p in sorted(LIBRARY.glob("*/effect.json"))}
+    """The catalog, with no text of an effect under the least size of the workspace."""
+    found = {p.parent.name: json.loads(p.read_text()) for p in sorted(LIBRARY.glob("*/effect.json"))}
+    try:
+        for record in found.values():
+            limits = record["limits"]
+            limits.update({key: raised(limits[key]) for key in ("size", "name", "source", "card", "word") if key in limits})
+    except ValueError as e:
+        raise Problem(e)
+    return found
 
 
 def hyperframes():
@@ -225,7 +235,7 @@ class Project:
                                       capture_output=True, text=True, cwd=self.dir)
                 files = sorted(out.glob("frame-*.png"), key=lambda f: int(f.name.split("-")[1]))
                 if done.returncode or len(files) != len(times):
-                    raise Problem(f"hyperframes snapshot failed: {(done.stderr or done.stdout).strip()[-600:]}")
+                    raise Problem(f"hyperframes snapshot failed (exit code {done.returncode}, {len(files)} of {len(times)} frames): {(done.stderr or done.stdout).strip()[-600:]}")
                 shots = {}
                 for t, f in zip(times, files):
                     image = np.asarray(Image.open(f).convert("RGB"))
@@ -346,11 +356,14 @@ class Font:
         self.font = hb.Font(self.face)
         self.axes = [a.axisTag for a in font["fvar"].axes] if "fvar" in font else []
         self.defaults = {a.axisTag: a.defaultValue for a in font["fvar"].axes} if self.axes else {}
-        if "wght" in self.axes:
-            self.font.set_variations({"wght": weight})
+        if "opsz" in self.defaults:                 # the css of the components asks for the same optical size: large letters whose thin strokes last on a phone
+            self.defaults["opsz"] = min(72, next(a.maxValue for a in font["fvar"].axes if a.axisTag == "opsz"))
+        if self.axes:
+            self.font.set_variations({**self.defaults, **({"wght": weight} if "wght" in self.axes else {})})
         self.em = self.face.upem
         line = self.font.get_font_extents("ltr")
         self.ascent, self.descent = line.ascender / self.em, -line.descender / self.em
+        self.inks = {}
         self.cap = self.ink("H")[1]
 
     def missing(self, text):
@@ -370,6 +383,11 @@ class Font:
 
     def ink(self, text):
         """(left, top over the baseline, right, bottom under the baseline) of what is drawn, in ems."""
+        if text not in self.inks:
+            self.inks[text] = self._ink(text)
+        return self.inks[text]
+
+    def _ink(self, text):
         glyphs, _ = self.shape(text)
         boxes = []
         for _, x, glyph in glyphs:
@@ -379,6 +397,35 @@ class Font:
         if not boxes:
             return 0, 0, 0, 0
         return min(b[0] for b in boxes), max(b[1] for b in boxes), max(b[2] for b in boxes), max(b[3] for b in boxes)
+
+    def _drawn(self, text, size, left, baseline):
+        """The outline of a text as one shape: the letters of a variable font overlap their own strokes."""
+        from fontTools.pens.transformPen import TransformPen
+        import pathops
+        path = pathops.Path()
+        for _, x, glyph in self.shape(text)[0]:
+            k = size / self.em
+            self.font.draw_glyph_with_pen(glyph, TransformPen(path.getPen(), (k, 0, 0, -k, left + x * size, baseline)))
+        path.simplify(fix_winding=True)
+        return path
+
+    def outline(self, text, size, left, baseline):
+        """The same letters as the path of an SVG or a canvas, for what cannot be written as text."""
+        from fontTools.pens.svgPathPen import SVGPathPen
+        pen = SVGPathPen(None, ntos=lambda n: f"{n:.1f}".rstrip("0").rstrip("."))
+        self._drawn(text, size, left, baseline).draw(pen)
+        return pen.getCommands()
+
+    def area(self, text):
+        """What the letters cover, in square ems."""
+        return abs(self._drawn(text, 1000, 0, 0).area) / 1e6
+
+    def edge(self, text):
+        """How long the outline of the letters is, in ems."""
+        from fontTools.pens.perimeterPen import PerimeterPen
+        pen = PerimeterPen(None)
+        self._drawn(text, 1000, 0, 0).draw(pen)
+        return pen.value / 1000
 
     def top(self, baseline, size):
         """CSS top of a line with line-height 1 whose baseline has to fall at that height."""
@@ -422,3 +469,33 @@ def luminance(rgb):
 def contrast(a, b):
     a, b = np.asarray(a, dtype=np.float64), np.asarray(b, dtype=np.float64)
     return (np.maximum(a, b) + 0.05) / (np.minimum(a, b) + 0.05)
+
+
+# ---------------------------------------------------------------- values
+
+def figure(value, form):
+    """The number as it reads on screen; it fails when the format would show a different number."""
+    text = f"{value:,.{form['decimals']}f}"
+    if abs(float(text.replace(",", "")) - value) > 1e-9 * max(1, abs(value)):
+        raise Problem(f'{value} does not fit in {form["decimals"]} decimals: it would read {text}')
+    text = text.replace(",", "\0").replace(".", form["decimal"]).replace("\0", form["thousands"])
+    return f"{form['prefix']}{text}{form['suffix']}"
+
+
+def clip_info(project, clip, seconds):
+    """(width, height) of a clip of the project that lasts what the effect needs."""
+    path = project.dir / clip["src"]
+    if not path.is_file():
+        raise Problem(f'{clip["src"]} is not in the project: copy the clip into its assets/ first')
+    done = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height:format=duration", "-of", "json", str(path)], capture_output=True, text=True)
+    try:
+        read = json.loads(done.stdout)
+        w, h, lasts = read["streams"][0]["width"], read["streams"][0]["height"], float(read["format"]["duration"])
+    except (ValueError, KeyError, IndexError):
+        raise Problem(f'{clip["src"]} is not a video that can be read') from None
+    if clip["from"] + seconds > lasts + 0.02:
+        raise Problem(f'{clip["src"]} lasts {lasts:.1f} s and it is needed from {clip["from"]:g} to {clip["from"] + seconds:.1f} s')
+    x, y, cw, ch = clip["crop"] or (0, 0, w, h)
+    if x + cw > w or y + ch > h:
+        raise Problem(f'the "crop" of {clip["src"]} goes out of its picture, which is {w}x{h}')
+    return w, h, (x, y, cw, ch)

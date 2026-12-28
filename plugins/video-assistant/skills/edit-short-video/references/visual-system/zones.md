@@ -10,5 +10,5 @@ The safe zones are measured on Instagram, the most restrictive of the four platf
 ## See also
 
 - `references/visual-system/subtitles.md`: the subtitle position
-- `references/visual-system/typography.md`: the 36 px minimum
+- `references/visual-system/typography.md`: the least size of a text
 - `references/quality-control.md`: the zones of the other platforms

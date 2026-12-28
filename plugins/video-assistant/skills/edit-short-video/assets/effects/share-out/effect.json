@@ -1,0 +1,23 @@
+{
+  "id": "share-out",
+  "version": 1,
+  "name": "A total that is shared out",
+  "what": "A coin with the total splits into the part of each one, drawn to scale, and every part becomes a coin with its amount and its name.",
+  "moments": ["example", "breakdown", "explanation"],
+  "use": "The voice divides one amount among two to four people or parts, and the point is what each one gets: a bill, a budget, the hours of a day.",
+  "avoid": "Parts that do not add up to the total; a change over time or things in different units, which are a real-chart; more than four parts; a part so small that its amount does not fit in its coin.",
+  "layer": "front",
+  "covers": "frame",
+  "needs": [],
+  "layouts": ["graphic-only", "scene"],
+  "values": {
+    "title": {"type": "text", "min": 2, "max": 26, "required": true, "help": "what is shared out: \"The bread bill\""},
+    "parts": {"type": "bars", "min": 2, "max": 4, "required": true, "help": "[{\"label\": \"Ana\", \"value\": 23.5}, ...]: who gets each part and how much; the total is their sum"},
+    "highlight": {"type": "index", "default": -1, "help": "position of the part that matters, from 0, which keeps the accent color; by default the last one"},
+    "format": {"type": "format", "default": {}, "help": "{\"prefix\": \"\", \"suffix\": \" €\", \"decimals\": 2, \"thousands\": \".\", \"decimal\": \",\"}"},
+    "at": {"type": "seconds", "help": "the second of the video when it splits; by default, when the total has been read"}
+  },
+  "limits": {"seconds": [3, 7], "size": [48, 92], "name": [48, 64], "perVideo": 1},
+  "sound": "a clean cut when it splits and a soft coin as each part arrives",
+  "alternatives": ["real-chart, when the parts are compared with each other", "fewer parts, or the small ones together", "shorter names"]
+}

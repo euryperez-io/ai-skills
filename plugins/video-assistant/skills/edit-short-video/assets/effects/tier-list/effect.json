@@ -17,7 +17,7 @@
     "items": {"type": "ranked", "min": 3, "max": 6, "chars": 18, "required": true, "help": "[{\"text\": \"Rye\", \"level\": \"A\", \"at\": 12.4}, ...]: each thing, its level and the second of the video when it is said"},
     "place": {"type": "choice", "options": ["full", "auto", "below", "above"], "default": "full", "help": "the whole frame, with the speaker off screen, or a free space of the shot: below the chin or above the head"}
   },
-  "limits": {"seconds": [4, 9], "size": [36, 72], "perVideo": 1},
+  "limits": {"seconds": [4, 9], "size": [48, 72], "perVideo": 1},
   "sound": "a soft slide as each thing flies and a short knock when it lands",
   "alternatives": ["fewer levels, or shorter names for them", "fewer things, or shorter names", "place full, with the speaker off screen", "strike-replace, when only two are compared"]
 }

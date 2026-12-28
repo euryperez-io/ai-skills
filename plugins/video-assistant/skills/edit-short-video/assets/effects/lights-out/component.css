@@ -1,4 +1,4 @@
-.fx-lights-out{font-variant-ligatures:none;position:absolute;inset:0;overflow:hidden;font-family:var(--font-display);font-weight:var(--fx-weight)}
+.fx-lights-out{font-variant-ligatures:none;font-variation-settings:"opsz" 72;position:absolute;inset:0;overflow:hidden;font-family:var(--font-display);font-weight:var(--fx-weight)}
 .fx-lights-out div{position:absolute}
 .fx-lights-out .dark,.fx-lights-out .shade,.fx-lights-out .glow{inset:0}
 .fx-lights-out .air{inset:-60px;filter:blur(22px)}

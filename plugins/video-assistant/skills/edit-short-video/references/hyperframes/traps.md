@@ -8,7 +8,7 @@ Composition traps:
 - The host of a sub-composition never carries an `id` that also exists inside it (a host `id="chart"` for a composition with its own `#chart`): `getElementById` returns the host, and every position measured against it comes out shifted. Prefix the hosts (`h-<composition>`).
 - Sub-compositions inherit the global styles of `index.html` (for example `* { box-sizing: border-box }`): a card with padding ends up narrower than when it was built on its own. Review every element inside the final composition, never alone.
 - A graphic's texts use the brand fonts loaded by `assets/fonts/fonts.css`. A system font (`-apple-system`, SF Pro) does not exist in the render engine: it is replaced by a wider one and the text overflows its box.
-- A graphic placed with `scale()` shrinks its text: the size that counts is the on-screen one (36 px minimum after scaling).
+- A graphic placed with `scale()` shrinks its text: the size that counts is the on-screen one, after scaling, and it is the one `scripts/check-text-size.py` measures.
 - A glow placed inside an element that has `filter: drop-shadow(...)` may not be painted: put the glow as a sibling behind it.
 - An exit that animates `filter: blur()` on an element with a CSS `drop-shadow` replaces the shadow, which vanishes at once: write both in the exit value (`blur(8px) drop-shadow(...)`) or put shadow and blur on different elements.
 - Text stacked on purpose (an extruded letter built from extrusion, face and shine copies) carries `data-layout-allow-overlap` and `data-layout-allow-occlusion`, or `check` reports it as covered text.

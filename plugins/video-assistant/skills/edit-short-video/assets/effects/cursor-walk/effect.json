@@ -1,0 +1,21 @@
+{
+  "id": "cursor-walk",
+  "version": 1,
+  "name": "A cursor that uses the page",
+  "what": "A window with real screenshots of a page: a large cursor goes to each control when the voice names it, presses it and the page changes as it did.",
+  "moments": ["demo", "steps", "proof"],
+  "use": "The voice says what to press on a real page or tool, one action after another, and the change after each click is the proof.",
+  "avoid": "Screens that were invented or retouched to look like the product; a tour with no action, which is a screenshot with a zoom; more than five clicks; private data on screen; text that has to be read on a page too wide for a phone.",
+  "layer": "front",
+  "covers": "frame",
+  "needs": [],
+  "layouts": ["graphic-only", "scene"],
+  "values": {
+    "screens": {"type": "screens", "min": 2, "max": 6, "required": true, "help": "[{\"src\": \"assets/step-0.png\", \"click\": [x, y], \"at\": 12.4}, ..., {\"src\": \"assets/step-5.png\"}]: the page before each click, where it is pressed in pixels of the screenshot and when; the last one is how it ends"},
+    "address": {"type": "text", "min": 3, "max": 34, "help": "the address or the name of the tool, in the bar of the window"},
+    "focus": {"type": "area", "help": "[x, y, width, height] in pixels of the last screenshot: what the camera goes into at the end"}
+  },
+  "limits": {"seconds": [2.6, 12], "gap": 0.55, "perVideo": 1},
+  "sound": "the soft click of a mouse on each press, always the same",
+  "alternatives": ["a recording of the screen, when the page moves by itself", "marker, when only one thing is pointed at", "a screenshot with a zoom, when nothing is pressed"]
+}

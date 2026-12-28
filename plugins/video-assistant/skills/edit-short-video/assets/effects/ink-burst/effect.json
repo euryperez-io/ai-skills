@@ -1,0 +1,22 @@
+{
+  "id": "ink-burst",
+  "version": 1,
+  "name": "A word that bursts into ink",
+  "what": "A word printed on paper soaks, swells and bursts into drops; the drops join into a stain and what takes its place is read inside it.",
+  "moments": ["myth", "reveal", "turn"],
+  "use": "What everybody says turns out to be something else, and the surprise is what comes out of it: the first word disappears and nobody has to compare it with the second.",
+  "avoid": "Two ideas that have to be seen side by side, which are a strike-replace; a sensitive subject, where a stain that bursts can be read as blood or harm; a figure; a calm moment. It is a blow: once in the video, on its turn.",
+  "layer": "front",
+  "covers": "frame",
+  "needs": ["webgl"],
+  "layouts": ["graphic-only", "scene"],
+  "values": {
+    "setup": {"type": "text", "min": 2, "max": 24, "help": "what goes over the word, if the sentence needs it: \"Bread does not need\""},
+    "word": {"type": "text", "min": 2, "max": 12, "required": true, "help": "the word that bursts"},
+    "reply": {"type": "text", "min": 2, "max": 22, "required": true, "help": "what is read in the stain, in one or two lines"},
+    "at": {"type": "seconds", "help": "the second of the video when it bursts; by default, as soon as the word has been read"}
+  },
+  "limits": {"seconds": [2.6, 6], "size": [90, 230], "word": [120, 300], "perVideo": 1},
+  "sound": "a dull wet hit when it bursts, with a short tail, and silence just before it",
+  "alternatives": ["strike-replace, when the old idea has to stay in sight", "a shorter reply", "the word cut to the reply on the beat, with no effect"]
+}
