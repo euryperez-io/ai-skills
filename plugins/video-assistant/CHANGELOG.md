@@ -26,6 +26,8 @@ All notable changes to the video-assistant plugin. The format follows [Keep a Ch
 ### Fixed
 
 - On a phone, the views of the script on the review page go in two rows, so "Concept" is not cut.
+- `schedule cleanup` says which piece another one waits for (`waits_for`). A finished piece whose files are all in use elsewhere is listed as `waiting`, not as `nothing left`.
+- The note on `editPost` in `buffer-api` says what Buffer keeps when a field is left out and what it replaces.
 - The review page no longer takes the recommended hook for a chosen one: it says that no hook is chosen until someone picks, and picking the recommended one saves it.
 - A `## ` line inside a code block of `script.md` or `hooks.md` no longer ends its section.
 

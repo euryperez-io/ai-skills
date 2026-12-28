@@ -80,13 +80,18 @@
 - The channels' time zone in Buffer only affects `--mode queue` and the day
   that counts toward the daily limit; `--at` always sends the exact time in
   UTC.
-- `editPost` replaces the whole post: with only `id` and `dueAt` it fails
-  with "Post must have either text or media" and the channel's required
-  fields. `post edit` reads the post and sends again its text, media (same
-  URL and `thumbnailOffset`, and the alternative text and tagged people of each
-  image), publishing type and channel metadata
-  (Instagram type and feed, YouTube title, category and privacy, AI flags),
-  changing only what was asked; the rehearsal lists what it keeps.
+- `editPost` keeps the text, the media, the time and the publishing type that
+  are left out, and replaces whole what is sent: a list of media sent without
+  the alternative texts loses them, and an empty one deletes the media
+  ([EditPostInput](https://developers.buffer.com/types/EditPostInput.html), read
+  2026-12-28; it does not say what happens to `metadata` when it is left out).
+  `post edit` does not depend on that: it reads the post and sends again its
+  text, media (same URL and `thumbnailOffset`, and the alternative text and
+  tagged people of each image), publishing type and channel metadata (Instagram
+  type and feed, YouTube title, category and privacy, AI flags), changing only
+  what was asked. The rehearsal lists what it keeps, and after the edit it reads
+  the post back and fails if an alternative text was lost. An edit written by
+  hand with `raw` has to send those texts itself.
 - On a plan that caps scheduled posts per channel, that cap runs out long
   before the request quota. Declare it in `schedule.queueLimit` so the plan
   stops, and `doctor` warns, at a full queue.

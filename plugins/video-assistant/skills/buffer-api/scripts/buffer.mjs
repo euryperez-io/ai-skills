@@ -574,7 +574,7 @@ async function cmdPostCreate(flags) {
   if (b.altTexts) failOnLostAlt(assets, await getPost(post.id, ALT_FIELDS), post.id);
 }
 
-// editPost replaces the whole post: text, assets and channel metadata must be sent again even when only the time changes.
+// editPost replaces whole each field it gets: text, assets and channel metadata are sent again as they were, with the change, so nothing is lost.
 const EDIT_FIELDS = `assets{__typename id source ... on VideoAsset{video{thumbnailOffset}} ... on ImageAsset{image{altText userTags{handle x y}}}} ${META_FIELDS}`;
 function editInputFrom(cur) {
   const m = cur.metadata || {}; const metadata = {};

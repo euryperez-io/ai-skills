@@ -36,7 +36,7 @@ never requests or prints the account's email.
 | `dailyPostingLimits` | `post create` plan (YouTube can still reject a Short within its figure: see the pitfalls in `safe-operations.md`) |
 | `createPost` with `saveToDraft` | `post create --check`, `--draft` |
 | Scheduled `createPost` (`customScheduled`) | `post create --yes` |
-| `editPost` (full post: text, assets, metadata) | `post edit` |
+| `editPost` (what is sent replaces what the post had: see the pitfalls in `safe-operations.md`) | `post edit` |
 | `deletePost` | `--check`, `post delete` |
 | `aggregatedPostMetrics` | `metrics aggregate` |
 | `Post.metrics` | `metrics post` |

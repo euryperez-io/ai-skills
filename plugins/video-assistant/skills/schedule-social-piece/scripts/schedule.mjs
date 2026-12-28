@@ -672,11 +672,12 @@ function kindOf(rel, scratch) {
     path.dirname(rel).split(path.sep).some(x => [fileName('tests'), fileName('candidates'), '.levels'].includes(x)) || ends(rel, '-buffer.mp4') || (MEDIA.test(rel) && under(path.join(edit, fileName('analysis')), path.join(edit, fileName('takes'))))) return 'draft';
   return scratch || MEDIA.test(rel) || under(fileName('source'), fileName('export'), project) ? 'material' : null;
 }
-// The files of these pieces that the site, another piece still open or anything else in the workspace names or links to.
+// The files of these pieces that the site, another piece still open or anything else in the workspace names or links to:
+// what names each one and, when it is of another piece, which one.
 function usedElsewhere(pieces, dirs, places, finished) {
   const used = new Map(pieces.map(p => [p, new Map()])); if (!pieces.length) return used;
   const index = path.join(fileName('social'), fileName('index.md')); const registry = config.paths?.bufferRegistry;
-  const note = (piece, rel, by) => used.get(piece).set(rel, by); const ownerOf = (file) => places.find(p => inside(file, p.dir))?.piece;
+  const note = (piece, rel, by, owner) => used.get(piece).set(rel, { by, owner }); const ownerOf = (file) => places.find(p => inside(file, p.dir))?.piece;
   // How a text names each folder: the piece's by its own name, a loose one with the folder it is in.
   const names = new Map([...pieces.map(p => [p, p]), ...places.filter(p => p.called && used.has(p.piece)).map(p => [p.called, p.piece])]);
   const wanted = `(${[...names.keys()].map(literal).join('|')})/?[^][:space:]"'\`()<>,;|*{}[]*`;
@@ -689,7 +690,7 @@ function usedElsewhere(pieces, dirs, places, finished) {
       if (owner === piece || finished.has(owner) || by === index || by === registry) continue;
       const rel = path.normalize(text.slice(name.length + 1) || '.').replace(/\/$/, '');
       // The bare folder says nothing in a text; in code it may take any file from it.
-      if (rel !== '.' || !/\.(md|txt|log|csv|tsv|srt)$/i.test(by)) note(piece, rel, by);
+      if (rel !== '.' || !/\.(md|txt|log|csv|tsv|srt)$/i.test(by)) note(piece, rel, by, owner);
     }
   };
   const links = [];
@@ -706,7 +707,7 @@ function usedElsewhere(pieces, dirs, places, finished) {
   for (const file of links) {
     const owner = ownerOf(file); if (finished.has(owner)) continue;
     let to; try { to = fs.realpathSync(file); } catch { continue; }
-    const hit = places.find(p => used.has(p.piece) && p.piece !== owner && inside(to, p.dir)); if (hit) note(hit.piece, path.relative(hit.dir, to) || '.', file);
+    const hit = places.find(p => used.has(p.piece) && p.piece !== owner && inside(to, p.dir)); if (hit) note(hit.piece, path.relative(hit.dir, to) || '.', file, owner);
   }
   return used;
 }
@@ -782,7 +783,7 @@ async function cmdCleanup(arg, flags) {
   let freed = 0, failed = 0;
   for (const { piece, records, networks, zone, day, last } of done) {
     const names = records.map(imagesNamed); const images = { covers: names.flatMap(n => n.covers), named: names.flatMap(n => n.named) };
-    const found = { draft: [], material: [] }; const stays = new Map(); const keep = []; const has = new Set(), behind = new Set(); let film = false;
+    const found = { draft: [], material: [] }; const stays = new Map(), waitsFor = new Set(); const keep = []; const has = new Set(), behind = new Set(); let film = false;
     const stay = (why, n = 1) => stays.set(why, (stays.get(why) || 0) + n);
     for (const s of shared.filter(s => s.pieces.includes(piece))) stay(`${s.dir} may be of ${s.pieces.join(' or ')}`, [...walk(s.dir)].length);
     for (const { dir, root, scratch, media, called } of places.filter(p => p.piece === piece)) {
@@ -798,7 +799,7 @@ async function cmdCleanup(arg, flags) {
         if (approved) { has.add(approved); keep.push({ file, media, to: approved === 'slide' ? path.join(fileName('slides'), path.basename(rel)) : rel }); continue; }
         if (!kind) continue;
         const by = [...used.get(piece)].find(([x]) => x === '.' || inside(rel, x));
-        if (by) { stay(by[1]); continue; }
+        if (by) { stay(by[1].by); if (by[1].owner) waitsFor.add(by[1].owner); continue; }
         const s = fs.lstatSync(file); found[kind].push({ file, size: s.isSymbolicLink() ? 0 : s.size, changed: s.mtimeMs, root });
       }
     }
@@ -817,9 +818,13 @@ async function cmdCleanup(arg, flags) {
       const to = path.join(work, piece, k.to); const there = copies.get(to) || (fs.existsSync(to) && to);
       if (!there) copies.set(to, k.file); else if (!same(there, k.file)) versions.push(k.file);
     }
-    if (!draft.length && !material.length) { empty.push(piece); continue; }
+    const inUse = { ...(waitsFor.size ? { waits_for: [...waitsFor].sort() } : {}), ...(stays.size ? { in_use: Object.fromEntries(stays) } : {}) };
+    if (!draft.length && !material.length) {
+      if (stays.size) row(piece, 'waiting', { [last === null ? 'discarded' : 'published']: day, ...inUse }); else empty.push(piece);
+      continue;
+    }
     const report = { [last === null ? 'discarded' : 'published']: day, tests: total(draft), material: { ...total(material), ...(wait || coverless ? { waits: wait || coverless } : {}) },
-      ...(inside(records[0].dir, path.join(dirs[0], social)) ? {} : { record: records[0].dir }), ...(stays.size ? { in_use: Object.fromEntries(stays) } : {}), ...(copies.size ? { copies: [...copies.keys()] } : {}), ...(versions.length ? { not_copied: versions } : {}), ...(flags.list ? { files: go.map(x => x.file), stays: keep.map(k => k.file) } : {}) };
+      ...(inside(records[0].dir, path.join(dirs[0], social)) ? {} : { record: records[0].dir }), ...inUse, ...(copies.size ? { copies: [...copies.keys()] } : {}), ...(versions.length ? { not_copied: versions } : {}), ...(flags.list ? { files: go.map(x => x.file), stays: keep.map(k => k.file) } : {}) };
     if (flags.yes) {
       for (const [to, file] of copies) { fs.mkdirSync(path.dirname(to), { recursive: true }); fs.copyFileSync(file, to); }
       const errors = [];
