@@ -12,8 +12,8 @@ as it takes to read (0.3 s a word, 1 s at least); one that is seen for less than
 8% under them still passes, which is what the measurement can miss by.
 
 Every text of the screen counts, also the one of a screenshot or a product. What is there only as part of the thing shown
-(the menus around the line that is read) is declared in edit/small-text.json, in seconds of the composition, with its zone
-and the reason; "it does not fit" is not one:
+(the menus around the line that is read) and the small logo of the brand are declared in edit/small-text.json, in seconds of
+the composition, with their zone and the reason; "it does not fit" is not one:
 [{"start": 12.0, "end": 15.5, "box": [60, 300, 960, 700], "reason": "menus of the real screen; what is read is the marked line"}]
 --speed S when final-encode.sh sped the video up by S. A zone with nothing small in it is a mistake, and it is said.
 --out keeps a frame of each text that fails, with its box.
