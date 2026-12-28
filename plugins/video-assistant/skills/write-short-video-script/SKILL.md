@@ -46,7 +46,7 @@ Check these when the skill is invoked, before doing anything else. If a required
 
 Read the workspace’s reference concepts (`paths.concepts`) before drafting when available.
 
-Read the workspace files of the table that exist, for what each one is used for.
+Read the workspace files of the table that exist, for what each one is used for. When `commands.sources` is set, run it with the piece's folder before writing, also when a script is taken up again, and read every page it prints: those rules win over the local copies, which can be old. If it fails, read them from the default branch on the remote and say so.
 
 Each step names the files it needs, and each file is read whole; a file already read in this session is not read again while it is still in view.
 

@@ -45,9 +45,9 @@ Check these when the skill is invoked, before doing anything else. If a required
 
 What the user approved and rejected is read **before the catalog and before writing a single line**. It is the "Approved and rejected" table of `editorial/hook-references.md` (`paths.hooks`), and it wins over the catalog, the rubric, the evidence and the readers.
 
-1. **Read the version of the default branch on the remote,** because the copy of a clone or a worktree can be old: `git fetch origin`, then `git show origin/<default branch>:<path>`. Add the rows that only the working copy has. Without a remote, read the working copy and say so.
+1. **Read it as it is now on the remote,** because the copy of a clone or a worktree can be old: run `commands.sources` of `video-assistant.json` with the piece's folder, when it is set, and read every page it prints; without it, or if it fails, `git fetch origin` and `git show origin/<default branch>:<path>`. Add the rows that only the working copy has. Without a remote, read the working copy and say so.
 2. **Take the mold of what was approved** and look for this piece's own content. What repeats the mold of something rejected is not written, even with other words. When two rows disagree, the most recent one wins.
-3. **Say it in the delivery,** in the chat and in `hooks.md`: `Hook references read: <path> at <commit>`, with the commit of the remote branch (`git rev-parse --short origin/<default branch>`), and which row the hooks follow. Without the file, say that there is no list yet.
+3. **Say it in the delivery,** in the chat and in `hooks.md`: `Hook references read: <path> at <version>`, with the version `commands.sources` prints or the commit of the remote branch (`git rev-parse --short origin/<default branch>`), and which row the hooks follow. Without the file, say that there is no list yet.
 4. **Write down every decision in the same turn it arrives,** also when it brings no correction: each hook, title or cover headline the user chooses, approves, changes or rejects is a new row on top, with the date, the exact line, their exact words and the piece. If the file or the table does not exist, create it from `assets/hook-references-template.md`. What a reader or the agent thought is never a row.
 
 References and rows are never saved inside this skill's folder, which is replaced when the skill is reinstalled.

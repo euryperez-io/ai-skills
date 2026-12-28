@@ -6,7 +6,9 @@ All notable changes to the video-assistant plugin. The format follows [Keep a Ch
 
 ### Added
 
-- The hook references of a workspace have a table of what the user approved and rejected, with their words. `recommend-video-hook` reads it before writing anything, in the version of the remote's default branch, says in the delivery which commit it read, and adds a row with every choice, approval, change or rejection in the same turn.
+- The hook references of a workspace have a table of what the user approved and rejected, with their words. `recommend-video-hook` reads it before writing anything, in the version of the remote's default branch, says in the delivery which version it read, and adds a row with every choice, approval, change or rejection in the same turn.
+- `commands.sources` in `video-assistant.json`: a command of the workspace that prints the rules a piece is written with, as they are now. `recommend-video-hook` and `write-short-video-script` run it before writing.
+- With a voice, no graphic delays or covers the first word of the video.
 
 ### Changed
 

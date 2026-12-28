@@ -184,6 +184,7 @@ Both default to the key itself. Use exact English keys.
 | `transcribe` | Local Whisper | Use `{audio}`, `{language}`, `{prompt}`. Print Whisper JSON with word timings. |
 | `chrome` | Detect Chrome or Chromium | One executable path, without flags or embedded quotes. |
 | `hyperframes` | Verified HyperFrames version via npx | CLI prefix including any fixed arguments. |
+| `sources` | None: the hook references are read with git from the default branch on the remote | Use `{piece}`, the folder of the piece. Print the rules it is written with, as they are now, and their version. |
 | `matte` | Fast on macOS, portrait elsewhere | Use both `{video}` and `{masks}` or receive them as trailing arguments. Write numbered masks. |
 
 **fillerPhrases** defaults to `[]`. Add literal phrases to the built-in transcription filter.
