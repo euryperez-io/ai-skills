@@ -64,6 +64,7 @@ class FakeBuffer(BaseHTTPRequestHandler):
                     "channel": given["channelId"], "mode": given["mode"], "schedulingType": "automatic", "draft": given.get("saveToDraft", False),
                     "assets": [next(iter(a.values())) for a in given["assets"]]}
             buffer.created.append(post)
+            buffer.read[post["id"]] = self.as_read(given["assets"])
             return 200, {"createPost": {"__typename": "PostActionSuccess", "post": post}}
         if "deletePost" in query:
             buffer.deleted.append(given["id"])
@@ -71,6 +72,7 @@ class FakeBuffer(BaseHTTPRequestHandler):
         if "editPost" in query:
             buffer.edited.append(given["id"])
             buffer.kept = given["assets"]
+            buffer.read[given["id"]] = self.as_read(given["assets"])
             return 200, {"editPost": {"__typename": "PostActionSuccess", "post": {"id": given["id"], "status": "scheduled"}}}
         if "createIdea" in query:
             buffer.ideas.append(given["content"]["title"])
@@ -84,12 +86,26 @@ class FakeBuffer(BaseHTTPRequestHandler):
         if "post(" in query and given["id"] in buffer.missing:
             return 200, {"post": None}
         if "post(" in query:
+            sent = buffer.read.get(given["id"], [])
+            assets = sent if given["id"] in buffer.edited else buffer.attached or sent
             return 200, {"post": {"id": given["id"], "status": buffer.status.get(given["id"], "sent"), "text": "",
                                   "channelService": "instagram", "schedulingType": "automatic", "externalLink": "https://example.com/p",
-                                  "dueAt": "2026-01-02T12:00:00Z", "sentAt": "2026-01-02T12:00:00Z", "assets": buffer.attached}}
+                                  "dueAt": "2026-01-02T12:00:00Z", "sentAt": "2026-01-02T12:00:00Z", "assets": assets}}
         if "channels(" in query:
             return 200, {"channels": [{"id": s, "name": f"my {s}", "service": s, "hasActiveMemberDevice": True} for s in CHANNELS]}
         return 200, {"account": {"id": "a", "timezone": "UTC", "organizations": [{"id": "o", "name": "o"}]}}
+
+
+    def as_read(self, assets):
+        """Media as Buffer gives it back, without the alternative texts the test says it loses."""
+        read = []
+        for asset in assets:
+            (kind, given), = asset.items()
+            meta = given.get("metadata", {})
+            own = {"altText": "" if meta.get("altText") in self.server.loses else meta.get("altText", ""), "userTags": meta.get("userTags")}
+            read.append({"__typename": "ImageAsset" if kind == "image" else "VideoAsset", "id": given.get("id"), "source": given.get("url"),
+                         **({"image": own} if kind == "image" else {"video": meta})})
+        return read
 
 
 class Publishing(unittest.TestCase):
@@ -103,6 +119,7 @@ class Publishing(unittest.TestCase):
         self.buffer.refused_queues, self.buffer.creates_until_limit = 0, None
         self.buffer.uploads, self.buffer.upload_answer, self.buffer.attached = [], None, []
         self.buffer.posts, self.buffer.missing = [], []
+        self.buffer.read, self.buffer.loses = {}, []
         threading.Thread(target=self.buffer.serve_forever, daemon=True).start()
         self.addCleanup(self.buffer.server_close)
         self.addCleanup(self.buffer.shutdown)
@@ -133,7 +150,7 @@ exit 0""")
         return self.run_cli(SCHEDULE, *args)
 
     def piece(self, *channels, slides=(), when="2030-01-02 12:00 (UTC)"):
-        """An approved piece without a cover: a carousel with these slides or, without them, a video."""
+        """An approved piece without a cover: a carousel with these slides and their alternative texts or, without them, a video."""
         folder = self.root / "social/item"
         for name in ("export", "slides", "edit"):
             (folder / name).mkdir(parents=True, exist_ok=True)
@@ -146,7 +163,8 @@ exit 0""")
         record = "# Item\n\n## Progress\n\n- [-] 13 Cover: none\n"
         for name, heading in zip(CHANNELS, ("Instagram", "TikTok", "YouTube")):
             if name in channels:
-                record += (f"\n## {heading}\n\n- Status: approved\n- Schedule: {when}\n- Title: Item\n- Category: 22\n\n"
+                record += (f"\n## {heading}\n\n- Status: approved\n- Schedule: {when}\n- Title: Item\n- Category: 22\n"
+                           + ("- Alt text:\n" + "".join(f"  {n}. Slide {n}\n" for n, _ in enumerate(slides, 1)) if slides else "") + "\n"
                            "Caption:\n\n```\nHi\n```\n")
         (folder / "piece.md").write_text(record)
         return folder
@@ -403,6 +421,82 @@ exit 0""")
             self.assertEqual(done.returncode, 2)
             self.assertIn(message, done.stdout)
         self.assertEqual(len(self.buffer.created), 1)
+
+    def test_each_slide_goes_with_its_alternative_text(self):
+        folder = self.piece("instagram", slides=["01.jpg", "02.jpg", "03.jpg"])
+        record, written = folder / "piece.md", (folder / "piece.md").read_text()
+        self.env["TMPDIR"] = str(self.root)
+        listed = "- Alt text:\n  1. Slide 1\n  2. Slide 2\n  3. Slide 3\n"
+        self.assertIn(listed, written)
+
+        def run(alt, *args):
+            record.write_text(written.replace(listed, alt))
+            done = self.schedule(*(args or ("run", "item", "--yes")))
+            self.assertFalse(list(self.root.glob("schedule-*")))
+            return done
+
+        def alts():
+            return [a.get("metadata", {}).get("altText") for a in self.buffer.created[-1]["assets"]]
+
+        # One missing, or none, stops the piece before anything is sent.
+        for alt, count in (("", 0), ("- Alt text:\n  1. One\n  2. Two\n", 2), ("- Alt text: only one\n", 1), ("- Alt text:\n- Privacy: public\n", 0)):
+            done = run(alt)
+            self.assertEqual(done.returncode, 2, alt)
+            self.assertIn(f"{count} alternative texts for 3 slides", done.stdout)
+        self.assertEqual(self.buffer.created, [])
+        self.assertEqual(run(listed, "plan", "item").returncode, 0)
+
+        # In a list, numbered or not, with a text that goes on in the next line.
+        for alt in ("- Alt text:\n  1. One: «a, b»\n  2. Two\n     goes on\n  3. Three\n", "- Alt text:\n\n  - One: «a, b»\n  - Two goes on\n  - Three\n",
+                    "Alt text:\n\n- One: «a, b»\n- Two goes on\n- Three\n"):
+            done = run(alt)
+            self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+            self.assertEqual(alts(), ["One: «a, b»", "Two goes on", "Three"])
+        done = run("- Alt text: none\n")
+        self.assertEqual((done.returncode, alts()), (0, [None] * 3), done.stderr)
+
+        # Buffer has to give every one back. The test draft is deleted all the same, and the post of the real run is in the record.
+        self.buffer.loses = ["Slide 2"]
+        done = run(listed, "plan", "item", "--check")
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("did not keep the alternative text of image(s) 2", done.stdout)
+        self.assertEqual(self.buffer.deleted, [self.buffer.created[-1]["id"]])
+        done = run(listed)
+        self.assertEqual(done.returncode, 1)
+        self.assertIn(f"post edit {self.buffer.created[-1]['id']} --alt-text-file", done.stdout)
+        self.assertIn(f"- Buffer: {self.buffer.created[-1]['id']}", record.read_text())
+
+    def test_an_edit_keeps_the_alternative_texts(self):
+        tags = [{"handle": "someone", "x": 0.5, "y": 0.5}]
+        self.buffer.attached = [{"__typename": "ImageAsset", "id": "a1", "source": "https://media.example/1.jpg", "image": {"altText": "One", "userTags": tags}},
+                                {"__typename": "ImageAsset", "id": None, "source": "https://media.example/2.jpg", "image": {"altText": "Two", "userTags": None}}]
+        ids = iter(range(100))
+
+        def edit(*args):
+            post = f"p{next(ids)}"
+            self.buffer.status[post] = "scheduled"
+            return self.run_cli(BUFFER, "post", "edit", post, *args, "--yes")
+
+        for change in (("--at", "2030-01-02 12:00", "--tz", "UTC"), ("--text", "New")):
+            done = edit(*change)
+            self.assertEqual(done.returncode, 0, done.stderr)
+            self.assertEqual(self.buffer.kept, [{"image": {"id": "a1", "metadata": {"altText": "One", "userTags": tags}}},
+                                                {"image": {"url": "https://media.example/2.jpg", "metadata": {"altText": "Two"}}}])
+        texts = self.root / "alt.txt"
+        texts.write_text("Uno\nDos\n")
+        self.assertEqual(edit("--alt-text-file", texts).returncode, 0)
+        self.assertEqual([a["image"]["metadata"]["altText"] for a in self.buffer.kept], ["Uno", "Dos"])
+        edits = len(self.buffer.edited)
+        for args, message in ((("--alt-text", "One for both"), "1 alternative text(s) for 2 image(s)"), (("--alt-text",), "--alt-text needs a value"),
+                              (("--alt-text", "a", "--alt-text-file", texts), "give one of them")):
+            done = edit(*args)
+            self.assertEqual(done.returncode, 2)
+            self.assertIn(message, done.stderr)
+        self.assertEqual(len(self.buffer.edited), edits)
+        self.buffer.loses = ["Two"]
+        done = edit("--text", "New")
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("did not keep the alternative text of image(s) 2", done.stderr)
 
     def test_a_carousel_beside_a_video(self):
         folder = self.piece("instagram", slides=["01.jpg", "02.jpg"])

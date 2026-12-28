@@ -102,6 +102,20 @@ function section(text, heading) {
 }
 const yes = (v) => statusIs(v || '', 'yes') || /^true\b/i.test(v || '');
 const field = (body, name) => (new RegExp(`^- ${literal(label(name))}:[ \\t]*(.*)$`, 'mi').exec(body) || [])[1]?.trim() ?? null;
+// The alternative texts of the images, one per image and in their order: the list under "- Alt text:", numbered or not, or
+// what follows it on its line when there is a single image. A line of the list can go on, indented, on the next ones.
+function altTexts(body) {
+  const m = new RegExp(`^(- )?${literal(label('Alt text'))}:[ \\t]*(.*)$`, 'mi').exec(body); if (!m) return [];
+  if (m[2].trim()) return [m[2].trim()];
+  const texts = [];
+  for (const line of body.slice(m.index + m[0].length + 1).split('\n')) {
+    const item = /^(\s*)(\d+[.)]|[-*])\s+(.+)$/.exec(line);
+    if (item && (item[1] || !m[1] || /\d/.test(item[2]))) texts.push(item[3].trim());
+    else if (!item && texts.length && /^\s+\S/.test(line)) texts.push(`${texts.pop()} ${line.trim()}`);
+    else if (texts.length || line.trim()) break;
+  }
+  return texts;
+}
 function readChannel(text, key, pieceTz) {
   const s = section(text, CHANNELS[key].heading); if (!s) return null;
   const cap = new RegExp(literal(label('Caption')) + /:\s*\n```[^\n]*\n([\s\S]*?)\n```/.source, 'm').exec(s.body);
@@ -109,9 +123,9 @@ function readChannel(text, key, pieceTz) {
   let when = null, tz = pieceTz;
   // Whatever follows the time is its zone, whole: one that is not valid blocks the channel instead of leaving the piece's.
   if (sched) { const m = /^(\d{4}-\d{2}-\d{2}[ T]\d{1,2}:\d{2})(?!\d)\s*(.*)$/.exec(sched); if (m) { when = m[1]; tz = m[2].replace(/^\((.*)\)$/, '$1').trim() || pieceTz; } }
-  // "- Cover: none" and "- Caption: none": the user said this channel goes without one.
+  // "- Cover: none", "- Caption: none" and "- Alt text: none": the user said this channel goes without them.
   const without = (name) => statusIs(field(s.body, name) || '', 'none');
-  return { key, noCover: without('Cover'), noCaption: without('Caption'), body: s.body, status: field(s.body, 'Status') || '', schedule: sched, when, tz, title: field(s.body, 'Title'), privacy: field(s.body, 'Privacy'), category: field(s.body, 'Category'), file: field(s.body, 'File'), cover: field(s.body, 'Cover'), bufferId: (field(s.body, 'Buffer') || '').split(/\s/)[0] || null, link: field(s.body, 'Link'), ai: yes(field(s.body, 'AI')), caption: cap ? cap[1] : '' };
+  return { key, noCover: without('Cover'), noCaption: without('Caption'), noAlt: without('Alt text'), altTexts: altTexts(s.body), body: s.body, status: field(s.body, 'Status') || '', schedule: sched, when, tz, title: field(s.body, 'Title'), privacy: field(s.body, 'Privacy'), category: field(s.body, 'Category'), file: field(s.body, 'File'), cover: field(s.body, 'Cover'), bufferId: (field(s.body, 'Buffer') || '').split(/\s/)[0] || null, link: field(s.body, 'Link'), ai: yes(field(s.body, 'AI')), caption: cap ? cap[1] : '' };
 }
 function readPiece(dir) {
   const file = path.join(dir, RECORD); const text = fs.readFileSync(file, 'utf8');
@@ -315,11 +329,13 @@ function channelArgs(dir, f, ch, media, flags) {
   const capFile = path.join(os.tmpdir(), `schedule-${f.slug}-${ch.key}-${process.pid}.txt`);
   fs.writeFileSync(capFile, ch.caption);
   const files = media.images ? ['--files', media.images.join(','), '--type', 'post'] : ['--file', media.video, '--thumb-offset', '0'];
-  const args = ['post', 'create', '--channel', ch.key, ...files, '--text-file', capFile, ...(flags.now ? ['--mode', 'now'] : ['--at', ch.when, '--tz', ch.tz])];
+  const altFile = `${capFile}.alt`; const alt = media.images && !ch.noAlt;
+  if (alt) fs.writeFileSync(altFile, ch.altTexts.join('\n'));
+  const args = ['post', 'create', '--channel', ch.key, ...files, ...(alt ? ['--alt-text-file', altFile] : []), '--text-file', capFile, ...(flags.now ? ['--mode', 'now'] : ['--at', ch.when, '--tz', ch.tz])];
   if (ch.key === 'youtube') { if (ch.title) args.push('--title', ch.title); args.push('--privacy', (ch.privacy || 'public').toLowerCase()); if (ch.category) args.push('--category', ch.category.split(/\s/)[0]); }
   if (ch.key === 'instagram' && flags.type && !media.images) args.push('--type', flags.type);
   if (f.ai || ch.ai || flags.ai) args.push('--ai');
-  return { args, capFile };
+  return { args, texts: [capFile, altFile] };
 }
 
 function prepare(dir, flags) {
@@ -365,6 +381,8 @@ function prepare(dir, flags) {
     if (v) { const a = compressedAudioCheck(dir, v.file); if (a.problem) problems.push(a.problem); if (a.warning) warnings.push(a.warning); }
     if (images && story) problems.push(`--type story: a Story takes a video, not slides. Without --type, ${fileName('slides')}/ goes as a carousel post`);
     if (images && key !== 'instagram') problems.push('a carousel is only scheduled on Instagram');
+    if (images && ch.noAlt) warnings.push('no alternative text: whoever uses a screen reader will not know what the slides say');
+    else if (images && ch.altTexts.length !== images.length) problems.push(`${ch.altTexts.length} alternative texts for ${images.length} slides: write one per slide, in their order, in a list under "- ${label('Alt text')}:" of the ${CHANNELS[key].label} section (or "- ${label('Alt text')}: ${label('none')}" if the user said they go without it)`);
     let cover = null; let video = v?.file;
     if (v && CHANNELS[key].coverFrame && !story) {
       const c = ch.noCover ? null : findCover(dir, key, ch.cover);
@@ -404,9 +422,9 @@ async function cmdPlan(dir, flags, execute) {
       cv = made.get(k) || coverVideo(dir, f.slug, shared ? 'social' : it.key, it.video, it.cover);
       made.set(k, cv); it.video = cv.file;
     }
-    const { args, capFile } = channelArgs(dir, f, it.ch, { video: it.video, images: it.images }, flags);
+    const { args, texts } = channelArgs(dir, f, it.ch, { video: it.video, images: it.images }, flags);
     const mode = execute ? ['--yes'] : flags.check ? ['--check'] : [];
-    const r = bufferCli([...args, ...mode]); fs.rmSync(capFile, { force: true });
+    const r = bufferCli([...args, ...mode]); for (const x of texts) fs.rmSync(x, { force: true });
     const plan = r.objs.find(o => o.plan)?.plan; const created = r.objs.find(o => o.created); const check = r.objs.find(o => o.check);
     const res = { channel: it.key, schedule: flags.now ? 'now' : `${it.ch.when} (${it.ch.tz})`, ...(it.images ? { slides: `${it.images.length} in ${path.relative(ROOT, path.dirname(it.images[0]))}/` } : { video: path.relative(ROOT, it.video) }), cover: it.cover ? path.relative(ROOT, it.cover) : null, frame0: cv ? path.relative(ROOT, cv.frame0) : null, warnings: [...it.warnings, ...(plan?.warnings || [])], plan, ...(check ? { check: check.check, server: check.server?.schedulingType } : {}), ...(r.status !== 0 ? { error: r.stderr.split('\n').pop() } : {}) };
     if (execute && created) {

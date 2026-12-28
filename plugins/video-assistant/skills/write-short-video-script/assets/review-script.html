@@ -474,6 +474,7 @@ const isHook = text => String(text || "").toLowerCase().startsWith({{HOOK_LABEL}
 (() => {
   const t = (key, values = {}) => String(L[key] ?? key).replace(/\{(\w+)\}/g, (m, k) => (k in values ? values[k] : m));
   const live = location.protocol.startsWith("http");
+  const REPLY_LIMIT = 5000;   // ms: a server that does not answer shows as not saved, never "Saving…" forever
   const saveTop = document.getElementById("save-top");
   const saveDock = document.getElementById("save-dock");
   const secSave = document.getElementById("hook-sec-save");
@@ -564,10 +565,11 @@ const isHook = text => String(text || "").toLowerCase().startsWith({{HOOK_LABEL}
         method: "POST",
         cache: "no-store",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ clip: "hook", choice: id })
+        body: JSON.stringify({ clip: "hook", choice: id }),
+        signal: AbortSignal.timeout(REPLY_LIMIT)
       });
       let data = null;
-      try { data = await r.json(); } catch (_) {}
+      try { data = await r.json(); } catch (e) { if (e.name === "TimeoutError") throw e; }
       if (!(r.ok && data && data.ok === true && String(data.choice) === id)) reason = (data && data.error) || `HTTP ${r.status}`;
     } catch (_) {
       reason = t("no_server");
@@ -846,7 +848,7 @@ const isHook = text => String(text || "").toLowerCase().startsWith({{HOOK_LABEL}
 
   function restoreHook() {
     restoreFailed = false;
-    fetch("state", { cache: "no-store" })
+    fetch("state", { cache: "no-store", signal: AbortSignal.timeout(REPLY_LIMIT) })
       .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
       .then(state => {
         if (hookTouched) return;

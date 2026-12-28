@@ -108,7 +108,7 @@
   color: var(--ds-text-muted);
 }
 
-/* Player drawn with the page's tokens over a real <audio preload="none"> */
+/* Player drawn with the page's tokens over a real <audio>, which only plays a file already loaded whole */
 .sfx-player {
   display: flex;
   align-items: center;
@@ -317,6 +317,7 @@
   const cpBtn = document.getElementById("cp");
   const sections = [...document.querySelectorAll("section[data-clip]")];
   const live = location.protocol.startsWith("http");
+  const REPLY_LIMIT = 5000;   // ms: a server that does not answer shows as not saved, never "Saving…" forever
 
   const ICONS = {
     idle: '<span class="save-pill__dot"></span>',
@@ -410,10 +411,11 @@
         method: "POST",
         cache: "no-store",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ clip, choice })
+        body: JSON.stringify({ clip, choice }),
+        signal: AbortSignal.timeout(REPLY_LIMIT)
       });
       let data = null;
-      try { data = await r.json(); } catch (_) {}
+      try { data = await r.json(); } catch (e) { if (e.name === "TimeoutError") throw e; }
       if (!(r.ok && data && data.ok === true && data.choice === choice)) reason = (data && data.error) || `HTTP ${r.status}`;
     } catch (_) {
       reason = L.no_server;
@@ -470,7 +472,7 @@
   upd();
   function restoreChoices() {
     restoreFailed = false;
-    fetch("state", { cache: "no-store" })
+    fetch("state", { cache: "no-store", signal: AbortSignal.timeout(REPLY_LIMIT) })
       .then(r => {
         if (!r.ok) throw new Error(`HTTP ${r.status}`);
         return r.json();
@@ -526,6 +528,44 @@
 
   const audios = [...document.querySelectorAll(".sfx-player audio")];
 
+  // Each file is loaded whole before it plays, so it never starts late or stops halfway on a slow connection. The ones
+  // in view load by themselves, a few at a time to leave the saves a free connection; a tap loads its own at once
+  const LOADS = 3;
+  const loads = new Map();
+  const waiting = [];
+  let loading = 0;
+  let tapped = null;   // the last player tapped: the only one that plays when its file arrives
+
+  function loadWhole(audio) {
+    if (!loads.has(audio)) {
+      loads.set(audio, (async () => {
+        if (!live) { audio.src = audio.dataset.src; return; }   // opened as a file: it is already on this disk
+        const r = await fetch(audio.dataset.src);
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        audio.src = URL.createObjectURL(await r.blob());
+      })().catch(e => { loads.delete(audio); throw e; }));
+    }
+    return loads.get(audio);
+  }
+
+  function loadNext() {
+    while (loading < LOADS && waiting.length > 0) {
+      loading++;
+      loadWhole(waiting.shift()).catch(() => {}).finally(() => { loading--; loadNext(); });
+    }
+  }
+
+  if ("IntersectionObserver" in window) {
+    const near = new IntersectionObserver(entries => {
+      entries.filter(en => en.isIntersecting).forEach(en => {
+        near.unobserve(en.target);
+        waiting.push(en.target.querySelector("audio"));
+      });
+      loadNext();
+    }, { rootMargin: "200px 0px" });
+    document.querySelectorAll(".sfx-player").forEach(box => near.observe(box));
+  }
+
   document.querySelectorAll(".sfx-player").forEach(box => {
     const audio = box.querySelector("audio");
     const playBtn = box.querySelector(".sfx-btn--play");
@@ -547,26 +587,33 @@
     }
 
     const stopOthers = () => audios.forEach(a => { if (a !== audio && !a.paused) a.pause(); });
-    const failPlay = () => { box.classList.add("is-error"); durEl.textContent = L.play_error; };
+    const showError = text => { box.classList.add("is-error"); durEl.textContent = text; };
+
+    async function start(fromTheStart) {
+      box.classList.remove("is-error");
+      stopOthers();
+      tapped = audio;
+      if (!audio.src) {
+        durEl.textContent = L.loading;
+        try { await loadWhole(audio); } catch (_) { return showError(L.load_error); }
+        if (tapped !== audio) { durEl.textContent = L.tap_to_hear; return; }   // another one was tapped meanwhile
+      }
+      if (fromTheStart || audio.ended || (Number.isFinite(audio.duration) && audio.currentTime >= audio.duration - 0.02)) audio.currentTime = 0;
+      audio.play().catch(e => {
+        if (e.name === "NotAllowedError") durEl.textContent = L.tap_to_hear;   // the tap expired while it loaded
+        else if (!audio.error) showError(L.play_error);
+      });
+    }
 
     playBtn.addEventListener("click", e => {
       e.stopPropagation();
-      box.classList.remove("is-error");
-      if (audio.paused) {
-        stopOthers();
-        if (audio.ended || (Number.isFinite(audio.duration) && audio.currentTime >= audio.duration - 0.02)) audio.currentTime = 0;
-        audio.play().catch(failPlay);
-      } else {
-        audio.pause();
-      }
+      if (audio.paused) start(false);
+      else audio.pause();
     });
 
     replayBtn.addEventListener("click", e => {
       e.stopPropagation();
-      box.classList.remove("is-error");
-      stopOthers();
-      audio.currentTime = 0;
-      audio.play().catch(failPlay);
+      start(true);
     });
 
     bar.addEventListener("click", e => {

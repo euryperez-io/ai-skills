@@ -115,8 +115,11 @@ Caption:
   cover, from the piece folder: `` - File: `export/final.mp4` ``. The path goes
   in backticks when text follows it. They win over the search by name of "What
   it does", and one that does not exist blocks the channel.
-- `Caption:` is required too. The `Alt text:` of a carousel is not sent:
-  tell the user to paste it in the app.
+- `Caption:` is required too.
+- `- Alt text:` of a carousel is a list below it, one line per slide and in
+  their order (`  1. <what slide 1 shows>`). Each slide goes to Buffer with
+  its own; another number of lines than slides blocks the channel. When the
+  user said they go without it, `- Alt text: none`.
 - Without a cover or a caption, only when the user said so: for the whole
   piece, step 13 or 14 marked `[-]` in the progress of `piece.md`, in a line
   that names no channel; for one channel, `- Cover: none` or
