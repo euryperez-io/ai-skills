@@ -14,6 +14,8 @@ All notable changes to the video-assistant plugin. The format follows [Keep a Ch
 
 - A carousel is only scheduled with as many alternative texts as slides, or with `- Alt text: none`.
 - The sounds page loads each sound whole before it plays it.
+- A piece is approved whole, its images or video with its caption, date and AI label, when the workspace's review guide asks for it.
+- The small logo a brand guide asks for stays fixed from the first frame to the last, goes in the proposal and is checked on the render.
 
 ### Fixed
 

@@ -300,9 +300,9 @@ what is in neither place is pending.
 4. `schedule plan <piece> --check` and present in the chat, per channel:
    time with its zone (and the secondary zone if configured), file and
    duration (or the number of slides), full caption, YouTube title,
-   category and privacy, queue and warnings. For a video, open the control
-   frame so they see the cover. Several pieces at once go in one plan and
-   one authorization.
+   category and privacy, whether it goes out with the AI label, queue and
+   warnings. For a video, open the control frame so they see the cover.
+   Several pieces at once go in one plan and one authorization.
 5. Ask for authorization in the chat, right below that plan: it carries the
    full captions, and a structured question dialog can hide them. Without
    an explicit yes, nothing is scheduled.

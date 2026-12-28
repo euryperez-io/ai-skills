@@ -96,6 +96,7 @@ Delivery
 47. No double image in any change of screen: `scripts/check-screen-changes.py` exits with 0, and whatever `edit/overlaps.json` allows was asked for by the piece.
 48. Every sound, logo and color is this brand's, or of a brand the piece is about: `scripts/check-brand.py` exits with 0.
 49. A synthetic or cloned voice says the names of companies and products without a pause inside: `check-names.py` of `analyze-video` exits with 0.
+50. The small logo the brand guide asks for is on screen from the first frame to the last, in the same place and size, and covers nothing that has to be read (`references/visual-system/zones.md`).
 40. The final render is the approved review: `scripts/compare-renders.py`, which compares the length, the picture, its colors and the sound, says "Equal". If it does not, look at each stretch, fix what was not asked for and tell the user the rest.
 
 Visual video
@@ -156,7 +157,7 @@ A check that does not apply to a format is not run on it: every script below exi
 | 28 | Applies | Applies to `voice.wav`, without the image clauses | Not applicable |
 | 29 | Applies | Replaced by 32 | Replaced by 32 |
 | 32 to 36 | Not applicable | Apply | Apply |
-| 38 to 40, 47, 48 | Apply | Apply | Apply |
+| 38 to 40, 47, 48, 50 | Apply | Apply | Apply |
 | 49 | Not applicable | Applies, with a synthetic or cloned voice | Not applicable |
 | 41 | Not applicable | Not applicable | Applies |
 | 42 to 45 | Apply | Apply | Apply |
