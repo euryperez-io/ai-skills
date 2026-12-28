@@ -10,7 +10,7 @@ social/
   YYYY-MM-DD-slug/
     piece.md                    the record (format below)
     script.md                   the script, beat map and verifications (write-short-video-script)
-    hooks.md                    hook candidates and scores (recommend-video-hook)
+    hooks.md                    the table of hooks with their type (recommend-video-hook)
     research.md                 claims ledger and kitchen test log (../operations/research-policy.md); broad dossiers go in reports/
     source/
       recording/                camera takes as they came off the camera, plus their transcripts

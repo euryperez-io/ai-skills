@@ -95,7 +95,7 @@ Developers and other technical people, in general. What is known about the works
 
 ## Writing and testing
 
-- The first idea is seldom the best: guides ask for 5 hooks per Reel ([Leo Transforma, August 2026](https://www.leotransforma.co/blog/hooks-para-reels)), several per topic scored with a rubric (Kallaway), and tens of openings for ads ([Hormozi, summary of *$100M Leads*](https://www.devendavis.com/book-summaries/100m-leads)). It supports writing 10 candidates.
+- The first idea is seldom the best: guides ask for 5 hooks per Reel ([Leo Transforma, August 2026](https://www.leotransforma.co/blog/hooks-para-reels)), several per topic scored with a rubric (Kallaway), and tens of openings for ads ([Hormozi, summary of *$100M Leads*](https://www.devendavis.com/book-summaries/100m-leads)). It supports writing many more candidates than are shown.
 - Copy the structure, not the content: transcribe the first line of the most viewed videos of 3 to 5 creators of the niche, keep the structure and fill it with your own material.
 - Test one variable at a time, trial against trial. With few views the signal is weak.
 

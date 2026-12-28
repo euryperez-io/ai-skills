@@ -2,6 +2,14 @@
 
 All notable changes to the video-assistant plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.25.1] - 2026-12-28
+
+### Changed
+
+- Hooks are always shown in a table with the type of each one and one recommended, also on the script's review page and when another skill shows them. `recommend-video-hook` is the only one that says how, and it now covers the cover title of a carousel and the first line of a post.
+- It writes at least 20 candidates and shows the best five, instead of the ten it writes. Each one has to pass four gates: one concrete thing at stake, a question only the piece answers, understood in two seconds and a promise the piece keeps. Three new readers, who do not know which one is preferred, compare the best eight before the user sees any.
+- `hooks.md` holds that table. The review page still opens the numbered list and the earlier table.
+
 ## [1.24.0] - 2026-12-27
 
 ### Added
