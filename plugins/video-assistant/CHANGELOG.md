@@ -6,7 +6,7 @@ All notable changes to the video-assistant plugin. The format follows [Keep a Ch
 
 ### Added
 
-- `schedule cleanup` in `schedule-social-piece` deletes what a finished piece no longer needs: its tests and intermediates once it is out on every network, and its recordings, project and final video the hours later that `cleanup.materialAfterHours` says. It checks in Buffer that the piece went out and that no other file of the workspace uses what goes. Without `--yes` it only lists. The texts and the cover stay, and `- Keep: yes` in the record keeps everything.
+- `schedule cleanup` in `schedule-social-piece` deletes what a finished piece no longer needs: its tests and intermediates once it is out on every network, and its recordings, project and final video the hours later that `cleanup.materialAfterHours` says. It reads the records of every worktree, takes the hour of each network from Buffer and checks that no other file of the workspace uses what goes. `cleanup.folders` adds the folders where a workspace leaves loose files. Without `--yes` it only lists. The texts and the cover stay, and `- Keep: yes` in the record keeps everything.
 - `discarded (YYYY-MM-DD)` as the status of a channel.
 - One alternative text per image: `schedule-social-piece` sends the list under `- Alt text:` with the slides, and `buffer post create` and `post edit` take `--alt-text-file`.
 

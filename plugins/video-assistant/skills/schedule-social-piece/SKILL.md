@@ -225,35 +225,48 @@ Caption:
 
 A piece is finished when it is out on every network of its record, or
 discarded (`- Status: discarded (YYYY-MM-DD)`). `schedule cleanup` finds the
-finished ones and lists what goes, in two parts:
+finished ones in every worktree of the repository, also those whose record is
+not in this checkout yet, and lists what goes, in two parts:
 
 - **At once:** every `tests/` and `candidates/` folder, the media of
   `edit/analysis/` and `edit/takes/`, the renders and caches of the project,
   `cover-src/frames/` and the `*-buffer.mp4` copies.
 - **`cleanup.materialAfterHours` after the last network:** the recordings, the
   project, the finished video, the images of `cover-src/` and all that
-  `paths.workMedia` has of the piece. Without that setting, and in a discarded
-  piece, they stay until the user asks (`schedule cleanup <piece> --material`).
+  `paths.workMedia` and the folders of `cleanup.folders` have of the piece.
+  Without that setting, and in a discarded piece, they stay until the user asks
+  (`schedule cleanup <piece> --material`). The hours count from Buffer's own
+  time. A network that only the record tells counts from the end of its day.
 
-What stays: every file git has, the texts, the license receipts, the slides of
-a carousel and the cover, which is copied to `paths.workMedia` when no copy is
-there. `- Keep: yes` in the header of the record keeps the whole piece.
+`cleanup.folders` lists where the workspace leaves loose files, such as a folder
+of deliveries or a scratch one: `["deliveries", "~/scratch"]`. A relative one is
+looked for in every checkout. In each, only the folder named like the piece,
+with or without its date, is its own. Name them so, because the others are never
+touched.
+
+What stays: every file git has, the texts of the piece's folder, the license
+receipts, the slides of a carousel and the cover, which is copied to
+`paths.workMedia` when no copy is there. `- Keep: yes` in the header of the
+record, in any worktree, keeps the whole piece.
 
 The deletion is for good, so it stops at any doubt and says why in `note` or
 `waits`:
 
-- A network Buffer publishes is out only when Buffer says so. One published by
-  hand that Buffer does not show waits: open its link and repeat with
-  `schedule cleanup <piece> --by-record`. LinkedIn and the others are out when
-  the record has `published (YYYY-MM-DD)` and its link. If Buffer does not
-  answer, nothing is deleted.
+- A network not out yet, in the record of any worktree, stops the whole piece.
+- Instagram, TikTok and YouTube are out only when Buffer says so, which finds a
+  post by its id or by its caption. One published by hand that Buffer does not
+  show waits: open its link and repeat with `schedule cleanup <piece>
+  --by-record`. LinkedIn and the others are out when Buffer says so or, if it
+  has nothing pending there, when the record has `published (YYYY-MM-DD)` and
+  its link. If Buffer does not answer, nothing is deleted.
 - A file that the site, a piece still open or any other file of the workspace
   names or links to stays, under `in_use`. Text naming only the folder does not
   count; code does, and keeps everything in it.
 - The recordings and the project also wait when one of their files changed in
   those hours, and when no cover is found.
-- A piece whose `piece.md` is missing, or is only in another worktree, waits
-  until this checkout has it.
+- A folder of a piece without a `piece.md` in any worktree waits.
+- A git repository inside the folders of a piece stays, and so does a loose
+  folder whose name several pieces share.
 
 `--list` names every file, and `--in <repository>,…` also looks in another
 clone and its worktrees; those of this one are always looked at. With

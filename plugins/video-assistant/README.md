@@ -204,6 +204,7 @@ The environment variable named in a row, when it is set, wins over the key.
 | `schedule.youtubeCategory` | Unset | YouTube category id of the pieces that name none (`BUFFER_YOUTUBE_CATEGORY`) |
 | `cleanup.materialAfterHours` | Unset: only when the user asks | Hours after its last network when `schedule cleanup` counts a piece's recordings, project and final video as no longer needed |
 | `cleanup.since` | Unset | First day (`YYYY-MM-DD`) of the pieces `schedule cleanup` touches by itself; the ones finished before only by their name |
+| `cleanup.folders` | `[]` | Folders with loose files of the pieces, such as `["deliveries", "~/scratch"]`, relative to each checkout or absolute. In them, the folder named like a piece, with or without its date, goes with its material |
 
 ### flow
 

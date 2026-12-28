@@ -92,7 +92,7 @@ class FakeBuffer(BaseHTTPRequestHandler):
                                   "channelService": "instagram", "schedulingType": "automatic", "externalLink": "https://example.com/p",
                                   "dueAt": "2026-01-02T12:00:00Z", "sentAt": "2026-01-02T12:00:00Z", "assets": assets}}
         if "channels(" in query:
-            return 200, {"channels": [{"id": s, "name": f"my {s}", "service": s, "hasActiveMemberDevice": True} for s in CHANNELS]}
+            return 200, {"channels": [{"id": s, "name": f"my {s}", "service": s, "hasActiveMemberDevice": True} for s in buffer.services]}
         return 200, {"account": {"id": "a", "timezone": "UTC", "organizations": [{"id": "o", "name": "o"}]}}
 
 
@@ -118,7 +118,7 @@ class Publishing(unittest.TestCase):
         self.buffer.edited, self.buffer.ideas, self.buffer.sent = [], [], []
         self.buffer.refused_queues, self.buffer.creates_until_limit = 0, None
         self.buffer.uploads, self.buffer.upload_answer, self.buffer.attached = [], None, []
-        self.buffer.posts, self.buffer.missing = [], []
+        self.buffer.posts, self.buffer.missing, self.buffer.services = [], [], CHANNELS
         self.buffer.read, self.buffer.loses = {}, []
         threading.Thread(target=self.buffer.serve_forever, daemon=True).start()
         self.addCleanup(self.buffer.server_close)
@@ -1064,22 +1064,113 @@ exit 0""")
         for folder in (whole, touched, bare):
             self.assertIn("source/recording/take.mp4", self.left(folder))
 
-    def test_a_folder_without_its_record_here_is_said(self):
-        self.finished("2026-01-01-done", "instagram")
-        self.committed()
+    def worktree(self):
+        """Another checkout of the repository, with nothing of its own yet."""
         other = self.root.parent / f"{self.root.name}-other"
         self.addCleanup(shutil.rmtree, other, True)
         subprocess.run(["git", "worktree", "add", "-q", other], cwd=self.root, check=True, capture_output=True)
-        elsewhere = other / "social/2026-01-02-elsewhere"
-        elsewhere.mkdir()
-        (elsewhere / "piece.md").write_text("## Instagram\n\n- Status: published (2026-01-02)\n")
-        for name in ("2026-01-03-none/take.mp4", "shared/hit.wav"):
+        return other.resolve()
+
+    def test_the_records_of_every_checkout_count(self):
+        self.finished("2026-01-01-elsewhere", "instagram")
+        self.finished("2026-01-02-kept", "instagram")
+        self.finished("2026-01-03-pending", "instagram")
+        self.finished("2026-01-04-done-there", "instagram")
+        moved = [self.root / "social" / name for name in ("2026-01-01-elsewhere", "2026-01-04-done-there")]
+        self.committed()
+        other = self.worktree()
+        # One is only there; the others say something there that this checkout does not know yet.
+        shutil.copytree(moved[0], other / "social" / moved[0].name, dirs_exist_ok=True)
+        shutil.rmtree(moved[0])
+        kept, pending, done = (other / "social" / name / "piece.md" for name in ("2026-01-02-kept", "2026-01-03-pending", "2026-01-04-done-there"))
+        kept.write_text(kept.read_text().replace("- Time zone: UTC", "- Time zone: UTC\n- Keep: yes"))
+        pending.write_text(pending.read_text() + "\n## TikTok\n\n- Status: approved\n")
+        here = moved[1] / "piece.md"
+        done.write_text(done.read_text() + "\n## LinkedIn\n\n- Status: published (2026-01-05).\n- Link: https://example.com/in\n")
+        here.write_text(here.read_text() + "\n## LinkedIn\n\n- Status: approved\n")
+        for name in ("2026-01-05-none/take.mp4", "shared/hit.wav"):
             (self.root / "media-work" / name).parent.mkdir(parents=True)
             (self.root / "media-work" / name).write_text(name)
+
         rows, _ = self.cleanup("--yes")
-        self.assertEqual({k: r["state"] for k, r in rows.items()}, {"2026-01-01-done": "cleaned", "2026-01-02-elsewhere": "waiting", "2026-01-03-none": "waiting"})
-        self.assertIn(f"only in {other}", rows["2026-01-02-elsewhere"]["note"])
-        self.assertEqual(self.left(self.root / "media-work/2026-01-03-none"), {"take.mp4"})
+        self.assertEqual({k[11:]: r["state"] for k, r in rows.items()}, {
+            "elsewhere": "cleaned", "kept": "kept", "pending": "waiting", "done-there": "cleaned", "none": "waiting"})
+        self.assertEqual(rows["2026-01-01-elsewhere"]["record"], str(other / "social/2026-01-01-elsewhere"))
+        self.assertEqual(self.left(other / "social/2026-01-01-elsewhere"), {"piece.md", "script.md", "edit/proposal.md", "edit/analysis/words.json", "edit/candidates/hit.license.json", "cover-instagram.png"})
+        self.assertIn(str(kept), rows["2026-01-02-kept"]["note"])
+        self.assertEqual(rows["2026-01-03-pending"]["note"], f"tiktok: approved ({pending})")
+        self.assertIn("edit/tests/frame.png", self.left(self.root / "social/2026-01-03-pending"))
+        self.assertEqual(self.left(self.root / "media-work/2026-01-05-none"), {"take.mp4"})
+        self.assertNotEqual(self.schedule("cleanup", "2026-01-09-missing").returncode, 0)
+
+    def test_the_hours_count_from_the_hour_of_buffer(self):
+        self.buffer.services = (*CHANNELS, "linkedin")
+        now = datetime.now(timezone.utc)
+        day = f"{now - timedelta(hours=40):%Y-%m-%d}"
+        network = f"\n## LinkedIn\n\n- Status: published ({day}).\n- Link: https://example.com/in\n\nCaption:\n```\n%s\n```\n"
+        # Without an id, its caption finds the post, and its hour is Buffer's.
+        for name, caption in (("2026-01-01-by-buffer", "The post of LinkedIn"), ("2026-01-02-by-day", "Published by hand"), ("2026-01-03-queued", "Still in the queue")):
+            record = self.finished(name, "instagram", hours=90) / "piece.md"
+            record.write_text(record.read_text().replace("Time zone: UTC", "Time zone: Pacific/Honolulu") + network % caption)
+        for name, status, caption, hours in (("a", "sent", "The post of LinkedIn", 40), ("b", "scheduled", "Still in the queue", -9)):
+            when = f"{now - timedelta(hours=hours):%Y-%m-%dT%H:%M:%SZ}"
+            self.buffer.posts.append({"id": name, "status": status, "channelService": "linkedin", "schedulingType": "automatic", "text": caption, "dueAt": when,
+                                      "sentAt": when if status == "sent" else None, "externalLink": None, "assets": []})
+        self.committed()
+        rows, _ = self.cleanup("--yes")
+        said = lambda when: f"from {when - timedelta(hours=10):%Y-%m-%d %H:%M}"  # Honolulu's clock
+        self.assertEqual(rows["2026-01-01-by-buffer"]["material"]["waits"], said(now + timedelta(hours=8)))
+        # The record only has the day: it counts until it ends where the piece is published.
+        self.assertEqual(rows["2026-01-02-by-day"]["material"]["waits"], f"from {datetime.fromisoformat(day) + timedelta(days=2):%Y-%m-%d} 23:59")
+        self.assertIn("scheduled in Buffer", rows["2026-01-03-queued"]["note"])
+        self.assertIn("edit/tests/frame.png", self.left(self.root / "social/2026-01-03-queued"))
+
+    def test_the_loose_folders_of_the_repository(self):
+        folder = "2026-01-01-bread"
+        outside = self.root.parent / f"{self.root.name}-scratch"
+        self.addCleanup(shutil.rmtree, outside, True)
+        self.finished(folder, "instagram", folders=["deliveries", str(outside)])
+        self.finished("2026-01-02-twice", "instagram", folders=["deliveries", str(outside)])
+        (self.root / "social/2026-01-03-twice").mkdir()
+        (self.root / "site").mkdir()
+        (self.root / "site/page.html").write_text(f'<img src="/{outside.name}/bread/site.png"><a href="deliveries/bread-old/x.png">')
+        self.committed()
+        other = self.worktree()
+        loose = {self.root / "deliveries": ("bread/sheet.png", "bread/notes.txt", "crust/sheet.png", "loose.png"), other / "deliveries": ("bread/sheet.png",),
+                 outside: (f"{folder}/take.mp4", "bread/site.png", "bread/take.mp4", "bread/clone/.git/HEAD", "bread/clone/only-here.py", "twice/a.mp4", "bread-old/a.mp4")}
+        for where, names in loose.items():
+            for name in names:
+                (where / name).parent.mkdir(parents=True, exist_ok=True)
+                (where / name).write_text(name)
+                os.utime(where / name, (0, 0))
+
+        rows, _ = self.cleanup("--yes")
+        self.assertEqual(self.left(self.root / "deliveries"), {"crust/sheet.png", "loose.png"})
+        self.assertFalse((self.root / "deliveries/bread").exists())
+        self.assertEqual(self.left(other / "deliveries"), set())
+        self.assertEqual(self.left(outside), {"bread/site.png", "bread/clone/.git/HEAD", "bread/clone/only-here.py", "twice/a.mp4", "bread-old/a.mp4"})
+        self.assertEqual(rows[folder]["in_use"], {"site/page.html": 1, f"{outside.resolve() / 'bread/clone'} is a git repository": 2})
+        self.assertIn(f"{outside.resolve() / 'twice'} may be of 2026-01-02-twice or 2026-01-03-twice", rows["2026-01-02-twice"]["in_use"])
+
+        # Never the folder of the pieces themselves, however it is written.
+        self.finished("2026-01-04-next", "instagram", folders=["./social"])
+        whole = self.left(self.root / "social")
+        done = self.schedule("cleanup", "--yes")
+        self.assertIn("folders outside social/", done.stderr)
+        self.assertEqual((done.returncode, self.left(self.root / "social")), (1, whole))
+
+    def test_what_git_ignores_also_uses_the_files(self):
+        folder = "2026-01-01-used"
+        used = self.finished(folder, "instagram", files=("source/broll/project.png", "source/broll/linked.png"))
+        project = self.root / "social/2026-01-02-open/edit/project/index.html"
+        project.parent.mkdir(parents=True)
+        project.write_text(f'<img src="../../../{folder}/source/broll/project.png"><img src="../../../{folder}-two/a.png">')
+        (self.root / "site").mkdir()
+        os.symlink(f"../social/{folder}/source/broll/linked.png", self.root / "site/photo")
+        self.committed()
+        rows, _ = self.cleanup("--yes")
+        self.assertEqual({f for f in self.left(used) if f.startswith("source")}, {"source/broll/project.png", "source/broll/linked.png"})
+        self.assertEqual(sum(rows[folder]["in_use"].values()), 2)
 
     def test_the_cleanup_deletes_nothing_without_buffer(self):
         folder = self.finished("2026-01-01-done", "instagram")
