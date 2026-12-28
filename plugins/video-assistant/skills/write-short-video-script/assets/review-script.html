@@ -107,7 +107,7 @@
 
 .round-note strong { color: var(--ds-text-strong); }
 
-/* The hooks in a table: on a phone, the number, the hook with the question it leaves, and its type */
+/* The hooks in a table: on a phone, the number, the hook with what they get, and its type */
 .hook-table {
   width: 100%;
   border-collapse: collapse;
@@ -600,6 +600,7 @@ const isHook = text => String(text || "").toLowerCase().startsWith({{HOOK_LABEL}
 
     const props = [];
     if (h.template) props.push([t("template"), `<span class="pv-prop__strong">${esc(h.template)}</span>`]);
+    if (h.gets) props.push([t("gets"), esc(h.gets)]);
     if (h.question) props.push([t("question"), esc(h.question)]);
     if (h.score) props.push([t("score"), `<span class="pv-prop__mono">${esc(h.score)}/16</span>`]);
     if (h.lever) props.push([t("lever"), `<span class="pv-prop__strong">${esc(h.lever)}</span>`]);
@@ -666,9 +667,9 @@ const isHook = text => String(text || "").toLowerCase().startsWith({{HOOK_LABEL}
       return;
     }
 
-    // The last column says why the person stays: the question the hook leaves or, in older files, its lever
-    const asks = h => h.question || h.lever || "";
-    const asksName = t(list.some(h => h.question) || !list.some(h => h.lever) ? "question" : "lever");
+    // The last column says why the person stays: what they get or, in older files, the question the hook leaves or its lever
+    const asks = h => h.gets || h.question || h.lever || "";
+    const asksName = t(["gets", "question", "lever"].find(k => list.some(h => h[k])) || "gets");
     grid.innerHTML =
       `<table class="hook-table"><thead><tr><th>#</th><th>${esc(t("hook"))}</th><th>${esc(t("template"))}</th>` +
       `<th class="is-wide">${esc(t("frame0"))}</th><th class="is-wide">${esc(asksName)}</th></tr></thead><tbody>` +

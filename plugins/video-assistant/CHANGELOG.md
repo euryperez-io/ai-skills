@@ -2,6 +2,24 @@
 
 All notable changes to the video-assistant plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.27.0] - 2026-12-28
+
+### Added
+
+- The hook references of a workspace have a table of what the user approved and rejected, with their words. `recommend-video-hook` reads it before writing anything, in the version of the remote's default branch, says in the delivery which version it read, and adds a row with every choice, approval, change or rejection in the same turn.
+- A hook the user wrote goes in the table as it is, whatever its type: no gate or score takes it out.
+- `commands.sources` in `video-assistant.json`: a command of the workspace that prints the rules a piece is written with, as they are now. `recommend-video-hook` and `write-short-video-script` run it before writing.
+- With a voice, no graphic delays or covers the first word of the video.
+
+### Changed
+
+- By default a hook, a title, a cover headline and the first line of a caption are a plain promise: they say what the person who watches gets, with a result verb and the concrete thing, and the support line says how or with what. "The plain promise" in `PROCESS.md` is the only definition; every skill links to it.
+- "Stop…" is a plain promise when it names a concrete problem the person recognizes and the support line says what they take away. It is not with a metaphor, a riddle, blame, or a support that promises nothing.
+- Any other hook built on a problem, a mistake, a contrast, a question or curiosity is offered only when the workspace or the user asks for it, and is never the recommended one. No gate, score or reader takes out a plain promise for saying its whole answer.
+- The options of the table change the result they promise, not the mold. Its last column is now `What they get` instead of `The question it leaves`; the review page opens both.
+- The rubric scores "Result" and "How or with what" instead of "Contrast or tension" and "Open unknown", still out of 16.
+- Readers who do not know the piece can only say that something is not understood: they no longer take hooks out, order them or change one the user approved.
+
 ## [1.26.0] - 2026-12-28
 
 ### Added

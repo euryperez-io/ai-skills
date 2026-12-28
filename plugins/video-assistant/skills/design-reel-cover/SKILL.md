@@ -78,7 +78,7 @@ These are Instagram's figures. When the piece goes to another network, work out 
 **Text**
 - Headline of 4 to 6 words in total, counting kicker and headline (a kicker takes 1 to 3 of them, and goes in only when it adds a fact the headline does not say: a day, a place, a figure). This is a recommendation, not a measured figure: in the 120 px tile, more words stop being readable, and a cover with no text leaves the tile without a promise.
 - A single idea, in the case (uppercase or sentence case) that `visual-identity.md` sets for headlines.
-- The text says the idea, the problem or what is gained; it does not repeat the caption or the first line of the video. With the direct approach ("The approach of the script" in the plugin's `PROCESS.md`, the default) it does not hide what the video is about.
+- The text is [the plain promise](../../PROCESS.md#the-plain-promise) with the direct approach, the default; it does not repeat the caption or the first line of the video.
 - Promise only what the video delivers. A misleading cover punishes retention, and retention does push reach.
 
 **By piece type**
