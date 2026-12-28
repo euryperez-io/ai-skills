@@ -68,6 +68,7 @@ LABELS = {
     "pause": "Pause",
     "replay": "Play {file} again",
     "tap_to_hear": "Tap to hear",
+    "loading": "Loading…",
     "play_error": "Could not play",
     "load_error": "Could not load",
     "copy": "Copy choice",
@@ -168,7 +169,7 @@ def over_voice(track):
 
 
 def player(a, label):
-    return (f'<div class="sfx-player"><audio src="{html.escape(quote(a, safe="/-_.~"))}" preload="none"></audio>'
+    return (f'<div class="sfx-player"><audio data-src="{html.escape(quote(a, safe="/-_.~"))}"></audio>'
             f'<button type="button" class="sfx-btn sfx-btn--play" aria-label="{fill("play", file=label)}">{PLAY}</button>'
             f'<div class="sfx-track"><div class="sfx-bar" role="presentation"><div class="sfx-fill"></div></div>'
             f'<div class="sfx-meta"><span class="sfx-cur">0.0 s</span><span class="sfx-dur">{esc["tap_to_hear"]}</span></div></div>'

@@ -1,6 +1,6 @@
 ---
 name: schedule-social-piece
-description: Schedule in Buffer an already approved piece from `social/<YYYY-MM-DD-slug>/` at the time set in its piece record (`piece.md`) and in the time zone configured for it, and keep the record up to date when Buffer publishes. A video goes to Instagram, TikTok and YouTube Shorts with the cover stuck on as the first frames; a carousel (the approved slides in `slides/`) goes to Instagram as JPEG. Use it when the user asks to schedule a piece, book a Reel or a carousel for a given day and time, upload it to TikTok and Shorts, put it on the calendar, check what already went out or what is still pending or update the piece records with what was published. Runs on the `buffer` CLI of the `buffer-api` skill, installed beside it. Does not write captions or titles and does not design covers.
+description: Schedule in Buffer an already approved piece from `social/<YYYY-MM-DD-slug>/` at the time set in its piece record (`piece.md`) and in the time zone configured for it, and keep the record up to date when Buffer publishes. A video goes to Instagram, TikTok and YouTube Shorts with the cover stuck on as the first frames; a carousel (the approved slides in `slides/`) goes to Instagram as JPEG. Use it when the user asks to schedule a piece, book a Reel or a carousel for a given day and time, upload it to TikTok and Shorts, put it on the calendar, check what already went out or what is still pending, update the piece records with what was published or delete the files a finished piece no longer needs. Runs on the `buffer` CLI of the `buffer-api` skill, installed beside it. Does not write captions or titles and does not design covers.
 ---
 
 # Schedule social piece
@@ -70,6 +70,7 @@ schedule run 2026-11-02-example-piece --yes       # schedules and records in pie
 schedule sync --write                              # marks published with link, records errors and cleans up the media
 schedule sync 2026-11-02-example-piece --write     # the same for one piece: it touches no other piece's media
 schedule review                                    # where each channel of every piece really is (only reads)
+schedule cleanup                                   # what the finished pieces no longer need, with its size; --yes deletes it
 ```
 
 `--channels instagram,tiktok` limits the channels (one written twice counts
@@ -115,8 +116,14 @@ Caption:
   cover, from the piece folder: `` - File: `export/final.mp4` ``. The path goes
   in backticks when text follows it. They win over the search by name of "What
   it does", and one that does not exist blocks the channel.
-- `Caption:` is required too. The `Alt text:` of a carousel is not sent:
-  tell the user to paste it in the app.
+- `Caption:` is required too.
+- `- Alt text:` of a carousel is a list below it, one line per slide and in
+  their order (`  1. <what slide 1 shows>`). Each slide goes to Buffer with
+  its own; another number of lines than slides blocks the channel. When the
+  user said they go without it, `- Alt text: none`.
+- `- Status: discarded (YYYY-MM-DD)` in a channel the piece will not go to,
+  and `- Keep: yes` in the record's header when the user wants every file kept
+  ("Clean up a finished piece").
 - Without a cover or a caption, only when the user said so: for the whole
   piece, step 13 or 14 marked `[-]` in the progress of `piece.md`, in a line
   that names no channel; for one channel, `- Cover: none` or
@@ -214,6 +221,80 @@ Caption:
    days ago that lack `- Metrics:` or `- Decision:` (`results due`). It exits
    with 1 when a record is behind.
 
+## Clean up a finished piece
+
+A piece is finished when it is out on every network of its record, or
+discarded (`- Status: discarded (YYYY-MM-DD)`). `schedule cleanup` finds the
+finished ones in every worktree of the repository, also those whose record is
+not in this checkout yet, and lists what goes, in two parts:
+
+- **At once:** every `tests/` and `candidates/` folder, the media of
+  `edit/analysis/` and `edit/takes/`, the renders and caches of the project,
+  `cover-src/frames/` and the `*-buffer.mp4` copies.
+- **`cleanup.materialAfterHours` after the last network:** the recordings, the
+  project, the finished video, the images of `cover-src/` and all that
+  `paths.workMedia` and the folders of `cleanup.folders` have of the piece.
+  Without that setting, and in a discarded piece, they stay until the user asks
+  (`schedule cleanup <piece> --material`). The hours count from Buffer's own
+  time. A network that only the record tells counts from the end of its day.
+
+`cleanup.folders` lists where the workspace leaves loose files, such as a folder
+of deliveries or a scratch one: `["deliveries", "~/scratch"]`. A relative one is
+looked for in every checkout. In each, only the folder named like the piece,
+with or without its date, is its own. Name them so, because the others are never
+touched.
+
+What stays: every file git has, the texts of the piece's folder, the license
+receipts, the cover and the approved images, PDFs included. An image is approved
+when the record names it or when it is directly in `slides/`, `export/` or the
+piece's folder, whatever its name, so variants and comparisons go in a `tests/`
+folder. One called like a cover stays in `edit/` and `cover-src/` too. The top
+of a loose folder says nothing: there the record has to name it. The ones that
+git does not have are copied to `paths.workMedia` when they are not there.
+`- Keep: yes` in the header of the record, in any worktree, keeps the whole
+piece.
+
+The deletion is for good, so it stops at any doubt and says why in `note` or
+`waits`:
+
+- A network not out yet, in the record of any worktree, stops the whole piece.
+  So does a section that cannot be read as one network, which counts as not
+  published: several networks in one heading ("TikTok and LinkedIn"), one that
+  is not known, the same one twice or any other section with its own
+  `- Status:`. Give each network its section, or list in `cleanup.ignoreSections`
+  the headings that are none, such as `["DM campaign"]`.
+- A network discarded in one copy of the record and not in another waits until
+  they say the same.
+- Instagram, TikTok and YouTube are out only when Buffer says so, which finds a
+  post by its id or by its caption. One published by hand that Buffer does not
+  show waits: open its link and repeat with `schedule cleanup <piece>
+  --by-record`. LinkedIn and the others are out when Buffer says so or, if it
+  has nothing pending there, when the record has `published (YYYY-MM-DD)` and
+  its link. If Buffer does not answer, nothing is deleted.
+- A file that the site, a piece still open or any other file of the workspace
+  names or links to stays, under `in_use`. Text naming only the folder does not
+  count; code does, and keeps everything in it.
+- The recordings and the project also wait when one of their files changed in
+  those hours, and when no cover is found, in git or out of it. The slides of a
+  carousel are enough when `export/` has no video.
+- A folder of a piece without a `piece.md` in any worktree waits. A worktree that
+  cannot be read stops the whole cleanup.
+- A git repository inside the folders of a piece stays, and so does a loose
+  folder whose name several pieces share.
+
+The list also names what the cleanup leaves aside: `not touched`, finished before
+`cleanup.since`, and `not seen`, a worktree whose folder is gone or a folder of
+`paths.workMedia` or `cleanup.folders` not named like a piece. In a piece,
+`not_copied` has the images whose name in `paths.workMedia` is another version.
+
+`--list` names every file that goes and every image that stays, and
+`--in <repository>,…` also looks in another clone and its worktrees; those of
+this one are always looked at. With `cleanup.since`, the pieces finished before
+that day are only touched by their name. Run without a piece it can go on a
+schedule, once a day, with `--yes`: it also deletes the levels of closed reviews
+(`stream_levels.py clean` of `edit-short-video`, when it is installed). Show the
+user the list before the first run that deletes.
+
 ## Before counting a piece as pending
 
 In a calendar, a plan of the week or an answer about what is left to publish,
@@ -253,14 +334,16 @@ what is in neither place is pending.
 4. `schedule plan <piece> --check` and present in the chat, per channel:
    time with its zone (and the secondary zone if configured), file and
    duration (or the number of slides), full caption, YouTube title,
-   category and privacy, queue and warnings. For a video, open the control
-   frame so they see the cover. Several pieces at once go in one plan and
-   one authorization.
+   category and privacy, whether it goes out with the AI label, queue and
+   warnings. For a video, open the control frame so they see the cover.
+   Several pieces at once go in one plan and one authorization.
 5. Ask for authorization in the chat, right below that plan: it carries the
    full captions, and a structured question dialog can hide them. Without
    an explicit yes, nothing is scheduled.
 6. `schedule run <piece> --yes` and verify with `buffer queue`.
-7. After the scheduled time, `schedule sync --write` and check the link.
+7. After the scheduled time, `schedule sync --write` and check the link. Once
+   it is out everywhere, `schedule cleanup <piece>` and, with the list seen,
+   `--yes` ("Clean up a finished piece").
    Seven days later comes step 16 of the process.
    After a YouTube time, also look for an `error` (see "Limits"). Check
    that `social/index.md` has the row with the channels the piece went to.

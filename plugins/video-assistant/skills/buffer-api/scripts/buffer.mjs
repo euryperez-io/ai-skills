@@ -78,7 +78,7 @@ const rel = (p) => path.relative(WORKSPACE, p);
 // ---------- arguments ----------
 // On-off flags: present or absent. A written value is obeyed ("--yes=false" and "--yes false" leave it out) and any
 // other one stops the command, because several of these publish or delete.
-const SWITCHES = new Set(['yes', 'check', 'now', 'force', 'write', 'draft', 'notify', 'ai', 'no-feed', 'made-for-kids', 'help']);
+const SWITCHES = new Set(['yes', 'check', 'now', 'force', 'write', 'draft', 'notify', 'ai', 'no-feed', 'made-for-kids', 'material', 'by-record', 'list', 'help']);
 const ON = /^(true|yes|on|1)$/i; const OFF = /^(false|no|off|0)$/i;
 export function parseArgs(argv) {
   const pos = []; const flags = {};
@@ -412,6 +412,9 @@ export async function buildPost(flags) {
   const probes = media.filter(m => m.file && isVideo(m)).map(m => ({ file: rel(m.file), ...ffprobe(m.file) }));
   const thumbOffset = flags['thumb-offset'] !== undefined ? Number(flags['thumb-offset']) : (media.some(isVideo) ? 0 : undefined);
 
+  const images = media.filter(m => !isVideo(m)).length; const altTexts = altTextsOf(flags, images, problems);
+  if (images && !altTexts) warnings.push('the images go without alternative text (--alt-text or --alt-text-file)');
+
   // Type per channel
   let type = flags.type;
   if (svc === 'instagram') {
@@ -471,12 +474,35 @@ export async function buildPost(flags) {
   if (flags['first-comment'] && svc === 'instagram') warnings.push('the first comment depends on the Buffer plan: Buffer may reject it');
 
   const input = { channelId: ch.id, mode, schedulingType, text, assets: [], ...(dueAt ? { dueAt: dueAt.toISOString() } : {}), ...(Object.keys(metadata).length ? { metadata } : {}), ...(flags.ai ? { aiAssisted: true } : {}), ...(flags.draft ? { saveToDraft: true } : {}) };
-  return { channel: ch, svc, input, media, thumbOffset, probes, problems, warnings, queue, daily, tz, dueAt };
+  return { channel: ch, svc, input, media, altTexts, thumbOffset, probes, problems, warnings, queue, daily, tz, dueAt };
 }
-function assetsFor(media, urls, thumbOffset, title, altText) {
+// The alternative texts given for these images, one each and in their order: --alt-text for a single image, or
+// --alt-text-file with a line per image. null when none is given.
+function altTextsOf(flags, images, problems) {
+  const given = ['alt-text', 'alt-text-file'].filter(k => flags[k] !== undefined); if (!given.length) return null;
+  if (given.length > 1) { problems.push('--alt-text and --alt-text-file together: give one of them'); return null; }
+  const value = flags[given[0]]; if (value === true) { problems.push(`--${given[0]} needs a value`); return null; }
+  const texts = (given[0] === 'alt-text' ? [value] : fs.readFileSync(path.resolve(value), 'utf8').trimEnd().split('\n')).map(plain);
+  if (texts.length !== images) problems.push(`${texts.length} alternative text(s) for ${images} image(s): --alt-text-file takes one line per image, in their order`);
+  else texts.forEach((s, i) => { if (!s) problems.push(`the alternative text of image ${i + 1} is empty`); });
+  return texts;
+}
+function assetsFor(media, urls, thumbOffset, title, altTexts) {
+  const alt = [...(altTexts || [])];
   return media.map((m, i) => VIDEO_EXT.includes(m.ext)
     ? { video: { ...assetRef(urls[i]), metadata: { ...(thumbOffset !== undefined ? { thumbnailOffset: thumbOffset } : {}), ...(title ? { title } : {}) } } }
-    : { image: { ...assetRef(urls[i]), ...(altText ? { metadata: { altText } } : {}) } });
+    : { image: { ...assetRef(urls[i]), ...imageMetadata(alt.shift()) } });
+}
+// Buffer requires altText in the metadata of an image; without it and without tags, no metadata is sent.
+const imageMetadata = (altText, userTags) => altText || userTags?.length ? { metadata: { altText: altText || '', ...(userTags?.length ? { userTags } : {}) } } : {};
+// What was sent has to come back from Buffer: an image that lost its alternative text would go out without it.
+const ALT_FIELDS = 'assets{__typename ... on ImageAsset{image{altText}}}';
+const plain = (s) => String(s || '').replace(/\s+/g, ' ').trim();
+function failOnLostAlt(sent, post, id) {
+  const wanted = sent.filter(a => a.image).map(a => plain(a.image.metadata?.altText));
+  const kept = (post?.assets || []).filter(a => a.__typename === 'ImageAsset').map(a => plain(a.image?.altText));
+  const lost = wanted.flatMap((s, i) => s && kept[i] !== s ? [i + 1] : []);
+  if (lost.length) fail(`Buffer did not keep the alternative text of image(s) ${lost.join(', ')}${id ? `: send them again with post edit ${id} --alt-text-file <file> --yes` : ''}`, 1);
 }
 function planSummary(b, flags) {
   return {
@@ -485,6 +511,7 @@ function planSummary(b, flags) {
     time: b.dueAt ? { local: `${fmtLocal(b.dueAt, b.tz)} (${b.tz})`, utc: b.dueAt.toISOString(), ...(SECONDARY_TZ ? { secondary: `${fmtLocal(b.dueAt, SECONDARY_TZ)} (${SECONDARY_TZ})` } : {}) } : null,
     type: b.input.metadata?.instagram?.type || (b.svc === 'youtube' ? 'short' : null),
     media: b.media.map(m => m.file ? rel(m.file) : m.url), video: b.probes,
+    ...(b.altTexts ? { alt_texts: b.altTexts } : {}),
     cover: b.thumbOffset !== undefined ? `frame at ${b.thumbOffset} ms` : null,
     title: b.input.metadata?.youtube?.title || b.input.metadata?.tiktok?.title || null,
     ...(b.svc === 'youtube' ? { category: b.input.metadata?.youtube?.categoryId || null, privacy: b.input.metadata?.youtube?.privacy } : {}),
@@ -528,25 +555,27 @@ async function cmdPostCreate(flags) {
     // Real validation: draft + read + delete. Publishes nothing.
     // The uploaded media stays registered without a post: the real run reuses it, and media cleanup deletes it after
     // 24 h if nothing used it.
-    const urls = await uploadAll(b.media);
-    const post = await createPost({ ...b.input, saveToDraft: true, assets: assetsFor(b.media, urls, b.thumbOffset, null, flags['alt-text']) });
-    const back = await getPost(post.id); await deletePost(post.id);
+    const urls = await uploadAll(b.media); const assets = assetsFor(b.media, urls, b.thumbOffset, null, b.altTexts);
+    const post = await createPost({ ...b.input, saveToDraft: true, assets });
+    const back = await getPost(post.id, ALT_FIELDS); await deletePost(post.id);
+    failOnLostAlt(assets, back);
     out({ check: 'ok', server: { status: back.status, schedulingType: back.schedulingType, assets: back.assets }, cleanup: 'test draft deleted; the uploaded media stays registered for the real run (media cleanup deletes it after 24 h if unused)' });
     if (back.schedulingType !== b.input.schedulingType) log(`warning: Buffer switched publishing to "${back.schedulingType}"`);
     return;
   }
   if (!flags.yes) { log('rehearsal: nothing was sent. --check validates on the server with a temporary draft; --yes executes'); return; }
-  const urls = await uploadAll(b.media);
+  const urls = await uploadAll(b.media); const assets = assetsFor(b.media, urls, b.thumbOffset, null, b.altTexts);
   let post;
-  try { post = await createPost({ ...b.input, assets: assetsFor(b.media, urls, b.thumbOffset, null, flags['alt-text']) }); }
+  try { post = await createPost({ ...b.input, assets }); }
   catch (e) { for (const [i, m] of b.media.entries()) if (m.file && !urls[i].startsWith('buffer:') && !blobPosts(registry().blobs.find(x => x.url === urls[i]) || {}).length) blobDel(urls[i]); throw e; }
   for (const [i, m] of b.media.entries()) if (m.file) linkBlob(urls[i], post.id);
   if (post.schedulingType && post.schedulingType !== b.input.schedulingType) log(`warning: Buffer switched publishing to "${post.schedulingType}": it will need the mobile app`);
   out({ created: true, id: post.id, status: post.status, schedulingType: post.schedulingType, dueAt: post.dueAt, local: fmtLocal(post.dueAt, b.tz), media: urls });
+  if (b.altTexts) failOnLostAlt(assets, await getPost(post.id, ALT_FIELDS), post.id);
 }
 
 // editPost replaces the whole post: text, assets and channel metadata must be sent again even when only the time changes.
-const EDIT_FIELDS = `assets{__typename id source ... on VideoAsset{video{thumbnailOffset}}} ${META_FIELDS}`;
+const EDIT_FIELDS = `assets{__typename id source ... on VideoAsset{video{thumbnailOffset}} ... on ImageAsset{image{altText userTags{handle x y}}}} ${META_FIELDS}`;
 function editInputFrom(cur) {
   const m = cur.metadata || {}; const metadata = {};
   if (m.__typename === 'InstagramPostMetadata') metadata.instagram = { type: m.type, shouldShareToFeed: m.shouldShareToFeed, isAiGenerated: m.isAiGenerated, ...(m.firstComment ? { firstComment: m.firstComment } : {}) };
@@ -556,26 +585,30 @@ function editInputFrom(cur) {
   const same = (a) => a.id ? { id: a.id } : { url: a.source };
   const assets = (cur.assets || []).map(a => a.__typename === 'VideoAsset'
     ? { video: { ...same(a), metadata: a.video?.thumbnailOffset != null ? { thumbnailOffset: a.video.thumbnailOffset } : {} } }
-    : { image: same(a) });
+    : { image: { ...same(a), ...imageMetadata(a.image?.altText, a.image?.userTags) } });
   return { id: cur.id, text: cur.text, assets, schedulingType: cur.schedulingType, ...(Object.keys(metadata).length ? { metadata } : {}),
     ...(cur.dueAt ? { mode: 'customScheduled', dueAt: cur.dueAt } : {}) };
 }
 
 async function cmdPostEdit(id, flags) {
-  if (!id) fail('usage: buffer post edit <id> [--at "YYYY-MM-DD HH:MM" --tz <zone>] [--text … | --text-file …] --yes');
+  if (!id) fail('usage: buffer post edit <id> [--at "YYYY-MM-DD HH:MM" --tz <zone>] [--text … | --text-file …] [--alt-text … | --alt-text-file …] --yes');
   const cur = await getPost(id); const tz = flags.at ? requireTz(flags) : displayTz(flags);
   const curFull = (await gql(`query($i:PostInput!){post(input:$i){id text dueAt schedulingType ${EDIT_FIELDS}}}`, { i: { id } })).post;
   const input = editInputFrom(curFull); let changed = false;
   if (flags.at) { const d = wallToUtc(flags.at, tz); if (d.getTime() < Date.now() + 5 * 60e3) fail('that time has already passed'); input.dueAt = d.toISOString(); input.mode = 'customScheduled'; changed = true; }
   if (flags['text-file']) { input.text = fs.readFileSync(path.resolve(String(flags['text-file'])), 'utf8').replace(/\n$/, ''); changed = true; }
   else if (typeof flags.text === 'string') { input.text = flags.text; changed = true; }
-  if (!changed) fail('nothing to change: use --at or --text/--text-file');
+  const images = input.assets.filter(a => a.image); const problems = []; const altTexts = altTextsOf(flags, images.length, problems);
+  if (problems.length) fail(problems.join('; '));
+  if (altTexts) { images.forEach((a, i) => { a.image.metadata = { ...a.image.metadata, altText: altTexts[i] }; }); changed = true; }
+  if (!changed) fail('nothing to change: use --at, --text/--text-file or --alt-text/--alt-text-file');
   out({ plan: { id, channel: cur.channelService, status: cur.status, current_time: fmtLocal(cur.dueAt, tz), new_time: flags.at ? fmtLocal(input.dueAt, tz) : '(unchanged)', time_zone: tz,
-    new_text: input.text !== curFull.text ? input.text : '(unchanged)', kept: { media: input.assets.length, metadata: Object.keys(input.metadata || {}) } } });
+    new_text: input.text !== curFull.text ? input.text : '(unchanged)', ...(altTexts ? { new_alt_texts: altTexts } : {}), kept: { media: input.assets.length, alt_texts: altTexts ? 0 : images.filter(a => a.image.metadata?.altText).length, metadata: Object.keys(input.metadata || {}) } } });
   if (!['scheduled', 'draft', 'error'].includes(cur.status)) fail(`the post is "${cur.status}"; only scheduled posts, drafts or posts with an error can be edited`);
   if (!flags.yes) { log('rehearsal: repeat with --yes to edit'); return; }
   const d = await gql(`mutation($i:EditPostInput!){editPost(input:$i){... on PostActionSuccess{post{${POST_FIELDS}}} ${ERR_FRAGMENT}}}`, { i: input });
   const p = unwrap(d.editPost, 'PostActionSuccess').post; out({ edited: true, id: p.id, status: p.status, local: fmtLocal(p.dueAt, tz) });
+  if (images.some(a => a.image.metadata?.altText)) failOnLostAlt(input.assets, await getPost(id, ALT_FIELDS), id);
 }
 
 async function cmdPostDelete(id, flags) {
@@ -714,10 +747,11 @@ const HELP = `buffer: Buffer API CLI (see SKILL.md)
   post create --channel instagram|tiktok|youtube|<id> (--file f | --files a,b | --url u)
               (--text "…" | --text-file f) [--at "YYYY-MM-DD HH:MM" [--tz <IANA zone>] | --mode queue|next|now]
               [--type reel|post|story] [--title "…"] [--privacy public|unlisted|private] [--category <id>]
-              [--made-for-kids] [--first-comment "…"] [--thumb-offset ms] [--alt-text "…"] [--ai] [--notify]
-              [--draft] [--no-feed]
+              [--made-for-kids] [--first-comment "…"] [--thumb-offset ms] [--ai] [--notify] [--draft]
+              [--no-feed] [--alt-text "…" (one image) | --alt-text-file f (a line per image)]
               (no flag: plan · --check: validates with a temporary draft · --yes: executes)
-  post edit <id> [--at … --tz …] [--text …|--text-file f] --yes · post delete <id> --yes
+  post edit <id> [--at … --tz …] [--text …|--text-file f] [--alt-text …|--alt-text-file f] --yes
+  post delete <id> --yes
   metrics post <id> · metrics aggregate [--channel x] [--since d] [--until d]
   ideas list · ideas create --title … [--text …] --yes
   media list · media put <file> · media del <url> --yes · media cleanup [--posts id,id] [--yes]
@@ -741,8 +775,8 @@ const WORDS = { whoami: 0, doctor: 0, channels: 0, queue: 0, posts: 1, post: 2, 
 // The options each command takes, subcommand included; none when it is not here.
 const OPTIONS = {
   doctor: 'tz', queue: 'channel tz', posts: 'status channel since limit tz', 'post get': 'tz',
-  'post create': 'channel file files url text text-file at tz mode type title privacy category made-for-kids first-comment thumb-offset alt-text ai notify draft no-feed check yes',
-  'post edit': 'at tz text text-file check yes', 'post delete': 'tz check yes', 'metrics aggregate': 'channel since until tz',
+  'post create': 'channel file files url text text-file at tz mode type title privacy category made-for-kids first-comment thumb-offset alt-text alt-text-file ai notify draft no-feed check yes',
+  'post edit': 'at tz text text-file alt-text alt-text-file check yes', 'post delete': 'tz check yes', 'metrics aggregate': 'channel since until tz',
   'ideas create': 'title text services check yes', 'media put': '', 'media del': 'check yes', 'media cleanup': 'posts check yes', raw: 'file vars check yes',
 };
 
@@ -762,7 +796,7 @@ async function main() {
     case 'queue': await cmdQueue(flags); break;
     case 'posts': if (c2 && c2 !== 'list') fail(HELP); await cmdPostsList(flags); break;
     case 'post':
-      if (c2 === 'get') { const p = await getPost(rest[0] || fail('usage: buffer post get <id>'), META_FIELDS); out({ ...p, local: fmtLocal(p.dueAt, displayTz(flags)) }); }
+      if (c2 === 'get') { const p = await getPost(rest[0] || fail('usage: buffer post get <id>'), `${ALT_FIELDS} ${META_FIELDS}`); out({ ...p, local: fmtLocal(p.dueAt, displayTz(flags)) }); }
       else if (c2 === 'create') await cmdPostCreate(flags);
       else if (c2 === 'edit') await cmdPostEdit(rest[0], flags);
       else if (c2 === 'delete') await cmdPostDelete(rest[0], flags);

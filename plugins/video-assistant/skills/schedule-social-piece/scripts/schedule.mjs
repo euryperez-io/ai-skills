@@ -20,6 +20,10 @@
 //       Only reads. Says where each channel of the piece records really is, looking for it in Buffer: already
 //       published, scheduled, past its time or not in Buffer; and which published ones owe their 7-day results. Exits
 //       with 1 when a record is behind (published, past its time or failed).
+//   schedule cleanup [<piece>] [--in <repository>,…] [--material] [--by-record] [--list] [--yes]
+//       What the pieces of any worktree already out on every network, or discarded, no longer need, with its size: first the
+//       tests and intermediates, and cleanup.materialAfterHours later the recordings, the project, the final video and what
+//       cleanup.folders has of them. Only lists; --yes deletes it, for good and not to the trash. See "Clean up a finished piece" in SKILL.md.
 //
 // Rules: only schedules sections with "Status: approved", with at most the date of the approval after it, and
 // "Schedule: YYYY-MM-DD HH:MM"; never invents
@@ -102,16 +106,30 @@ function section(text, heading) {
 }
 const yes = (v) => statusIs(v || '', 'yes') || /^true\b/i.test(v || '');
 const field = (body, name) => (new RegExp(`^- ${literal(label(name))}:[ \\t]*(.*)$`, 'mi').exec(body) || [])[1]?.trim() ?? null;
-function readChannel(text, key, pieceTz) {
-  const s = section(text, CHANNELS[key].heading); if (!s) return null;
+// The alternative texts of the images, one per image and in their order: the list under "- Alt text:", numbered or not, or
+// what follows it on its line when there is a single image. A line of the list can go on, indented, on the next ones.
+function altTexts(body) {
+  const m = new RegExp(`^(- )?${literal(label('Alt text'))}:[ \\t]*(.*)$`, 'mi').exec(body); if (!m) return [];
+  if (m[2].trim()) return [m[2].trim()];
+  const texts = [];
+  for (const line of body.slice(m.index + m[0].length + 1).split('\n')) {
+    const item = /^(\s*)(\d+[.)]|[-*])\s+(.+)$/.exec(line);
+    if (item && (item[1] || !m[1] || /\d/.test(item[2]))) texts.push(item[3].trim());
+    else if (!item && texts.length && /^\s+\S/.test(line)) texts.push(`${texts.pop()} ${line.trim()}`);
+    else if (texts.length || line.trim()) break;
+  }
+  return texts;
+}
+function readChannel(text, key, pieceTz, heading = CHANNELS[key].heading) {
+  const s = section(text, heading); if (!s) return null;
   const cap = new RegExp(literal(label('Caption')) + /:\s*\n```[^\n]*\n([\s\S]*?)\n```/.source, 'm').exec(s.body);
   const sched = field(s.body, 'Schedule');
   let when = null, tz = pieceTz;
   // Whatever follows the time is its zone, whole: one that is not valid blocks the channel instead of leaving the piece's.
   if (sched) { const m = /^(\d{4}-\d{2}-\d{2}[ T]\d{1,2}:\d{2})(?!\d)\s*(.*)$/.exec(sched); if (m) { when = m[1]; tz = m[2].replace(/^\((.*)\)$/, '$1').trim() || pieceTz; } }
-  // "- Cover: none" and "- Caption: none": the user said this channel goes without one.
+  // "- Cover: none", "- Caption: none" and "- Alt text: none": the user said this channel goes without them.
   const without = (name) => statusIs(field(s.body, name) || '', 'none');
-  return { key, noCover: without('Cover'), noCaption: without('Caption'), body: s.body, status: field(s.body, 'Status') || '', schedule: sched, when, tz, title: field(s.body, 'Title'), privacy: field(s.body, 'Privacy'), category: field(s.body, 'Category'), file: field(s.body, 'File'), cover: field(s.body, 'Cover'), bufferId: (field(s.body, 'Buffer') || '').split(/\s/)[0] || null, link: field(s.body, 'Link'), ai: yes(field(s.body, 'AI')), caption: cap ? cap[1] : '' };
+  return { key, noCover: without('Cover'), noCaption: without('Caption'), noAlt: without('Alt text'), altTexts: altTexts(s.body), body: s.body, status: field(s.body, 'Status') || '', schedule: sched, when, tz, title: field(s.body, 'Title'), privacy: field(s.body, 'Privacy'), category: field(s.body, 'Category'), file: field(s.body, 'File'), cover: field(s.body, 'Cover'), bufferId: (field(s.body, 'Buffer') || '').split(/\s/)[0] || null, link: field(s.body, 'Link'), ai: yes(field(s.body, 'AI')), caption: cap ? cap[1] : '' };
 }
 function readPiece(dir) {
   const file = path.join(dir, RECORD); const text = fs.readFileSync(file, 'utf8');
@@ -315,11 +333,13 @@ function channelArgs(dir, f, ch, media, flags) {
   const capFile = path.join(os.tmpdir(), `schedule-${f.slug}-${ch.key}-${process.pid}.txt`);
   fs.writeFileSync(capFile, ch.caption);
   const files = media.images ? ['--files', media.images.join(','), '--type', 'post'] : ['--file', media.video, '--thumb-offset', '0'];
-  const args = ['post', 'create', '--channel', ch.key, ...files, '--text-file', capFile, ...(flags.now ? ['--mode', 'now'] : ['--at', ch.when, '--tz', ch.tz])];
+  const altFile = `${capFile}.alt`; const alt = media.images && !ch.noAlt;
+  if (alt) fs.writeFileSync(altFile, ch.altTexts.join('\n'));
+  const args = ['post', 'create', '--channel', ch.key, ...files, ...(alt ? ['--alt-text-file', altFile] : []), '--text-file', capFile, ...(flags.now ? ['--mode', 'now'] : ['--at', ch.when, '--tz', ch.tz])];
   if (ch.key === 'youtube') { if (ch.title) args.push('--title', ch.title); args.push('--privacy', (ch.privacy || 'public').toLowerCase()); if (ch.category) args.push('--category', ch.category.split(/\s/)[0]); }
   if (ch.key === 'instagram' && flags.type && !media.images) args.push('--type', flags.type);
   if (f.ai || ch.ai || flags.ai) args.push('--ai');
-  return { args, capFile };
+  return { args, texts: [capFile, altFile] };
 }
 
 function prepare(dir, flags) {
@@ -365,6 +385,8 @@ function prepare(dir, flags) {
     if (v) { const a = compressedAudioCheck(dir, v.file); if (a.problem) problems.push(a.problem); if (a.warning) warnings.push(a.warning); }
     if (images && story) problems.push(`--type story: a Story takes a video, not slides. Without --type, ${fileName('slides')}/ goes as a carousel post`);
     if (images && key !== 'instagram') problems.push('a carousel is only scheduled on Instagram');
+    if (images && ch.noAlt) warnings.push('no alternative text: whoever uses a screen reader will not know what the slides say');
+    else if (images && ch.altTexts.length !== images.length) problems.push(`${ch.altTexts.length} alternative texts for ${images.length} slides: write one per slide, in their order, in a list under "- ${label('Alt text')}:" of the ${CHANNELS[key].label} section (or "- ${label('Alt text')}: ${label('none')}" if the user said they go without it)`);
     let cover = null; let video = v?.file;
     if (v && CHANNELS[key].coverFrame && !story) {
       const c = ch.noCover ? null : findCover(dir, key, ch.cover);
@@ -404,9 +426,9 @@ async function cmdPlan(dir, flags, execute) {
       cv = made.get(k) || coverVideo(dir, f.slug, shared ? 'social' : it.key, it.video, it.cover);
       made.set(k, cv); it.video = cv.file;
     }
-    const { args, capFile } = channelArgs(dir, f, it.ch, { video: it.video, images: it.images }, flags);
+    const { args, texts } = channelArgs(dir, f, it.ch, { video: it.video, images: it.images }, flags);
     const mode = execute ? ['--yes'] : flags.check ? ['--check'] : [];
-    const r = bufferCli([...args, ...mode]); fs.rmSync(capFile, { force: true });
+    const r = bufferCli([...args, ...mode]); for (const x of texts) fs.rmSync(x, { force: true });
     const plan = r.objs.find(o => o.plan)?.plan; const created = r.objs.find(o => o.created); const check = r.objs.find(o => o.check);
     const res = { channel: it.key, schedule: flags.now ? 'now' : `${it.ch.when} (${it.ch.tz})`, ...(it.images ? { slides: `${it.images.length} in ${path.relative(ROOT, path.dirname(it.images[0]))}/` } : { video: path.relative(ROOT, it.video) }), cover: it.cover ? path.relative(ROOT, it.cover) : null, frame0: cv ? path.relative(ROOT, cv.frame0) : null, warnings: [...it.warnings, ...(plan?.warnings || [])], plan, ...(check ? { check: check.check, server: check.server?.schedulingType } : {}), ...(r.status !== 0 ? { error: r.stderr.split('\n').pop() } : {}) };
     if (execute && created) {
@@ -466,6 +488,26 @@ async function cmdSync(arg, flags) {
 const RESULTS_AFTER = 7, RESULTS_UNTIL = 37; // days after publishing in which the results are asked for
 // A line of results, with a note in parentheses after its name or without a dash: "7-day metrics (day 9): …".
 const noted = (text, name) => (new RegExp(`^(?:- )?${literal(label(name))}(?: \\([^)\\n]*\\))?:[ \\t]*(.*)$`, 'mi').exec(text) || [])[1]?.trim() || '';
+// The posts of these networks since a day, sent or waiting. Buffer also has some it did not publish.
+async function postsSince(keys, since, status = ['sent', 'sending', 'scheduled', 'error']) {
+  const LIMIT = 500; const posts = {};
+  for (const key of new Set(keys)) {
+    const ids = (await bufferChannels()).filter(c => c.service.toLowerCase() === key).map(c => c.id);
+    posts[key] = ids.length ? await listPosts({ channelIds: ids, status, ...(since ? { dueAt: { start: `${since}T00:00:00.000Z` } } : {}) }, LIMIT) : [];
+    if (posts[key].length === LIMIT) log(`warning: Buffer has more than ${LIMIT} ${key} posts since ${since}: ask for one piece at a time`);
+  }
+  return posts;
+}
+const beganOn = (folder) => /^\d{4}-\d{2}-\d{2}/.exec(folder)?.[0] || '';
+// The post of a channel. Without a Buffer id, or published another way, its caption tells it: the same first words, since
+// the piece began. One that already went out counts over one that waits: published by hand and still in the queue.
+async function postOf(folder, ch, posts) {
+  const words = start(ch.caption); const same = posts.filter(p => words && start(p.text || '') === words && String(p.dueAt || p.sentAt) >= beganOn(folder));
+  let p = posts.find(x => x.id === ch.bufferId);
+  if (!p && ch.bufferId) { try { p = await getPost(ch.bufferId); } catch (e) { if (!/not.?found/i.test(e.message)) throw e; } }
+  return [p, ...same].filter(Boolean).sort((a, b) => (b.status === 'sent') - (a.status === 'sent'))[0];
+}
+const wentOut = (p) => p?.status === 'sent' && !!(p.externalLink || p.schedulingType !== 'notification');
 const start = (text) => text.normalize('NFC').replace(/\s+/g, ' ').trim().toLowerCase().slice(0, 80);
 async function cmdReview(arg) {
   const pieces = arg ? [pieceDir(arg)] : ls(SOCIAL).filter(d => fs.statSync(d).isDirectory() && (fs.existsSync(path.join(d, RECORD)) || /^\d{4}-\d{2}-\d{2}-/.test(path.basename(d))));
@@ -485,28 +527,16 @@ async function cmdReview(arg) {
       if (days >= RESULTS_AFTER && days <= RESULTS_UNTIL && missing.length) rows.push({ piece: folder, channel: ch.key, record: ch.status, state: 'results due', note: `published ${days} days ago without ${missing.map(m => `"- ${label(m)}:"`).join(' and ')}` });
     }
   }
-  // The posts of each network since the oldest open piece, sent or waiting. Buffer also has some it did not publish.
-  const since = open.map(o => /^\d{4}-\d{2}-\d{2}/.exec(o.folder)?.[0]).filter(Boolean).sort()[0]; const LIMIT = 500; const posts = {};
-  for (const key of new Set(open.map(o => o.ch.key))) {
-    const ids = (await bufferChannels()).filter(c => c.service.toLowerCase() === key).map(c => c.id);
-    posts[key] = ids.length ? await listPosts({ channelIds: ids, status: ['sent', 'sending', 'scheduled', 'error'], ...(since ? { dueAt: { start: `${since}T00:00:00.000Z` } } : {}) }, LIMIT) : [];
-    if (posts[key].length === LIMIT) log(`warning: Buffer has more than ${LIMIT} ${key} posts since ${since}: review one piece at a time`);
-  }
+  const posts = await postsSince(open.map(o => o.ch.key), open.map(o => beganOn(o.folder)).filter(Boolean).sort()[0]);
   for (const { folder, f, ch } of open) {
     const row = { piece: folder, channel: ch.key, record: ch.status || 'empty' }; rows.push(row);
     const tz = [ch.tz, f.tz].find(z => z && validTz(z)) || displayTz();
-    // Without a Buffer id, or published another way, its caption tells the post: the same first words, since the piece began.
-    const began = /^\d{4}-\d{2}-\d{2}/.exec(folder)?.[0] || ''; const words = start(ch.caption);
-    const same = posts[ch.key].filter(p => words && start(p.text || '') === words && String(p.dueAt || p.sentAt) >= began);
-    let p = posts[ch.key].find(x => x.id === ch.bufferId);
-    if (!p && ch.bufferId) { try { p = await getPost(ch.bufferId); } catch (e) { if (!/not.?found/i.test(e.message)) throw e; } }
-    // One that already went out counts over one that waits: the same piece published by hand and still in the queue.
-    p = [p, ...same].filter(Boolean).sort((a, b) => (b.status === 'sent') - (a.status === 'sent'))[0];
+    const p = await postOf(folder, ch, posts[ch.key]);
     let due = null; try { due = p ? new Date(p.dueAt) : ch.when && ch.tz ? wallToUtc(ch.when, ch.tz) : null; } catch { /* plan explains a time that does not exist */ }
     if (p) row.id = p.id;
     if (due && !Number.isNaN(due.getTime())) row.time = `${fmtLocal(due, tz)} (${tz})`;
     const past = due && due.getTime() < today && p?.status !== 'sending';
-    if (ch.link || (p?.status === 'sent' && (p.externalLink || p.schedulingType !== 'notification'))) Object.assign(row, { state: 'published', link: ch.link || p.externalLink || null, note: `it is already out: write "${label('published')} (YYYY-MM-DD)" and its link in ${RECORD}` });
+    if (ch.link || wentOut(p)) Object.assign(row, { state: 'published', link: ch.link || p.externalLink || null, note: `it is already out: write "${label('published')} (YYYY-MM-DD)" and its link in ${RECORD}` });
     else if (p?.status === 'error') Object.assign(row, { state: 'error', note: p.error?.message || 'Buffer could not publish it' });
     else if (p?.status === 'sent') Object.assign(row, { state: 'past its time', note: `Buffer only sent the notification to finish it in the app: ${lookThere}` });
     else if (past) Object.assign(row, { state: 'past its time', note: `nothing in Buffer shows it published: ${lookThere}` });
@@ -519,12 +549,305 @@ async function cmdReview(arg) {
   if (behind.some(count)) process.exitCode = 1;
 }
 
+// ---------- cleanup: what a finished piece no longer needs ----------
+const IMAGE = /\.(png|jpe?g|webp|avif|gif|heic|tiff?|svg|pdf)$/i; // a PDF too: a carousel for LinkedIn is one
+const MEDIA = /\.(mp4|mov|m4v|mkv|webm|avi|wav|mp3|m4a|aac|flac|ogg|png|jpe?g|webp|gif|heic|tiff?|exr|hdr|psd)$/i;
+const git = (dir, ...args) => spawnSync('git', ['-C', dir, '-c', 'core.quotePath=false', ...args], { encoding: 'utf8', maxBuffer: 256e6, env: { ...process.env, LC_ALL: 'C' } });
+const fromHome = (dir) => dir.replace(/^~(?=\/|$)/, os.homedir());
+const isFolder = (dir) => !!fs.lstatSync(dir, { throwIfNoEntry: false })?.isDirectory();
+const withoutDay = (piece) => piece.replace(/^\d{4}-\d{2}-\d{2}-/, '');
+const dayIn = (text) => /\d{4}-\d{2}-\d{2}/.exec(text)?.[0] || null;
+const inside = (file, folder) => file === folder || file.startsWith(folder + path.sep);
+function* walk(dir, rel = '') {
+  for (const e of fs.readdirSync(path.join(dir, rel), { withFileTypes: true })) {
+    const own = path.join(rel, e.name);
+    if (e.isDirectory()) yield* walk(dir, own); else yield own; // a link is a file: what it leads to is not followed
+  }
+}
+function cleanupSettings() {
+  const { materialAfterHours: hours = null, since = null, folders = [], ignoreSections = [] } = config.cleanup || {};
+  if (hours !== null && !(Number.isFinite(hours) && hours >= 0)) throw new Error(`${configFile}: cleanup.materialAfterHours is a number of hours`);
+  if (since !== null && !/^\d{4}-\d{2}-\d{2}$/.test(since)) throw new Error(`${configFile}: cleanup.since is a date, YYYY-MM-DD`);
+  const list = (value) => Array.isArray(value) && value.every(x => typeof x === 'string' && x.trim());
+  if (!list(folders)) throw new Error(`${configFile}: cleanup.folders is a list of folders`);
+  if (!list(ignoreSections)) throw new Error(`${configFile}: cleanup.ignoreSections is a list of headings`);
+  return { hours, since, folders, ignored: ignoreSections.map(sameHeading) };
+}
+// The workspace in every checkout of its repository, and of the ones --in names: a piece leaves files where it was made.
+// `gone` has the worktrees git lists whose folder is not there. One that cannot be read stops everything.
+function checkouts(others) {
+  const top = git(ROOT, 'rev-parse', '--show-toplevel'); const sub = top.status === 0 ? path.relative(top.stdout.trim(), fs.realpathSync(ROOT)) : '';
+  const found = new Set([fs.realpathSync(ROOT)]), gone = new Set();
+  for (const repo of [ROOT, ...others]) {
+    const r = git(repo, 'worktree', 'list', '--porcelain');
+    if (r.status !== 0) { if (repo === ROOT) continue; die(`--in ${repo}: it is not a git repository`, 2); }
+    for (const m of r.stdout.matchAll(/^worktree (.+)$/gm)) {
+      let there; try { there = fs.statSync(m[1], { throwIfNoEntry: false }) && fs.readdirSync(m[1]); } catch (e) { die(`the worktree ${m[1]} cannot be read, and it may have the record of a piece: ${e.message}`); }
+      if (!there) { gone.add(m[1]); continue; }
+      const dir = path.join(m[1], sub); if (fs.existsSync(path.join(dir, fileName('social')))) found.add(fs.realpathSync(dir));
+    }
+  }
+  return { dirs: [...found], gone: [...gone] };
+}
+// Every network of a record, with its section: the ones this script schedules and the others.
+const networksOf = (f) => [...Object.entries(f.channels), ...OTHER_NETWORKS.map(n => [n.toLowerCase(), readChannel(f.text, n.toLowerCase(), f.tz, new RegExp(`^## ${n}\\s*$`, 'm'))]).filter(([, ch]) => ch)];
+const inBuffer = (network) => network === 'x' ? 'twitter' : network;
+const sameHeading = (heading) => fold(heading).trim().toLowerCase();
+const NETWORK = /(?<![\p{L}\p{N}])(instagram|tik ?tok|you ?tube|shorts|linked ?in|facebook|threads|twitter|bluesky|mastodon|pinterest|snapchat|whatsapp|telegram|reddit|twitch)(?![\p{L}\p{N}])/iu;
+// The headings of a record that may be a network and that nothing here reads: several networks in one, a network it does not
+// know, the second section of the same one, and any other section with its own status. The ones of cleanup.ignoreSections are none.
+function unreadIn(text, ignored) {
+  const read = new Set(); const unread = [];
+  for (const part of text.split(/^(?=#{2,6} )/m)) {
+    const m = /^(#{2,6}) (.*)/.exec(part); if (!m) continue;
+    const line = `${m[1]} ${m[2]}`; const heading = m[2].trim(); if (ignored.includes(sameHeading(heading))) continue;
+    const network = Object.keys(CHANNELS).find(k => CHANNELS[k].heading.test(line)) || OTHER_NETWORKS.find(n => line.trimEnd() === `## ${n}`);
+    if (network && !read.has(network)) read.add(network);
+    else if (field(part, 'Status') !== null || (m[1] === '##' && NETWORK.test(heading))) unread.push(heading);
+  }
+  return unread;
+}
+// A piece as every checkout tells it: its records, this checkout's first and then the last one changed, and for each
+// network what each of them says. A network, a publication or a "Keep: yes" written in only one of them also counts, and so
+// does a section that cannot be read.
+function pieceIn(piece, folders, ignored) {
+  const isHere = (dir) => path.dirname(path.dirname(dir)) === fs.realpathSync(ROOT); const changed = (dir) => fs.statSync(path.join(dir, RECORD)).mtimeMs;
+  const records = [...folders].sort((a, b) => isHere(b) - isHere(a) || changed(b) - changed(a)).map(dir => ({ ...readPiece(dir), dir })); const { tz } = records[0];
+  const networks = new Map();
+  for (const r of records) for (const [name, ch] of networksOf(r)) {
+    const said = networks.get(name) || []; networks.set(name, said);
+    if (!said.some(x => ['status', 'link', 'bufferId', 'caption'].every(k => x[k] === ch[k]))) said.push({ ...ch, from: r.dir });
+  }
+  const unread = new Map(); for (const r of records) for (const heading of unreadIn(r.text, ignored)) if (!unread.has(heading)) unread.set(heading, r.dir);
+  return { piece, records, networks, unread, zone: tz && validTz(tz) ? tz : displayTz() };
+}
+// Where each network of a piece is: `out` with the instant and the day it went out, `discarded` with its day, or what it
+// waits for. The hour is Buffer's; the record only has the day, which counts until it ends. A network this script
+// schedules is out only when Buffer says so; another one, also when a record has its date and its link. It is discarded only
+// when every copy of the record that has it says so.
+const isDropped = (ch) => statusIs(ch.status, 'discarded');
+async function whereItIs({ piece, records, networks, unread, zone }, posts, byRecord) {
+  const states = []; const asks = !!process.env.BUFFER_API_KEY; const recordOf = (dir) => path.join(dir, RECORD);
+  const ended = (day) => { try { return wallToUtc(`${day} 23:59`, zone, false).getTime(); } catch { return null; } };
+  for (const [name, said] of networks) {
+    const { status, from } = said[0]; const dropped = said.find(isDropped), alive = said.find(ch => !isDropped(ch));
+    if (!alive) { states.push({ name, discarded: said.map(ch => dayIn(ch.status)).filter(Boolean).sort().pop() || null }); continue; }
+    if (dropped) { states.push({ name, waits: `the copies of its record do not agree: "${dropped.status}" in ${recordOf(dropped.from)} and "${alive.status || 'no status'}" in ${recordOf(alive.from)}` }); continue; }
+    const day = said.filter(ch => statusIs(ch.status, 'published') && ch.link).map(ch => dayIn(ch.status)).find(d => d && ended(d));
+    const found = []; for (const ch of asks ? said : []) { const p = await postOf(piece, ch, posts[inBuffer(name)] || []); if (p) found.push(p); }
+    const p = found.find(wentOut) || found[0];
+    const enough = byRecord || (CHANNELS[name] ? !asks && config.flow?.schedule !== true : !p || p.status === 'sent');
+    if (wentOut(p)) { const at = Date.parse(p.sentAt || p.dueAt); states.push({ name, out: at, day: fmtLocal(at, zone).slice(0, 10) }); }
+    else if (day && enough) states.push({ name, out: ended(day), day });
+    else states.push({ name, waits: (day && CHANNELS[name] ? 'its record says published and Buffer does not show it: open its link and repeat for this piece with --by-record'
+      : `${status || 'no status'}${p ? `, ${p.status} in Buffer` : ''}${CHANNELS[name] || p ? '' : `: its record needs "${label('published')} (YYYY-MM-DD)" and its link`}`) + (from === records[0].dir ? '' : ` (${recordOf(from)})`) });
+  }
+  for (const [heading, dir] of unread) states.push({ name: `"${heading}"`, waits: `it counts as not published, because this section cannot be read as one network: give each network its own, once, or add the heading to cleanup.ignoreSections if it is none (${recordOf(dir)})` });
+  return states;
+}
+// What the piece keeps besides its text: its covers, the slides of a carousel and every other approved image. The record names
+// them, with their path or only their name; the others are told by their place.
+const pathsIn = (text) => [...text.matchAll(/`([^`\n]+)`|\]\(([^)\n]+)\)|([^\s`"'()<>[\],;|]+)/g)].map(m => (m[1] || m[2] || m[3]).trim().replace(/[.:]+$/, '')).filter(x => IMAGE.test(x)).map(x => path.normalize(x));
+function imagesNamed(f) {
+  const s = section(f.text, /^## Cover\s*$/m); const lines = [...networksOf(f).map(([, ch]) => ch.cover), s && field(s.body, 'File')];
+  return { covers: pathsIn(lines.filter(Boolean).join('\n')), named: pathsIn(f.text) };
+}
+const isSlide = (rel) => slideNumber(rel) !== null && [fileName('slides'), fileName('export')].includes(path.dirname(rel));
+// 'cover', 'slide' or 'image' when that file is one of them. A test is only when the record gives its path; what is in edit/ or
+// cover-src/ and is called like a cover stays too, but it may be what the cover is made from: the piece still needs its own.
+function approvedAs(rel, { covers, named }, isTest, loose) {
+  if (!IMAGE.test(rel)) return null;
+  const given = (names) => names.some(n => n === rel || n.endsWith(path.sep + rel)); const base = path.basename(rel), folder = path.dirname(rel);
+  const called = (names) => !isTest && names.some(n => path.basename(n) === base); const likeCover = !isTest && base.startsWith(fileName('cover-'));
+  if (given(covers) || ((called(covers) || likeCover) && ![fileName('edit'), fileName('cover-src')].includes(rel.split(path.sep)[0]))) return 'cover';
+  if (isSlide(rel) || folder === fileName('slides')) return 'slide';
+  return folder === fileName('export') || (folder === '.' && !loose) || given(named) || called(named) || likeCover ? 'image' : null;
+}
+// 'draft': a test or something made on the way. 'material': the recordings, the project and the finished video. null: it stays.
+// Of a checkout only what git does not have goes, and never the text of the piece; of the media folder, everything else.
+function kindOf(rel, scratch) {
+  const edit = fileName('edit'); const project = path.join(edit, fileName('project')); const under = (...folders) => folders.some(x => inside(rel, x));
+  if (/\.license\.json$/i.test(rel)) return null;
+  if (under(path.join(fileName('cover-src'), fileName('frames')), ...['renders', 'snapshots', '.hyperframes', '.transcode-cache', '.thumbnails'].map(x => path.join(project, x))) ||
+    path.dirname(rel).split(path.sep).some(x => [fileName('tests'), fileName('candidates'), '.levels'].includes(x)) || ends(rel, '-buffer.mp4') || (MEDIA.test(rel) && under(path.join(edit, fileName('analysis')), path.join(edit, fileName('takes'))))) return 'draft';
+  return scratch || MEDIA.test(rel) || under(fileName('source'), fileName('export'), project) ? 'material' : null;
+}
+// The files of these pieces that the site, another piece still open or anything else in the workspace names or links to.
+function usedElsewhere(pieces, dirs, places, finished) {
+  const used = new Map(pieces.map(p => [p, new Map()])); if (!pieces.length) return used;
+  const index = path.join(fileName('social'), fileName('index.md')); const registry = config.paths?.bufferRegistry;
+  const note = (piece, rel, by) => used.get(piece).set(rel, by); const ownerOf = (file) => places.find(p => inside(file, p.dir))?.piece;
+  // How a text names each folder: the piece's by its own name, a loose one with the folder it is in.
+  const names = new Map([...pieces.map(p => [p, p]), ...places.filter(p => p.called && used.has(p.piece)).map(p => [p.called, p.piece])]);
+  const wanted = `(${[...names.keys()].map(literal).join('|')})/?[^][:space:]"'\`()<>,;|*{}[]*`;
+  const read = (r, where, dir) => {
+    if (r.status === null || r.status > 1) die(`could not look for other uses of the files in ${where}: ${(r.stderr || r.error?.message || '').trim().slice(-200)}`);
+    for (const line of r.stdout.split('\n').filter(Boolean)) {
+      const cut = line.indexOf(':'); const by = line.slice(0, cut).replace(/^\.\//, ''); const text = line.slice(cut + 1).replace(/[.:]+$/, '');
+      const name = [...names.keys()].find(n => text === n || text.startsWith(`${n}/`)); if (!name) continue;
+      const piece = names.get(name); const owner = ownerOf(path.resolve(dir, by));
+      if (owner === piece || finished.has(owner) || by === index || by === registry) continue;
+      const rel = path.normalize(text.slice(name.length + 1) || '.').replace(/\/$/, '');
+      // The bare folder says nothing in a text; in code it may take any file from it.
+      if (rel !== '.' || !/\.(md|txt|log|csv|tsv|srt)$/i.test(by)) note(piece, rel, by);
+    }
+  };
+  const links = [];
+  for (const dir of dirs) {
+    let r = git(dir, 'grep', '--untracked', '-IoE', '-e', wanted);
+    if (r.status === null || r.status > 1) r = spawnSync('grep', ['-rIoE', '--exclude-dir=.git', '--exclude-dir=node_modules', '-e', wanted, '.'], { cwd: dir, encoding: 'utf8', maxBuffer: 256e6 });
+    read(r, dir, dir);
+    for (const [, file] of (git(dir, 'ls-files', '-s', '-z').stdout || '').matchAll(/120000 [^\t]*\t([^\0]+)/g)) links.push(path.join(dir, file));
+  }
+  // What git ignores of a piece still open, such as its project, is read in its folders.
+  const open = places.filter(p => !finished.has(p.piece)).map(p => p.dir);
+  if (open.length) read(spawnSync('grep', ['-rIoHE', '--exclude-dir=.git', '--exclude-dir=node_modules', '-e', wanted, ...open], { encoding: 'utf8', maxBuffer: 256e6 }), 'the pieces still open', path.sep);
+  for (const dir of open) for (const rel of walk(dir)) if (fs.lstatSync(path.join(dir, rel)).isSymbolicLink()) links.push(path.join(dir, rel));
+  for (const file of links) {
+    const owner = ownerOf(file); if (finished.has(owner)) continue;
+    let to; try { to = fs.realpathSync(file); } catch { continue; }
+    const hit = places.find(p => used.has(p.piece) && p.piece !== owner && inside(to, p.dir)); if (hit) note(hit.piece, path.relative(hit.dir, to) || '.', file);
+  }
+  return used;
+}
+// The folders of these pieces: in every checkout, in the media folder and, named as the piece with or without its day, in
+// each of cleanup.folders. A name that several pieces share is nobody's: it goes to `shared`. `others` has, for each of
+// those folders, the names that are of no piece.
+function placesOf(pieces, dirs, work, folders) {
+  const social = fileName('social'); const places = [], shared = [], others = new Map();
+  for (const piece of pieces) {
+    for (const dir of dirs) places.push({ piece, dir: path.join(dir, social, piece), root: path.join(dir, social, piece) });
+    if (work) places.push({ piece, dir: path.join(work, piece), root: path.join(work, piece), scratch: true, media: true });
+  }
+  const loose = folders.flatMap(x => { const dir = fromHome(x); return path.isAbsolute(dir) ? [dir] : dirs.map(d => path.join(d, dir)); }).filter(d => fs.existsSync(d)).map(d => fs.realpathSync(d));
+  if (work && fs.existsSync(work)) others.set(work, fs.readdirSync(work, { withFileTypes: true }).filter(e => e.isDirectory() && !pieces.includes(e.name)).map(e => e.name));
+  for (const folder of new Set(loose)) {
+    if (folder === work) continue;
+    if (dirs.some(d => inside(folder, path.join(d, social)))) throw new Error(`${configFile}: cleanup.folders is for folders outside ${social}/: ${folder}`);
+    for (const e of fs.readdirSync(folder, { withFileTypes: true })) {
+      if (!e.isDirectory()) continue;
+      const dir = path.join(folder, e.name); const mine = pieces.includes(e.name) ? [e.name] : pieces.filter(p => withoutDay(p) === e.name);
+      if (mine.length === 1) places.push({ piece: mine[0], dir, root: folder, scratch: true, called: `${path.basename(folder)}/${e.name}` });
+      else if (mine.length) shared.push({ dir, pieces: mine });
+      else others.set(folder, [...(others.get(folder) || []), e.name]);
+    }
+  }
+  return { places: places.filter(p => isFolder(p.dir)), shared, others };
+}
+// What git has of a folder: nothing outside a repository, and no guess when git does not answer.
+function inGit(dir) {
+  const r = git(dir, 'ls-files', '-z', '--', '.');
+  if (r.status !== 0 && !/not a git repository/i.test(r.stderr || '')) die(`git did not say what it has of ${dir}: ${(r.stderr || r.error?.message || '').trim().slice(-200)}`);
+  return new Set(r.stdout.split('\0').filter(Boolean));
+}
+const mb = (bytes) => Math.round(bytes / 1e4) / 100;
+async function cmdCleanup(arg, flags) {
+  const { hours, since, folders, ignored } = cleanupSettings(); const now = Date.now(); const social = fileName('social');
+  const { dirs, gone } = checkouts(String(flags.in || '').split(',').filter(Boolean).map(d => path.resolve(fromHome(d))));
+  let work = config.paths?.workMedia ? path.resolve(ROOT, fromHome(config.paths.workMedia)) : null; if (work && fs.existsSync(work)) work = fs.realpathSync(work);
+  const rows = []; const row = (piece, state, more = {}) => rows.push({ piece, state, ...more }); const before = [], empty = [];
+  // The pieces of every checkout: many are written in a worktree and their record takes days to reach this one.
+  const kept = new Map();
+  for (const dir of dirs) for (const d of ls(path.join(dir, social))) if (fs.existsSync(path.join(d, RECORD))) kept.set(path.basename(d), [...(kept.get(path.basename(d)) || []), d]);
+  const only = arg && path.basename(path.resolve(arg)); if (arg && !kept.has(only)) die(`cannot find ${RECORD} of ${only} in the ${fileName('social')}/ of any checkout`, 2);
+  const pieces = [];
+  for (const piece of arg ? [only] : [...kept.keys()].sort()) {
+    const one = pieceIn(piece, kept.get(piece), ignored); const { records, networks } = one;
+    const days = [...networks].filter(([name]) => CHANNELS[name]).map(([, [ch]]) => statusIs(ch.status, 'published') && dayIn(ch.status));
+    if (!arg && since && days.length && days.every(d => d && d < since)) { before.push(piece); continue; }
+    const keep = records.find(r => yes(field(r.text.split(/^## /m)[0], 'Keep')));
+    if (keep) row(piece, 'kept', { note: `${path.join(keep.dir, RECORD)} says "- ${label('Keep')}: ${label('yes')}"` }); else pieces.push(one);
+  }
+  // A folder without a record is never finished: it is said, so that its files are not forgotten.
+  const all = [...new Set([...dirs.map(d => path.join(d, social)), ...(work ? [work] : [])].filter(d => fs.existsSync(d)).flatMap(d => fs.readdirSync(d)).filter(n => beganOn(n) || kept.has(n)))].sort();
+  for (const piece of arg ? [] : all) if (!kept.has(piece)) row(piece, 'waiting', { note: `it has no ${RECORD} in any checkout` });
+  const asked = pieces.flatMap(({ networks }) => [...networks].filter(([, said]) => !said.every(isDropped)).map(([name]) => name));
+  if (config.flow?.schedule === true && !process.env.BUFFER_API_KEY && asked.some(name => CHANNELS[name])) die('BUFFER_API_KEY is missing: without asking Buffer nothing is given as published', 3);
+  const posts = asked.length && process.env.BUFFER_API_KEY ? await postsSince(asked.map(inBuffer), pieces.map(p => beganOn(p.piece)).filter(Boolean).sort()[0], ['sent', 'scheduled', 'sending', 'error']) : {};
+  const done = [];
+  for (const one of pieces) {
+    const { piece } = one; const states = await whereItIs(one, posts, !!flags['by-record'] && !!arg); const open = states.filter(s => s.waits);
+    const last = states.filter(s => s.out).sort((a, b) => a.out - b.out).pop();
+    if (!states.length) row(piece, 'waiting', { note: 'its record has no channel' });
+    else if (open.length) row(piece, 'waiting', { note: open.map(s => `${s.name}: ${s.waits}`).join(' · ') });
+    else if (!last && states.some(s => !s.discarded)) row(piece, 'waiting', { note: `write the day in "${label('discarded')} (YYYY-MM-DD)"` });
+    else {
+      const day = last ? last.day : states.map(s => s.discarded).sort().pop();
+      if (!arg && since && day < since) before.push(piece); else done.push({ ...one, day, last: last ? last.out : null });
+    }
+  }
+  const finished = new Set(done.map(d => d.piece)); const { places, shared, others } = placesOf(all, dirs, work, folders);
+  const used = usedElsewhere([...finished], dirs, places, finished);
+  const tracked = new Map(places.filter(p => finished.has(p.piece)).map(p => [p.dir, inGit(p.dir)]));
+  let freed = 0, failed = 0;
+  for (const { piece, records, networks, zone, day, last } of done) {
+    const names = records.map(imagesNamed); const images = { covers: names.flatMap(n => n.covers), named: names.flatMap(n => n.named) };
+    const found = { draft: [], material: [] }; const stays = new Map(); const keep = []; const has = new Set(), behind = new Set(); let film = false;
+    const stay = (why, n = 1) => stays.set(why, (stays.get(why) || 0) + n);
+    for (const s of shared.filter(s => s.pieces.includes(piece))) stay(`${s.dir} may be of ${s.pieces.join(' or ')}`, [...walk(s.dir)].length);
+    for (const { dir, root, scratch, media, called } of places.filter(p => p.piece === piece)) {
+      // Somebody's clone or worktree may hold work that is nowhere else.
+      const files = [...walk(dir)]; const clones = new Set(files.map(f => f.split(path.sep)).filter(f => f.includes('.git')).map(f => f.slice(0, f.indexOf('.git')).join(path.sep)));
+      for (const rel of files) {
+        if (rel === RECORD) continue;
+        const kind = kindOf(rel, scratch); const approved = approvedAs(rel, images, kind === 'draft', !!called); const file = path.join(dir, rel);
+        film ||= path.dirname(rel) === fileName('export') && /\.(mp4|mov)$/i.test(rel);
+        if (approved && fs.lstatSync(file).isSymbolicLink()) { try { behind.add(fs.realpathSync(file)); } catch { continue; } } // what it shows is the approved image
+        if (tracked.get(dir).has(rel)) { has.add(approved); continue; } // git has it: it stays, and a cover or a slide counts
+        const clone = [...clones].find(c => !c || inside(rel, c)); if (clone !== undefined) { stay(`${path.join(dir, clone)} is a git repository`); continue; }
+        if (approved) { has.add(approved); keep.push({ file, media, to: approved === 'slide' ? path.join(fileName('slides'), path.basename(rel)) : rel }); continue; }
+        if (!kind) continue;
+        const by = [...used.get(piece)].find(([x]) => x === '.' || inside(rel, x));
+        if (by) { stay(by[1]); continue; }
+        const s = fs.lstatSync(file); found[kind].push({ file, size: s.isSymbolicLink() ? 0 : s.size, changed: s.mtimeMs, root });
+      }
+    }
+    const from = last !== null && hours !== null ? last + hours * 36e5 : null; const [draft, material] = [found.draft, found.material].map(list => list.filter(x => !behind.has(x.file)));
+    const video = [...networks].filter(([name]) => CHANNELS[name]); const noCover = records[0].noCover || (video.length ? video : [...networks]).every(([, [ch]]) => ch.noCover); const touched = Math.max(0, ...material.map(x => x.changed));
+    const wait = !material.length ? null : flags.material && arg ? null
+      : last === null ? 'the piece was discarded: they stay until the user asks (--material)'
+      : from === null ? 'they stay until the user asks (--material), or cleanup.materialAfterHours says when'
+      : now < from ? `from ${fmtLocal(new Date(from), zone)}`
+      : now < touched + hours * 36e5 ? `something changed on ${fmtLocal(new Date(touched), zone)}: somebody may be using them` : null;
+    const coverless = !wait && material.length && !has.has('cover') && (film || !has.has('slide')) && !noCover ? `no cover was found: name it in "- ${label('File')}:" of "## Cover"` : null;
+    const go = [...draft, ...(wait || coverless ? [] : material)]; const total = (list) => ({ files: list.length, mb: mb(list.reduce((n, x) => n + x.size, 0)) });
+    // Outside git they may be only in a checkout that will be deleted: the media folder gets each one it does not have.
+    const same = (a, b) => fs.statSync(a).size === fs.statSync(b).size && fs.readFileSync(a).equals(fs.readFileSync(b)); const copies = new Map(), versions = [];
+    if (work && go.some(x => material.includes(x))) for (const k of keep.filter(k => !k.media && !keep.some(m => m.media && same(m.file, k.file)))) {
+      const to = path.join(work, piece, k.to); const there = copies.get(to) || (fs.existsSync(to) && to);
+      if (!there) copies.set(to, k.file); else if (!same(there, k.file)) versions.push(k.file);
+    }
+    if (!draft.length && !material.length) { empty.push(piece); continue; }
+    const report = { [last === null ? 'discarded' : 'published']: day, tests: total(draft), material: { ...total(material), ...(wait || coverless ? { waits: wait || coverless } : {}) },
+      ...(inside(records[0].dir, path.join(dirs[0], social)) ? {} : { record: records[0].dir }), ...(stays.size ? { in_use: Object.fromEntries(stays) } : {}), ...(copies.size ? { copies: [...copies.keys()] } : {}), ...(versions.length ? { not_copied: versions } : {}), ...(flags.list ? { files: go.map(x => x.file), stays: keep.map(k => k.file) } : {}) };
+    if (flags.yes) {
+      for (const [to, file] of copies) { fs.mkdirSync(path.dirname(to), { recursive: true }); fs.copyFileSync(file, to); }
+      const errors = [];
+      for (const x of go) { try { fs.rmSync(x.file, { force: true }); freed += x.size; for (let d = path.dirname(x.file); d !== x.root && !fs.readdirSync(d).length; d = path.dirname(d)) fs.rmdirSync(d); } catch (e) { errors.push(e.message); } }
+      if (errors.length) { failed += errors.length; report.errors = errors.slice(0, 5); }
+    }
+    row(piece, go.length ? (flags.yes ? 'cleaned' : 'to clean') : 'waiting', report);
+  }
+  const levels = path.resolve(SCRIPTS, '../../edit-short-video/scripts/stream_levels.py');
+  if (flags.yes && !arg && fs.existsSync(levels)) for (const d of dirs) { const r = spawnSync('python3', [levels, 'clean', path.join(d, social)], { encoding: 'utf8', cwd: ROOT }); if (r.status !== 0) { failed++; log(`stream_levels.py: ${(r.stderr || '').trim().slice(-200)}`); } }
+  // What was left out is said too: nothing is passed over in silence.
+  if (before.length) rows.push({ state: 'not touched', note: `finished before ${since} (cleanup.since): each one is cleaned by its name`, pieces: before.sort() });
+  if (empty.length) rows.push({ state: 'nothing left', note: 'finished, with nothing to delete', pieces: empty });
+  for (const dir of gone) rows.push({ state: 'not seen', folder: dir, note: 'git lists this worktree and its folder is not there: if it had the record of a piece, it was not read' });
+  if (!arg) for (const [folder, names] of others) if (names.length) rows.push({ state: 'not seen', folder, note: 'not named like a piece: never touched', names: names.sort() });
+  console.log(JSON.stringify(rows, null, 2));
+  const sum = (state) => rows.filter(r => r.state === state).length;
+  log(`${sum('cleaned') ? `cleaned: ${sum('cleaned')}, ${mb(freed)} MB freed` : `to clean: ${sum('to clean')}`} · waiting: ${sum('waiting')} · kept: ${sum('kept')}${before.length ? ` · finished before ${since}, not touched: ${before.length}` : ''}${sum('not seen') ? ` · not seen: ${rows.reduce((n, r) => n + (r.state === 'not seen' ? r.names?.length || 1 : 0), 0)}` : ''}${flags.yes ? '' : ' · nothing was deleted: --yes does it'}`);
+  if (failed) die(`${failed} files could not be deleted`);
+}
+
 const USAGE = `schedule: schedules an approved piece from social/<piece>/ in Buffer (see SKILL.md)
   schedule plan <piece> [--channels instagram,tiktok,youtube] [--type post|story] [--check] [--now]
   schedule run <piece> [--channels …] [--force] [--now] --yes
   schedule cover <piece> [--channel instagram|tiktok|youtube]
   schedule sync [<piece>] [--write]
   schedule review [<piece>]          where each channel really is, before counting it as pending (only reads)
+  schedule cleanup [<piece>] [--in <repository>,…] [--material] [--by-record] [--list] [--yes]   what finished pieces no longer need
 
 Environment: BUFFER_API_KEY; the media goes to BUFFER_R2_BUCKET and BUFFER_R2_PUBLIC_URL (via curl or wrangler), to
   BLOB_READ_WRITE_TOKEN (with the vercel CLI) or, with neither, to Buffer itself; BUFFER_TIMEZONE (when piece.md sets no zone),
@@ -532,7 +855,7 @@ Environment: BUFFER_API_KEY; the media goes to BUFFER_R2_BUCKET and BUFFER_R2_PU
   "- Category:"), BUFFER_STATE_DIR, WORKSPACE_ROOT (default: the folder with video-assistant.json), BUFFER_API_URL, BUFFER_ORGANIZATION.`;
 
 // The options each command takes.
-const OPTIONS = { plan: 'channels type ai force now check', run: 'channels type ai force now check yes', cover: 'channel', sync: 'write check', review: '' };
+const OPTIONS = { plan: 'channels type ai force now check', run: 'channels type ai force now check yes', cover: 'channel', sync: 'write check', review: '', cleanup: 'in material by-record list yes check' };
 
 try {
   const { pos, flags } = parseArgs(process.argv.slice(2)); const cmd = pos[0];
@@ -553,5 +876,6 @@ try {
   }
   else if (cmd === 'sync') await cmdSync(pos[1], { ...flags, write: flags.write && !flags.check });
   else if (cmd === 'review') await cmdReview(pos[1]);
+  else if (cmd === 'cleanup') await cmdCleanup(pos[1], { ...flags, yes: flags.yes && !flags.check });
   else die(`unknown command: ${cmd}\n${USAGE}`, 2);
 } catch (e) { die(e.message, e.code); }

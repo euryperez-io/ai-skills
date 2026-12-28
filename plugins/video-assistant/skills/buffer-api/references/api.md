@@ -46,7 +46,8 @@ never requests or prints the account's email.
 `CreatePostInput` used: `channelId`, `mode` (`addToQueue`, `shareNext`,
 `shareNow`, `customScheduled` with `dueAt` ISO UTC), `schedulingType`
 (`automatic` or `notification`), `text`, `assets` (`video{url | id,
-metadata{thumbnailOffset}}` or `image{url | id, metadata{altText}}`; `id` is
+metadata{thumbnailOffset}}` or `image{url | id, metadata{altText,
+userTags{handle x y}}}`, where `altText` is required in `metadata`; `id` is
 the asset of a direct upload), `metadata`
 (`instagram{type, shouldShareToFeed, isAiGenerated, firstComment}`,
 `youtube{title, categoryId, privacy, isAiGenerated, madeForKids}`,
