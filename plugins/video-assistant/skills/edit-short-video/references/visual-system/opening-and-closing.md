@@ -8,6 +8,8 @@
 
   The hook has no music: the bed enters right after it, under the voice of the next line (`references/visual-system/sound.md`). The hook ends with an action that leads to the next shot: the objects leave toward where they reappear. In a series with an intro, that exit leads into the intro, which stays as defined. Subtitles start with the second line. Exception: in a humor sketch a still, deadpan hook can be the joke itself; it is decided and stated in the proposal.
 
+- **The first 2 seconds say what the video is about.** Before they end, the viewer has read the word they would search for, in the hook text at 60 px or more, or has heard it. A figure, a question or an object that only makes sense later does not count. `scripts/check-pace.py` checks it on the render (`references/quality-control.md`), and it is already looked at in the hook card of the script.
+
 - By default, no logo, card or presentation before the hook. The first frame is the one the script's hook card describes; the hook text enters at frame 0.
 - **Intro only if the series defines it.** A standalone piece has no intro. Whether the intro exists is decided once per series, when designing it with the user, and stays in its plan (`editorial/series/<series>/series.md`). If the plan defines an intro, every episode carries it, right after the hook and never before, exactly as defined (text, animation and duration), brief (about 4 to 7 s at the final pace) and without redesigning it per episode. If the plan does not define it, no episode carries it.
 - The change into the closing screen is a clean cut or a camera move too, never a fade.

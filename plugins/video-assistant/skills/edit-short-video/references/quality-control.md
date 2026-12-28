@@ -23,6 +23,7 @@ Image, on the render:
 - Sheets with one frame per second of the whole video, 60 frames per sheet (`ffmpeg -i <render>.mp4 -vf "fps=1,scale=216:-2,tile=10x6" ../tests/<folder>/sheet-%02d.png` writes as many sheets as the duration needs), all looked at in full, and a full-size crop of every graphic with text, at its moments of change (entries, exits, transitions) and not only mid-scene (`scripts/review-frames.sh` extracts full-size frames at given times).
 - Look for: text covered by another element or touching it (12 px of space minimum), lines without subtitles or loose subtitles, dead space in brand backgrounds, elements that linger into the next idea and objects that cross a text.
 - No double image: `uv run -q --python 3.11 --with numpy python scripts/check-screen-changes.py <render> [--speed S]` exits with 0. It looks at every change of screen and fails when two screens are seen at once, which a fade does where a clean cut belongs. Only what the piece asks for (a dissolve the user approved, the intro of a series) goes in `edit/overlaps.json`, with its seconds and its reason, and is passed with `--overlaps`. It does not see an element that fades over another while the rest of the screen stays: the frames of every change are still looked at.
+- No stretch without a reason: `uv run -q --python 3.11 --with numpy --with rapidocr-onnxruntime python scripts/check-pace.py <render> --topic "<word the viewer would search for>,<another one>"` exits with 0, with `--gap 3` when there is a person on camera and `--words <words.json or cut.json> --speed S` when there is a voice. It finds the stretches where nothing new comes on screen and says why each one is still: `read`, because there is text to read or it is the closing with its call to action, which is right; `EMPTY`, because it has already been read and the viewer waits. An empty one is shortened, or the next thing comes in sooner; it stays when what is still is the point (an object to look at, a silence, a gesture), and the user is told. The same run checks that the first 2 seconds say what the video is about.
 - Nothing of another brand: `uv run -q --python 3.11 --with numpy python scripts/check-brand.py social/<piece> [<cover>]` exits with 0. It compares every sound, logo and color of the composition with the ones other brands declare in `"identity"` of their `video-assistant.json`, and fails when one is theirs or can be taken for theirs: a sound with the same notes in another timbre is one. It is replaced, never adjusted until it passes. A piece about another brand names it in `piece.md` (`- Brands:`). Without other brands declared it says so, and the check is by ear and eye.
 - Every figure on screen, read on the frame, matches its claim in the research: number, unit, what it measures and what it is a share of ("Proof" in the plugin's `PROCESS.md`).
 - What depends on measurements (text on one line, distance between text and object, size after scaling) is measured, not estimated by eye.
@@ -96,6 +97,7 @@ Delivery
 47. No double image in any change of screen: `scripts/check-screen-changes.py` exits with 0, and whatever `edit/overlaps.json` allows was asked for by the piece.
 48. Every sound, logo and color is this brand's, or of a brand the piece is about: `scripts/check-brand.py` exits with 0.
 49. A synthetic or cloned voice says the names of companies and products without a pause inside: `check-names.py` of `analyze-video` exits with 0.
+51. No stretch is empty and the first 2 seconds say what the video is about: `scripts/check-pace.py` exits with 0, or each stretch it marks was looked at and stays for a reason the user knows.
 40. The final render is the approved review: `scripts/compare-renders.py`, which compares the length, the picture, its colors and the sound, says "Equal". If it does not, look at each stretch, fix what was not asked for and tell the user the rest.
 
 Visual video
@@ -140,6 +142,7 @@ A check that does not apply to a format is not run on it: every script below exi
 | `scripts/verify-music-end.py`, on the bed and on the deliverable | Yes, if it has music | Yes, if it has music | Yes |
 | `scripts/check-screen-changes.py`, on every render shown and on the deliverable | Yes | Yes | Yes |
 | `scripts/check-brand.py`, on the composition and the cover | Yes | Yes | Yes |
+| `scripts/check-pace.py`, on the review render | Yes, with `--gap 3` | Yes | Yes, without `--words` |
 | `check-names.py` of `analyze-video` | Not run: the voice is recorded | With a synthetic or cloned voice, on `voice.wav` and its `cut.json` | Not run: there is no voice |
 | `scripts/compare-renders.py`, on the final render | Yes | Yes | Yes |
 | `scripts/verify-closing.py`, with `closing` configured | Yes | Yes | Yes |
@@ -156,7 +159,7 @@ A check that does not apply to a format is not run on it: every script below exi
 | 28 | Applies | Applies to `voice.wav`, without the image clauses | Not applicable |
 | 29 | Applies | Replaced by 32 | Replaced by 32 |
 | 32 to 36 | Not applicable | Apply | Apply |
-| 38 to 40, 47, 48 | Apply | Apply | Apply |
+| 38 to 40, 47, 48, 51 | Apply | Apply | Apply |
 | 49 | Not applicable | Applies, with a synthetic or cloned voice | Not applicable |
 | 41 | Not applicable | Not applicable | Applies |
 | 42 to 45 | Apply | Apply | Apply |

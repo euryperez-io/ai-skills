@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # /// script
 # requires-python = ">=3.10,<3.13"
-# dependencies = ["numpy", "pillow", "mediapipe<0.10.22", "uharfbuzz", "fonttools", "brotli"]
+# dependencies = ["numpy", "pillow", "scipy", "mediapipe<0.10.22", "uharfbuzz", "fonttools", "brotli", "skia-pathops"]
 # ///
 """Closed effects for a HyperFrames composition: the piece only gives the values, and the script measures the shot, works
 out size, position and times, and writes the effect or says why it does not fit.
@@ -41,11 +41,11 @@ from pathlib import Path
 
 import numpy as np
 
-from effect_scene import (BUTTONS, GREEN, H, HIDE, LIBRARY, SAFE, SCRIPTS, W, Faces, Problem, Project, contrast, head,
-                          inject, luminance, only, records, silhouette, splits, window)
+from effect_frames import FRAMES, join
+from effect_scene import (BUTTONS, GREEN, H, HIDE, LIBRARY, READ, SAFE, SCRIPTS, W, Faces, Problem, Project, clip_info,
+                          contrast, figure, head, inject, luminance, only, records, silhouette, splits, window)
 
 GRID = 4                       # masks are compared at a quarter of the size
-READ = 0.3                     # seconds a person needs to read a word
 
 
 # ---------------------------------------------------------------- values
@@ -131,10 +131,23 @@ def values_of(record, given):
             if [x["at"] for x in value] != sorted(x["at"] for x in value):
                 raise Problem(f'the seconds of "{name}" go in order')
         elif rule["type"] == "clip":
-            if not isinstance(value, dict) or not {"src", "label"} <= set(value) <= {"src", "label", "from", "crop"} or not number(value.get("from", 0)) or value.get("from", 0) < 0 \
+            takes, named = ({"src", "label"}, '"label": text, ') if "chars" in rule else ({"src"}, "")
+            if not isinstance(value, dict) or not takes <= set(value) <= takes | {"from", "crop"} or not number(value.get("from", 0)) or value.get("from", 0) < 0 \
                     or "crop" in value and not (isinstance(value["crop"], list) and len(value["crop"]) == 4 and all(map(number, value["crop"])) and min(value["crop"]) >= 0 and min(value["crop"][2:]) > 0):
-                raise Problem(f'"{name}" is {{"src": file of the project, "label": text, "from": second of the clip, "crop": [x, y, width, height] in its pixels}}, not {json.dumps(value, ensure_ascii=False)}')
-            out[name] = {"src": str(value["src"]), "label": text_value("label", {"min": 2, "max": rule["chars"]}, value["label"]), "from": value.get("from", 0), "crop": value.get("crop")}
+                raise Problem(f'"{name}" is {{"src": file of the project, {named}"from": second of the clip, "crop": [x, y, width, height] in its pixels}}, not {json.dumps(value, ensure_ascii=False)}')
+            out[name] = {"src": str(value["src"]), "from": value.get("from", 0), "crop": value.get("crop"), **({"label": text_value("label", {"min": 2, "max": rule["chars"]}, value["label"])} if "label" in takes else {})}
+        elif rule["type"] == "screens":
+            if not isinstance(value, list) or not rule["min"] <= len(value) <= rule["max"]:
+                raise Problem(f'"{name}" takes from {rule["min"]} to {rule["max"]} screenshots')
+            for shot in value:
+                if not isinstance(shot, dict) or not {"src"} <= set(shot) <= {"src", "click", "at"} or not number(shot.get("at", 0)) \
+                        or "click" in shot and not (isinstance(shot["click"], list) and len(shot["click"]) == 2 and all(map(number, shot["click"]))):
+                    raise Problem(f'each screenshot is {{"src": file of the project, "click": [x, y] in its pixels, "at": second of the video}}, not {json.dumps(shot, ensure_ascii=False)}')
+            out[name] = [{**shot, "src": str(shot["src"])} for shot in value]
+        elif rule["type"] == "area":
+            if not isinstance(value, list) or len(value) != 4 or not all(map(number, value)) or min(value[:2]) < 0 or min(value[2:]) <= 0:
+                raise Problem(f'"{name}" is [x, y, width, height] in pixels of the screenshot')
+            out[name] = value
         elif rule["type"] == "box":
             if not isinstance(value, list) or len(value) != 4 or not all(map(number, value)) or min(value[2:]) < 1 \
                     or value[0] < 0 or value[1] < 0 or value[0] + value[2] > W or value[1] + value[3] > H:
@@ -166,19 +179,10 @@ def texts_of(record, values):
         elif rule["type"] in ("bars", "steps", "logos", "ranked") and value:
             out += [x.get("text") or x.get("label") or x.get("name") for x in value]
         elif rule["type"] == "clip" and value:
-            out.append(value["label"])
+            out.append(value.get("label", ""))
         elif rule["type"] == "headlines" and value:
             out += [x[k] for x in value for k in ("text", "source", "date")]
     return "".join(out)
-
-
-def figure(value, form):
-    """The number as it reads on screen; it fails when the format would show a different number."""
-    text = f"{value:,.{form['decimals']}f}"
-    if abs(float(text.replace(",", "")) - value) > 1e-9 * max(1, abs(value)):
-        raise Problem(f'{value} does not fit in {form["decimals"]} decimals: it would read {text}')
-    text = text.replace(",", "\0").replace(".", form["decimal"]).replace("\0", form["thousands"])
-    return f"{form['prefix']}{text}{form['suffix']}"
 
 
 # ---------------------------------------------------------------- the shot
@@ -1062,25 +1066,6 @@ def tag(project, entry, record, v, shot):
 
 # ---------------------------------------------------------------- before-after
 
-def clip_info(project, clip, seconds):
-    """(width, height) of a clip of the project that lasts what the effect needs."""
-    path = project.dir / clip["src"]
-    if not path.is_file():
-        raise Problem(f'{clip["src"]} is not in the project: copy the clip into its assets/ first')
-    done = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height:format=duration", "-of", "json", str(path)], capture_output=True, text=True)
-    try:
-        read = json.loads(done.stdout)
-        w, h, lasts = read["streams"][0]["width"], read["streams"][0]["height"], float(read["format"]["duration"])
-    except (ValueError, KeyError, IndexError):
-        raise Problem(f'{clip["src"]} is not a video that can be read') from None
-    if clip["from"] + seconds > lasts + 0.02:
-        raise Problem(f'{clip["src"]} lasts {lasts:.1f} s and it is needed from {clip["from"]:g} to {clip["from"] + seconds:.1f} s')
-    x, y, cw, ch = clip["crop"] or (0, 0, w, h)
-    if x + cw > w or y + ch > h:
-        raise Problem(f'the "crop" of {clip["src"]} goes out of its picture, which is {w}x{h}')
-    return w, h, (x, y, cw, ch)
-
-
 def before_after(project, entry, record, v, shot):
     limits, a, b, leave = record["limits"], entry["start"], entry["end"], leaving(project, entry, 0.25)
     first, second = v["before"], v["after"]
@@ -1315,7 +1300,7 @@ def tier_list(project, entry, record, v, shot):
 
 PLAN = {"word-behind": word_behind, "strike-replace": strike_replace, "real-chart": real_chart, "live-checklist": live_checklist, "stamp": ink_stamp,
         "lights-out": lights_out, "color-punch": color_punch, "logo-link": logo_link, "marker": marker, "tag": tag, "same-word": same_word,
-        "before-after": before_after, "tier-list": tier_list}
+        "before-after": before_after, "tier-list": tier_list, **FRAMES}
 
 
 # ---------------------------------------------------------------- commands
@@ -1385,7 +1370,7 @@ def place(folder, jobs):
             failed.append((entry, e))
     times, kinds = {}, {"scene": set(), "camera": set(), "cutout": set(), "bare": set()}
     for entry, record, values in ready:
-        alone = values.get("place") == "full"                       # the speaker is off screen: there is no shot to measure
+        alone = "covers" in record or values.get("place") == "full"  # the speaker is off screen: there is no shot to measure
         n = 0 if alone else max(4, min(8, math.ceil((entry["end"] - entry["start"]) / 0.6)))
         times[entry["id"]] = [project.frame(t) for t in np.linspace(entry["start"] + 0.1, entry["end"] - 0.1, n)]
         for kind in ("scene", "camera") + (("cutout",) if project.layers(entry)[1] else ()):
@@ -1400,11 +1385,15 @@ def place(folder, jobs):
                  "cutout": inject(project.clean, GREEN, only(cutouts)),
                  "bare": inject(project.clean, HIDE + "".join(f"#{i}{{opacity:0!important}}" for i in cutouts), only(cameras, after=True))}
         frames = project.shoot({k: (pages[k], kinds[k]) for k in pages if kinds[k]}, jobs)
-        faces = Faces()
+        faces = Faces() if any("covers" not in r for _, r, _ in ready) else None
+    for entry, record, values in ready:                             # an effect can hand its object to the one that starts where it ends
+        for other, after, theirs in ready:
+            if other["start"] == entry["end"] and (joined := join((record["id"], values), (after["id"], theirs))):
+                entry["joined"], other["after"] = joined, entry["id"]
     blocks = []
     for entry, record, values in ready:
         try:
-            shot = Shot(project, entry, frames, faces, times[entry["id"]])
+            shot = "covers" not in record and Shot(project, entry, frames, faces, times[entry["id"]])
             if record["layer"] != "front":
                 bad = cutout_problems(project, entry, shot)
                 if bad:
@@ -1413,7 +1402,9 @@ def place(folder, jobs):
                 lost = project.font(token, 700).missing(texts_of(record, values))
                 if lost:
                     raise Problem(f"the {name} font of the brand does not have {' '.join(lost)}")
-            params, said = PLAN[record["id"]](project, entry, record, values, shot)
+            params, said = PLAN[record["id"]](project, entry, record, values, entry.get("joined") if "covers" in record else shot)
+            if "covers" in record:
+                params["covers"] = record["covers"]
             blocks.append((entry, record, {"start": entry["start"], "end": entry["end"], **params}, shot))
             print(f"ok   {entry['id']} ({record['id']}): {said}")
         except Problem as e:
@@ -1441,11 +1432,16 @@ def write(project, blocks):
             if name.is_dir() and name.name in used:
                 folder.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(name / f"component.{ext}", folder / f"{name.name}.{ext}")
+    drawn = any("webgl" in record["needs"] for _, record, _, _ in blocks)
+    if drawn:
+        shutil.copyfile(LIBRARY / "gl.js", folder / "gl.js")
     lower = html.lower()
     ends = {"head": lower.find("</head>"), "body": lower.rfind("</body>")}
     if blocks and min(ends.values()) < 0:
         raise Problem("index.html needs its </head> and </body> tags")
     wrap = lambda name, text: f"<!-- effect:{name} -->{text}<!-- /effect:{name} -->\n"
+    if drawn:
+        inserts.append((ends["body"], wrap("gl", '<script src="assets/effects/gl.js"></script>')))
     for name in sorted(used):
         inserts.append((ends["head"], wrap(name, f'<link rel="stylesheet" href="assets/effects/{name}.css">')))
         inserts.append((ends["body"], wrap(name, f'<script src="assets/effects/{name}.js"></script>')))
@@ -1457,7 +1453,7 @@ def write(project, blocks):
         def layer(at, extra, z, track):
             style = f' style="z-index:{int(z)}"' if z is not None else ""
             inserts.append((at, wrap(name, f'<div id="{name}{"-front" if extra else ""}" class="clip fx-{record["id"]}" data-effect="{record["id"]}"{extra} data-start="{params["start"]:g}" '
-                                           f'data-duration="{params["end"] - params["start"]:.4g}" data-track-index="{track}"{style}>{files if extra else clips}</div>')))
+                                           f'data-duration="{params["end"] - params["start"]:.4g}" data-track-index="{track}"{style}>{files if extra or record["layer"] == "front" else ""}{"" if extra else clips}</div>')))
         # HyperFrames only serves the files it reads in the page: a component cannot ask for one by itself.
         files = "".join(f'<img src="{escape(src)}" alt="">' for src in params.pop("files", []))
         clips = "".join(f'<video id="{name}-clip-{i}" class="clip" src="{escape(c["src"])}" muted playsinline data-start="{params["start"]:g}" data-duration="{params["end"] - params["start"]:.4g}" '
@@ -1494,7 +1490,8 @@ def main():
     if args.command == "list":
         for r in library.values():
             if not args.moment or any(args.moment.casefold() in m for m in r["moments"]):
-                print(f"{r['id']}: {r['what']}\n  moments: {', '.join(r['moments'])}\n  use: {r['use']}\n" + (f"  offer: {r['offer']}\n" if "offer" in r else "") + f"  avoid: {r['avoid']}")
+                print(f"{r['id']}: {r['what']}\n  moments: {', '.join(r['moments'])}\n  use: {r['use']}\n" + (f"  offer: {r['offer']}\n" if "offer" in r else "") + f"  avoid: {r['avoid']}\n  at most: {r['limits']['perVideo']} per video"
+                      + ("; it takes the whole frame, with no speaker" if "covers" in r else ""))
         return 0
     if args.command == "show":
         if args.effect not in library:

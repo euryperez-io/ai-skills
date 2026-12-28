@@ -1,0 +1,10 @@
+.fx-full-figure{font-variant-ligatures:none;font-variation-settings:"opsz" 72;position:absolute;inset:0;overflow:hidden;background:var(--bg);font-family:var(--font-display);font-weight:var(--fx-weight)}
+.fx-full-figure svg{position:absolute;inset:0;width:1080px;height:1920px}
+.fx-full-figure .room{position:absolute;inset:0;background:radial-gradient(900px 1100px at 40% 34%,color-mix(in srgb,var(--mid) 58%,var(--bg)),var(--bg))}
+.fx-full-figure .near{stop-color:color-mix(in srgb,var(--accent) 94%,#fff)}
+.fx-full-figure .half{stop-color:var(--accent)}
+.fx-full-figure .far{stop-color:color-mix(in srgb,var(--accent) 90%,#000)}
+.fx-full-figure .cast{fill:#000;opacity:.09}
+.fx-full-figure .line{position:absolute;line-height:1;white-space:pre;letter-spacing:0;color:var(--on-accent)}
+.fx-full-figure .plain{font-family:var(--font-text);font-weight:var(--fx-weight-text)}
+.fx-full-figure .count{width:1200px;text-align:center}

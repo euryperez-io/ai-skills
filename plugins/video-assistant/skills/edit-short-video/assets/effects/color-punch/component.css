@@ -1,4 +1,4 @@
-.fx-color-punch{font-variant-ligatures:none;position:absolute;inset:0;overflow:hidden;perspective:1500px;font-family:var(--font-display);font-weight:var(--fx-weight)}
+.fx-color-punch{font-variant-ligatures:none;font-variation-settings:"opsz" 72;position:absolute;inset:0;overflow:hidden;perspective:1500px;font-family:var(--font-display);font-weight:var(--fx-weight)}
 .fx-color-punch div{position:absolute}
 .fx-color-punch .room{inset:0;-webkit-backdrop-filter:grayscale(1) contrast(1.25);backdrop-filter:grayscale(1) contrast(1.25)}
 .fx-color-punch .flood{inset:0}

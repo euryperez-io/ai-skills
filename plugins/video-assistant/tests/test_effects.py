@@ -1,5 +1,5 @@
 """Offline tests of the effects. Run from the plugin:
-uv run -q --with numpy --with pillow --with uharfbuzz --with fonttools --with brotli --with scipy python -m unittest tests/test_effects.py
+uv run -q --with numpy --with pillow --with uharfbuzz --with fonttools --with brotli --with scipy --with skia-pathops python -m unittest tests/test_effects.py
 Without those packages only the records and the components are tested."""
 import contextlib
 import io
@@ -17,6 +17,7 @@ LIBRARY = SKILL / "assets/effects"
 sys.path.insert(0, str(SKILL / "scripts"))
 try:
     import numpy as np
+    import effect_frames
     import effects
     from effect_scene import H, W, Problem, Project, Tree, head, silhouette, splits
 except ImportError:
@@ -32,6 +33,9 @@ PAGE = """<!doctype html><html><head><style>:root{--accent:#E07A1F;--text:var(--
 </body></html>"""
 
 
+BANNED = r"Math\.random|\bDate\b|performance\.now|requestAnimationFrame|setTimeout|setInterval|\bfetch\(|getBoundingClientRect"
+
+
 class Letters:
     """A font in which every letter is half as wide as its size, for what does not depend on the brand's."""
     weight, cap = 700, 0.7
@@ -42,12 +46,18 @@ class Letters:
     def top(self, base, size):
         return base - size
 
+    def letters(self, text, size, left, baseline, scale=1):
+        return [(c, np.ones((4, 4), bool)) for c in text]
+
 
 class Library(unittest.TestCase):
     def test_every_effect_is_complete_and_generic(self):
         folders = [p for p in LIBRARY.iterdir() if p.is_dir() and p.name[0] != "."]
-        self.assertGreaterEqual(len(folders), 13)
-        plan = (SKILL / "scripts/effects.py").read_text().split("PLAN = ")[1].split("}")[0]
+        self.assertGreaterEqual(len(folders), 21)
+        table = lambda script, name: (SKILL / "scripts" / script).read_text().split(f"\n{name} = ")[1].split("}")[0]
+        plan, frames = table("effects.py", "PLAN"), table("effect_frames.py", "FRAMES")
+        shared = (LIBRARY / "gl.js").read_text()
+        self.assertNotRegex(shared, BANNED)
         for folder in folders:
             with self.subTest(folder.name):
                 record = json.loads((folder / "effect.json").read_text())
@@ -55,17 +65,23 @@ class Library(unittest.TestCase):
                 for key in ("what", "moments", "use", "avoid", "layouts", "values", "limits", "sound", "alternatives"):
                     self.assertTrue(record[key], key)
                 self.assertIn(record["layer"], ("behind", "front", "around"))
-                self.assertIn(f'"{folder.name}"', plan)
+                self.assertGreaterEqual(record["limits"]["perVideo"], 1)
+                self.assertIn(f'"{folder.name}"', frames if "covers" in record else plan)
+                if "covers" in record:                          # it takes the whole frame: it needs no speaker, and one is enough in a video
+                    self.assertEqual((record["covers"], record["layer"], record["limits"]["perVideo"]), ("frame", "front", 1))
+                    self.assertFalse({"camera", "cutout"} & set(record["needs"]))
+                    self.assertFalse({"split", "full-camera", "around", "cutout"} & set(record["layouts"]))
                 code, style = (folder / "component.js").read_text(), (folder / "component.css").read_text()
                 self.assertIn(f'["{folder.name}"] = function', code)
                 if folder.name != "marker":                     # it writes no text: check-effect.py looks for its stroke
-                    self.assertIn("dataset.read", code)
+                    self.assertRegex(code, r"dataset\.(read|drawn)\b")
+                self.assertEqual("webgl" in record["needs"], "effectsGL(" in code)
                 moves = lambda first, last: set(re.findall(rf"fromTo\(([\w.]+), \{{[^{{}}]*autoAlpha: {first}[^{{}}]*\}}, \{{[^{{}}]*autoAlpha: {last}\b", code))
                 self.assertLessEqual(moves(1, 0), moves(0, 1), "what only leaves with autoAlpha is lost when the render rehearses the timeline: use opacity")
-                for banned in ("Math.random", "Date", "performance.now", "requestAnimationFrame", "setTimeout", "fetch(", "getBoundingClientRect"):
-                    self.assertNotIn(banned, code)
+                self.assertNotRegex(code, BANNED)
                 self.assertNotRegex(style, r"animation|transition|@import")
                 self.assertIn(f".fx-{folder.name}{{font-variant-ligatures:none;", style, "a joined fi has no i of its own")
+                self.assertIn('font-variation-settings:"opsz" 72;', style, "the script measures the letters at that optical size")
                 for color in re.findall(r"#[0-9a-fA-F]{3,8}\b", code + style):
                     self.assertIn(color, ("#fff", "#000"), "colors come from the brand tokens")
                 self.assertNotRegex(code + style, r"font-family\s*:\s*[^v;]|fontFamily")
@@ -76,13 +92,17 @@ class Library(unittest.TestCase):
     @unittest.skipIf(effects is None, "needs numpy, pillow, uharfbuzz and fonttools")
     def test_the_list_says_which_ones_are_not_offered_like_the_others(self):
         self.assertEqual({k: r["offer"] for k, r in effects.records().items() if "offer" in r},
-                         {"same-word": "only when the user asks for it", "tier-list": "only when the script sorts things into levels"})
+                         {"same-word": "only when the user asks for it", "tier-list": "only when the script sorts things into levels",
+                          "neon-sign": "only when the brand's motion guide does not rule out neon or glow"})
+        self.assertIn("the brand guide always wins", effects.records()["neon-sign"]["avoid"])
         out = io.StringIO()
         with mock.patch("sys.argv", ["effects.py", "list"]), contextlib.redirect_stdout(out):
             effects.main()
         shown = {block.split(":")[0]: block for block in re.split(r"\n(?=\S)", out.getvalue())}
         self.assertEqual(set(shown), set(effects.records()))
         self.assertIn("offer: only when the user asks for it", shown["same-word"])
+        self.assertIn("at most: 1 per video; it takes the whole frame, with no speaker", shown["eclipse"])
+        self.assertRegex(shown["marker"], r"at most: 3 per video$")
         self.assertNotIn("offer:", shown["marker"] + shown["tag"] + shown["before-after"])
 
 
@@ -293,6 +313,88 @@ class Placing(unittest.TestCase):
         self.refuses("before it can be seen", effects.live_checklist, project, entry, record, {"items": [{"text": "Weigh", "at": 3.1}, late]}, None)
         self.refuses("the finished list has to be seen", effects.live_checklist, project, entry, record, {"items": items}, None)
         self.refuses("each tick needs", effects.live_checklist, project, entry, record, {"items": [items[0], {"text": "Bake", "at": 4.2}]}, None)
+
+    def test_screenshots_and_areas_are_checked(self):
+        shots = [{"src": "a.png", "click": [100, 200], "at": 4.0}, {"src": "b.png"}]
+        self.assertEqual(self.values("cursor-walk", screens=shots, focus=[0, 0, 300, 200])["screens"], shots)
+        self.refuses("from 2 to 6 screenshots", self.values, "cursor-walk", screens=shots[:1])
+        self.refuses("each screenshot is", self.values, "cursor-walk", screens=[{"src": "a.png", "click": [100]}, shots[1]])
+        self.refuses("in pixels of the screenshot", self.values, "cursor-walk", screens=shots, focus=[0, 0, 0, 200])
+        self.assertNotIn("label", self.values("word-window", word="BREAD", clip={"src": "oven.mp4"})["clip"])
+        self.refuses('"clip" is', self.values, "word-window", word="BREAD", clip={"src": "oven.mp4", "label": "Oven"})
+
+    def test_an_effect_on_the_whole_frame_needs_no_speaker(self):
+        project = Project(self.dir)
+        entry = {"id": "sold", "effect": "full-figure", "start": 9.0, "end": 12.0, "values": {"value": 62, "label": "of the bread was sold before noon", "source": "Crumb Theory's sales, 2026"}}
+        self.assertIsNone(project.layers(entry)[1])
+        effects.check_entry(project, dict(entry), self.library, [])
+
+    def test_the_seconds_of_an_effect_stay_where_they_can_be_seen(self):
+        moment = effect_frames.moment
+        self.assertEqual(moment("at", None, 2.0, 3.0, 5.0, "why"), 3.0)
+        self.assertEqual(moment("at", None, 9.0, 3.0, 5.0, "why"), 5.0)
+        self.assertEqual(moment("at", 4.2, 9.0, 3.0, 5.0, "why"), 4.2)
+        self.refuses('"at" is 2.00 s and has to be between 3.00 and 5.00 s', moment, "at", 2.0, 4.0, 3.0, 5.0, "why")
+        self.refuses("it is 1.0 s too short", moment, "at", None, 4.0, 5.0, 4.0, "why")
+
+    def test_the_disc_covers_the_share_of_the_frame_that_the_figure_says(self):
+        rows, cols = np.mgrid[0:H, 0:W] + 0.5
+        for percent, y in ((30, 810), (62, 810), (99, 960)):
+            disc = effect_frames.disc_of(percent, y)
+            covered = ((cols - disc["x"]) ** 2 + (rows - disc["y"]) ** 2 <= disc["r"] ** 2).mean()
+            self.assertAlmostEqual(covered * 100, percent, delta=0.1)
+        project, record, entry = Project(self.dir), self.library["full-figure"], {"start": 9.0, "end": 12.0}
+        self.refuses("from 30 to 99", effect_frames.full_figure, project, entry, record, self.values("full-figure", value=12, label="of the bread was sold", source="Crumb Theory"), None)
+
+    def test_what_is_shared_out_adds_up(self):
+        parts = [{"label": "Ana", "value": 23.5}, {"label": "Leo", "value": 41.25}, {"label": "Sam", "value": 0.25}]
+        form = {"prefix": "", "suffix": " €", "decimals": 2, "thousands": ".", "decimal": ","}
+        self.assertEqual(effect_frames.total_of({"parts": parts, "format": form})[:2], (65, "65"))
+        self.assertEqual(effect_frames.total_of({"parts": parts[:2], "format": form})[:2], (64.75, "64,75"))
+        tenths = [{"label": "Ana", "value": 0.1}, {"label": "Leo", "value": 0.2}]
+        self.assertEqual(effect_frames.total_of({"parts": tenths, "format": form})[:2], (0.3, "0,30"))
+        project, record, entry = Project(self.dir), self.library["share-out"], {"start": 9.0, "end": 13.0}
+        self.refuses("a part with nothing", effect_frames.share_out, project, entry, record, self.values("share-out", title="The bill", parts=[parts[0], {"label": "Leo", "value": 0}]), None)
+
+    def test_an_object_passes_to_the_next_effect_only_when_it_is_the_same(self):
+        plain = {"prefix": "", "suffix": "", "decimals": 0, "thousands": ".", "decimal": ","}
+        sold = ("full-figure", {"value": 62, "format": plain})
+        bill = lambda *amounts, **form: ("share-out", {"parts": [{"label": "x", "value": n} for n in amounts], "format": {**plain, "suffix": " €", **form}})
+        self.assertEqual(effect_frames.join(("eclipse", {}), sold), {"ring": True})
+        self.assertEqual(effect_frames.join(sold, bill(20, 42)), {"suffix": " €"})
+        self.assertIsNone(effect_frames.join(sold, bill(20, 43)))
+        self.assertIsNone(effect_frames.join(sold, bill(20, 42, prefix="$", suffix="")))
+        self.assertIsNone(effect_frames.join(sold, ("eclipse", {})))
+
+    def test_what_webgl_draws_travels_with_its_helper(self):
+        project = Project(self.dir)
+        entry = {"id": "cold", "effect": "eclipse", "start": 9.0, "end": 12.0, "asked": "x"}
+        effects.write(project, [(entry, self.library["eclipse"], {"start": 9.0, "end": 12.0}, False)])
+        page = (self.dir / "index.html").read_text()
+        self.assertLess(page.index("assets/effects/gl.js"), page.index("assets/effects/eclipse.js"))
+        self.assertTrue((self.dir / "assets/effects/gl.js").is_file())
+        self.assertEqual(Project(self.dir).clean, PAGE)
+
+    def test_the_page_shows_the_next_screenshot_after_each_click(self):
+        from PIL import Image
+        check, project = self.check(), Project(self.dir)
+        shots = [np.full((1400, 980, 3), 245, np.uint8) for _ in range(3)]
+        for n, shot in enumerate(shots):
+            shot[200:260, 100:100 + 260 * (n + 1)] = (17, 45, 91)       # a bar that grows with each click
+            Image.fromarray(shot).save(self.dir / f"{n}.png")
+        p = {"box": {"x": 50, "y": 250, "w": 980, "h": 1492}, "bar": 92, "scale": 1.0, "clicks": [{"at": 4.0}, {"at": 5.0}], "path": [{"scroll1": 0}, {"scroll1": 0}]}
+
+        def seen(*order):
+            real = {}
+            for click, n in zip(p["clicks"], order):
+                real[project.frame(click["at"] + 0.1)] = frame = np.zeros((H, W, 3), np.uint8)
+                frame[342:1742, 50:1030] = shots[n]
+            problems = []
+            check.check_page(project, p, ["0.png", "1.png", "2.png"], {"real": real}, problems)
+            return " ".join(problems)
+        self.assertEqual(seen(1, 2), "")
+        self.assertIn("does not show 1.png", seen(0, 2))
+        self.assertIn("does not show 2.png", seen(1, 1))
 
     def test_changing_the_parameters_by_hand_shows(self):
         params = {"size": 200, "lines": [{"text": "STARTER"}]}

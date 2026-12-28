@@ -1,0 +1,22 @@
+{
+  "id": "eclipse",
+  "version": 1,
+  "name": "Eclipse",
+  "what": "Something dark slides over a sun and covers it; the light escapes around the edge and the text is read inside the shadow.",
+  "moments": ["warning", "turn", "reveal"],
+  "use": "Something that nobody sees coming gets in front of something known: a hidden risk, a cost that covers the gain, a change that is already here.",
+  "avoid": "A risk the piece does not prove or that is made bigger than it is: the scene is grave and gives weight to whatever it says. Also good news, a light moment, a comparison, and a lesson about the sky.",
+  "layer": "front",
+  "covers": "frame",
+  "needs": ["webgl"],
+  "layouts": ["graphic-only", "scene"],
+  "values": {
+    "text": {"type": "text", "min": 2, "max": 34, "required": true, "help": "what is read inside the shadow, in up to three lines"},
+    "below": {"type": "text", "min": 2, "max": 40, "help": "what completes it, under the sun, in up to two lines"},
+    "at": {"type": "seconds", "help": "the second of the video when the sun is fully covered; by default, 1.2 seconds after the start"},
+    "then": {"type": "seconds", "help": "the second when \"below\" appears; by default, when the first text has been read"}
+  },
+  "limits": {"seconds": [2.8, 7], "size": [60, 150], "perVideo": 1},
+  "sound": "a low drone that rises while it covers the sun and opens when the light escapes",
+  "alternatives": ["lights-out, when the speaker is on camera", "a shorter text", "strike-replace, when an idea is denied and nothing is hidden"]
+}

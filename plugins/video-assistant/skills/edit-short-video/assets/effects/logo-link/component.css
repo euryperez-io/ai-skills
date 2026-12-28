@@ -1,4 +1,4 @@
-.fx-logo-link{font-variant-ligatures:none;position:absolute;inset:0;perspective:1500px;font-family:var(--font-text);font-weight:var(--fx-weight)}
+.fx-logo-link{font-variant-ligatures:none;font-variation-settings:"opsz" 72;position:absolute;inset:0;perspective:1500px;font-family:var(--font-text);font-weight:var(--fx-weight)}
 .fx-logo-link div{position:absolute}
 .fx-logo-link .dim{inset:0}
 .fx-logo-link svg{position:absolute;inset:0;width:1080px;height:1920px;overflow:visible;fill:none;stroke-linecap:round}

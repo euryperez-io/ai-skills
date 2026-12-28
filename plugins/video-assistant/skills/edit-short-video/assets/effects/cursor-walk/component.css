@@ -1,0 +1,17 @@
+.fx-cursor-walk{font-variant-ligatures:none;font-variation-settings:"opsz" 72;position:absolute;inset:0;overflow:hidden;background:var(--bg);font-family:var(--font-text);font-weight:var(--fx-weight);perspective:2200px;perspective-origin:50% 34%}
+.fx-cursor-walk div{position:absolute}
+.fx-cursor-walk .room{inset:0;background:radial-gradient(1000px 1100px at 34% 22%,color-mix(in srgb,var(--mid) 62%,var(--bg)),var(--bg))}
+.fx-cursor-walk .window{border-radius:26px;transform-style:preserve-3d;transform-origin:50% 0}
+.fx-cursor-walk .cast{inset:20px;background:#000;border-radius:40px;filter:blur(40px);opacity:.55}
+.fx-cursor-walk .thick{inset:0;border-radius:26px;background:color-mix(in srgb,var(--mid) 46%,#000)}
+.fx-cursor-walk .face{inset:0;border-radius:26px;overflow:hidden;background:color-mix(in srgb,var(--mid) 52%,var(--bg));box-shadow:inset 0 3px 1px rgba(255,255,255,.35)}
+.fx-cursor-walk .view{overflow:hidden;background:var(--light)}
+.fx-cursor-walk .page,.fx-cursor-walk .zoom{left:0;top:0;transform-origin:0 0}
+.fx-cursor-walk .page img{position:absolute;left:0;top:0;max-width:none}
+.fx-cursor-walk .shade{inset:0;background:linear-gradient(180deg,transparent 46%,color-mix(in srgb,var(--bg) 92%,transparent) 66%)}
+.fx-cursor-walk .dot{width:16px;height:16px;border-radius:50%;background:var(--light);opacity:.6}
+.fx-cursor-walk .line{line-height:1;white-space:pre;letter-spacing:0;color:var(--text)}
+.fx-cursor-walk .press{width:120px;height:120px;border-radius:50%;border:10px solid var(--accent)}
+.fx-cursor-walk svg{position:absolute;left:0;top:0;width:66px;height:96px;overflow:visible;transform-origin:6px 5px}
+.fx-cursor-walk .tail{fill:#000;opacity:.12}
+.fx-cursor-walk .arrow{fill:#fff;stroke:#000;stroke-width:3.4;stroke-linejoin:round}

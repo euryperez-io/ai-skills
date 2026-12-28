@@ -23,7 +23,7 @@ The source of truth for the finish and for every number; the other files point t
 | `motion.md` | Default curves and durations, icons and stickers | Proposal and build |
 | `sound.md` | Voice level, effects, music, rhythm, room tone | Proposal and build |
 | `color.md` | Rec. 709, HDR clips, skin and matching | Ingest |
-| `opening-and-closing.md` | The spectacular hook without music, no opening card, the series intro, the end | Proposal and build |
+| `opening-and-closing.md` | The spectacular hook without music, what the first 2 seconds have to say, no opening card, the series intro, the end | Proposal and build |
 | `formats.md` | Per-format adjustments | Proposal |
 
 ## Visual video: `references/visual-video/`
@@ -67,6 +67,6 @@ The source of truth for the finish and for every number; the other files point t
 |---|---|---|
 | `references/proposal-template.md` | Template for the edit proposal, the layer map and the space map | Proposal |
 | `references/quality-control.md` | The layout gate, the render review, binary criteria, what applies to each format, export preset, platform limits | Visual test (the layout gate), review render and final render; the proposal of a piece for one platform other than Instagram |
-| `assets/effects/README.md` | The catalog of effects: placing one, checking it and making a new one | Build, when the piece has one |
+| `assets/effects/README.md` | The catalog of effects, over the shot and on the whole frame: what each one is for, placing it, checking it and making a new one | Build, when the piece has one |
 | `assets/layout-references/` | The approved reference frame of each layout: split view, split view with the subtitle at the seam, full camera, graphic only | The layout gate |
 | `assets/visual-video/` | The base template of a visual video: a HyperFrames project with five example scenes | Build of a visual video |

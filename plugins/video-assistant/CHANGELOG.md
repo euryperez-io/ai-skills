@@ -2,6 +2,24 @@
 
 All notable changes to the video-assistant plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.26.0] - 2026-12-28
+
+### Added
+
+- Eight effects that take the whole frame, for the moment of a video that matters and with nobody on camera: `word-window` (a clip plays inside a word), `text-ribbon`, `ink-burst`, `neon-sign`, `eclipse`, `full-figure` (a disc covers the share of the screen the percentage says), `share-out` (a total splits into parts to scale) and `cursor-walk` (a cursor uses real screenshots of a page). Each one says what it is for, what it is not for and how many times it can go in a video. The brand guide wins over the catalog: `neon-sign` is not offered when the guide rules out neon.
+- An `eclipse` hands its ring to the `full-figure` that follows it, and a `full-figure` its disc to a `share-out` of that same number.
+- `check-pace.py` in `edit-short-video` finds the stretches of a render where nothing new comes on screen, tells the ones that are there to be read from the empty ones, and checks that the first 2 seconds say what the video is about.
+- What the viewer has just read becomes the object of the next scene, when both talk about the same thing.
+
+### Changed
+
+- `effects.py list` says how many times each effect can go in a video.
+- The effects ask a font with optical sizes for the one of its large letters, whose thin strokes still show on a phone.
+
+### Fixed
+
+- `check-effect.py` could take the thin strokes of a serif font for another font.
+
 ## [1.24.0] - 2026-12-27
 
 ### Added

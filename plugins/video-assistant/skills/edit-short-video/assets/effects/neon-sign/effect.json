@@ -1,0 +1,22 @@
+{
+  "id": "neon-sign",
+  "version": 1,
+  "name": "Neon sign in the rain",
+  "what": "A sign of glass tubes lights up on a metal shutter at night, in the rain, and the wet pavement gives its light back.",
+  "moments": ["name", "place", "opening"],
+  "use": "A name that is presented as a place that opens: a project, a series, a shop, an event. The sign is the thing the voice names, when it names it.",
+  "offer": "only when the brand's motion guide does not rule out neon or glow",
+  "avoid": "A brand whose guide forbids neon, glow or night scenes: the brand guide always wins over this catalog. Also a definition, a figure or a sentence, an idea that has no place, a daytime or sober subject, and the logo of a brand, which is never redrawn with tubes.",
+  "layer": "front",
+  "covers": "frame",
+  "needs": ["webgl"],
+  "layouts": ["graphic-only", "scene"],
+  "values": {
+    "text": {"type": "text", "min": 2, "max": 14, "required": true, "help": "the name on the sign: the word that lights up first"},
+    "second": {"type": "text", "min": 1, "max": 12, "help": "a second line, in the accent color, that lights up at \"at\""},
+    "at": {"type": "seconds", "help": "the second of the video when the last line is fully lit; by default, one second after the start"}
+  },
+  "limits": {"seconds": [2.4, 6], "size": [130, 420], "perVideo": 1},
+  "sound": "rain, low, for as long as it lasts, and a short electric tick each time a tube lights",
+  "alternatives": ["word-window, when there is a clip of the place", "the name as a large text on a scene", "a shorter name"]
+}

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # /// script
 # requires-python = ">=3.10,<3.13"
-# dependencies = ["numpy", "pillow", "scipy", "mediapipe<0.10.22", "uharfbuzz", "fonttools", "brotli"]
+# dependencies = ["numpy", "pillow", "scipy", "mediapipe<0.10.22", "uharfbuzz", "fonttools", "brotli", "skia-pathops"]
 # ///
 """Checks the effects of a project on the frames the video will have, not on their numbers.
 
@@ -17,8 +17,9 @@ It takes frames of the whole composition and of versions of it that isolate one 
 - zones: a letter to read falls where the app puts its own (outside x 60-1020 and y 210-1400, or in the button column);
 - logo: a logo did not load or has the color of its card;
 - stroke: the pen's mark is not drawn or cannot be seen over what it crosses;
-- clip: one of the two clips of a comparison did not load;
-- scale: the columns of a chart are not proportional to their figures from zero;
+- clip: one of the two clips of a comparison did not load, or a word with a clip inside cannot be told from its plate;
+- scale: the columns of a chart, the disc of a percentage or the parts of a total do not measure what their figures say;
+- page: a screenshot is not the one that was given after its click;
 - cutout: the speaker's cutout jumps, leaves out part of the head or does not match the camera;
 - edited: the effect was changed by hand, or effects.json was changed and not placed again.
 --sheet writes the frames of every effect with its result, to be looked at: passing does not make an effect good.
@@ -29,6 +30,7 @@ import json
 import math
 import re
 import sys
+from html import unescape
 
 import numpy as np
 from PIL import Image, ImageDraw
@@ -63,20 +65,22 @@ for (const layer of document.querySelectorAll("[data-effect]")) {
 }"""
 # Only those letters, on black: what they would look like with nothing over them.
 ALONE = "[data-effect]{background:#000!important;box-shadow:none!important}[data-part]{background:transparent!important}[data-effect] *{visibility:hidden!important;filter:none!important;mix-blend-mode:normal!important}" \
-        "[data-effect] [data-read],[data-effect] [data-read] *{visibility:visible!important}html,body{background:#000!important}"
+        "[data-effect] [data-read],[data-effect] [data-read] *,[data-effect] [data-drawn]{visibility:visible!important}html,body{background:#000!important}"
 FLAT = "[data-effect] *{filter:none!important}"
 LOOSE = "*{overflow:visible!important;clip-path:none!important;mask:none!important;-webkit-mask:none!important}"
 # The render runs the timeline to its end and back before its first frame: a tween that takes its start from what it finds
 # then leaves its element hidden in the video, and not in a frame taken on its own.
 REHEARSE = 'window.__timelines["main"].progress(1).progress(0);'
-BARS = "[data-effect] *{visibility:hidden!important}[data-effect] [data-bar]{visibility:visible!important;background:#0f0!important;box-shadow:none!important}" \
+# Letters painted on a canvas have no elements to color: the effect paints only them, in white.
+DRAWN = 'for (const e of document.querySelectorAll("[data-effect]")) e.dataset.alone = "";'
+BARS = "[data-effect] *{visibility:hidden!important}[data-effect] [data-bar]{visibility:visible!important;background:#0f0!important;fill:#0f0!important;opacity:1!important;box-shadow:none!important}" \
        "html,body{background:#000!important}"
 
 
 def placed(project):
     """{id: (effect, parameters)} as they are in the page."""
     out = {}
-    for name, effect, data in re.findall(r'<div id="([\w-]+)" class="clip fx-[\w-]+" data-effect="([\w-]+)"[^>]*>(?:<video[^>]*></video>)*</div>(?=.*?<script type="application/json" id="\1-values">(.*?)</script>)',
+    for name, effect, data in re.findall(r'<div id="([\w-]+)" class="clip fx-[\w-]+" data-effect="([\w-]+)"[^>]*>(?:<video[^>]*></video>|<img[^>]*>)*</div>(?=.*?<script type="application/json" id="\1-values">(.*?)</script>)',
                                          project.html, flags=re.S):
         out[name] = (effect, json.loads(data))
     return out
@@ -98,16 +102,25 @@ def letters_of(effect, p):
     return rows
 
 
+def solid(font, char, size):
+    """How wide a letter is without the strokes under 3 px, which leave no pixel in its exact color."""
+    mask = font.letters(char, size, 200, 1100, scale=1)[0][1]
+    cols = np.nonzero(ndimage.binary_opening(mask, np.ones((3, 3))).any(axis=0))[0]
+    return float(np.ptp(cols) + 1) if len(cols) else 0
+
+
 def letters(effect, p, fonts):
-    out = []
+    out, thick = [], {}
     for line, (group, text, size, row) in enumerate(letters_of(effect, p)):
         plain = row["font"] == "text" if "font" in row else group == "source" or group.startswith("label")
         ink, lean = fonts[plain].ink(text), math.sin(math.radians(row.get("tilt") or 0))
         for c in text:
             if c.strip():
                 own = fonts[plain].ink(c)
-                code = len(out) % len(COLORS)
-                out.append({"char": c, "group": group, "line": line, "text": text, "size": size, "baseline": row["baseline"], "wide": (ink[2] - ink[0]) * size, "own": (own[2] - own[0]) * size,
+                code, key = len(out) % len(COLORS), (plain, c, size)
+                if key not in thick:
+                    thick[key] = min(solid(fonts[plain], c, size), (own[2] - own[0]) * size)
+                out.append({"char": c, "group": group, "line": line, "text": text, "size": size, "baseline": row["baseline"], "wide": (ink[2] - ink[0]) * size, "own": (own[2] - own[0]) * size, "solid": thick[key],
                             "lean": (own[1] + own[3]) * size * abs(lean), "accent": effect == "strike-replace" and group == "new" or row.get("on") == "accent",
                             "code": code, "color": COLORS[code]})
     return out
@@ -201,17 +214,113 @@ def check_text(effect, p, times, frames, brand, fonts, problems, notes):
             letter = found[0][3]
             wide, high = max(f[1] for f in found) - min(f[0] for f in found), np.median([f[2] for f in found])
             whole = sum(l["line"] == letter["line"] for l in reading) == len(found)
-            scale = wide / letter["wide"]
-            drift = sum(max(0, max(gap := f[1] - f[0] - f[3]["own"] * scale, -gap) - 2.5 - f[3]["lean"]) for f in found) / sum(f[3]["own"] for f in found)      # 0.01 with the font it was measured in
-            if whole and (abs(scale - 1) > 0.05 and abs(wide - letter["wide"]) > 10 or drift > 0.03) or abs(high - letter["baseline"]) > 0.16 * letter["size"] + 12:
+            thin = sum(f[3]["own"] - f[3]["solid"] for f in (found[0], found[-1]))
+            scale = wide / letter["wide"] if wide > letter["wide"] else min(1, (wide + thin) / letter["wide"])
+            drift = sum(max(0, max(f[1] - f[0] - f[3]["own"] * scale, f[3]["solid"] * scale - f[1] + f[0]) - 2.5 - f[3]["lean"]) for f in found) / sum(f[3]["own"] for f in found)      # 0.01 with the font it was measured in
+            if whole and (abs(scale - 1) > 0.05 and abs(scale - 1) * letter["wide"] > 10 or drift > 0.03) or abs(high - letter["baseline"]) > 0.16 * letter["size"] + 12:
                 fail("cut", letter, t, "is not as wide or as high as it was measured: the browser is drawing another font")
     return min(worst.values(), default=0)
+
+
+def check_drawn(p, times, frames, problems):
+    """The same for the letters of a canvas, which are looked at together: all there, inside the safe zone and with contrast."""
+    least = []
+    for name, w in p.get("drawn", {}).items():
+        for t in [t for t in times["read"] if w["from"] - 0.02 <= t <= w["until"] + 0.02]:
+            shape, real = frames["alone"][t].min(axis=2) > 128, frames["real"][t]
+            share = shape.sum() / w["area"]
+            if not 0.6 <= share <= 1.3:
+                problems.append(f"cut: at {t:.2f} s the letters painted for \"{name}\" cover {share:.0%} of what they were measured to")
+                break
+            rows, cols = np.nonzero(shape)
+            app = (cols < SAFE[0] - 4) | (cols > SAFE[2] + 4) | (rows < SAFE[1] - 4) | (rows > SAFE[3] + 4) | (cols > BUTTONS[0]) & (rows > BUTTONS[1])
+            if app.sum() > 20:
+                problems.append(f"zones: at {t:.2f} s part of the letters painted for \"{name}\" is where the app puts its own (x {cols[app].min()}-{cols[app].max()}, y {rows[app].min()}-{rows[app].max()})")
+                break
+            label, n = ndimage.label(shape)
+            around = ndimage.binary_dilation(shape, iterations=3)
+            for i, (y, x) in enumerate(ndimage.find_objects(label), 1):
+                box = slice(max(0, y.start - 12), y.stop + 12), slice(max(0, x.start - 12), x.stop + 12)
+                mine = label[box] == i
+                ring = ndimage.binary_dilation(mine, iterations=9) & ~around[box]
+                if mine.sum() > 60 and ring.any():
+                    least.append((float(np.percentile(contrast(np.median(luminance(real[box][mine])), luminance(real[box][ring])), 25)), t, name, x.start, y.start))
+    if least and min(least)[0] < 3:
+        ratio, t, name, x, y = min(least)
+        problems.append(f"contrast: at {t:.2f} s a letter painted for \"{name}\" at x {x}, y {y} has a contrast of {ratio:.1f} with what surrounds it, and needs 3.0")
+    return min(least)[0] if least else 0
+
+
+def check_window(p, times, frames, fonts, problems):
+    """The word is the hole in the plate: its edge has to be seen all around, and the clip has to be there."""
+    shape = np.repeat(np.repeat(np.any([m for _, m in fonts[False].letters(p["cut"]["text"], p["cut"]["size"], p["cut"]["left"], p["cut"]["baseline"], scale=2)], axis=0), 2, 0), 2, 1)
+    deep = p["wall"] + 6
+    inner = ndimage.binary_erosion(shape, iterations=deep)
+    inner &= ~ndimage.binary_erosion(inner, iterations=26)
+    outer = ndimage.binary_dilation(shape, iterations=22) & ~ndimage.binary_dilation(shape, iterations=4)
+    for t in [t for t in times["read"] if p["word_read"]["from"] <= t <= p["word_read"]["until"]]:
+        light, seen = luminance(frames["real"][t]), []
+        if light[inner].std() < 0.004:
+            problems.append(f"clip: at {t:.2f} s nothing can be seen inside the word: the clip did not load or that moment of it is a flat color")
+            return
+        for y in range(0, H, 60):
+            for x in range(0, W, 60):
+                box = slice(max(0, y - 30), y + 90), slice(max(0, x - 30), x + 90)
+                one, two = light[box][inner[box]], light[box][outer[box]]
+                if len(one) > 150 and len(two) > 150:
+                    seen.append(contrast(np.median(one), np.median(two)) >= 1.5)
+        if np.mean(seen) < 0.75:
+            problems.append(f"clip: at {t:.2f} s only {np.mean(seen):.0%} of the outline of the word can be told from its plate: try the other \"plate\" or another moment of the clip")
+            return
+
+
+def check_share(p, shot, problems):
+    covered, right = (shot[..., 1] > 200).mean() * 100, p["value"]
+    if abs(covered - right) > 0.4:
+        problems.append(f"scale: the disc covers {covered:.1f}% of the frame and its figure says {right:g}%")
+
+
+def check_parts(p, shot, problems):
+    label, n = ndimage.label(shot[..., 1] > 200)
+    areas = np.bincount(label.ravel())
+    mine = [label[round(x["y"]), round(x["x"])] for x in p["parts"]]
+    if 0 in mine or len(set(mine)) < len(mine):
+        problems.append("scale: the parts are not all there, or two of them touch")
+        return
+    whole, total = sum(areas[i] for i in mine), sum(x["value"] for x in p["parts"])
+    for i, x in zip(mine, p["parts"]):
+        if abs(areas[i] / whole - x["value"] / total) > 0.01:
+            problems.append(f'scale: the part of {x["amount"]["text"]} takes {areas[i] / whole:.1%} of what is drawn and {x["value"] / total:.1%} of the total')
+
+
+def check_page(project, p, sources, frames, problems):
+    """After each click the window shows the next screenshot, and none of the others."""
+    box, scale = p["box"], p["scale"]
+    pages = [np.asarray(Image.open(project.dir / s).convert("RGB")).astype(np.int16) for s in sources]
+    rows, cols = np.mgrid[box["y"] + p["bar"] + 12:min(H, box["y"] + box["h"]) - 12:2, box["x"] + 12:box["x"] + box["w"] - 12:2]
+    for i, (click, move) in enumerate(zip(p["clicks"], p["path"]), 1):
+        t = project.frame(click["at"] + 0.1)
+        y, x = ((rows - box["y"] - p["bar"] + move["scroll1"]) / scale).astype(int), ((cols - box["x"]) / scale).astype(int)
+        there = y < min(map(len, pages)) - 1
+        real, right = frames["real"][t][rows[there], cols[there]].astype(np.int16), pages[i][y[there], x[there]]
+        far = lambda one, two: np.abs(one - two).max(axis=1)
+        strange = far(real, right) > 60
+        for other in (page[y[there], x[there]] for page in pages):
+            differ = far(other, right) > 60                         # few pixels: a mark, a word, a bar
+            if differ.sum() > 20 and (far(real, right) < far(real, other))[differ].mean() < 0.6:
+                strange[:] = True
+        if strange.mean() > 0.06:
+            problems.append(f"page: at {t:.2f} s, after its click, the window does not show {sources[i]}")
+            return
 
 
 def gray(shot, contrast=1):
     """What the browser draws with grayscale(1) contrast(contrast)."""
     level = (shot @ np.array([0.2126, 0.7152, 0.0722]) - 127.5) * contrast + 127.5
     return np.repeat(np.clip(level, 0, 255).astype(np.uint8)[..., None], 3, axis=2)
+
+
+LOADING = ". If --sheet shows the effect clear of the face, a capture was taken before the camera had loaded: check this effect alone, with --only and --jobs 1, when the computer is less busy"
 
 
 def check_face(p, behind, times, frames, faces, problems):
@@ -239,7 +348,7 @@ def check_face(p, behind, times, frames, faces, problems):
         changed = (np.abs(real.astype(np.int16) - plain).max(axis=2) > 26) & zone & ~shadow
         share = changed.sum() / max(1, zone.sum())
         if share > 0.002:
-            problems.append(f"face: at {t:.2f} s it covers {share:.1%} of the speaker's face or hair")
+            problems.append(f"face: at {t:.2f} s it covers {share:.1%} of the speaker's face or hair" + (LOADING if share > 0.5 else ""))
             return
 
 
@@ -328,10 +437,10 @@ def main():
     times, want = {}, {k: set() for k in ("real", "plain", "painted", "alone", "loose", "body", "bars")}
     for name, (effect, p) in here.items():
         read = set()
-        for window in p["read"].values():
+        for window in [*p["read"].values(), *p.get("drawn", {}).values(), *([p["word_read"]] if "word_read" in p else [])]:
             a, b = window["from"] + 1 / project.fps, window["until"] - 1 / project.fps
             read |= {project.frame(t) for t in ((a, (a + b) / 2, b) if b - a > 0.5 else (a, b))}
-        every = {project.frame(t) for t in np.linspace(p["start"], p["end"] - 1 / project.fps, 3 if p.get("covers") == "frame" else max(8, round((p["end"] - p["start"]) / 0.4)))}
+        every = {project.frame(t) for t in np.linspace(p["start"], p["end"] - 1 / project.fps, 8 if "covers" in library[effect] else 3 if p.get("covers") == "frame" else max(8, round((p["end"] - p["start"]) / 0.4)))}
         times[name] = {"read": sorted(read), "all": sorted(read | every)}
         want["real"] |= read | every
         for kind in ("painted", "alone", "loose"):
@@ -340,15 +449,17 @@ def main():
             want["plain"] |= read | every
             if project.layers(p)[1]:
                 want["body"] |= read | every
-        if effect == "real-chart":
+        if effect in ("real-chart", "full-figure", "share-out"):
             want["bars"].add(max(read))
+        if effect == "cursor-walk":
+            want["real"] |= {project.frame(c["at"] + 0.1) for c in p["clicks"]}
     cutouts = sorted({c.attrs["id"] for _, p in here.values() if (c := project.layers(p)[1]) and c.attrs.get("id")})
     colors = REHEARSE + f"const COLORS={json.dumps(COLORS)};"
     pages = {"real": inject(project.html, js=REHEARSE), "plain": project.clean, "painted": inject(project.html, FLAT, colors + PAINT),
-             "alone": inject(project.html, HIDE + ALONE, colors + PAINT + hide_rest()), "loose": inject(project.html, HIDE + ALONE + LOOSE, colors + PAINT + hide_rest()),
+             "alone": inject(project.html, HIDE + ALONE, colors + DRAWN + PAINT + hide_rest()), "loose": inject(project.html, HIDE + ALONE + LOOSE, colors + PAINT + hide_rest()),
              "body": inject(project.clean, GREEN, only(cutouts)), "bars": inject(project.html, HIDE + BARS, REHEARSE + hide_rest())}
     frames = project.shoot({k: (pages[k], want[k]) for k in pages if want[k]}, args.jobs)
-    faces = Faces()
+    faces = Faces() if any(p.get("covers") != "frame" for _, p in here.values()) else None
 
     rows, bad = [], 0
     for name, (effect, p) in here.items():
@@ -357,14 +468,25 @@ def main():
         if entry is None or entry.get("effect") != effect or [project.frame(entry[k]) for k in ("start", "end")] != [p["start"], p["end"]] \
                 or effects.stamp(p) != p.get("stamp") or effects.asked(entry) != p.get("asked"):
             problems.append("edited: what is in index.html is not what effects.py wrote for this effects.json: place it again")
-        for ext in ("js", "css"):
-            copy = project.dir / f"assets/effects/{effect}.{ext}"
-            if not copy.is_file() or copy.read_bytes() != (LIBRARY / effect / f"component.{ext}").read_bytes():
+        for copy, own in [(f"{effect}.{ext}", LIBRARY / effect / f"component.{ext}") for ext in ("js", "css")] + ([("gl.js", LIBRARY / "gl.js")] if "webgl" in library[effect]["needs"] else []):
+            copy = project.dir / "assets/effects" / copy
+            if not copy.is_file() or copy.read_bytes() != own.read_bytes():
                 problems.append(f"edited: {copy.relative_to(project.dir)} is not the plugin's component: place the effects again")
         least = check_text(effect, p, times[name], frames, brand, fonts, problems, notes)
+        if "drawn" in p:
+            painted = check_drawn(p, times[name], frames, problems)
+            least = min(least or painted, painted)
         check_face(p, library[effect]["layer"] != "front", times[name], frames, faces, problems)
         if effect == "real-chart":
             check_bars(p, frames["bars"][max(times[name]["read"])], problems)
+        if effect == "full-figure":
+            check_share(p, frames["bars"][max(times[name]["read"])], problems)
+        if effect == "share-out":
+            check_parts(p, frames["bars"][max(times[name]["read"])], problems)
+        if effect == "word-window":
+            check_window(p, times[name], frames, fonts, problems)
+        if effect == "cursor-walk" and entry:
+            check_page(project, p, [s["src"] for s in entry["values"]["screens"]], frames, problems)
         if effect == "marker":
             check_stroke(p, times[name], frames, problems)
         if effect == "before-after":

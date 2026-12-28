@@ -1,4 +1,4 @@
-.fx-tier-list{font-variant-ligatures:none;position:absolute;inset:0;perspective:1500px;font-family:var(--font-display);font-weight:var(--fx-weight)}
+.fx-tier-list{font-variant-ligatures:none;font-variation-settings:"opsz" 72;position:absolute;inset:0;perspective:1500px;font-family:var(--font-display);font-weight:var(--fx-weight)}
 .fx-tier-list div{position:absolute}
 .fx-tier-list.full{overflow:hidden;background:linear-gradient(180deg,var(--bg),color-mix(in srgb,var(--mid) 55%,var(--bg)) 60%,var(--bg))}
 .fx-tier-list .lamp{width:140%;height:1800px;background:radial-gradient(closest-side,color-mix(in srgb,var(--mid) 72%,#fff),var(--mid) 42%,transparent)}
