@@ -245,14 +245,26 @@ with or without its date, is its own. Name them so, because the others are never
 touched.
 
 What stays: every file git has, the texts of the piece's folder, the license
-receipts, the slides of a carousel and the cover, which is copied to
-`paths.workMedia` when no copy is there. `- Keep: yes` in the header of the
-record, in any worktree, keeps the whole piece.
+receipts, the cover and the approved images, PDFs included. An image is approved
+when the record names it or when it is directly in `slides/`, `export/` or the
+piece's folder, whatever its name, so variants and comparisons go in a `tests/`
+folder. One called like a cover stays in `edit/` and `cover-src/` too. The top
+of a loose folder says nothing: there the record has to name it. The ones that
+git does not have are copied to `paths.workMedia` when they are not there.
+`- Keep: yes` in the header of the record, in any worktree, keeps the whole
+piece.
 
 The deletion is for good, so it stops at any doubt and says why in `note` or
 `waits`:
 
 - A network not out yet, in the record of any worktree, stops the whole piece.
+  So does a section that cannot be read as one network, which counts as not
+  published: several networks in one heading ("TikTok and LinkedIn"), one that
+  is not known, the same one twice or any other section with its own
+  `- Status:`. Give each network its section, or list in `cleanup.ignoreSections`
+  the headings that are none, such as `["DM campaign"]`.
+- A network discarded in one copy of the record and not in another waits until
+  they say the same.
 - Instagram, TikTok and YouTube are out only when Buffer says so, which finds a
   post by its id or by its caption. One published by hand that Buffer does not
   show waits: open its link and repeat with `schedule cleanup <piece>
@@ -263,7 +275,8 @@ The deletion is for good, so it stops at any doubt and says why in `note` or
   names or links to stays, under `in_use`. Text naming only the folder does not
   count; code does, and keeps everything in it.
 - The recordings and the project also wait when one of their files changed in
-  those hours, and when no cover is found.
+  those hours, and when no cover is found, in git or out of it. The slides of a
+  carousel are enough when `export/` has no video.
 - A folder of a piece without a `piece.md` in any worktree waits. A worktree that
   cannot be read stops the whole cleanup.
 - A git repository inside the folders of a piece stays, and so does a loose
@@ -271,15 +284,16 @@ The deletion is for good, so it stops at any doubt and says why in `note` or
 
 The list also names what the cleanup leaves aside: `not touched`, finished before
 `cleanup.since`, and `not seen`, a worktree whose folder is gone or a folder of
-`paths.workMedia` or `cleanup.folders` not named like a piece.
+`paths.workMedia` or `cleanup.folders` not named like a piece. In a piece,
+`not_copied` has the images whose name in `paths.workMedia` is another version.
 
-`--list` names every file, and `--in <repository>,…` also looks in another
-clone and its worktrees; those of this one are always looked at. With
-`cleanup.since`, the pieces finished before that day are only touched by their
-name. Run without a piece it can go on a schedule, once a day, with `--yes`: it
-also deletes the levels of closed reviews (`stream_levels.py clean` of
-`edit-short-video`, when it is installed). Show the user the list before the
-first run that deletes.
+`--list` names every file that goes and every image that stays, and
+`--in <repository>,…` also looks in another clone and its worktrees; those of
+this one are always looked at. With `cleanup.since`, the pieces finished before
+that day are only touched by their name. Run without a piece it can go on a
+schedule, once a day, with `--yes`: it also deletes the levels of closed reviews
+(`stream_levels.py clean` of `edit-short-video`, when it is installed). Show the
+user the list before the first run that deletes.
 
 ## Before counting a piece as pending
 
