@@ -61,7 +61,7 @@ The unit this skill chooses and records is the **template**: one of the 24 hook 
 Read the catalog in parts:
 
 1. Always `references/hook-templates.md` (the index: every type and whether it is plain, which ones fit each format, the spoken formulas and the ranking), `references/hook-library.md` (where a result comes from, visual and sound devices, the gates and the scoring rubric) and `references/hooks/b-result-and-promise.md`, the family of the plain promise.
-2. The other files of `references/hooks/` only for a type that was asked for or that carries the promise in this piece (D1, D3, D4, F1, F3). Each card says why the type works, its structure with gaps, when to use it and when not, a spoken and an on-screen example, the first frame, its length, its mistakes, where it works best, its evidence and how it scores.
+2. The other files of `references/hooks/` only for a type that was asked for or that carries the promise in this piece (C2, D1, D3, D4, F1, F3). Each card says why the type works, its structure with gaps, when to use it and when not, a spoken and an on-screen example, the first frame, its length, its mistakes, where it works best, its evidence and how it scores.
 3. `references/evidence.md`, to justify a decision or settle a doubt about honesty, platform, metrics or worn-out lines.
 
 Then the rest of `editorial/hook-references.md` and the workspace's research on hooks, when they exist. A creator the user likes gives a structure, not an approval: it enters as "Plain, with a promise, on request or narrative" in `references/hook-templates.md` says.
@@ -92,10 +92,11 @@ Ask only if the answer materially changes the hook (for example, if it is unknow
 7. **The best one wins,** even when recent pieces used the same template: the type is never changed only to vary. What does not repeat is the line, its subject and its second line.
 8. **Silent test.** The first three seconds without audio: if it is not clear what it is about, on-screen text or an image is missing.
 9. **Payoff test and early proof.** Point out where the hook is paid off and which part of that proof appears before second 10 (a figure with its source, a real case, the real thing at work). If the piece belongs to a series with an intro, that proof has to fit in the hook itself, before the intro. In a sketch, decide between dramatic irony (premise visible from the start) and reveal (something hidden until the punchline); in 30 seconds dramatic irony almost always wins.
-10. **Write to be spoken.** The first line, with the length the definition gives, has no greeting, no "in this video", no opening filler and no jargon. The second line says how or with what, in one concrete thing, and never asks, warns or teases. Read both out loud: if the first one needs the second to mean something, rewrite it.
+10. **Write to be spoken.** The first line, with the length the definition gives, has no greeting, no "in this video", no opening filler and no jargon. The second line says how or with what (after a "Stop…", what they take away), in one concrete thing, and never asks, warns or teases. Read both out loud: if the first one needs the second to mean something, rewrite it.
 11. **Check that they are understood.** The ones to show go to two new readers: agents without this conversation, each one as a different person of the audience, one of them new to the topic when the audience is mixed. They get only what is seen of each hook (the line, the second line and the first frame in words), under letters, never the types, the scores or which one you prefer. They answer two things: what they would get from the piece, and which word or image they did not understand.
    - **A reader can only say that something is not understood.** Then that word or that image is corrected, and the promise stays. A reader never takes a hook out, moves it down or proposes another one, and whether they would stay, what they are curious about or that the line "already answers itself" is not asked and does not count. The order is the one of the ranking.
-   - A hook the user wrote or approved is not changed: if something in it is not understood, tell them.   - Without subagents, do it yourself: read the lines alone and say what each one gives.
+   - A hook the user wrote or approved is not changed: if something in it is not understood, tell them.
+   - Without subagents, do it yourself: read the lines alone and say what each one gives.
 
 ## Deliver
 

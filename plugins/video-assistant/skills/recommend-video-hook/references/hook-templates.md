@@ -12,16 +12,16 @@ A hook has four layers: what is seen, what is read, what is said and what sounds
 
 By default a hook is [the plain promise](../../../PROCESS.md#the-plain-promise) of the plugin's `PROCESS.md`, which is its only definition. The column "Approach" of the catalog says where each type stands:
 
-- **Plain.** The type is the plain promise itself: B2, B1, B3 and, in news, B4 with V2. The candidates come from here, and the recommended one always does.
+- **Plain.** The type is the plain promise itself: B2, B1, B3, C2 when it is the "Stop…" of the definition and, in news, B4 with V2. The candidates come from here, and the recommended one always does.
 - **With a promise.** It says who it is for, who vouches for it or what already happened (D1, D3, D4, F1, F3). It counts as plain when its main line also says what the person gets, and only then.
-- **On request.** It rests on a problem, a mistake, a contrast, a question, curiosity or a figure that surprises (A1, A2, A3, A6, C1 to C4, D2, B4 without news). It enters only when the workspace instructions or the user ask for it, its row says so, and it goes after every plain one, whatever each one scores.
+- **On request.** It rests on a problem, a mistake, a contrast, a question, curiosity or a figure that surprises (A1, A2, A3, A6, C1, any other C2, C3, C4, D2, B4 without news). It enters only when the workspace instructions or the user ask for it, its row says so, and it goes after every plain one, whatever each one scores.
 - **Narrative.** It opens a scene, follows someone or makes the person wait. It enters when the approach of the piece is story (`script.approach`, or the user asked for one), and there it competes with the rest in the same ranking.
 
 **General length rule.** A spoken line of 3 to 10 words, said in under 3 seconds; at a normal 150 to 170 words per minute, 3 seconds hold about 8 (arithmetic, not a measurement). The length of the on-screen text is in step 3 of "Choose the hook" in `SKILL.md`. The first frame and the first words are designed for the first second; the whole proposition, for second 3.
 
 ## Templates by format
 
-Each row goes from the first template to try to the last, with the ones on request and the narrative ones apart. In the plain ones what changes from one candidate to the next is the result it promises, not the template. The order is that of the research consulted: practitioner consensus and mechanism, not measured performance.
+Each row goes from the first template to try to the last, with the ones on request and the narrative ones apart. In the plain ones what changes from one candidate to the next is the result it promises, not the template. The "Stop…" of the definition (C2) fits any row whose piece solves a problem its audience sees in what they do; the C2 on request is the one without that promise. The order is that of the research consulted: practitioner consensus and mechanism, not measured performance.
 
 | Format | Natural templates, in order | Avoid |
 |---|---|---|
@@ -49,7 +49,7 @@ Each row goes from the first template to try to the last, with the ones on reque
 | B3 | List or number | Plain | A gain with an expected length | Tips, technical, LinkedIn | [B](hooks/b-result-and-promise.md) |
 | B4 | Surprising data point | Plain in news, on request without it | A figure that contradicts a belief | News, measurements, visual video | [B](hooks/b-result-and-promise.md) |
 | C1 | Contrarian or unpopular opinion | On request | Disagreement | Opinion, a belief to correct | [C](hooks/c-contrast-and-tension.md) |
-| C2 | Common mistake | On request | "Am I doing that?" | How-to, reviews, technical | [C](hooks/c-contrast-and-tension.md) |
+| C2 | Common mistake | Plain as the "Stop…" of the definition, on request without it | "Am I doing that?" | How-to, reviews, technical | [C](hooks/c-contrast-and-tension.md) |
 | C3 | Warning | On request | A risk of mine | Security, data, money | [C](hooks/c-contrast-and-tension.md) |
 | C4 | X versus Y, before and after | On request | Who wins | Tests, comparisons, demos, technical | [C](hooks/c-contrast-and-tension.md) |
 | D1 | Tribe call "If you are X" | With a promise | "That's me" | Defined niche, LinkedIn | [D](hooks/d-relevance-and-identity.md) |
@@ -132,7 +132,7 @@ One more is easy to miss because the line is clear and true: the one that **desc
 
 ## Worn-out or well-executed formulas
 
-A well-known formula ("nobody tells you this", "stop doing", "POV:") is not forbidden: audiences recognize it and it keeps working, when that type was asked for, if the line says this piece's idea and is true. What sounds worn out is generic execution:
+A well-known formula ("nobody tells you this", "stop doing", "POV:") is not forbidden: audiences recognize it and it keeps working, when it is a plain promise or that type was asked for, if the line says this piece's idea and is true. What sounds worn out is generic execution:
 
 - "Stop scrolling" without a concrete problem behind it.
 - "Nobody's talking about this", "why is no one talking about this?"

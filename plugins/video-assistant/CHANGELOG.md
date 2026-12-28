@@ -14,7 +14,8 @@ All notable changes to the video-assistant plugin. The format follows [Keep a Ch
 ### Changed
 
 - By default a hook, a title, a cover headline and the first line of a caption are a plain promise: they say what the person who watches gets, with a result verb and the concrete thing, and the support line says how or with what. "The plain promise" in `PROCESS.md` is the only definition; every skill links to it.
-- Hooks built on a problem, a mistake, a contrast, a question or curiosity are offered only when the workspace or the user asks for them, and are never the recommended one. No gate, score or reader takes out a plain promise for saying its whole answer.
+- "Stop…" is a plain promise when it names a concrete problem the person recognizes and the support line says what they take away. It is not with a metaphor, a riddle, blame, or a support that promises nothing.
+- Any other hook built on a problem, a mistake, a contrast, a question or curiosity is offered only when the workspace or the user asks for it, and is never the recommended one. No gate, score or reader takes out a plain promise for saying its whole answer.
 - The options of the table change the result they promise, not the mold. Its last column is now `What they get` instead of `The question it leaves`; the review page opens both.
 - The rubric scores "Result" and "How or with what" instead of "Contrast or tension" and "Open unknown", still out of 16.
 - Readers who do not know the piece can only say that something is not understood: they no longer take hooks out, order them or change one the user approved.

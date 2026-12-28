@@ -77,11 +77,12 @@ With the direct approach, the hook, the title, the cover headline and the first 
 
 - The main line has up to 10 words, is understood alone and the first time, and the piece gives all of it.
 - In a list, what they get is the number of things and what those do: "Four checks that tell you the bread is done". In a news piece, the line gives the news: who, and what can be done now.
-- It does not describe the problem, tell a scene, scold or forbid ("Stop…", "Don't…"), set two things against each other, ask, or leave anything to guess or complete. No metaphor, riddle or wordplay.
+- It does not describe the problem, tell a scene, scold or forbid ("Don't…"), set two things against each other, ask, or leave anything to guess or complete. No metaphor, riddle or wordplay.
+- **"Stop…" is a plain promise too** when it names a concrete problem the person recognizes in what they do, and the support line says what they take away, something they will have or know how to do: "Stop baking loaves that come out flat. I'll show you how to shape them so they rise". It is not one when the problem is a metaphor or a riddle, when it blames them ("Stop wasting flour"), or when the support only states a fact, even a useful one, warns or teases ("Your oven already knows how").
 - It says its whole answer, and that is not a flaw: the person stays because they want that result.
 - It is never lowered or apologized for. The honest nuance comes later, where there is already value.
 
-**The exception.** A line built on a problem, a mistake, a contrast, a question or curiosity is offered only when the workspace instructions or the user ask for it, it says so, and it is never the recommended one.
+**The exception.** Any other line built on a problem, a mistake, a contrast, a question or curiosity is offered only when the workspace instructions or the user ask for it, it says so, and it is never the recommended one.
 
 This is the only definition: the skills and the guides of a workspace link here. What the user approved or rejected ([hook references](CONVENTIONS.md#layout)) decides between two lines that both comply.
 

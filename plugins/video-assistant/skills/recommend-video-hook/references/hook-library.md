@@ -45,10 +45,12 @@ Four questions with a yes or a no, before any score. Write the answer in the wor
 
 | Gate | What to write | It passes when | It fails when |
 |---|---|---|---|
-| Result | What the person gets, in their words | The main line says it, with a result verb and the concrete thing: "Get your dough to rise in a cold kitchen" (or it gives the news, or the number of things and what they do) | The line describes the topic ("The key to a good crust"), the problem, a scene or a mistake; it scolds, contrasts or asks; or it needs the next line to mean something |
+| Result | What the person gets, in their words | The main line says it, with a result verb and the concrete thing: "Get your dough to rise in a cold kitchen" (or it gives the news, the number of things and what they do, or it is the "Stop…" of the definition) | The line describes the topic ("The key to a good crust"), the problem, a scene or a mistake; it scolds, contrasts or asks; or it needs the next line to mean something |
 | This piece | What makes the line of this piece and no other | It names the thing the piece is about: the tool, the object, the task | It could open any video on the topic ("Bake better bread") |
 | Two seconds | What someone new to the topic says they will get, after one reading | They say it right | It takes a second reading, the second line or a term they do not know |
 | Promise | The beat that keeps it, and its source | The beat gives what the line announces, all of it | The line is bigger than the beat, or true only with a nuance it leaves out |
+
+A "Stop…" that complies with the definition is read with its support line, in the four gates and in the rubric. The support is what says what the person gets, names the thing of this piece and has to be kept by a beat; the problem of the first line counts as kept when what that beat gives is what ends it. A line that names the problem this way is not "describing the problem".
 
 No gate takes out a plain promise for having its answer inside, for having no contrast or for leaving no question. What the exceptions of "The plain promise" (`PROCESS.md`) have to pass, when they were asked for, is the last three.
 
@@ -58,7 +60,7 @@ It orders the candidates that passed the gates, and says nothing about whether t
 
 | Criterion | 0 | 1 | 2 |
 |---|---|---|---|
-| Result | The line does not say what the person gets: it is a problem, a scene, a contrast, a question or a tease | It is implied, or only in the second line | The main line says it, with a result verb and the concrete thing |
+| Result | The line does not say what the person gets: it is a problem, a scene, a contrast, a question or a tease | It is implied, or only in the second line | The main line says it, with a result verb and the concrete thing; or it is the "Stop…" of the definition, with its support |
 | How or with what | Neither line says it, or the second one repeats the first | It is said in general ("with a trick") | The second line names it: the tool, the object, the step |
 | Topic clear in 1 to 2 s | It is unclear what it is about | It can be guessed | Clear without audio |
 | Specificity | Could open any video on the topic | Says part of this piece's idea, or an example that makes it look smaller | Says this piece's idea, or an example stronger than it |
@@ -71,7 +73,7 @@ What each criterion rests on, to settle a doubtful score:
 
 | Criterion | What raises it |
 |---|---|
-| Result | The verb is what the person will be able to do or have, not what the video does ("I'll show you", "let's see"). In a news piece, what can be done now; in a list, what its items do for them |
+| Result | The verb is what the person will be able to do or have, not what the video does ("I'll show you", "let's see"); after a "Stop…", "I'll show you how to" is fine, because the result follows it. In a news piece, what can be done now; in a list, what its items do for them |
 | How or with what | One concrete noun the person can picture. When the main line already carries it, the second one says how soon, with how little or what is needed |
 | Topic clear in 1 to 2 s | It is understood without sound. TikTok asks for the proposition within 3 seconds; jargon in the first line loses people |
 | Specificity | The line has a subject, an action and a result, and no other piece could open with it. An example or a figure adds nothing by itself; a time or a proof goes in the second line |

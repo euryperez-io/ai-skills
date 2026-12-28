@@ -32,13 +32,13 @@ Cards for C1 to C4. How to read the fields, the general length rule and the evid
 ## C2. Common mistake
 
 - **Type:** Contrast and tension. Also called "common error" (Trastienda), "you've been doing X wrong" (Clipspeed) and "top 3 mistakes" (vidIQ).
-- **Approach:** On request ("Plain, with a promise, on request or narrative" in [hook-templates.md](../hook-templates.md)): it names what the person does wrong. The same fix, said as what it gives them, is a B2.
+- **Approach:** On request ("Plain, with a promise, on request or narrative" in [hook-templates.md](../hook-templates.md)): it names what the person does wrong. It is plain, and competes with the B2, when it is the "Stop…" of [the plain promise](../../../../PROCESS.md#the-plain-promise): a concrete problem they recognize, and a support line with what they take away.
 - **What stops the scroll:** Recognized pain: "am I doing that?"
 - **Why it works:** The negative weighs more, and the person checks themselves against it.
 - **Structure:**
   - "If you [common action], [concrete harm], and you probably don't notice."
   - "Your [thing] fails before you even [the moment people blame]."
-  - **V7, stop doing X / the mistake:** "If you want [result], don't do [the usual], do [something else]" / "The mistake [I used to make] with [X]." Example: "A huge mistake I used to make with cast iron…" Fails when the mistake is invented or the tone scolds. It is better in first person, only if it is true.
+  - **V7, stop doing X / the mistake:** "Stop [doing or getting the problem they see in their own thing]." + "[What they take away]." Example: "Stop baking loaves that come out flat." Then: "I'll show you how to shape them so they rise." / "If you want [result], don't do [the usual], do [something else]" / "The mistake [I used to make] with [X]." Example: "A huge mistake I used to make with cast iron…" Fails when the mistake is invented or the tone scolds. It is better in first person, only if it is true.
 - **Use it when:** The mistake is real, frequent and can be shown together with its fix: technique, habits, setups.
 - **Not when:** The mistake is only a matter of taste, or the video does not show the fix.
 - **Spoken example:** "Your eggs stick before you even crack them." Then: "It happens right after you pour the oil."
@@ -53,7 +53,7 @@ Cards for C1 to C4. How to read the fields, the general length rule and the evid
   - What refers to oneself is encoded better (Rogers, Kuiper and Kirker 1977, no link recorded). Experiment on memory, with mixed replication.
   - Recommended by [Trastienda (2025-06-23)](https://www.trastienda.com.sv/ganchos-en-videos-cortos-que-son-por-que-importan-y-como-crearlos/), [Clipspeed (2026-04-09)](https://clipspeed.ai/blog/viral-hooks-formula.html) and, for V7, [Leo Transforma (August 2026)](https://www.leotransforma.co/blog/hooks-para-reels) and [AdMove (2026)](https://www.admove.ai/blog/social-media-hooks-guide). Practitioner opinion.
   - Jeff Su opened with "a huge mistake I used to make…" (views and link not recorded). Case of V7.
-- **Score:** Inference: wins "Specificity" and "Topic clear in 1 to 2 s"; scores 0 or 1 in "Result" and risks "Creator's voice" (guru tone). The research places it with B1 and B2 for educational content, on a mechanism with causal evidence in headlines.
+- **Score:** Inference: wins "Specificity" and "Topic clear in 1 to 2 s"; scores 0 or 1 in "Result", except as the "Stop…" of the plain promise, which scores 2, and risks "Creator's voice" (guru tone). The research places it with B1 and B2 for educational content, on a mechanism with causal evidence in headlines.
 
 ## C3. Warning
 
