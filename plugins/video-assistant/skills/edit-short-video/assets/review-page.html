@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="{{L.lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>{{L.heading}} · {{TITLE}}</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='{{ICON_BG}}'/%3E%3Cpolygon points='12,9 24,16 12,23' fill='{{ICON_ACCENT}}'/%3E%3C/svg%3E">
+<script>
+const REVIEW = {{DATA_JSON}};
+// What the first seconds need is asked for before the player arrives; the first piece only at the level it will start in
+{
+  let speed = 0, max = false;
+  try { speed = +localStorage.getItem("review-speed"); max = localStorage.getItem("review-quality") === "max"; } catch (_) {}
+  const first = REVIEW.versions[0].levels;
+  const files = ["master.m3u8", "high/index.m3u8", "medium/index.m3u8", "high/init.mp4", "medium/init.mp4"];
+  if (max || !speed || speed >= 7e6) files.push("high/000.m4s");
+  if (location.protocol !== "file:") for (const file of files) {
+    document.head.append(Object.assign(document.createElement("link"), { rel: "preload", as: "fetch", crossOrigin: "", href: `${first}/${file}` }));
+  }
+}
+</script>
+{{PLAYER}}
+<link rel="stylesheet" href="/_brand/fonts/fonts.css">
+<style>
+{{BASE_STYLES}}
+
+[hidden] { display: none !important; }
+
+/* Review page: the video takes the height the rest leaves */
+main {
+  --chrome: 240px;
+  width: min(100%, 620px);
+  margin: 0 auto;
+  padding: 12px 12px calc(20px + env(safe-area-inset-bottom));
+}
+main.has-versions { --chrome: 300px; }
+.review-title { margin: 0 0 10px; font-family: var(--ds-font-display); font-size: 18px; font-weight: 600; line-height: 1.3; color: var(--ds-text-strong); overflow-wrap: anywhere; }
+.review-versions { margin-bottom: 12px; }
+.review-video {
+  display: block;
+  margin: 0 auto;
+  height: min(calc(100dvh - var(--chrome)), calc((100vw - 24px) / ({{RATIO}})));
+  min-height: 240px;
+  max-width: 100%;
+  aspect-ratio: {{RATIO}};
+  background: var(--ds-video-bg);
+  border-radius: var(--ds-radius-md);
+}
+.review-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; }
+#now { margin: 0; min-height: 4.2em; display: flex; align-items: center; font-size: 14px; line-height: 1.4; color: var(--ds-text); }
+.review-row .pv-seg { flex: none; }
+.pv-seg__btn { min-height: 44px; font-size: 14px; }
+.review-note { margin: 10px 0 0; font-size: 13px; color: var(--ds-text-muted); }
+</style>
+</head>
+<body>
+<main>
+  <h1 class="review-title">{{TITLE}}</h1>
+  <div class="pv-seg review-versions" id="versions" role="group" aria-label="{{L.version}}" hidden></div>
+  <video class="review-video" id="video" controls playsinline preload="auto"></video>
+  <div class="review-row">
+    <p id="now" role="status">{{L.ready}}</p>
+    <div class="pv-seg" id="quality" role="group" aria-label="{{L.quality}}">
+      <button type="button" class="pv-seg__btn" data-max="false">{{L.automatic}}</button>
+      <button type="button" class="pv-seg__btn" data-max="true">{{L.maximum}}</button>
+    </div>
+  </div>
+  <p class="review-note">{{L.note}}</p>
+  <p class="review-note">{{L.changes}}</p>
+</main>
+<script>
+addEventListener("DOMContentLoaded", () => {
+  // Interface texts come from the LABELS block of scripts/review-page.py (or the folder's labels.json)
+  const L = {{LABELS_JSON}};
+  const $ = id => document.getElementById(id);
+  const video = $("video"), now = $("now"), versions = $("versions"), quality = $("quality");
+  let current = 0, player = null, sent = "";
+
+  const press = (group, chosen) => group.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b === chosen)));
+
+  function show(index, more = {}) {
+    current = index;
+    const version = REVIEW.versions[index];
+    video.poster = `${version.levels}/poster.jpg`;
+    player = StreamPlayer.attach(video, version, { ...more, onState: state => {
+      const text = StreamPlayer.describe(state, L);
+      if (now.textContent !== text) now.textContent = text;
+    } });
+    press(versions, versions.children[index]);
+  }
+
+  // Another version goes on from the same second, so the two are compared on the same moment
+  function change(index) {
+    if (index === current) return;
+    report();
+    const more = { at: video.currentTime, play: !video.paused };
+    player.close();
+    show(index, more);
+  }
+
+  // How long the page really took, so the agent can read it: the server saves it beside the page
+  function report() {
+    const data = JSON.stringify({ version: REVIEW.versions[current].file, ...player.times() });
+    if (player.times().start === null || data === sent || location.protocol === "file:") return;
+    sent = data;
+    navigator.sendBeacon("times", data);
+  }
+
+  if (REVIEW.versions.length > 1) {
+    versions.hidden = false;
+    document.querySelector("main").classList.add("has-versions");
+    versions.append(...REVIEW.versions.map((version, i) => {
+      const button = Object.assign(document.createElement("button"), { type: "button", className: "pv-seg__btn", textContent: version.label });
+      button.addEventListener("click", () => change(i));
+      return button;
+    }));
+  }
+  const pressQuality = () => press(quality, quality.querySelector(`[data-max="${StreamPlayer.pinned}"]`));
+  quality.addEventListener("click", e => {
+    const button = e.target.closest("[data-max]");
+    if (button) { StreamPlayer.pin(button.dataset.max === "true"); pressQuality(); }
+  });
+  pressQuality();
+  show(0);
+  video.addEventListener("ended", report);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) report(); });
+});
+</script>
+</body>
+</html>

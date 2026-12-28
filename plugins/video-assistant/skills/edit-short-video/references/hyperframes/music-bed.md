@@ -30,7 +30,7 @@ The user chooses between two whole versions of the finished video that only diff
 
    It writes `<slug>-review-music-a.mp4` and `<slug>-review-music-b.mp4` at the speed and level of the deliverable, with the same image, copied. To try another bed, run only `mix` again.
 3. Review the image on one of them and the sound on both.
-4. Show both in the conversation, the favorite first with its reason, and ask which one stays along with the changes. The chosen one stays as `assets/music/bed.wav`, the other leaves the project, and every later render is a normal one, with its music.
+4. Put both on the review page, the favorite first (`references/hyperframes/review-page.md`): it changes from one to the other at the same second. Say which one you recommend and why, and ask which one stays along with the changes. The chosen one stays as `assets/music/bed.wav`, the other leaves the project, and every later render is a normal one, with its music.
 
 `data-automation` works for simple ramps, with one condition: its times (`t`) are composition times, not from the start of the `<audio>`. Written as relative on a track that starts late, all the points fall in the past and the last value keeps playing.
 
@@ -38,4 +38,5 @@ The user chooses between two whole versions of the finished video that only diff
 
 - `references/visual-system/sound.md`: the music level and when there is none
 - `references/visual-video/without-voice.md`: the bed of a visual video without voice
+- `references/hyperframes/review-page.md`: the page with both versions
 - `references/quality-control.md`: the music check in the render

@@ -20,7 +20,7 @@
 - [x] 8 Edit proposal: `edit/proposal.md`, approved on 2026-11-19
 - [x] 9 Sound (page: listen and choose on it): the effects under "Audio" and two music beds
 - [x] 10 Visual test: built after the recording, so no page; the frames were approved in the chat
-- [x] 11 Review render: approved, with the acoustic bed chosen between two versions
+- [x] 11 Review render (page: watch the whole video; the approval in the chat): approved, with the acoustic bed chosen between two versions
 - [x] 12 Final render: `export/soda-vs-powder.mp4`, compressed audio listened to and approved
 - [x] 13 Cover: `cover-instagram.png`, approved
 - [x] 14 Caption: one per channel, approved

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Page to review a piece's b-roll renders, clean and with the camera guide, on a phone or a computer.
 
-Usage: python3 preview-broll.py <dir> ["<title>"] [--manifest broll.json] [--output preview-broll.html]
+Usage: python3 preview-broll.py <dir> ["<title>"] [--manifest broll.json] [--output preview-broll.html] [--no-levels]
 
 Two modes:
 1. Manifest: reads <dir>/broll.json (or --manifest), in one of these shapes:
@@ -19,14 +19,17 @@ Two modes:
    number (01-hook-clean.mp4) keep that order; otherwise hook and intro go first and payoff, close, cta and full last.
 
 Leaves a WebP poster per render in <dir>/.broll-posters/ (cached in .broll-posters.json, redone when a render
-changes), measures size, frame rate and duration with ffprobe, and writes <dir>/preview-broll.html, which inlines
+changes) and the three levels each render is streamed in in .levels/ (stream_levels.py; not made again for a render that
+did not change), measures size, frame rate and duration with ffprobe, and writes <dir>/preview-broll.html, which inlines
 analyze-video's assets/preview-base.css (the styles it shares with the takes and sounds pages), so the analyze-video
 skill must be installed next to this one. The page shows each beat clean, with the guide or both side by side (the
-guide muted, so the audio is heard once), loads a video only when it is played and unloads the others.
+guide muted, so the audio is heard once), loads a video only when it is played and unloads the others, and says the
+quality on screen, which can stay in the maximum. --no-levels leaves the page with the MP4 files, for a quick look on
+this same computer.
 
-Serve it read only (nothing is saved) with
+Serve it read only (no choice is saved) with
   python3 <skills>/analyze-video/scripts/serve-choice-page.py <dir> 8768 - preview-broll.html
-or open the HTML file directly.
+and check it with `python3 stream_levels.py check http://localhost:8768/`. Opened as a file it plays the MP4 files.
 
 The page's own texts are the LABELS below, in English. To show it in the user's language, write <dir>/labels.json
 with the keys to replace (any subset of LABELS, plus "lang" for the page language). Placeholders in braces ({count},
@@ -42,10 +45,10 @@ import subprocess
 import sys
 from urllib.parse import quote
 
+import stream_levels
+from edit_pages import PLAYER_LABELS, check_styles, copy_player, load_labels, script_json, write_page
 from edit_workspace import workspace
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-STYLES = os.path.join(HERE, "../../analyze-video/assets/preview-base.css")
 VIDEO_EXTS = {".mp4", ".mov", ".webm"}
 
 LABELS = {
@@ -82,6 +85,7 @@ LABELS = {
     "block": "Block {part}",
     "beat": "Beat {n}",
     "piece": "Piece {n}",
+    **PLAYER_LABELS,
 }
 
 GUIDE_TOKENS = {"guide", "camera", "cam", "standin", "stand-in", "ref", "reference", "overlay", "framing", "with-guide"}
@@ -89,21 +93,6 @@ CLEAN_TOKENS = {"clean", "no-guide", "raw", "broll", "b-roll", "graphics"}
 BEAT_ORDER = {"hook": 10, "intro": 20, "opening": 20, "payoff": 800, "close": 850, "closing": 850, "cta": 900,
               "full": 950, "review": 960}
 TYPE_ORDER = {"clean": 0, "guide": 1}
-
-
-def load_labels(base_dir):
-    labels = dict(LABELS)
-    path = os.path.join(base_dir, workspace.name("labels.json"))
-    if os.path.isfile(path):
-        try:
-            custom = json.load(open(path, encoding="utf-8"))
-        except ValueError as e:
-            sys.exit(f"{path} is not valid JSON: {e}")
-        unknown = sorted(set(custom) - set(LABELS)) if isinstance(custom, dict) else ["(not an object)"]
-        if unknown:
-            sys.exit(f"labels.json: unknown keys {', '.join(unknown)}. Valid keys: {', '.join(LABELS)}")
-        labels.update({k: str(v) for k, v in custom.items()})
-    return labels
 
 
 def fill(text, **values):
@@ -349,6 +338,7 @@ def main():
     parser.add_argument("dir", help="Folder with the b-roll renders (or one subfolder per piece)")
     parser.add_argument("title", nargs="?", default="", help="Title of the page (default: the folder's name)")
     parser.add_argument("--manifest", default="", help="Path to broll.json (default: <dir>/broll.json when it exists)")
+    parser.add_argument("--no-levels", action="store_true", help="Play the MP4 files, without making their levels")
     parser.add_argument("--output", default=workspace.name("preview-broll.html"), help="Name of the HTML written inside <dir>")
     args = parser.parse_args()
 
@@ -357,10 +347,8 @@ def main():
         sys.exit(f"No such folder: {base_dir}")
     if os.path.basename(args.output) != args.output:
         sys.exit("--output is a file name: the page is written inside <dir>, the only folder the server serves")
-    if not os.path.isfile(STYLES):
-        sys.exit("The page's styles are analyze-video's assets/preview-base.css: install the analyze-video skill of the "
-                 "video-assistant plugin next to this one")
-    labels = load_labels(base_dir)
+    check_styles()
+    labels = load_labels(base_dir, LABELS)
 
     manifest = args.manifest or os.path.join(base_dir, workspace.name("broll.json"))
     if os.path.isfile(manifest):
@@ -377,7 +365,9 @@ def main():
     except ValueError:
         cache = {}
 
-    total_beats = total_renders = 0
+    if not args.no_levels:
+        stream_levels.clean()
+    total_beats, total_renders, used = 0, 0, set()
     for p in pieces:
         p["total_renders"] = 0
         for b in p["beats"]:
@@ -390,7 +380,12 @@ def main():
                 r.update({"file": quote(rel, safe="/-_.~"), "poster": quote(meta["poster"], safe="/-_.~"),
                           "width": meta["width"], "height": meta["height"], "duration": meta["duration"],
                           "duration_txt": fmt_duration(meta["duration"]), "fps": meta["fps"],
-                          "size_txt": fmt_size(meta["size"])})
+                          "size_txt": fmt_size(meta["size"]), "levels": ""})
+                if not args.no_levels:
+                    levels, info = stream_levels.make(os.path.join(base_dir, rel), base_dir)
+                    print(stream_levels.describe(info), flush=True)
+                    r["levels"] = levels
+                    used.add(levels)
                 p["total_renders"] += 1
                 total_renders += 1
     if cache:
@@ -400,22 +395,12 @@ def main():
     summary = ([fill(labels["pieces"], count=len(pieces))] if len(pieces) > 1 else []) \
         + [plural("beats", total_beats), plural("renders", total_renders)]
 
-    def script_json(data):
-        # "</" escaped so a title or note can never close the page's <script>
-        return json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
-
-    page = open(os.path.join(HERE, "../assets/preview-broll.html"), encoding="utf-8").read()
-    values = {**workspace.page_values(), "TITLE": html.escape(title),
-              "SUMMARY": html.escape(" · ".join(summary)),
-              "DATA_JSON": script_json({"title": title, "pieces": pieces}), "LABELS_JSON": script_json(labels)}
-    values.update({"L." + k: html.escape(v) for k, v in labels.items()})
-    placeholder = re.compile(r"\{\{([A-Za-z_.]+)\}\}")
-    missing = sorted(set(placeholder.findall(page)) - set(values))
-    if missing:
-        sys.exit(f"assets/preview-broll.html has placeholders with no value: {', '.join(missing)}")
-    page = placeholder.sub(lambda m: values[m.group(1)], page)      # one pass: text inside a value is never replaced
     out = os.path.join(base_dir, args.output)
-    open(out, "w", encoding="utf-8").write(page)
+    write_page("preview-broll.html", out, {"TITLE": html.escape(title), "SUMMARY": html.escape(" · ".join(summary)),
+                                           "PLAYER": copy_player(base_dir),
+                                           "DATA_JSON": script_json({"title": title, "pieces": pieces})}, labels)
+    if not args.no_levels:
+        stream_levels.keep_only(base_dir, used)
     print(out)
 
 

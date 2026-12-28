@@ -2,6 +2,20 @@
 
 All notable changes to the video-assistant plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.24.0] - 2026-12-27
+
+### Added
+
+- The review render is watched on a page, once, and what is approved there is approved. `review-page.py` in `edit-short-video` builds it: it plays the video at 1080x1920 without downloading it whole, in three levels that differ only in how compressed they are, says which one is on screen and can stay in the highest. Two versions that differ in the music go on the same page, which changes from one to the other at the same second.
+- `stream_levels.py` in `edit-short-video` makes those levels, checks that an open page answers, and deletes the ones of a review closed 48 hours ago. The render stays.
+- `viewing-times.jsonl`, beside the review page: how long each visit took to start and how much it stopped.
+
+### Changed
+
+- The go on the review render also orders the final render, without another question. The user is told only if something changed.
+- The b-roll page plays its renders in the same levels. `--no-levels` leaves them out.
+- `serve-choice-page.py` keeps one connection open for all the pieces of a video, lets the browser keep what does not change and compresses the pages.
+
 ## [1.23.1] - 2026-12-27
 
 ### Changed

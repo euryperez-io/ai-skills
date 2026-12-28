@@ -131,7 +131,7 @@ social/YYYY-MM-DD-slug/
     overlaps.json         only when a change of screen shows two screens on purpose: its seconds and the reason
     compressed-audio.json the approval of each export as the platforms compress it: exports, by path (export/<file>.mp4), each with sha1, generated, files, moments, listened (the date the user heard it) and measured ({date, measures}: the day and the figures that accepted it unheard) (edit-short-video; schedule-social-piece reads it). A file with one export's fields at the top level is still read
     project/              the HyperFrames project: clip.mp4 or voice.wav, cut.json and assets/ (sfx/, music/)
-    tests/                test renders, frame reviews and compressed-audio/
+    tests/                test renders, frame reviews, compressed-audio/ and review/ (the review render and its page: review.html, labels.json, viewing-times.jsonl, .player/ and .levels/, which the skill deletes 48 hours after the approval)
   slides/                 approved carousel slides 01.png, 02.png… or slide-01.png… numbered in a row, one file each, PNG or JPEG (schedule-social-piece converts the PNG ones to JPEG in export/)
   cover-src/              cover sources: frames/, generated/ (design-reel-cover)
   export/<slug>-<channel>.mp4   the deliverables; for a carousel, 01.jpg…
@@ -141,7 +141,7 @@ social/YYYY-MM-DD-slug/
 
 The date is the day the piece starts. The slug describes the piece, not the channel. Camera originals in `source/` are never modified: every render starts from them.
 
-**After publishing**, and only when the user asks to free disk space, move to the system trash, never delete: `source/`, `edit/candidates/`, `edit/tests/`, the proxies of `edit/takes/`, the renders, caches and b-roll copies of `edit/project/`, and `export/*-buffer.mp4`. The text records, the transcripts, `sentences.json`, the project's HTML and scripts and `cover-src/` stay. First check that `edit/analysis/` has the transcript of the final video.
+**After publishing**, and only when the user asks to free disk space, move to the system trash, never delete: `source/`, `edit/candidates/`, `edit/tests/`, the proxies of `edit/takes/`, the renders, caches and b-roll copies of `edit/project/`, and `export/*-buffer.mp4`. The text records, the transcripts, `sentences.json`, the project's HTML and scripts and `cover-src/` stay. First check that `edit/analysis/` has the transcript of the final video. The exception is `.levels/`, the copies a page streams a render from: `stream_levels.py` of `edit-short-video` deletes them by itself once the review is closed, because the render stays and they are made again from it.
 
 ## Language
 

@@ -379,6 +379,90 @@ with page['ThreadingHTTPServer'](('127.0.0.1', 0), handler) as server:
     server.shutdown()
 """, SKILLS / "analyze-video/scripts")
 
+    def test_review_page(self):
+        review = self.root / "social/2026-01-01-x/edit/tests/review"
+        review.mkdir(parents=True)
+        picture = ("-f", "lavfi", "-i", "testsrc2=size=180x320:rate=30:duration=5")
+        for name, hz in (("a.mp4", 200), ("b.mp4", 300)):
+            self.command("ffmpeg", "-v", "error", *picture, "-f", "lavfi", "-i", f"sine=frequency={hz}:duration=5", "-pix_fmt", "yuv420p", "-c:a", "aac", review / name)
+        page, levels, script = review / "review.html", review / ".levels", EDIT / "stream_levels.py"
+        (review / "labels.json").write_text(json.dumps({"music": "Tune {letter}", "lang": "xx"}))
+        self.command(sys.executable, EDIT / "review-page.py", review / "a.mp4", review / "b.mp4", "--title", "Bread </script> & salt")
+        text = page.read_text()
+        for expected in ("Bread &lt;/script&gt; &amp; salt", "Tune A", "Tune B", '<html lang="xx"', ".player/player.js?v="):
+            self.assertIn(expected, text)
+        self.assertNotIn("{{", text)
+        infos = {info["video"]: (path.parent, info) for path in levels.glob("*/info.json") for info in [json.loads(path.read_text())]}
+        self.assertEqual(set(infos), {"a.mp4", "b.mp4"})
+        self.assertEqual(infos["a.mp4"][1]["image"], infos["b.mp4"][1]["image"])
+        for folder, info in infos.values():
+            self.assertEqual({level: (data["pieces"], data["width"], data["height"]) for level, data in info["levels"].items()},
+                             {level: (3, 180, 320) for level in ("high", "medium", "light")})
+            master = (folder / "master.m3u8").read_text()
+            weights = [int(value) for value in re.findall(r",AVERAGE-BANDWIDTH=(\d+)", master)]
+            self.assertEqual(weights, sorted(weights, reverse=True))
+            self.assertEqual(len(re.findall(r'CODECS="avc1\.64[0-9a-f]{4},mp4a\.40\.2"', master)), 3)
+        # The version with another sound has the image of the first one, and its own sound.
+        folders = [infos[name][0] for name in ("a.mp4", "b.mp4")]
+        for kind, same in (("v", True), ("a", False)):
+            sums = {self.command("ffmpeg", "-v", "error", "-i", folder / "high/index.m3u8", "-map", f"0:{kind}", "-c", "copy", "-f", "md5", "-") for folder in folders}
+            self.assertEqual(len(sums) == 1, same)
+
+        self.command(sys.executable, "-c", """
+import gzip, http.client, json, runpy, sys, threading
+from functools import partial
+sys.path[:0] = sys.argv[1:3]
+import stream_levels
+server_script = runpy.run_path(sys.argv[2] + '/serve-choice-page.py')
+folder, levels = sys.argv[3:]
+with server_script['ThreadingHTTPServer'](('127.0.0.1', 0), partial(server_script['Handler'], directory=folder, default_page='review.html')) as server:
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    client = http.client.HTTPConnection(*server.server_address, timeout=3)
+    def ask(path, method='GET', body=None, **headers):
+        client.request(method, path, body, headers)
+        answer = client.getresponse()
+        return answer, answer.read()
+    page, body = ask('/review.html', **{'Accept-Encoding': 'gzip'})
+    assert (page.version, page.headers['Cache-Control'], page.headers['Content-Encoding']) == (11, 'no-cache', 'gzip')
+    assert b'<video' in gzip.decompress(body)
+    assert ask('/review.html')[1] == gzip.decompress(body)
+    for path, kind in (('master.m3u8', 'application/vnd.apple.mpegurl'), ('high/000.m4s', 'video/iso.segment')):
+        piece, body = ask(f'/.levels/{levels}/{path}')
+        assert piece.status == 200 and piece.headers['Content-Type'] == kind and 'immutable' in piece.headers['Cache-Control']
+    part, body = ask('/a.mp4', Range='bytes=0-9')
+    assert part.status == 206 and len(body) == 10 and part.headers['Cache-Control'] is None
+    assert ask('/.levels/none/master.m3u8')[0].headers['Cache-Control'] is None
+    assert ask('/times', 'POST', '{"start": 120}')[0].status == 200
+    assert ask('/times', 'POST', '[1]')[0].status == 400
+    stream_levels.check('http://%s:%d/' % server.server_address)
+    server.shutdown()
+""", EDIT, SKILLS / "analyze-video/scripts", review, folders[0].name)
+        self.assertEqual([json.loads(line)["start"] for line in (review / "viewing-times.jsonl").read_text().splitlines()], [120])
+
+        # The same render is not encoded again; the next one takes its place.
+        made = (folders[0] / "info.json").stat().st_mtime_ns
+        self.command(sys.executable, EDIT / "review-page.py", review / "a.mp4")
+        self.assertEqual((folders[0] / "info.json").stat().st_mtime_ns, made)
+        self.assertFalse(folders[1].exists())
+        self.command("ffmpeg", "-v", "error", "-y", *picture, "-vf", "negate", "-pix_fmt", "yuv420p", review / "a.mp4")
+        self.command(sys.executable, EDIT / "review-page.py", review / "a.mp4")
+        self.assertFalse(folders[0].exists())
+        self.assertNotIn("mp4a", next(levels.glob("*/master.m3u8")).read_text())
+
+        # Only the levels go, and only of a review closed long enough ago.
+        clean = lambda: self.command(sys.executable, script, "clean")
+        clean()
+        self.command(sys.executable, script, "close", review)
+        clean()
+        self.assertTrue(any(levels.glob("*/master.m3u8")))
+        old = (levels / "closed").stat().st_mtime - 49 * 3600
+        os.utime(levels / "closed", (old, old))
+        self.assertIn(str(review), clean())
+        self.assertFalse(levels.exists())
+        self.assertTrue((review / "a.mp4").exists() and page.exists())
+        (review / "labels.json").write_text('{"other": "x"}')
+        self.assertIn("unknown keys other", self.refused(sys.executable, EDIT / "review-page.py", review / "a.mp4"))
+
     def test_visual(self):
         self.config(names={"cut.json": "timeline.json"}, paths={"tokens": "kit.css"},
                     tokens={"--font-text": "--font-body"})
@@ -442,7 +526,8 @@ with page['ThreadingHTTPServer'](('127.0.0.1', 0), handler) as server:
         for skill in ("edit-short-video", "design-reel-cover", "check-setup", "find-video-audio",
                       "write-short-video-script"):
             shutil.copytree(SKILLS / skill, self.root / skill, ignore=shutil.ignore_patterns("__pycache__"))
-        self.command(sys.executable, "edit-short-video/scripts/build-cut.py", "--help")
+        for script in ("build-cut.py", "review-page.py", "stream_levels.py"):
+            self.command(sys.executable, "edit-short-video/scripts/" + script, "--help")
         for script in ("find-video-audio/scripts/choose-sounds.py", "write-short-video-script/scripts/record-script.py",
                        "write-short-video-script/scripts/review-script.py"):
             self.command(sys.executable, script, "--help")
@@ -1000,7 +1085,7 @@ print([(h["id"], h["recommended"], h["score"], h["line"], h["template"]) for h i
         self.assertEqual(list(steps), list(range(1, 17)))
         pages = {4: "write-short-video-script/assets/review-script.html", 6: "write-short-video-script/assets/record-script.html",
                  7: "analyze-video/assets/choose-takes.html", 9: "find-video-audio/assets/choose-sounds.html",
-                 10: "edit-short-video/assets/preview-broll.html"}
+                 10: "edit-short-video/assets/preview-broll.html", 11: "edit-short-video/assets/review-page.html"}
         self.assertEqual({number for number, row in steps.items() if row[5] != "No"}, set(pages))
         self.assertEqual({str(path.relative_to(SKILLS)) for path in SKILLS.glob("*/assets/*.html") if "{{L." in path.read_text(encoding="utf-8")},
                          set(pages.values()))
@@ -1018,7 +1103,7 @@ print([(h["id"], h["recommended"], h["score"], h["line"], h["template"]) for h i
         for mark, number, name, page in re.findall(r"- \[(.)\] (\d+) ([^(:\n]+?)(?: \((page: )[^)]*\))?(?::.*)?$", example, re.M):
             self.assertEqual(name, steps[int(number)][1])
             self.assertEqual(bool(page), int(number) in pages)
-        self.assertIn("In steps 5, 8 (its frames), 10 (when it opens no page), 11, 12 and 13 the images, the video or the audio are shown in the conversation itself", process)
+        self.assertIn("In steps 5, 8 (its frames), 10 and 11 (when they open no page), 12 and 13 the images, the video or the audio are shown in the conversation itself", process)
         self.assertRegex(example, r"- Kind: camera only\n(?:.*\n)*\s*- \[-\] 5 Visual direction: camera only")
         # The example piece shows the whole list, so an agent that copies it takes the piece up at the step that is left.
         piece = (PLUGIN / "examples/crumb-theory/social/2026-11-16-soda-vs-powder/piece.md").read_text(encoding="utf-8")
