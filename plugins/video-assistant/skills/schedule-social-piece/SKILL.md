@@ -119,8 +119,17 @@ Caption:
 - `Caption:` is required too.
 - `- Alt text:` of a carousel is a list below it, one line per slide and in
   their order (`  1. <what slide 1 shows>`). Each slide goes to Buffer with
-  its own; another number of lines than slides blocks the channel. When the
-  user said they go without it, `- Alt text: none`.
+  its own. The text of a single slide can go on the line itself, but the list
+  wins when there is one. These block the channel, and the plan names the
+  lines: another number of texts than slides, one of the list still to be
+  written (`…`, `<…>`, `[…]`, "pending") and a note on the line itself ("one
+  per slide", "N/A"). When the user said they go without it,
+  `- Alt text: none`.
+- `- Status:` starts with one of the states of the workspace, in its words
+  (`fields` in `video-assistant.json`). With any other, also the plugin's own
+  word where the workspace uses another, `plan` leaves the channel out and
+  `sync` ends with an error if it has a Buffer id; both say how it is
+  written.
 - `- Status: discarded (YYYY-MM-DD)` in a channel the piece will not go to,
   and `- Keep: yes` in the record's header when the user wants every file kept
   ("Clean up a finished piece").
@@ -273,7 +282,9 @@ The deletion is for good, so it stops at any doubt and says why in `note` or
   its link. If Buffer does not answer, nothing is deleted.
 - A file that the site, a piece still open or any other file of the workspace
   names or links to stays, under `in_use`. Text naming only the folder does not
-  count; code does, and keeps everything in it.
+  count; code does, and keeps everything in it. When what uses it is another
+  piece, `waits_for` names it: its files go once that piece is finished too. A
+  piece that only has files in use is `waiting`, never `nothing left`.
 - The recordings and the project also wait when one of their files changed in
   those hours, and when no cover is found, in git or out of it. The slides of a
   carousel are enough when `export/` has no video.

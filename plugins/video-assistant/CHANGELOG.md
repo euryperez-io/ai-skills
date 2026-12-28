@@ -2,6 +2,38 @@
 
 All notable changes to the video-assistant plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.28.0] - 2026-12-28
+
+### Added
+
+- The script's review page shows what a piece without a voice also needs reviewed: the code blocks inside a beat (a prompt, a command) line by line, the whole caption with its paragraphs, the YouTube title, the date and the table of what changes from the approved text. The caption, the title and the date are read from `script.md` or, when it does not have them, from `piece.md`. A piece without them gets the page it had.
+- `paths.scriptLabels` in `video-assistant.json` names one file with the texts of the script pages in the user's language, for every piece. The `labels.json` of a piece still works and wins over it.
+- The table of hooks on the review page shows the `Why` column of `hooks.md`.
+- `check-script.py` in `write-short-video-script` checks two new lines of "Concept" before anyone sees the script: `Offer`, what the close offers, and `List`, the points of a list. It fails when no earlier beat names the offer, when a point is not numbered and named, in the voice and on the screen, before its example, and when nobody new has read the script. The review page is not built until it passes; a script without those lines still opens, with a warning.
+- `read-hooks.py` in `recommend-video-hook` and `check-script.py --reader` write the reading for someone who does not know the piece, and `commands.localReader` in `video-assistant.json` lets a small model of your own machine answer it.
+- "Blind readings" in `PROCESS.md`: they go in a separate conversation opened in an empty folder, never in a subagent, which receives the brief too.
+- The recording page has a link back to the review page.
+
+### Changed
+
+- The simulated readers of the hooks cost one call to a small model, with every candidate that passed the gates and three people in it, and at most one more with the rewritten ones and the two best. The gates decide first and win: a reader says what is not understood, and whether they would stay only breaks a tie.
+- The recording page marks only the clips that stay open. "Closes" is no longer repeated in each one, nor taken from "How to say it".
+- Unknown keys in a file of texts of the script pages are ignored with a warning instead of stopping the page.
+- With another hook picked, the review page changes the beat that opens with the hook also when it is called "1. Hook" or has another name, and also its on-screen text when nobody speaks, and says which beat changes and that the rest is still written for the hook of the script.
+- After every change to a script, also beat by beat, the whole updated script is shown with what changed marked.
+- When nobody speaks, the review page only offers the views of the script that have something in them.
+- The jumps of the review page leave each section below the top bar on a phone too, and its summary shows every line.
+
+### Fixed
+
+- On a phone, the views of the script on the review page go in two rows, so "Concept" is not cut.
+- `schedule cleanup` says which piece another one waits for (`waits_for`). A finished piece whose files are all in use elsewhere is listed as `waiting`, not as `nothing left`.
+- `schedule` sends the list under `- Alt text:` even when that line says something too. A note there without a list ("one per slide", "N/A") and a text of the list still to be written (`…`, `<what slide 1 shows>`, "pending") block the channel, naming their lines, instead of going out as alternative texts, and a description that goes on in the next line is sent whole.
+- `schedule sync` says which channels it does not check because the status of the record is none of the workspace's, and ends with an error. For a status in the plugin's own words where the workspace uses others, `plan`, `sync`, `review` and `cleanup` say how it is written.
+- The note on `editPost` in `buffer-api` says what Buffer keeps when a field is left out and what it replaces.
+- The review page no longer takes the recommended hook for a chosen one: it says that no hook is chosen until someone picks, and picking the recommended one saves it.
+- A `## ` line inside a code block of `script.md` or `hooks.md` no longer ends its section.
+
 ## [1.27.0] - 2026-12-28
 
 ### Added

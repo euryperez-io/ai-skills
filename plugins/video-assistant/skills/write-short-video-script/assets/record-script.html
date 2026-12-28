@@ -88,6 +88,8 @@ body {
   white-space: nowrap;
 }
 
+.rec-counts { display: flex; align-items: center; gap: 4px 10px; }
+
 .rec-top__right {
   display: flex;
   align-items: center;
@@ -114,6 +116,7 @@ body {
 
 @media (max-width: 639px) {
   .rec-title, .rec-wake, .rec-hide-sm { display: none !important; }
+  .rec-counts { flex-direction: column; align-items: flex-start; }
 }
 
 /* Main recording stage: positioned slightly high so eyes stay near the camera lens */
@@ -453,8 +456,11 @@ body.hide-cues .rec-props-wrap { display: none; }
 
 <header class="rec-top">
   <div class="rec-top__left">
-    <span class="rec-counter" id="counter"><b>01</b> / {{TOTAL_CLIPS}}</span>
-    <span class="rec-done-count" id="top-done"></span>
+    {{REVIEW_LINK}}
+    <div class="rec-counts">
+      <span class="rec-counter" id="counter"><b>01</b> / {{TOTAL_CLIPS}}</span>
+      <span class="rec-done-count" id="top-done"></span>
+    </div>
     <p class="rec-title">{{TITLE}}</p>
   </div>
   <div class="rec-top__right">
@@ -528,7 +534,7 @@ body.hide-cues .rec-props-wrap { display: none; }
 <script>
 const RECORD_DATA = {{DATA_JSON}};
 const L = {{LABELS_JSON}};
-const isHook = text => String(text || "").toLowerCase().startsWith({{HOOK_LABEL}}.toLowerCase());
+const isHook = text => String(text || "").replace(/^\s*\d+[.)]\s*/, "").toLowerCase().startsWith({{HOOK_LABEL}}.toLowerCase());
 
 (() => {
   const t = (key, values = {}) => String(L[key] ?? key).replace(/\{(\w+)\}/g, (m, k) => (k in values ? values[k] : m));
@@ -637,11 +643,11 @@ const isHook = text => String(text || "").toLowerCase().startsWith({{HOOK_LABEL}
     btnDone.textContent = isDone ? t("recorded_check") : t("recorded");
 
     phraseEl.textContent = c.sentence;
-    const props = [[t("intonation"), c.open ? `<span class="pv-prop__strong">${esc(t("open_long"))}</span>` : esc(t("closes_long"))]];
+    const props = [];
     if (c.hookChanged) props.push([t("hook"), `<span class="pv-prop__strong">${esc(c.hookChanged)}</span>`]);
     if (c.how) props.push([t("how_to_say"), esc(c.how)]);
     recProps.innerHTML = props.map(([k, v]) => `<div class="pv-prop"><dt>${esc(k)}</dt><dd>${v}</dd></div>`).join("");
-    cueBox.style.display = "";
+    cueBox.style.display = props.length ? "" : "none";
 
     nextPreview.style.display = "";
     if (idx + 1 < clips.length) {

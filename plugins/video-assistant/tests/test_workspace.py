@@ -1090,6 +1090,178 @@ print(chosen, rounds[0]["count"], [[h.get(k, "") for k in ("id", "recommended", 
                 "2 2 [['1', True, 'Bread in one bowl.', 'Ready in 1/2 hour', 'B2 Direct promise', 'the bowl', 'One bowl', '14', 'it gives it whole'], "
                 "['2', False, 'Stop kneading.', '', 'C2 Common mistake', 'hands', 'What then?', '13', '']]")
 
+    def review_data(self):
+        """What the review page of the piece in the root shows, after checking that its script parses."""
+        self.command(sys.executable, SKILLS / "write-short-video-script/scripts/review-script.py", ".")
+        page = (self.root / "edit/script/review-script.html").read_text()
+        (self.root / "page.js").write_text(re.findall(r"<script>(.*?)</script>", page, re.S)[-1])
+        self.command("node", "--check", "page.js")
+        return json.JSONDecoder().raw_decode(page, page.index("const SCRIPT_DATA = ") + len("const SCRIPT_DATA = "))[0], page
+
+    def test_script_blocks_and_publication(self):
+        script = ("# Test\n## Hook\n- Hook: C3 Warning: \"Your loaf is raw\"\n- Second line: \"in the middle.\"\n## Unified script\n"
+                  "**1. The warning**\n- On-screen text: Your loaf is raw / in the middle.\n- On screen: the loaf\n"
+                  "**2. The recipe**\n- On-screen text: Copy this.\n- On screen: the card:\n\n  ```\n  ## Bake\n  Say: 40 minutes at <200>.\n\n  Do not open it.\n  ```\n")
+        (self.root / "script.md").write_text(script)
+        data, _ = self.review_data()
+        self.assertEqual([b["blocks"] for b in data["beats"]], [[], ["## Bake\nSay: 40 minutes at <200>.\n\nDo not open it."]])
+        self.assertEqual((data["beats"][1]["say"], data["hook_beat"]), ("", 0))
+        self.assertEqual((data["captions"], data["youtube_title"], data["publication_date"], data["changes"]), ([], [], [], {}))
+        # The record of the piece: each different caption once, with its channels, and the title.
+        piece = ("# Test\n## Cover\n- Title: no\n## Instagram\n- Status: draft\n\nCaption (not approved):\n\n```\nOne.\n\n#bread\n```\n- Schedule: Friday 15:00\n"
+                 "## TikTok\n- Schedule: Friday 15:00\n\nCaption:\n\n```\nOne.\n\n#bread\n```\n## YouTube\n- Schedule:\n- Title: Bake it through\n- Caption: the same\n")
+        (self.root / "piece.md").write_text(piece)
+        data, _ = self.review_data()
+        self.assertEqual(data["captions"], [{"channels": "Instagram · TikTok", "parts": [{"block": True, "text": "One.\n\n#bread"}]}])
+        self.assertEqual(data["youtube_title"], [{"block": False, "text": "Bake it through"}])
+        self.assertEqual(data["publication_date"], [{"block": False, "text": "Friday 15:00"}])
+        (self.root / "piece.md").write_text(piece.replace("- Schedule:\n", "- Schedule: Saturday\n"))
+        self.assertEqual([p["text"] for p in self.review_data()[0]["publication_date"]], ["Instagram · TikTok: Friday 15:00", "YouTube: Saturday"])
+        # What script.md says wins, with its headings in the user's language.
+        self.config(fields={"Proposed caption": "Pie", "Changes": "Lo que cambia"})
+        (self.root / "script.md").write_text(script + "## Pie\n```\nTwo.\n\nThree.\n```\n## YouTube title\nRaw inside\n## Date\nFriday\n\nThe first free day.\n"
+            "## Lo que cambia\nThe rest is the same.\n\n| Where | Before | Now |\n|---|---|---|\n| Caption | One. | **Two.** |\n")
+        data, _ = self.review_data()
+        self.assertEqual(data["captions"], [{"channels": "", "parts": [{"block": True, "text": "Two.\n\nThree."}]}])
+        self.assertEqual([[p["text"] for p in data[k]] for k in ("youtube_title", "publication_date")], [["Raw inside"], ["Friday", "The first free day."]])
+        self.assertEqual(data["changes"], {"notes": [{"block": False, "text": "The rest is the same."}], "headers": ["Where", "Before", "Now"], "rows": [["Caption", "One.", "Two."]]})
+
+    def test_recommended_is_not_chosen(self):
+        (self.root / "script.md").write_text("# Test\n## Unified script\n**1. Hook (0 to 3 s)**\n- On-screen text: Bread in one bowl.\n")
+        table = "## Alternatives\n\n| # | Hook | Type | Why |\n|---|---|---|---|\n| 1 ★ | **\"Bread in one bowl.\"** | B2 | clear |\n| 2 | **\"Stop kneading.\"** | C2 | short |\n"
+        (self.root / "hooks.md").write_text(table)
+        state = self.root / "edit/script/script-state.json"
+        data, _ = self.review_data()
+        self.assertEqual((data["original_id"], data["chosen_id"], data["hook_beat"], [h["why"] for h in data["hooks"]]), ("1", "", 0, ["clear", "short"]))
+        row = json.loads(state.read_text())[0]
+        self.assertNotIn("chosen", row)
+        # A pick stays when the page is built again; the favorite of a file from before "decided" is not a pick.
+        state.write_text(json.dumps([dict(row, chosen="1")]))
+        self.assertEqual(self.review_data()[0]["chosen_id"], "1")
+        state.write_text(json.dumps([{"clip": "hook", "favorite": "1", "chosen": "1", "hooks": row["hooks"]}]))
+        self.assertEqual(self.review_data()[0]["chosen_id"], "")
+        (self.root / "hooks.md").write_text("- Status: chosen 2\n\n" + table)
+        self.assertEqual(self.review_data()[0]["chosen_id"], "2")
+
+    def test_shared_script_labels(self):
+        (self.root / "script.md").write_text("# Test\n")
+        (self.root / "labels").mkdir()
+        (self.root / "labels/script.json").write_text(json.dumps({"lang": "es", "review_heading": "Guion", "copy_choice": "Copiar"}))
+        self.config(paths={"scriptLabels": "labels/script.json"})
+        _, page = self.review_data()
+        for text in ('lang="es"', "Guion", "Copiar"):
+            self.assertIn(text, page)
+        (self.root / "edit/script/labels.json").write_text(json.dumps({"review_heading": "Este guion"}))
+        _, page = self.review_data()
+        self.assertIn("Este guion", page)
+        self.assertIn("Copiar", page)
+        # A key the pages do not use is ignored with a warning, never an error.
+        (self.root / "edit/script/labels.json").write_text(json.dumps({"review_heading": "Este guion", "old_key": "Texto"}))
+        run = subprocess.run([sys.executable, SKILLS / "write-short-video-script/scripts/review-script.py", "."],
+                             cwd=self.root, env=self.env, capture_output=True, text=True)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertIn("old_key", run.stderr)
+
+    def test_recording_page_marks_only_what_is_open(self):
+        (self.root / "script.md").write_text("# T\n## For recording\n| Clip | Part | Sentence | How to say it |\n|---|---|---|---|\n"
+            "| 01 | Hook | Cold butter. | Calm; closes. |\n| 02 | B1 | And then | open, slower |\n| 03 | B2 | It holds. | closes |\n")
+        scripts = SKILLS / "write-short-video-script/scripts"
+        self.command(sys.executable, scripts / "record-script.py", ".")
+        page = self.root / "edit/script/record-script.html"
+        self.assertNotIn('href="review-script.html"', page.read_text())
+        self.command(sys.executable, scripts / "review-script.py", ".", "--record-link", "record-script.html")
+        self.command(sys.executable, scripts / "record-script.py", ".")
+        self.assertIn('href="review-script.html"', page.read_text())
+        clips = json.loads(self.command(sys.executable, "-c", """
+import json, sys; sys.path.insert(0, sys.argv[1])
+from script_pages import parse_script
+print(json.dumps([(c["how"], c["open"]) for c in parse_script("script.md")["clips"]]))""", scripts))
+        self.assertEqual(clips, [["Calm", False], ["open, slower", True], ["", False]])
+
+    def test_offer_and_list(self):
+        check = [sys.executable, SKILLS / "write-short-video-script/scripts/check-script.py", "."]
+        good = ("# T\n## Concept\n- Format: educational\n- Offer: \"Bread Card\": the times for each temperature\n"
+                "- List: 1. \"Number one: cold butter\" / \"1. Cold butter\"; 2. \"Number two: a rested dough\" / \"2. Rested dough\"\n"
+                "## Effectiveness review\n- New reader: 1 \"use it cold\" · 2 \"wait\" · offer \"a table of times\"\n"
+                "## Unified script\n**Hook (0 to 3 s)**\n- Say: Two tricks for thick cookies.\n"
+                "**B1**\n- Say: Number one: cold butter. It melts later. The Bread Card has the times.\n- On screen: \"1. Cold butter\" over the bowl\n"
+                "**B2**\n- Say: Number two, a rested dough. One hour.\n- On-screen text: 2. Rested dough\n"
+                "**CTA**\n- Say: Write CARD and I send you the Bread Card.\n")
+
+        def failures(text):
+            (self.root / "script.md").write_text(text)
+            run = subprocess.run(check, cwd=self.root, env=self.env, capture_output=True, text=True)
+            return run.stderr if run.returncode else ""
+
+        self.assertEqual(failures(good), "")
+        for old, new, expected in (
+                (" The Bread Card has the times.", "", "no beat before"),
+                ("Number one: cold butter. It melts later.", "Mine used to spread. Number one: cold butter.", "4 words before"),
+                ("Number two, a rested dough.", "Then a rested dough.", 'no sentence opens with "Number two'),
+                ("- On-screen text: 2. Rested dough", "- On-screen text: Rested dough", "is not in the on-screen text"),
+                ('"Number one: cold butter" /', '"Cold butter" /', "without its number"),
+                ("; 2. \"Number two", "; 3. \"Number two", "in order"),
+                (' · offer "a table of times"', "", "New reader"),
+                ("- Offer: \"Bread Card\": the times for each temperature\n", "", "no `- Offer:` line"),
+                ("- Offer: \"Bread Card\": the times for each temperature\n", "- Offer:\n", "no `- Offer:` line, or nothing on it"),
+                ("- List: 1. \"Number one: cold butter\" / \"1. Cold butter\"; 2. \"Number two: a rested dough\" / \"2. Rested dough\"\n", "- List:\n",
+                 "no `- List:` line, or nothing on it")):
+            self.assertEqual(good.count(old), 1, old)
+            self.assertIn(expected, failures(good.replace(old, new)))
+        # The review page refuses what the script does not keep, and only warns when the lines are missing.
+        page = [sys.executable, SKILLS / "write-short-video-script/scripts/review-script.py", "."]
+        (self.root / "script.md").write_text(good.replace(" The Bread Card has the times.", ""))
+        run = subprocess.run(page, cwd=self.root, env=self.env, capture_output=True, text=True)
+        self.assertNotEqual(run.returncode, 0)
+        self.assertIn("no beat before", run.stderr)
+        self.command(*check[:2], ".", "--reader")
+        (self.root / "script.md").write_text("# T\n## Concept\n- Format: educational\n## Unified script\n**Hook**\n- Say: Hi.\n")
+        run = subprocess.run(page, cwd=self.root, env=self.env, capture_output=True, text=True)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertIn("offer or its list", run.stderr)
+        # Without voice, the points are read on the screen.
+        silent = re.sub(r"- Say: .*\n", "", good).replace("**Hook (0 to 3 s)**\n", "**Hook (0 to 3 s)**\n- On-screen text: Two tricks\n")
+        silent = silent.replace('- On screen: "1. Cold butter" over the bowl', "- On-screen text: 1. Cold butter / The Bread Card has the times")
+        silent = silent.replace('"Number one: cold butter" / ', "").replace('"Number two: a rested dough" / ', "").replace("**CTA**\n", "**CTA**\n- On-screen text: Write CARD\n")
+        self.assertEqual(failures(silent), "")
+
+    def test_local_reader(self):
+        reader = self.root / "reader"
+        reader.write_text("#!" + sys.executable + """
+import os, re, sys
+text = sys.stdin.read()
+assert not os.listdir(".")
+print("Sure:")
+for n in re.findall(r"^Reader (\\d):", text, re.M):
+    for letter in re.findall(r"^([A-Z])\\. ", text, re.M):
+        print(f"{n} | {letter} | {'stays' if n != '2' else 'scrolls'} | bread | how | {'none' if n != '3' else 'biga'}")
+""".replace("\\\\", "\\"))
+        reader.chmod(0o755)
+        hooks = [{"id": str(i), "line": f"Line {i}", "second": "", "first_frame": "a bowl"} for i in range(1, 5)]
+        candidates = self.root / "candidates.json"
+        candidates.write_text(json.dumps(hooks))
+        ask = [sys.executable, SKILLS / "recommend-video-hook/scripts/read-hooks.py", "ask", candidates,
+               "--reader", "a baker", "--reader", "a parent", "--reader", "someone new"]
+        out = self.command(*ask)                    # no command: the prompt goes to an empty folder
+        folder = Path(re.search(r"conversation in (\S+),", out).group(1))
+        self.addCleanup(shutil.rmtree, folder)
+        self.assertEqual([p.name for p in folder.iterdir()], ["prompt.txt"])
+        answer = self.root / "answer.txt"
+        answer.write_text("1 | A | stays | x | y | none\n")
+        run = subprocess.run([*ask[:2], "answers", candidates, answer], cwd=self.root, env=self.env, capture_output=True, text=True)
+        self.assertIn("11 answers are missing", run.stderr)
+        self.config(commands={"localReader": str(reader)})
+        out = self.command(*ask)
+        self.assertIn("| 1 | Line 1 | 2 of 3 | biga |", out)
+        self.assertLess(out.index("Line 1"), out.index("Line 4"))
+        # The second call takes the rewritten ones and two already read; there is no third.
+        run = subprocess.run(ask, cwd=self.root, env=self.env, capture_output=True, text=True)
+        self.assertIn("already read", run.stderr)
+        candidates.write_text(json.dumps(hooks[:2] + [{"id": "5", "line": "Line 3, plainer"}]))
+        self.command(*ask)
+        run = subprocess.run(ask, cwd=self.root, env=self.env, capture_output=True, text=True)
+        self.assertIn("two calls", run.stderr)
+
     def test_process_pages(self):
         # The steps that open a web page are the ones whose skill has it, and the choice is on the page when it saves it.
         process = (PLUGIN / "PROCESS.md").read_text(encoding="utf-8")

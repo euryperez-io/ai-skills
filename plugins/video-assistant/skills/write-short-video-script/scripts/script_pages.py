@@ -8,15 +8,22 @@ columns are found by their name. Older files also open: a numbered list, `1. ★
 `- Label: value` lines below, or the table # | Template | What stops the scroll | Spoken line | Second line | Frame 0 |
 On-screen text | Score.
 
-The pages' own texts are LABELS, in English. To show them in the user's language, write labels.json in the pages'
-folder (social/<piece>/edit/script/) with the keys to replace (any subset of LABELS, plus "lang" for the page
-language); both pages read it. Placeholders in braces ({id}, {count}...) are filled in by the script or the page.
+A code block inside a beat of the unified script (a prompt, a command) is shown whole, line by line. Four more sections
+of script.md are optional: the caption, the title for YouTube, the publication date and the table of what changes from
+the approved text. The caption, the title and the date that script.md does not have are read from piece.md, where each
+channel keeps its own.
+
+The pages' own texts are LABELS, in English. To show them in the user's language, a JSON file with the keys to replace
+(any subset of LABELS, plus "lang" for the page language) goes in `paths.scriptLabels` of video-assistant.json, for every
+piece, or in labels.json in the pages' folder (social/<piece>/edit/script/), for that piece, which wins; both pages read
+them. Placeholders in braces ({id}, {count}...) are filled in by the script or the page.
 """
 import html
 import json
 import os
 import re
 import sys
+import textwrap
 from pathlib import Path
 
 shared = Path(__file__).resolve().parents[2] / "analyze-video/scripts"
@@ -47,7 +54,15 @@ SECTIONS = {
     "spoken": labels_for("Spoken script"),
     "recording": labels_for("For recording"),
     "unified": labels_for("Unified script"),
+    "caption": labels_for("Caption", "Proposed caption"),
+    "youtube_title": labels_for("YouTube title"),
+    "date": labels_for("Date", "Publication date"),
+    "changes": labels_for("Changes"),
+    "review": labels_for("Effectiveness review"),
 }
+
+# A closed code block: its fence, and its lines as they are written
+FENCE = re.compile(r"^[ \t]*(`{3,}|~{3,})[^\n`]*\n(.*?)^[ \t]*\1[ \t]*$", re.M | re.S)
 
 FIELDS = {
     "status": labels_for("Status"),
@@ -67,14 +82,20 @@ FIELDS = {
     "on_screen": labels_for("On screen"),
     "sound": labels_for("Sound"),
     "words": labels_for("Words", "Total words"),
+    "offer": labels_for("Offer"),
+    "list": labels_for("List"),
+    "reader": labels_for("New reader"),
 }
 
 # Columns of the table of hooks, besides the fields above
-HOOK_COLUMNS = {"hook": labels_for("Hook"), "score": labels_for("Score"),
+HOOK_COLUMNS = {"hook": labels_for("Hook"), "score": labels_for("Score"), "why": labels_for("Why", "Why this one"),
                 **{k: FIELDS[k] for k in ("template", "frame0", "on_screen_text", "gets", "question")}}
 
 NONE_WORDS = labels_for("none") | {"—", "–", "-"}
 OPEN_WORDS = rf"\b{re.escape(workspace.field('open'))}\b"
+QUOTED = re.compile(r'["“«]([^"“”«»]+)["”»]')
+LIST_POINT = re.compile(r'(\d+)[.)]\s*["“«]([^"“”«»]+)["”»](?:\s*/\s*["“«]([^"“”«»]+)["”»])?')
+CLOSED_CUES = labels_for("closes", "closed")
 ROUND_WORDS = rf"\b{re.escape(workspace.field('Round'))}\s+(\d+)\s*(?::\s*(.+))?"
 CHOSEN_WORDS = rf"\b{re.escape(workspace.field('chosen'))}\b\D*?(\d+)"
 
@@ -105,7 +126,7 @@ LABELS = {
     "best_score": "Best score",
     "filter_round": "Filter by round",
     "full_script": "Full script",
-    "full_script_title": "Read in context with the chosen hook",
+    "full_script_title": "Read in context with the hook in view",
     "script_view": "Script view",
     "unified": "Unified",
     "voice_only": "Voice only",
@@ -140,6 +161,8 @@ LABELS = {
     "round_n": "Round {n}",
     "all": "All ({count})",
     "preview_with": "Preview with hook #{id} (the script has #{original}).",
+    "preview_beat": "Only “{beat}” changes here: the rest is still written for #{original}.",
+    "preview_no_beat": "No part of the script repeats the hook, so the script stays as written.",
     "alternatives_one": "· {count} alternative",
     "alternatives_many": "· {count} alternatives",
     "hooks_count": "{count} hooks",
@@ -164,7 +187,17 @@ LABELS = {
     "offline": "Offline",
     "local_file": "Local file · use \"Copy choice\"",
     "summary_text": "Chosen hook: #{id} · \"{line}\"",
+    "summary_none": "No hook chosen yet. Recommended: #{id} · \"{line}\"",
+    "none_chosen": "No hook chosen yet",
+    "publication": "Publication",
+    "publication_title": "What goes with the video",
+    "caption": "Caption",
+    "youtube_title": "YouTube title",
+    "date": "Date",
+    "changes": "Changes",
+    "changes_title": "What changes from the approved text",
     # Recording page
+    "read_script": "← Script",
     "record_heading": "Record",
     "text_size": "Text size",
     "smaller_text": "Smaller text",
@@ -204,9 +237,6 @@ LABELS = {
     "recorded_count": "{done} / {total} recorded",
     "all_recorded": "All {total} clips are marked as recorded.",
     "some_recorded": "{done} of {total} clips marked as recorded ({left} pending).",
-    "intonation": "Intonation",
-    "open_long": "Open · continues in the next sentence",
-    "closes_long": "Closes (full stop)",
     "clip_n": "Clip {clip}",
     "last_clip": "Last clip",
     "last_clip_tip": "When you finish, hold still looking at the camera for a second.",
@@ -218,18 +248,27 @@ LABELS = {
 
 
 def load_labels(out_dir):
+    """The pages' texts: LABELS, then the workspace's file, then the labels.json of the piece."""
     labels = dict(LABELS)
-    path = os.path.join(out_dir, workspace.name("labels.json"))
-    if os.path.isfile(path):
+    paths = [os.path.join(out_dir, workspace.name("labels.json"))]
+    shared_labels = workspace.CONFIG.get("paths", {}).get("scriptLabels")
+    if shared_labels:
+        paths.insert(0, str(workspace.ROOT / shared_labels))
+        if not os.path.isfile(paths[0]):
+            sys.exit(f"{paths[0]} is missing: it is paths.scriptLabels in video-assistant.json")
+    for path in filter(os.path.isfile, paths):
         try:
             with open(path, encoding="utf-8") as fh:
                 custom = json.load(fh)
         except ValueError as e:
             sys.exit(f"{path} is not valid JSON: {e}")
-        unknown = sorted(set(custom) - set(LABELS)) if isinstance(custom, dict) else ["(not an object)"]
+        if not isinstance(custom, dict):
+            sys.exit(f"{path} is not a JSON object of texts")
+        unknown = sorted(set(custom) - set(LABELS))
         if unknown:
-            sys.exit(f"labels.json: unknown keys {', '.join(unknown)}. Valid keys: {', '.join(LABELS)}")
-        labels.update({k: str(v) for k, v in custom.items()})
+            print(f"Warning: {os.path.basename(path)} has keys these pages do not use, and they are ignored: "
+                  f"{', '.join(unknown)}", file=sys.stderr)
+        labels.update({k: str(v) for k, v in custom.items() if k in LABELS})
     return labels
 
 
@@ -276,8 +315,9 @@ def script_json(data):
 
 
 def plain(s):
-    """Drops the inline Markdown the page would show raw (**bold**, `code`)."""
-    return re.sub(r"`([^`]*)`", r"\1", (s or "").replace("**", "")).strip()
+    """Drops the inline Markdown the page would show raw (**bold**, *italic*, `code`)."""
+    s = re.sub(r"(?<![\w*])\*(?![\s*])([^*\n`]*[^*\s`])\*(?![\w*])", r"\1", (s or "").replace("**", ""))
+    return re.sub(r"`([^`]*)`", r"\1", s).strip()
 
 
 def unquote(s):
@@ -318,11 +358,32 @@ def field(line):
     return None
 
 
+def chunks(text):
+    """[(is a block, text), ...] in order: each closed code block, line by line, and what is written between them."""
+    out, at = [], 0
+    for m in FENCE.finditer(text):
+        out += [(False, text[at:m.start()]), (True, textwrap.dedent(m.group(2)).strip("\n"))]
+        at = m.end()
+    return [(block, body) for block, body in out + [(False, text[at:])] if body.strip()]
+
+
+def parts(text):
+    """[{"block", "text"}, ...]: the paragraphs of a section and its code blocks, which keep their lines."""
+    out = []
+    for block, body in chunks(text):
+        for piece in [body] if block else re.split(r"\n\s*\n", body):
+            if piece.strip():
+                out.append({"block": block, "text": piece if block else plain(piece)})
+    return out
+
+
 def split_h2(text):
-    """(header, [(heading, body), ...]) split on the level-2 headings."""
+    """(header, [(heading, body), ...]) split on the level-2 headings, never on a line inside a code block."""
     head, sections, current, buf = [], [], None, []
-    for ln in text.splitlines():
-        if ln.startswith("## "):
+    text = text.replace("\r\n", "\n")
+    inside = {n for m in FENCE.finditer(text) for n in range(text.count("\n", 0, m.start()), text.count("\n", 0, m.end()) + 1)}
+    for n, ln in enumerate(text.split("\n")):
+        if ln.startswith("## ") and n not in inside:
             if current is None:
                 head = buf
             else:
@@ -387,12 +448,23 @@ def tabled_hooks(headers, rows):
         score = re.search(r"\d+", r[at["score"]]) if "score" in at else None
         out.append({"id": re.sub(r"[^0-9A-Za-z_-]", "", r[0]) or str(len(out) + 1), "recommended": "★" in r[0],
                     "line": unquote(line), "second": second_line(second), "score": score.group(0) if score else "",
-                    **{k: plain(r[at[k]]) for k in ("template", "frame0", "on_screen_text", "gets", "question") if k in at}})
+                    **{k: plain(r[at[k]]) for k in ("template", "frame0", "on_screen_text", "gets", "question", "why") if k in at}})
     return out
+
+
+def is_none(value):
+    """A field written as "none" or a dash."""
+    return plain(value).lower().split(" ")[0].rstrip(".,;:") in NONE_WORDS | {""}
 
 
 def is_open(how):
     return bool(re.search(OPEN_WORDS, how or "", re.I))
+
+
+def without_closed_cue(how):
+    """How to say it without a sentence that only says that the voice closes: every sentence does unless it is open."""
+    kept = [s for s in re.split(r"(?<=[.!?;])\s+", how) if s.strip(" .;").lower() not in CLOSED_CUES]
+    return " ".join(kept).strip(" ;")
 
 
 def hook_line(value):
@@ -407,13 +479,80 @@ def norm(s):
     return re.sub(r"[\W_]+", " ", (s or "").lower()).strip()
 
 
+def said_first(entry, text):
+    """Where the words of entry open a sentence of text: how many words come before it, or None."""
+    text = text or ""
+    for start in [0] + [m.end() for m in re.finditer(r"[.!?:;…][\"”»)]*\s+", text)]:
+        if f"{norm(text[start:])} ".startswith(f"{norm(entry)} "):
+            return len(norm(text[:start]).split())
+    return None
+
+
+def check_promises(script):
+    """(missing, failures) of what the "Concept" section declares: `- Offer:`, what the close offers, and `- List:`, the
+    points of a list. missing has the fields the script does not declare or leaves empty; failures, what the script does not keep."""
+    missing = [key for key in ("offer", "list") if not script[key]]
+    failures, beats = [], script["beats"]
+    declared = {key: script[key] for key in ("offer", "list") if script[key] and not is_none(script[key])}
+    if not declared:
+        return missing, failures
+    if not beats:
+        return missing, ["the unified script has no beats, so nothing says where each thing is presented"]
+    voice = any(b["say"] and not is_none(b["say"]) for b in beats)
+    heard = [b["say"] if voice else b["on_screen_text"] for b in beats]
+    seen = [f"{b['on_screen']} {b['on_screen_text']} {' '.join(b['blocks'])}" for b in beats]
+    cta = norm(workspace.field("CTA"))
+    close = next((i for i, b in enumerate(beats) if cta in norm(b["name"]).split()), len(beats) - 1)
+    answers = 0
+
+    if "offer" in declared:
+        answers += 1
+        name = QUOTED.search(declared["offer"])
+        if not name:
+            failures.append('the offer has no name in quotes: write - Offer: "<name, as it is said>": <what it is for>')
+        elif not any(norm(name.group(1)) in norm(text) for text in heard[:close]):
+            failures.append(f'the close offers "{name.group(1)}" and no beat before "{beats[close]["name"]}" names it: '
+                            "present it earlier, with its name and what it is for")
+
+    points = [(int(n), said, shown or said) for n, said, shown in LIST_POINT.findall(declared.get("list", ""))]
+    answers += len(points)
+    if "list" in declared and [n for n, _, _ in points] != list(range(1, max(len(points), 2) + 1)):
+        failures.append('the list is not written as 1. "<as it is said>" / "<as it is on screen>"; 2. …, in order and with '
+                        "every point")
+    at = 0
+    for n, said, shown in points:
+        name = norm(re.sub(rf"\b0*{n}\b", " ", shown, count=1))
+        if name == norm(shown) or not name:
+            failures.append(f'point {n}: its on-screen text "{shown}" needs the number and the name')
+        if voice and norm(said) == name:
+            failures.append(f'point {n}: "{said}" is said without its number')
+        found = next(((i, said_first(said, heard[i])) for i in range(at, close) if said_first(said, heard[i]) is not None), None)
+        if not found:
+            failures.append(f'point {n}: no sentence opens with "{said}" after the point before it and before the close')
+            continue
+        at, before = found
+        earlier = any(said_first(other, heard[at]) is not None for k, other, _ in points if k < n)
+        if before and not earlier:
+            failures.append(f'point {n}: "{beats[at]["name"]}" has {before} words before "{said}": the point is named first, '
+                            "then its example")
+        if norm(shown) not in norm(seen[at]):
+            failures.append(f'point {n}: "{shown}" is not in the on-screen text of "{beats[at]["name"]}"')
+
+    if len(QUOTED.findall(script["reader"])) < answers:
+        failures.append(f"the effectiveness review has no `- New reader:` line with {answers} answers in quotes, one for "
+                        "each point and one for the offer: have someone new read it (check-script.py --reader)")
+    return missing, failures
+
+
 def parse_script(path):
     """Everything the pages show from script.md."""
     head, sections = split_h2(read(path))
     out = {"title": os.path.basename(os.path.dirname(os.path.abspath(path))), "status": "", "date": "", "concept": [],
            "hook": {"id": "current", "line": "", "second": "", "template": "", "frame0": "", "on_screen_text": "",
                     "delivery": ""},
-           "hook_id_hint": "", "spoken": [], "words": "", "notes": [], "clips": [], "unified_intro": "", "beats": []}
+           "hook_id_hint": "", "spoken": [], "words": "", "notes": [], "clips": [], "unified_intro": "", "beats": [],
+           "hook_beat": -1, "captions": [], "youtube_title": [], "publication_date": [], "changes": {},
+           "offer": None, "list": None, "reader": ""}
     for ln in head.splitlines():
         if ln.startswith("# "):
             out["title"] = ln[2:].strip()
@@ -429,6 +568,16 @@ def parse_script(path):
     for ln in sec.get("concept", "").splitlines():
         if ln.strip().startswith(("- ", "* ")):
             out["concept"].append(plain(ln.strip()[2:]))
+        elif out["concept"] and ln.strip() and ln[0].isspace():    # a line that goes on, such as the points of a list
+            out["concept"][-1] += " " + plain(ln)
+    for ln in out["concept"]:
+        f = field(ln)
+        if f and f[0] in ("offer", "list"):
+            out[f[0]] = f[1]
+    for ln in sec.get("review", "").splitlines():
+        f = field(ln)
+        if f and f[0] == "reader":
+            out["reader"] += " " + f[1]
 
     hook = out["hook"]
     for ln in sec.get("hook", "").splitlines():
@@ -484,19 +633,25 @@ def parse_script(path):
             how = cell(row, "How to say it", "How")
             out["clips"].append({"clip": cell(row, "Clip") or f"{len(out['clips']) + 1:02d}",
                                  "part": cell(row, "Part"), "speaker": cell(row, "Presenter", "Speaker", "Who"),
-                                 "sentence": sentence, "how": how, "open": is_open(how)})
+                                 "sentence": sentence, "how": without_closed_cue(how), "open": is_open(how)})
 
     beat = None
-    for ln in sec.get("unified", "").splitlines():
+    lines = []
+    for block, body in chunks(sec.get("unified", "")):
+        lines += [(True, body)] if block else [(False, ln) for ln in body.splitlines()]
+    for block, ln in lines:
         s = ln.strip()
         if not s:
+            continue
+        if block and beat is not None:
+            beat["blocks"].append(ln)
             continue
         m = re.match(r"^(?:\*\*([^*]+?)\*\*|#{3,4}\s+(.+?))$", s)
         if m:
             name = (m.group(1) or m.group(2)).strip()
             t = re.match(r"^(.*?)\s*\(([^)]+)\)$", name)
             beat = {"name": t.group(1).strip() if t else name, "time": t.group(2).strip() if t else "",
-                    "say": "", "on_screen": "", "on_screen_text": "", "sound": ""}
+                    "say": "", "on_screen": "", "on_screen_text": "", "sound": "", "blocks": []}
             out["beats"].append(beat)
             continue
         if beat is None:
@@ -506,10 +661,48 @@ def parse_script(path):
         if f and f[0] in ("say", "on_screen", "on_screen_text", "sound"):
             beat[f[0]] = unquote(f[1]) if f[0] == "say" else plain(f[1])
 
+    # The beat that opens with the hook: the first one, by its name, or else the one that says or shows its line
+    line, label = norm(hook["line"]), workspace.field("Hook").lower()
+    if out["beats"] and re.sub(r"^\d+[.)]\s*", "", out["beats"][0]["name"]).lower().startswith(label):
+        out["hook_beat"] = 0
+    elif line:
+        out["hook_beat"] = next((i for i, b in enumerate(out["beats"])
+                                 if line in norm(b["say"]) or line in norm(b["on_screen_text"])), -1)
+
+    if parts(sec.get("caption", "")):
+        out["captions"] = [{"channels": "", "parts": parts(sec["caption"])}]
+    out["youtube_title"] = parts(sec.get("youtube_title", ""))
+    out["publication_date"] = parts(sec.get("date", ""))
+    headers, rows = table(sec.get("changes", ""))
+    notes = parts("\n".join(ln for ln in sec.get("changes", "").splitlines() if not ln.strip().startswith("|")))
+    if rows or notes:
+        out["changes"] = {"notes": notes, "headers": [plain(h) for h in headers], "rows": [[plain(c) for c in r] for r in rows]}
+
     m = re.search(rf"{re.escape(workspace.field('Chosen hook'))}[^:\n]*:[^\d\n]*(\d+)", sec.get("plan", ""), re.I)
     if m:
         out["hook_id_hint"] = m.group(1)
     return out
+
+
+def parse_piece(path):
+    """(captions, YouTube title, dates) of piece.md: each different caption and date once, with the channels that carry it."""
+    captions, title, dates = {}, [], {}
+    if not os.path.isfile(path):
+        return [], title, []
+    caption_label, title_label, date_label = (re.escape(workspace.field(k)) for k in ("Caption", "Title", "Schedule"))
+    for heading, body in split_h2(read(path))[1]:
+        m = re.search(rf"^{caption_label}\b[^\n:]*:[ \t]*\n\s*?(?=^[ \t]*[`~]{{3}})", body, re.M)
+        block = FENCE.match(body, m.end()) if m else None
+        if block and block.group(2).strip():
+            captions.setdefault(textwrap.dedent(block.group(2)).strip("\n"), []).append(plain(heading))
+        m = re.search(rf"^[-*][ \t]*{title_label}\b[^\n:]*:[ \t]*(\S.*)$", body, re.M)
+        if m and plain(heading).lower().startswith("youtube"):
+            title = parts(m.group(1))
+        m = re.search(rf"^[-*][ \t]*{date_label}[ \t]*:[ \t]*(\S.*)$", body, re.M)
+        if m:
+            dates.setdefault(plain(m.group(1)), []).append(plain(heading))
+    return ([{"channels": " · ".join(c), "parts": [{"block": True, "text": text}]} for text, c in captions.items()], title,
+            [{"block": False, "text": f"{' · '.join(c)}: {text}" if len(dates) > 1 else text} for text, c in dates.items()])
 
 
 def parse_hooks(path, labels):

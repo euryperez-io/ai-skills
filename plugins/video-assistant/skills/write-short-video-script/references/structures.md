@@ -16,7 +16,11 @@ With the direct approach, the default ("The approach of the script" in the plugi
 | CTA | By default one sentence, right after the payoff; the video ends with it | Last 2 to 3 s |
 | Cut | Hard, no goodbye or outro | Last frame |
 
-The beats follow one thread: each one answers what the previous one leaves the viewer asking (what it costs, why it happens, what to do, how they know it works, when it does not). The thread is the reasoning, not a plot. In a list, whose order is free, the most useful item goes first.
+The beats follow one thread: each one answers what the previous one leaves the viewer asking (what it costs, why it happens, what to do, how they know it works, when it does not). The thread is the reasoning, not a plot.
+
+**Lists.** When the piece promises a number of things, the viewer can count them. Each point opens its beat with its number and its name, said and on screen ("Number two: the dough springs back" / "2. It springs back"), and its example comes after. The name says the thing itself, never a metaphor or a play on words. The order is free, so the most useful item goes first.
+
+**What the close offers.** A guide, a skill or a product the CTA mentions was presented before, in the beat where it solves something, with its name and what it is for in one sentence. The CTA then only says what to do to get it.
 
 **Re-hook cadence.** MrBeast's memo plans a "re-engagement" around minute 3 and another around minute 6 of a long video. Scaled to a 60 second piece, that gives a re-hook about every 15 to 20 seconds: two or three in a minute. It is an inference used as a starting recommendation, not data. Place the re-hooks where the account's retention curves show people leaving, and never add one that brings no new information.
 

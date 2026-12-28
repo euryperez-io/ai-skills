@@ -121,6 +121,16 @@ Every figure is checked again on the finished image or video, as it will be publ
 - **An approval covers the version it was given for.** An adaptation to another channel, length or format is approved on its own.
 - A single task that belongs to no piece (transcribing a file, a question about Buffer) shows no list.
 
+## Blind readings
+
+Someone who reads blind (the hooks, the points of a script) or reviews from outside (a critic) knows nothing of the piece except what is shown to them. A subagent launched inside the conversation does not do: it receives the brief too, with what the user asked for and what is being looked for.
+
+- The reading goes in **a separate conversation, opened in an empty folder outside the workspace**, with only the text of the reading: never the brief, the types, the scores, which option is preferred or what is expected.
+- One conversation per reading, on a small model when it only reads. The script of each skill writes the prompt and leaves it in that folder.
+- With `commands.localReader` in `video-assistant.json`, a model that runs on the user's machine answers instead of that conversation, and the script calls it by itself.
+- An outside review, which does need the plan and the sources, gets them as files copied to its folder.
+- Without a way to open another conversation, say that the reading was not blind and count it as one more look of your own.
+
 ## Without the user
 
 The process waits for the user unless they ask to go on without them. Then `flow.decider` in `video-assistant.json` says who decides in their place: `"agent"` (the agent itself) or whoever it names and how to reach them, with one value for every step or one per step:
