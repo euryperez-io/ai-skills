@@ -119,11 +119,12 @@ Caption:
 - `Caption:` is required too.
 - `- Alt text:` of a carousel is a list below it, one line per slide and in
   their order (`  1. <what slide 1 shows>`). Each slide goes to Buffer with
-  its own; another number of lines than slides blocks the channel. The text
-  of a single slide can go on the line itself, but the list wins when there
-  is one, and a note there without a list ("one per slide", "pending") blocks
-  the channel and the plan names its line. When the user said they go without
-  it, `- Alt text: none`.
+  its own. The text of a single slide can go on the line itself, but the list
+  wins when there is one. These block the channel, and the plan names the
+  lines: another number of texts than slides, one of the list still to be
+  written (`…`, `<…>`, `[…]`, "pending") and a note on the line itself ("one
+  per slide", "N/A"). When the user said they go without it,
+  `- Alt text: none`.
 - `- Status:` starts with one of the states of the workspace, in its words
   (`fields` in `video-assistant.json`). With any other, also the plugin's own
   word where the workspace uses another, `plan` leaves the channel out and

@@ -7,7 +7,7 @@ Two lines of the "Concept" section of <piece_dir>/script.md say what the script 
 - Offer: "<name, as it is said>": <what it is for>        what the close offers (a guide, a skill, a product), or none
 - List: 1. "<as it is said>" / "<as it is on screen>"; 2. …   every point of a list, or none
 It fails (exit 1) when
-- either line is missing;
+- either line is missing or empty;
 - no beat before the close names the offer;
 - a point is not said with its number, does not open its sentence, comes after its example or is not on the screen of its
   beat with its number and its name. In a video without voice, only the on-screen text counts;
@@ -72,7 +72,7 @@ def main():
         return
 
     missing, failures = check_promises(script)
-    failures = [f"the concept has no `- {workspace.field(key.capitalize())}:` line (write "
+    failures = [f"the concept has no `- {workspace.field(key.capitalize())}:` line, or nothing on it (write "
                 f"\"{workspace.field('none')}\" when there is none)" for key in missing] + failures
     if failures:
         sys.exit("Not ready to be shown:\n- " + "\n- ".join(failures))

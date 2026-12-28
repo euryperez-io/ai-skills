@@ -114,30 +114,46 @@ function section(text, heading) {
 }
 const yes = (v) => statusIs(v || '', 'yes') || /^true\b/i.test(v || '');
 const field = (body, name) => (new RegExp(`^- ${literal(label(name))}:[ \\t]*(.*)$`, 'mi').exec(body) || [])[1]?.trim() ?? null;
-// What is written about the alternative texts and is not one: a placeholder, a line that announces what comes below or one
-// that says how they go. A description it takes for a note goes in the list, where nothing is taken for one.
+// An alternative text still to be written, as the whole text: only marks, a placeholder in <> or [] or a word that says so.
+const UNWRITTEN = [
+  /^(<[^<>]*>|\[[^\]]*\]|none|ningun[oa]?|no|n\/?a|no aplica|not applicable|no lleva|(no|sin|without) (alt text|alternative text|texto alternativo)|missing|falta|dato pendiente|to ?do|tbd|pending|pendiente|(to be|por) (defined|written|definir|escribir)|pendiente de (definir|escribir|redactar|hacer|aprobar|revisar))?[^\p{L}\p{N}]*$/iu,
+  /^(TODO|TBD)\s*:/,
+];
+// On the line itself, also what announces the texts or says how they go. A description it takes for a note goes in the list,
+// where only what is still to be written is refused.
 const NOTE = [
-  /^[([<].*[)\]>]\.?$/, /(:|\.\.\.|…)$/, /^(TODO|TBD)\b/, /^(to do|todo|tbd|pending|pendiente|por escribir)\W*$/i,
+  ...UNWRITTEN, /^[([<].*[)\]>]\.?$/, /(:|\.\.\.|…)$/, /^(TODO|TBD)\b/, /^(pending|pendiente)( approval| de \w+)[^\p{L}\p{N}]*$/iu,
   /\b(one|an?|una?|uno)( (text|line|description|texto|linea|frase|descripcion))? (per|for (each|every)|por|para)( cada)? (slide|image|photo|picture|lamina|imagen|foto|diapositiva)\b/i,
   /\b(in (their|its)|en su) order?n?\b/i, /\b(list|texts) below\b|\b(lista|textos) de (abajo|debajo)\b/i, /^(see|ver) .*\b(list|lista|below|abajo|debajo)\b/i,
 ];
-const isNote = (text) => NOTE.some(re => re.test(fold(text)));
+const looksLike = (patterns, text) => patterns.some(re => re.test(fold(text)));
 const isField = (line) => [...['Status', 'Schedule', 'File', 'Cover', 'Buffer', 'Link', 'AI', 'Title', 'Category', 'Privacy', 'Caption', 'Slides', 'Metrics'].map(label), ...Object.values(config.fields || {})]
   .some(name => line.toLowerCase().startsWith(`- ${String(name).toLowerCase()}:`));
 // The alternative texts of the images, one per image and in their order: the list under "- Alt text:", numbered or not, or,
-// without a list, what follows it on its line. Both can go on, indented, on the next lines. `line` is the one of the record.
+// without a list, what follows it on its line. Both can go on, indented, on the next lines. `line` is the one of the record,
+// and `blank` has the texts of the list that are not written.
 function altTexts(text, { start: from, body }) {
   const m = new RegExp(`^(- )?${literal(label('Alt text'))}:[ \\t]*(.*)$`, 'mi').exec(body); if (!m) return { listed: false, texts: [] };
-  const list = []; let behind = m[2].trim(), apart = !behind;
-  for (const line of body.slice(m.index + m[0].length + 1).split('\n')) {
-    const item = isField(line) ? null : /^(\s*)(\d+[.)]|[-*])\s+(.+)$/.exec(line);
-    if (item && (item[1] || !m[1] || /\d/.test(item[2]))) list.push(item[3].trim());
-    else if (!item && /^\s+\S/.test(line) && list.length) list.push(`${list.pop()} ${line.trim()}`);
+  const at = text.slice(0, from + m.index).split('\n').length; const list = []; let behind = m[2].trim(), apart = !behind;
+  for (const [i, line] of body.slice(m.index + m[0].length + 1).split('\n').entries()) {
+    const item = isField(line) ? null : /^(\s*)(\d+[.)]|[-*])(?:\s+(.*))?$/.exec(line);
+    if (item && (item[1] || !m[1] || /\d/.test(item[2]))) list.push({ line: at + i + 1, text: (item[3] || '').trim() });
+    else if (!item && /^\s+\S/.test(line) && list.length) list.at(-1).text = `${list.at(-1).text} ${line.trim()}`.trim();
     else if (!item && /^\s+\S/.test(line) && !apart) behind += ` ${line.trim()}`;
     else if (list.length || line.trim()) break;
     else apart = true;
   }
-  return { listed: !!list.length, texts: list.length ? list : behind ? [behind] : [], behind, line: text.slice(0, from + m.index).split('\n').length, says: m[0].trim() };
+  return { listed: !!list.length, texts: list.length ? list.map(x => x.text) : behind ? [behind] : [], blank: list.filter(x => looksLike(UNWRITTEN, x.text)), behind, line: at, says: m[0].trim() };
+}
+// What keeps the alternative texts of a channel from being sent with these many images.
+function altProblems({ key, alt, noAlt }, images) {
+  const name = `"- ${label('Alt text')}:"`; const without = `or "- ${label('Alt text')}: ${label('none')}" if the user said they go without it`;
+  if (noAlt) return alt.listed ? [`line ${alt.line} of ${RECORD} says "${alt.says}" and has a list below: leave only one`] : [];
+  if (alt.behind && !alt.listed && looksLike(NOTE, alt.behind)) return [`line ${alt.line} of ${RECORD}, "${alt.says}", looks like a note and would be published as the alternative text: write what each image shows in a list below that line, one per image and in their order ("  1. …"), ${without}`];
+  const problems = [];
+  if (alt.blank?.length) problems.push(`alternative texts of ${RECORD} still to be written, which would be published as they are: ${alt.blank.map(x => `line ${x.line} ("${x.text}")`).join(', ')}: write what each image shows, ${without}`);
+  if (alt.texts.length !== images) problems.push(`${alt.texts.length} alternative texts for ${images} slides: write one per slide, in their order, in a list under ${name} of the ${CHANNELS[key].label} section (${without})`);
+  return problems;
 }
 function readChannel(text, key, pieceTz, heading = CHANNELS[key].heading) {
   const s = section(text, heading); if (!s) return null;
@@ -404,10 +420,8 @@ function prepare(dir, flags) {
     if (v) { const a = compressedAudioCheck(dir, v.file); if (a.problem) problems.push(a.problem); if (a.warning) warnings.push(a.warning); }
     if (images && story) problems.push(`--type story: a Story takes a video, not slides. Without --type, ${fileName('slides')}/ goes as a carousel post`);
     if (images && key !== 'instagram') problems.push('a carousel is only scheduled on Instagram');
-    if (images && ch.noAlt && ch.alt.listed) problems.push(`line ${ch.alt.line} of ${RECORD} says "${ch.alt.says}" and has a list below: leave only one`);
-    else if (images && ch.noAlt) warnings.push('no alternative text: whoever uses a screen reader will not know what the slides say');
-    else if (images && !ch.alt.listed && isNote(ch.alt.behind || '')) problems.push(`line ${ch.alt.line} of ${RECORD}, "${ch.alt.says}", looks like a note and would be published as the alternative text: write what each image shows in a list below that line, one per image and in their order ("  1. …")`);
-    else if (images && ch.altTexts.length !== images.length) problems.push(`${ch.altTexts.length} alternative texts for ${images.length} slides: write one per slide, in their order, in a list under "- ${label('Alt text')}:" of the ${CHANNELS[key].label} section (or "- ${label('Alt text')}: ${label('none')}" if the user said they go without it)`);
+    if (images) problems.push(...altProblems(ch, images.length));
+    if (images && ch.noAlt) warnings.push('no alternative text: whoever uses a screen reader will not know what the slides say');
     let cover = null; let video = v?.file;
     if (v && CHANNELS[key].coverFrame && !story) {
       const c = ch.noCover ? null : findCover(dir, key, ch.cover);

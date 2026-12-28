@@ -1202,7 +1202,10 @@ print(json.dumps([(c["how"], c["open"]) for c in parse_script("script.md")["clip
                 ('"Number one: cold butter" /', '"Cold butter" /', "without its number"),
                 ("; 2. \"Number two", "; 3. \"Number two", "in order"),
                 (' · offer "a table of times"', "", "New reader"),
-                ("- Offer: \"Bread Card\": the times for each temperature\n", "", "no `- Offer:` line")):
+                ("- Offer: \"Bread Card\": the times for each temperature\n", "", "no `- Offer:` line"),
+                ("- Offer: \"Bread Card\": the times for each temperature\n", "- Offer:\n", "no `- Offer:` line, or nothing on it"),
+                ("- List: 1. \"Number one: cold butter\" / \"1. Cold butter\"; 2. \"Number two: a rested dough\" / \"2. Rested dough\"\n", "- List:\n",
+                 "no `- List:` line, or nothing on it")):
             self.assertEqual(good.count(old), 1, old)
             self.assertIn(expected, failures(good.replace(old, new)))
         # The review page refuses what the script does not keep, and only warns when the lines are missing.

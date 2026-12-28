@@ -28,7 +28,7 @@ All notable changes to the video-assistant plugin. The format follows [Keep a Ch
 
 - On a phone, the views of the script on the review page go in two rows, so "Concept" is not cut.
 - `schedule cleanup` says which piece another one waits for (`waits_for`). A finished piece whose files are all in use elsewhere is listed as `waiting`, not as `nothing left`.
-- `schedule` sends the list under `- Alt text:` even when that line says something too. A note there without a list ("one per slide") blocks the channel, naming the line, instead of going out as the alternative text of a single image, and a description that goes on in the next line is sent whole.
+- `schedule` sends the list under `- Alt text:` even when that line says something too. A note there without a list ("one per slide", "N/A") and a text of the list still to be written (`…`, `<what slide 1 shows>`, "pending") block the channel, naming their lines, instead of going out as alternative texts, and a description that goes on in the next line is sent whole.
 - `schedule sync` says which channels it does not check because the status of the record is none of the workspace's, and ends with an error. For a status in the plugin's own words where the workspace uses others, `plan`, `sync`, `review` and `cleanup` say how it is written.
 - The note on `editPost` in `buffer-api` says what Buffer keeps when a field is left out and what it replaces.
 - The review page no longer takes the recommended hook for a chosen one: it says that no hook is chosen until someone picks, and picking the recommended one saves it.

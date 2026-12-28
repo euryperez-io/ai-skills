@@ -490,8 +490,8 @@ def said_first(entry, text):
 
 def check_promises(script):
     """(missing, failures) of what the "Concept" section declares: `- Offer:`, what the close offers, and `- List:`, the
-    points of a list. missing has the fields the script does not declare; failures, what the script does not keep."""
-    missing = [key for key in ("offer", "list") if script[key] is None]
+    points of a list. missing has the fields the script does not declare or leaves empty; failures, what the script does not keep."""
+    missing = [key for key in ("offer", "list") if not script[key]]
     failures, beats = [], script["beats"]
     declared = {key: script[key] for key in ("offer", "list") if script[key] and not is_none(script[key])}
     if not declared:
