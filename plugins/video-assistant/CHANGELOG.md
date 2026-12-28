@@ -20,6 +20,7 @@ All notable changes to the video-assistant plugin. The format follows [Keep a Ch
 - The recording page marks only the clips that stay open. "Closes" is no longer repeated in each one, nor taken from "How to say it".
 - Unknown keys in a file of texts of the script pages are ignored with a warning instead of stopping the page.
 - With another hook picked, the review page changes the beat that opens with the hook also when it is called "1. Hook" or has another name, and also its on-screen text when nobody speaks, and says which beat changes and that the rest is still written for the hook of the script.
+- After every change to a script, also beat by beat, the whole updated script is shown with what changed marked.
 - When nobody speaks, the review page only offers the views of the script that have something in them.
 - The jumps of the review page leave each section below the top bar on a phone too, and its summary shows every line.
 
@@ -27,6 +28,8 @@ All notable changes to the video-assistant plugin. The format follows [Keep a Ch
 
 - On a phone, the views of the script on the review page go in two rows, so "Concept" is not cut.
 - `schedule cleanup` says which piece another one waits for (`waits_for`). A finished piece whose files are all in use elsewhere is listed as `waiting`, not as `nothing left`.
+- `schedule` sends the list under `- Alt text:` even when that line says something too. A note there without a list ("one per slide") blocks the channel, naming the line, instead of going out as the alternative text of a single image, and a description that goes on in the next line is sent whole.
+- `schedule sync` says which channels it does not check because the status of the record is none of the workspace's, and ends with an error. For a status in the plugin's own words where the workspace uses others, `plan`, `sync`, `review` and `cleanup` say how it is written.
 - The note on `editPost` in `buffer-api` says what Buffer keeps when a field is left out and what it replaces.
 - The review page no longer takes the recommended hook for a chosen one: it says that no hook is chosen until someone picks, and picking the recommended one saves it.
 - A `## ` line inside a code block of `script.md` or `hooks.md` no longer ends its section.

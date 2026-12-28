@@ -466,6 +466,77 @@ exit 0""")
         self.assertIn(f"post edit {self.buffer.created[-1]['id']} --alt-text-file", done.stdout)
         self.assertIn(f"- Buffer: {self.buffer.created[-1]['id']}", record.read_text())
 
+    def test_a_note_is_not_an_alternative_text(self):
+        def run(slides, alt):
+            folder = self.piece("instagram", slides=[f"{n:02d}.jpg" for n in range(1, slides + 1)])
+            record = folder / "piece.md"
+            written = record.read_text()
+            listed = "- Alt text:\n" + "".join(f"  {n}. Slide {n}\n" for n in range(1, slides + 1))
+            self.assertIn(listed, written)
+            record.write_text(written.replace(listed, alt))
+            self.buffer.created.clear()
+            done = self.schedule("run", "item", "--yes")
+            return done, [a.get("metadata", {}).get("altText") for p in self.buffer.created for a in p["assets"]]
+
+        # The list wins over whatever the line says, in a carousel and in a single image.
+        for slides in (3, 1):
+            texts = [f"Slide {n}" for n in range(1, slides + 1)]
+            below = "".join(f"  {n}. {t}\n" for n, t in enumerate(texts, 1))
+            for behind in ("one per slide, in their order...", "(uno por slide)", "A cup", "one per slide,\n  in their order"):
+                for gap in ("", "\n"):
+                    done, sent = run(slides, f"- Alt text: {behind}\n{gap}{below}")
+                    self.assertEqual((done.returncode, sent), (0, texts), (behind, done.stdout + done.stderr))
+
+        # A note without a list goes out in neither, and the plan says which line to correct.
+        for slides in (3, 1):
+            for note in ("one per slide, in their order", "One line per slide.", "uno por slide, en su orden", "Un texto por cada lámina", "(see the list)", "[pending]",
+                         "<what the image shows>", "pendiente", "What the slides show:", "The text of the poster..."):
+                done, sent = run(slides, f"- Alt text: {note}\n")
+                self.assertEqual((done.returncode, sent), (2, []), (slides, note))
+                line = next(n for n, text in enumerate((self.root / "social/item/piece.md").read_text().split("\n"), 1) if "Alt text" in text)
+                self.assertIn(f'line {line} of piece.md, \\"- Alt text: {note}\\", looks like a note', done.stdout)
+
+        # The description of a single image can be on the line itself, and is sent whole.
+        for alt, text in (("- Alt text: A cup on a table\n", "A cup on a table"), ("- Alt text: A cup on a table,\n  next to a window\n", "A cup on a table, next to a window"),
+                          ("Alt text: Una taza y, debajo, «una por persona»\n- Privacy: public\n", "Una taza y, debajo, «una por persona»"),
+                          ("- Alt text: Todo el equipo en el escenario\n", "Todo el equipo en el escenario")):
+            done, sent = run(1, alt)
+            self.assertEqual((done.returncode, sent), (0, [text]), done.stdout + done.stderr)
+        # The next field is not one more text of the list.
+        self.assertEqual(run(1, "Alt text:\n- A cup\n- Privacy: public\n")[1], ["A cup"])
+        # A list under "none" says two things.
+        done, sent = run(1, "- Alt text: none\n  1. A cup\n")
+        self.assertEqual((done.returncode, sent), (2, []))
+        self.assertIn("leave only one", done.stdout)
+
+    def test_a_status_in_the_words_of_the_plugin_is_said(self):
+        (self.root / "video-assistant.json").write_text(json.dumps({"fields": {
+            "approved": "aprobado", "scheduled": "programado", "published": "publicado", "discarded": "descartado"}}))
+        record = self.piece("instagram") / "piece.md"
+        written = record.read_text().replace("- Status: approved", "- Status: {}\n- Buffer: p1")
+        said = '"{}" is written "{}" in this workspace'
+
+        def run(status, *args):
+            # A post in Buffer says by itself where the piece is, so `cleanup` only needs the record without one.
+            record.write_text(written.replace("{}", status).replace("\n- Buffer: p1", "" if args[0] == "cleanup" else "\n- Buffer: p1"))
+            done = self.schedule(*args)
+            return done.returncode, done.stdout.replace('\\"', '"')
+
+        for key, own in (("approved", "aprobado"), ("scheduled", "programado"), ("Published", "publicado"), ("discarded", "descartado")):
+            for command in ("plan", "sync", "review", "cleanup"):
+                code, out = run(f"{key} (2030-01-02)", command, "item")
+                self.assertIn(said.format(key.lower(), own), out, command)
+                self.assertEqual(code, {"plan": 2, "sync": 1}.get(command, code), command)
+        # Any other word is not one of the states either: the post it has would never be marked as published.
+        code, out = run("programmed (2030-01-02)", "sync", "item", "--write")
+        self.assertEqual(code, 1)
+        self.assertIn('none of the states of this workspace (draft, aprobado, programado, publicado, error in Buffer, descartado)', out)
+        self.assertIn("- Status: programmed (2030-01-02)", record.read_text())
+        # The words of the workspace are read as always, and a state that waits for nothing in Buffer is not a problem.
+        for status, rows in (("programado (2030-01-02 12:00, UTC).", 1), ("Aprobado", 0), ("publicado (2026-01-02)", 0)):
+            code, out = run(status, "sync", "item")
+            self.assertEqual((code, len(json.loads(out))), (0, rows), status)
+
     def test_an_edit_keeps_the_alternative_texts(self):
         tags = [{"handle": "someone", "x": 0.5, "y": 0.5}]
         self.buffer.attached = [{"__typename": "ImageAsset", "id": "a1", "source": "https://media.example/1.jpg", "image": {"altText": "One", "userTags": tags}},

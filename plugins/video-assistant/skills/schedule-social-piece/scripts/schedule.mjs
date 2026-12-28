@@ -72,6 +72,14 @@ const fold = text => text.normalize('NFD').replace(/\p{M}/gu, '');
 const statusIs = (value, key) => new RegExp(`^${literal(fold(label(key)))}(?=$|[\\s.,;:()])`, 'i').test(fold(value));
 // "approved", with at most its date: "approved only the text" approves a part, not the channel.
 const isApproved = (value) => new RegExp(`^${literal(fold(label('approved')))}(\\s+\\(?\\d{4}-\\d{2}-\\d{2}\\)?)?\\s*\\.?$`, 'i').test(fold(value).trim());
+// The states of a channel, in the words of the workspace. With any other word the channel would be left out without saying why.
+const STATES = ['draft', 'approved', 'scheduled', 'published', 'error in Buffer', 'discarded'];
+function unknownState(status) {
+  if (STATES.some(key => statusIs(status, key))) return null;
+  const own = STATES.find(key => new RegExp(`^${literal(key)}(?=$|[\\s.,;:()])`, 'i').test(status));
+  return own ? `"${own}" is written "${label(own)}" in this workspace`
+    : `${status ? `"${status}"` : 'an empty status'} is none of the states of this workspace (${STATES.map(label).join(', ')})`;
+}
 const AUDIO_STATE = path.join(fileName('edit'), fileName('compressed-audio.json'));
 const SOCIAL = path.join(ROOT, fileName('social'));
 const RECORD = fileName('piece.md');
@@ -106,19 +114,30 @@ function section(text, heading) {
 }
 const yes = (v) => statusIs(v || '', 'yes') || /^true\b/i.test(v || '');
 const field = (body, name) => (new RegExp(`^- ${literal(label(name))}:[ \\t]*(.*)$`, 'mi').exec(body) || [])[1]?.trim() ?? null;
-// The alternative texts of the images, one per image and in their order: the list under "- Alt text:", numbered or not, or
-// what follows it on its line when there is a single image. A line of the list can go on, indented, on the next ones.
-function altTexts(body) {
-  const m = new RegExp(`^(- )?${literal(label('Alt text'))}:[ \\t]*(.*)$`, 'mi').exec(body); if (!m) return [];
-  if (m[2].trim()) return [m[2].trim()];
-  const texts = [];
+// What is written about the alternative texts and is not one: a placeholder, a line that announces what comes below or one
+// that says how they go. A description it takes for a note goes in the list, where nothing is taken for one.
+const NOTE = [
+  /^[([<].*[)\]>]\.?$/, /(:|\.\.\.|…)$/, /^(TODO|TBD)\b/, /^(to do|todo|tbd|pending|pendiente|por escribir)\W*$/i,
+  /\b(one|an?|una?|uno)( (text|line|description|texto|linea|frase|descripcion))? (per|for (each|every)|por|para)( cada)? (slide|image|photo|picture|lamina|imagen|foto|diapositiva)\b/i,
+  /\b(in (their|its)|en su) order?n?\b/i, /\b(list|texts) below\b|\b(lista|textos) de (abajo|debajo)\b/i, /^(see|ver) .*\b(list|lista|below|abajo|debajo)\b/i,
+];
+const isNote = (text) => NOTE.some(re => re.test(fold(text)));
+const isField = (line) => [...['Status', 'Schedule', 'File', 'Cover', 'Buffer', 'Link', 'AI', 'Title', 'Category', 'Privacy', 'Caption', 'Slides', 'Metrics'].map(label), ...Object.values(config.fields || {})]
+  .some(name => line.toLowerCase().startsWith(`- ${String(name).toLowerCase()}:`));
+// The alternative texts of the images, one per image and in their order: the list under "- Alt text:", numbered or not, or,
+// without a list, what follows it on its line. Both can go on, indented, on the next lines. `line` is the one of the record.
+function altTexts(text, { start: from, body }) {
+  const m = new RegExp(`^(- )?${literal(label('Alt text'))}:[ \\t]*(.*)$`, 'mi').exec(body); if (!m) return { listed: false, texts: [] };
+  const list = []; let behind = m[2].trim(), apart = !behind;
   for (const line of body.slice(m.index + m[0].length + 1).split('\n')) {
-    const item = /^(\s*)(\d+[.)]|[-*])\s+(.+)$/.exec(line);
-    if (item && (item[1] || !m[1] || /\d/.test(item[2]))) texts.push(item[3].trim());
-    else if (!item && texts.length && /^\s+\S/.test(line)) texts.push(`${texts.pop()} ${line.trim()}`);
-    else if (texts.length || line.trim()) break;
+    const item = isField(line) ? null : /^(\s*)(\d+[.)]|[-*])\s+(.+)$/.exec(line);
+    if (item && (item[1] || !m[1] || /\d/.test(item[2]))) list.push(item[3].trim());
+    else if (!item && /^\s+\S/.test(line) && list.length) list.push(`${list.pop()} ${line.trim()}`);
+    else if (!item && /^\s+\S/.test(line) && !apart) behind += ` ${line.trim()}`;
+    else if (list.length || line.trim()) break;
+    else apart = true;
   }
-  return texts;
+  return { listed: !!list.length, texts: list.length ? list : behind ? [behind] : [], behind, line: text.slice(0, from + m.index).split('\n').length, says: m[0].trim() };
 }
 function readChannel(text, key, pieceTz, heading = CHANNELS[key].heading) {
   const s = section(text, heading); if (!s) return null;
@@ -128,8 +147,8 @@ function readChannel(text, key, pieceTz, heading = CHANNELS[key].heading) {
   // Whatever follows the time is its zone, whole: one that is not valid blocks the channel instead of leaving the piece's.
   if (sched) { const m = /^(\d{4}-\d{2}-\d{2}[ T]\d{1,2}:\d{2})(?!\d)\s*(.*)$/.exec(sched); if (m) { when = m[1]; tz = m[2].replace(/^\((.*)\)$/, '$1').trim() || pieceTz; } }
   // "- Cover: none", "- Caption: none" and "- Alt text: none": the user said this channel goes without them.
-  const without = (name) => statusIs(field(s.body, name) || '', 'none');
-  return { key, noCover: without('Cover'), noCaption: without('Caption'), noAlt: without('Alt text'), altTexts: altTexts(s.body), body: s.body, status: field(s.body, 'Status') || '', schedule: sched, when, tz, title: field(s.body, 'Title'), privacy: field(s.body, 'Privacy'), category: field(s.body, 'Category'), file: field(s.body, 'File'), cover: field(s.body, 'Cover'), bufferId: (field(s.body, 'Buffer') || '').split(/\s/)[0] || null, link: field(s.body, 'Link'), ai: yes(field(s.body, 'AI')), caption: cap ? cap[1] : '' };
+  const without = (name) => statusIs(field(s.body, name) || '', 'none'); const alt = altTexts(text, s);
+  return { key, noCover: without('Cover'), noCaption: without('Caption'), noAlt: statusIs(alt.behind || '', 'none'), alt, altTexts: alt.texts, body: s.body, status: field(s.body, 'Status') || '', schedule: sched, when, tz, title: field(s.body, 'Title'), privacy: field(s.body, 'Privacy'), category: field(s.body, 'Category'), file: field(s.body, 'File'), cover: field(s.body, 'Cover'), bufferId: (field(s.body, 'Buffer') || '').split(/\s/)[0] || null, link: field(s.body, 'Link'), ai: yes(field(s.body, 'AI')), caption: cap ? cap[1] : '' };
 }
 function readPiece(dir) {
   const file = path.join(dir, RECORD); const text = fs.readFileSync(file, 'utf8');
@@ -352,7 +371,7 @@ function prepare(dir, flags) {
     if (!CHANNELS[key]) die(`unknown channel: ${key} (instagram, tiktok, youtube)`, 2);
     const ch = f.channels[key];
     if (!ch) { skipped.push({ channel: key, reason: `${RECORD} has no section for it` }); continue; }
-    if (!isApproved(ch.status)) { skipped.push({ channel: key, reason: `status "${ch.status || 'empty'}": only "${label('approved')}", with at most its date after it, is scheduled` }); continue; }
+    if (!isApproved(ch.status)) { skipped.push({ channel: key, reason: `status "${ch.status || 'empty'}": ${ch.status && unknownState(ch.status) ? `${unknownState(ch.status)}; ` : ''}only "${label('approved')}", with at most its date after it, is scheduled` }); continue; }
     if (ch.bufferId && !flags.force) { skipped.push({ channel: key, reason: `already has a Buffer post (${ch.bufferId}); use --force to create another` }); continue; }
     const problems = []; const story = key === 'instagram' && /^story$/i.test(flags.type);
     if (!flags.now) {
@@ -385,7 +404,9 @@ function prepare(dir, flags) {
     if (v) { const a = compressedAudioCheck(dir, v.file); if (a.problem) problems.push(a.problem); if (a.warning) warnings.push(a.warning); }
     if (images && story) problems.push(`--type story: a Story takes a video, not slides. Without --type, ${fileName('slides')}/ goes as a carousel post`);
     if (images && key !== 'instagram') problems.push('a carousel is only scheduled on Instagram');
-    if (images && ch.noAlt) warnings.push('no alternative text: whoever uses a screen reader will not know what the slides say');
+    if (images && ch.noAlt && ch.alt.listed) problems.push(`line ${ch.alt.line} of ${RECORD} says "${ch.alt.says}" and has a list below: leave only one`);
+    else if (images && ch.noAlt) warnings.push('no alternative text: whoever uses a screen reader will not know what the slides say');
+    else if (images && !ch.alt.listed && isNote(ch.alt.behind || '')) problems.push(`line ${ch.alt.line} of ${RECORD}, "${ch.alt.says}", looks like a note and would be published as the alternative text: write what each image shows in a list below that line, one per image and in their order ("  1. …")`);
     else if (images && ch.altTexts.length !== images.length) problems.push(`${ch.altTexts.length} alternative texts for ${images.length} slides: write one per slide, in their order, in a list under "- ${label('Alt text')}:" of the ${CHANNELS[key].label} section (or "- ${label('Alt text')}: ${label('none')}" if the user said they go without it)`);
     let cover = null; let video = v?.file;
     if (v && CHANNELS[key].coverFrame && !story) {
@@ -451,6 +472,9 @@ async function cmdSync(arg, flags) {
   for (const dir of dirs) {
     const f = readPiece(dir);
     for (const ch of Object.values(f.channels)) {
+      // A post whose record cannot be read would never be marked as published.
+      const unknown = ch.bufferId && unknownState(ch.status);
+      if (unknown) { report.push({ piece: f.title, channel: ch.key, id: ch.bufferId, status: 'not checked', note: `${unknown}: correct "- ${label('Status')}:" in ${path.relative(ROOT, f.file)}` }); process.exitCode = 1; continue; }
       if (!ch.bufferId || !statusIs(ch.status, 'scheduled')) continue;
       // Display zone: the one recorded in "Status: scheduled (…, zone)" or the piece's zone.
       const tz = [(/,\s*([A-Za-z_]+(?:\/[A-Za-z_+-]+)+|UTC)\)/.exec(ch.status) || [])[1], ch.tz, f.tz].find(z => z && validTz(z));
@@ -478,6 +502,7 @@ async function cmdSync(arg, flags) {
   }
   console.log(JSON.stringify(report, null, 2));
   if (!report.length) log('no scheduled posts in the piece records');
+  const unread = report.filter(r => r.status === 'not checked').length; if (unread) log(`${unread} not checked: the status in the record is none of this workspace's`);
   // For one piece, only the files its posts used; for all of them, the whole registry.
   const only = arg ? ['--posts', Object.values(readPiece(dirs[0]).channels).map(ch => ch.bufferId).filter(Boolean).join(',')] : [];
   if (flags.write && anySent) { const r = bufferCli(['media', 'cleanup', ...only, '--yes']); log(`media cleanup: ${JSON.stringify(r.objs.find(o => 'deleted' in o) || {})}`); }
@@ -542,6 +567,7 @@ async function cmdReview(arg) {
     else if (past) Object.assign(row, { state: 'past its time', note: `nothing in Buffer shows it published: ${lookThere}` });
     else if (p) row.state = 'scheduled';
     else Object.assign(row, { state: 'not in Buffer', note: lookThere });
+    if (ch.status && unknownState(ch.status)) row.note = [unknownState(ch.status), row.note].filter(Boolean).join('; ');
   }
   console.log(JSON.stringify(rows, null, 2));
   const count = (state) => rows.filter(r => r.state === state).length; const behind = ['published', 'past its time', 'error'];
@@ -640,7 +666,7 @@ async function whereItIs({ piece, records, networks, unread, zone }, posts, byRe
     if (wentOut(p)) { const at = Date.parse(p.sentAt || p.dueAt); states.push({ name, out: at, day: fmtLocal(at, zone).slice(0, 10) }); }
     else if (day && enough) states.push({ name, out: ended(day), day });
     else states.push({ name, waits: (day && CHANNELS[name] ? 'its record says published and Buffer does not show it: open its link and repeat for this piece with --by-record'
-      : `${status || 'no status'}${p ? `, ${p.status} in Buffer` : ''}${CHANNELS[name] || p ? '' : `: its record needs "${label('published')} (YYYY-MM-DD)" and its link`}`) + (from === records[0].dir ? '' : ` (${recordOf(from)})`) });
+      : `${status || 'no status'}${p ? `, ${p.status} in Buffer` : ''}${CHANNELS[name] && status && unknownState(status) ? `: ${unknownState(status)}` : ''}${CHANNELS[name] || p ? '' : `: its record needs "${label('published')} (YYYY-MM-DD)" and its link`}`) + (from === records[0].dir ? '' : ` (${recordOf(from)})`) });
   }
   for (const [heading, dir] of unread) states.push({ name: `"${heading}"`, waits: `it counts as not published, because this section cannot be read as one network: give each network its own, once, or add the heading to cleanup.ignoreSections if it is none (${recordOf(dir)})` });
   return states;
