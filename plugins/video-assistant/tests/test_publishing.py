@@ -936,5 +936,166 @@ exit 0""")
         self.assertEqual((folder / "piece.md").read_text().count("- Status: scheduled"), 3)
 
 
+    def finished(self, folder, *channels, hours=72, files=(), header="", **config):
+        """A piece of a repository that went out those hours ago, with the files of its work, its tests and its cover."""
+        when = datetime.now(timezone.utc) - timedelta(hours=hours)
+        social = self.root / "social" / folder
+        body = f"# {folder}\n\n- Time zone: UTC\n{header}\n## Cover\n\n- File: `cover-instagram.png`\n"
+        for name, heading in zip(CHANNELS, ("Instagram", "TikTok", "YouTube")):
+            if name in channels:
+                body += f"\n## {heading}\n\n- Status: scheduled ({when:%Y-%m-%d %H:%M}, UTC).\n- Buffer: {folder}-{name}\n"
+                self.buffer.posts.append({"id": f"{folder}-{name}", "status": "sent", "channelService": name, "schedulingType": "automatic",
+                                          "text": "Hi", "dueAt": f"{when:%Y-%m-%dT%H:%M:%SZ}", "sentAt": f"{when:%Y-%m-%dT%H:%M:%SZ}",
+                                          "externalLink": "https://example.com/p", "assets": []})
+        for name in ("script.md", "cover-instagram.png", "source/recording/take.mp4", "source/broll/map.png", "edit/proposal.md",
+                     "edit/tests/frame.png", "edit/candidates/hit.wav", "edit/candidates/hit.license.json", "edit/analysis/sheet.jpg",
+                     "edit/analysis/words.json", "edit/project/index.html", "edit/project/renders/v1.mp4", "export/final.mp4",
+                     "export/final-instagram-buffer.mp4", *files):
+            (social / name).parent.mkdir(parents=True, exist_ok=True)
+            (social / name).write_text(name)
+            os.utime(social / name, (when.timestamp(),) * 2)
+        (social / "piece.md").write_text(body)
+        config = {"materialAfterHours": 48, **config}
+        (self.root / "video-assistant.json").write_text(json.dumps(
+            {"flow": {"schedule": True}, "paths": {"workMedia": "media-work"}, "cleanup": {k: v for k, v in config.items() if v is not None}}))
+        return social
+
+    def committed(self):
+        """What a repository keeps of its pieces: their text."""
+        (self.root / ".gitignore").write_text("*.mp4\n*.png\n*.jpg\n*.wav\nsource/\nexport/\ntests/\ncandidates/\nproject/\n.state/\nbin/\n")
+        for order in (["init", "-q", "-b", "main"], ["add", "."], ["-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-qm", "x"]):
+            subprocess.run(["git", "-c", "core.hooksPath=/dev/null", *order], cwd=self.root, env=self.env, check=True, capture_output=True)
+
+    def cleanup(self, *args):
+        done = self.schedule("cleanup", *args)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        return {r["piece"]: r for r in json.loads(done.stdout)}, done.stderr
+
+    def left(self, folder):
+        return {str(f.relative_to(folder)) for f in folder.rglob("*") if not f.is_dir()}
+
+    def test_a_finished_piece_keeps_its_text_and_its_cover(self):
+        folder = "2026-01-01-done"
+        piece = self.finished(folder, *CHANNELS)
+        self.committed()
+        scratch = self.root / "media-work" / folder
+        for name in ("source/take-2.mp4", "scenes/room.exr", "serve.py"):
+            (scratch / name).parent.mkdir(parents=True, exist_ok=True)
+            (scratch / name).write_text(name)
+            os.utime(scratch / name, (0, 0))
+        os.symlink(scratch / "source", piece / "source/linked")
+        os.utime(piece / "source/linked", (0, 0), follow_symlinks=False)
+        # Another checkout of the repository, where the piece was made.
+        other = self.root.parent / f"{self.root.name}-other"
+        self.addCleanup(shutil.rmtree, other, True)
+        subprocess.run(["git", "worktree", "add", "-q", other], cwd=self.root, check=True, capture_output=True)
+        for name in ("edit/tests/old.png", "export/old.mp4"):
+            (other / "social" / folder / name).parent.mkdir(parents=True, exist_ok=True)
+            (other / "social" / folder / name).write_text(name)
+            os.utime(other / "social" / folder / name, (0, 0))
+
+        before = self.left(self.root)
+        rows, said = self.cleanup()
+        self.assertEqual((rows[folder]["state"], rows[folder]["tests"]["files"], rows[folder]["material"]["files"]), ("to clean", 6, 9))
+        self.assertIn("nothing was deleted", said)
+        self.assertEqual(self.left(self.root), before)
+        self.assertEqual(self.cleanup("--yes", "--check")[0], rows)
+        self.assertEqual(self.left(self.root), before)
+
+        self.assertEqual(self.cleanup("--yes")[0][folder]["state"], "cleaned")
+        text = {"piece.md", "script.md", "edit/proposal.md", "edit/analysis/words.json", "edit/candidates/hit.license.json"}
+        self.assertEqual(self.left(piece), text | {"cover-instagram.png"})
+        self.assertEqual(self.left(other / "social" / folder), text - {"edit/candidates/hit.license.json"})
+        self.assertEqual(self.left(scratch), {"cover-instagram.png"})
+        self.assertEqual(self.cleanup("--yes")[0], {})
+
+    def test_what_is_not_out_everywhere_is_not_cleaned(self):
+        waiting = self.finished("2026-01-01-waiting", "instagram", "tiktok")
+        self.buffer.posts[1].update(status="scheduled", sentAt=None, externalLink=None)
+        recent = self.finished("2026-01-02-recent", "instagram", hours=5)
+        kept = self.finished("2026-01-03-kept", "instagram", header="- Keep: yes\n")
+        by_hand = self.finished("2026-01-04-by-hand", "instagram")
+        (by_hand / "piece.md").write_text("## Instagram\n\n- Status: published (2026-01-04).\n- Link: https://example.com/p\n")
+        network = self.finished("2026-01-05-network", "instagram")
+        (network / "piece.md").write_text((network / "piece.md").read_text() + "\n## LinkedIn\n\n- Status: approved\n")
+        phone = self.finished("2026-01-06-phone", "instagram")
+        self.buffer.posts[-1].update(schedulingType="notification", externalLink=None)
+        self.committed()
+        whole = {f: self.left(f) for f in (waiting, recent, kept, by_hand, network, phone)}
+
+        rows, _ = self.cleanup("--yes")
+        self.assertEqual({k[11:]: r["state"] for k, r in rows.items()}, {
+            "waiting": "waiting", "recent": "cleaned", "kept": "kept", "by-hand": "waiting", "network": "waiting", "phone": "waiting"})
+        for folder in (waiting, kept, by_hand, network, phone):
+            self.assertEqual(self.left(folder), whole[folder], folder)
+        self.assertIn("Buffer does not show it", rows["2026-01-04-by-hand"]["note"])
+        # Out for 5 hours: the tests go, the recordings and the final video wait.
+        self.assertIn("from ", rows["2026-01-02-recent"]["material"]["waits"])
+        self.assertTrue({"source/recording/take.mp4", "edit/project/index.html", "export/final.mp4"} <= self.left(recent))
+        self.assertFalse({"edit/tests/frame.png", "edit/analysis/sheet.jpg", "export/final-instagram-buffer.mp4"} & self.left(recent))
+
+        # Seen by the user in the account, for that piece alone.
+        self.cleanup("2026-01-04-by-hand", "--by-record", "--yes")
+        self.assertNotIn("source/recording/take.mp4", self.left(by_hand))
+
+    def test_files_in_use_and_doubts_stop_the_cleanup(self):
+        used = self.finished("2026-01-01-used", "instagram", files=("source/broll/site.png", "source/broll/next.png", "source/broll/linked.png"))
+        whole = self.finished("2026-01-02-whole", "instagram")
+        touched = self.finished("2026-01-03-touched", "instagram")
+        os.utime(touched / "source/recording/take.mp4")
+        bare = self.finished("2026-01-04-bare", "instagram")
+        (bare / "cover-instagram.png").unlink()
+        (self.root / "site").mkdir()
+        (self.root / "site/page.html").write_text('<img src="../social/2026-01-01-used/source/broll/site.png">')
+        (self.root / "site/build.py").write_text('SRC = "../social/2026-01-02-whole"')
+        (self.root / "site/notes.md").write_text("See social/2026-01-03-touched.")
+        following = self.root / "social/2026-01-05-next"
+        following.mkdir()
+        (following / "piece.md").write_text("## Instagram\n\n- Status: draft\n- Source: ../2026-01-01-used/source/broll/next.png\n")
+        os.symlink(used / "source/broll/linked.png", following / "photo.png")
+        self.committed()
+
+        rows, _ = self.cleanup("--yes")
+        self.assertEqual({f for f in self.left(used) if f.startswith("source")}, {f"source/broll/{n}.png" for n in ("site", "next", "linked")})
+        self.assertEqual(sum(rows["2026-01-01-used"]["in_use"].values()), 3)
+        self.assertIn("edit/tests/frame.png", self.left(whole))
+        self.assertIn("somebody may be using them", rows["2026-01-03-touched"]["material"]["waits"])
+        self.assertIn("no cover was found", rows["2026-01-04-bare"]["material"]["waits"])
+        for folder in (whole, touched, bare):
+            self.assertIn("source/recording/take.mp4", self.left(folder))
+
+    def test_the_cleanup_deletes_nothing_without_buffer(self):
+        folder = self.finished("2026-01-01-done", "instagram")
+        self.committed()
+        whole = self.left(folder)
+        self.buffer.refused_queues = 9
+        self.assertNotEqual(self.schedule("cleanup", "--yes").returncode, 0)
+        self.buffer.refused_queues = 0
+        self.env.pop("BUFFER_API_KEY")
+        self.assertEqual(self.schedule("cleanup", "--yes").returncode, 3)
+        self.assertEqual(self.left(folder), whole)
+
+    def test_the_material_stays_until_the_workspace_or_the_user_says(self):
+        dropped = self.finished("2026-01-01-dropped")
+        (dropped / "piece.md").write_text("## Instagram\n\n- Status: discarded (2026-01-09)\n")
+        done = self.finished("2026-01-02-done", "instagram", materialAfterHours=None)
+        self.committed()
+        rows, _ = self.cleanup("--yes")
+        for folder in (dropped, done):
+            self.assertIn("source/recording/take.mp4", self.left(folder))
+            self.assertNotIn("edit/tests/frame.png", self.left(folder))
+            self.assertIn("until the user asks", rows[folder.name]["material"]["waits"])
+        self.cleanup("2026-01-02-done", "--material", "--yes")
+        self.assertNotIn("source/recording/take.mp4", self.left(done))
+
+        # With a first day, what finished earlier is only touched by its name.
+        old = self.finished("2026-01-03-old", "instagram", since=f"{datetime.now(timezone.utc):%Y-%m-%d}")
+        rows, said = self.cleanup("--yes")
+        self.assertEqual(rows, {})
+        self.assertIn("not touched: 3", said)
+        self.assertIn("edit/tests/frame.png", self.left(old))
+        self.assertEqual(self.cleanup("2026-01-03-old")[0]["2026-01-03-old"]["state"], "to clean")
+
+
 if __name__ == "__main__":
     unittest.main()

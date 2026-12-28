@@ -78,7 +78,7 @@ const rel = (p) => path.relative(WORKSPACE, p);
 // ---------- arguments ----------
 // On-off flags: present or absent. A written value is obeyed ("--yes=false" and "--yes false" leave it out) and any
 // other one stops the command, because several of these publish or delete.
-const SWITCHES = new Set(['yes', 'check', 'now', 'force', 'write', 'draft', 'notify', 'ai', 'no-feed', 'made-for-kids', 'help']);
+const SWITCHES = new Set(['yes', 'check', 'now', 'force', 'write', 'draft', 'notify', 'ai', 'no-feed', 'made-for-kids', 'material', 'by-record', 'list', 'help']);
 const ON = /^(true|yes|on|1)$/i; const OFF = /^(false|no|off|0)$/i;
 export function parseArgs(argv) {
   const pos = []; const flags = {};

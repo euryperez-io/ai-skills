@@ -2,6 +2,24 @@
 
 All notable changes to the video-assistant plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.25.0] - 2026-12-28
+
+### Added
+
+- `schedule cleanup` in `schedule-social-piece` deletes what a finished piece no longer needs: its tests and intermediates once it is out on every network, and its recordings, project and final video the hours later that `cleanup.materialAfterHours` says. It checks in Buffer that the piece went out and that no other file of the workspace uses what goes. Without `--yes` it only lists. The texts and the cover stay, and `- Keep: yes` in the record keeps everything.
+- `discarded (YYYY-MM-DD)` as the status of a channel.
+- One alternative text per image: `schedule-social-piece` sends the list under `- Alt text:` with the slides, and `buffer post create` and `post edit` take `--alt-text-file`.
+
+### Changed
+
+- A carousel is only scheduled with as many alternative texts as slides, or with `- Alt text: none`.
+- The sounds page loads each sound whole before it plays it.
+
+### Fixed
+
+- `buffer post edit` keeps the alternative text and the tagged people of each image, and creating or editing a post fails when the post read back lost an alternative text.
+- The pages of takes, sounds and script say that a choice was not saved when the server takes more than 5 seconds, instead of waiting without an end.
+
 ## [1.24.0] - 2026-12-27
 
 ### Added

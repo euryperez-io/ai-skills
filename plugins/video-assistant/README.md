@@ -157,7 +157,7 @@ Paths start at the workspace root unless noted. Explicit files override folder d
 | `reports` | `reports/`, created when it is missing: research that belongs to no piece |
 | `icons`, `textures` | Under `brand` at `assets/icons/`, `assets/textures/` |
 | `bufferRegistry` | `.buffer-state/media.json` (keep out of Git) |
-| `integration`, `workMedia` | Unset. Optional tool guide and scratch directory. |
+| `integration`, `workMedia` | Unset. Optional tool guide, and scratch directory with one folder per piece, which `schedule cleanup` empties when the piece is finished. |
 
 ### names and fields
 
@@ -202,6 +202,8 @@ The environment variable named in a row, when it is set, wins over the key.
 | `schedule.secondaryTimeZone` | Unset | Second zone shown next to it (`BUFFER_SECONDARY_TIMEZONE`) |
 | `schedule.queueLimit` | Unset: the queue is counted, never blocked | Scheduled posts per channel your Buffer plan allows; a full queue stops the plan (`BUFFER_QUEUE_LIMIT`) |
 | `schedule.youtubeCategory` | Unset | YouTube category id of the pieces that name none (`BUFFER_YOUTUBE_CATEGORY`) |
+| `cleanup.materialAfterHours` | Unset: only when the user asks | Hours after its last network when `schedule cleanup` counts a piece's recordings, project and final video as no longer needed |
+| `cleanup.since` | Unset | First day (`YYYY-MM-DD`) of the pieces `schedule cleanup` touches by itself; the ones finished before only by their name |
 
 ### flow
 
