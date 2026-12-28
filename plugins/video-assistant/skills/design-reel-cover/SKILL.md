@@ -103,7 +103,7 @@ These are Instagram's figures. When the piece goes to another network, work out 
 - Textured background from `brand-guide/assets/textures/` if the brand has them. Low-resolution textures go blurred or very subtle, never sharp at full screen.
 
 **Composition** (the same rules as the brand's static social graphics, when the brand guide describes them)
-- Default legibility floor: no text below 36 px on the 1080 canvas (40 px if it must read in the grid, see Composition resources), unless the brand guide sets its own minimum. Supporting text does not look tiny and does not compete with the headline.
+- Default legibility floor: no sentence below 56 px and no other text below 48 px on the 1080 canvas, the size from which a phone is read without effort, unless the brand guide sets its own minimum. Supporting text does not look tiny and does not compete with the headline.
 - Every word reads whole. The headline can pass in front of the subject (a shoulder, a hand, the edge of an object) when it looks good; it never goes behind it: no hand, shoulder, head or prop covers a letter. If one does, shorten the line or move the photo. The face is never covered.
 - Headline and supporting text in balanced lines, without a single word on the last line; force the break if needed.
 - No shape, prop or sticker touches the headline or the supporting text.
@@ -127,7 +127,7 @@ Each cover is designed from its video. What repeats between covers is the brandi
 - The composition: where the subject goes, at what size, whether cut out or in the full frame, where the headline goes and what fills the rest of the space.
 - The graphic tone: more energy for humor and announcements, more calm for dense explanations.
 
-Once the user has chosen the frame, or from the start in a video without a camera, propose 2 or 3 different concepts on it, each shown as an image, or, if the user asks for the visual ideation of `brand-guide/visual-ideation.md`, explore 6 to 8 directions from different categories, list them all in the chat in one line each (image + composition + headline) and show the best 2 or 3 as images. Recommend the strongest for the piece type and wait for the user to approve which one or ones get finished. If the piece belongs to a series or the video already has a visual world, the cover continues it. Discard any concept that only changes the text of a previous cover. When presenting, deliver options that differ in concept and in the reason they give to open the video, not just in colors or sizes.
+Once the user has chosen the frame, or from the start in a video without a camera, propose 2 or 3 different concepts on it, each shown as an image, or, if the user asks for the visual ideation of `brand-guide/visual-ideation.md`, explore 6 to 8 directions from different categories, the first one with the thing itself, list them all in the chat in one line each (image + composition + headline) and show the best 2 or 3 as images. Recommend the strongest for the piece type and wait for the user to approve which one or ones get finished. If the piece belongs to a series or the user chose a visual world for the video, the cover continues it. Discard any concept that only changes the text of a previous cover. When presenting, deliver options that differ in concept and in the reason they give to open the video, not just in colors or sizes.
 
 ## Composition resources
 
@@ -139,7 +139,7 @@ Once the user has chosen the frame, or from the start in a video without a camer
 - Two real photos of the same place joined into one background (the stage of one and the full room of another): the seam runs along a natural edge, such as the front of the stage, and never across heads or bodies; whatever does not belong to the moment (another speaker, a second lectern) stays out of the crop. Check the join at full size before presenting.
 - Prop of the topic with its real content (the log, the ticket, the screen), in front of the subject if the subject would cover it, tilted only when the real thing would be.
 - Dark gradient behind the headline to cover clothing or background with text.
-- Labels that must read in the grid: at least 40 px for the small line and 60 px for the main one; below that they only read when the Reel is opened.
+- Labels that must read in the grid: at least 60 px for the main line; the smaller ones only read when the Reel is opened.
 - Two-line headline, the second larger, with a dark stroke and flat shadow, and a kicker over it only when it adds a fact.
 - The guides (`?guides=1`: the 3:4 crop and the Reels interface zones) and the font-not-loaded warning: copy them into every new HTML.
 

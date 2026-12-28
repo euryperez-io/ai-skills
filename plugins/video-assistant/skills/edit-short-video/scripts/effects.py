@@ -44,6 +44,7 @@ import numpy as np
 from effect_frames import FRAMES, join
 from effect_scene import (BUTTONS, GREEN, H, HIDE, LIBRARY, READ, SAFE, SCRIPTS, W, Faces, Problem, Project, clip_info,
                           contrast, figure, head, inject, luminance, only, records, silhouette, splits, window)
+from text_sizes import SENTENCE, least_size
 
 GRID = 4                       # masks are compared at a quarter of the size
 
@@ -554,13 +555,13 @@ def real_chart(project, entry, record, v, shot):
             out.append({"text": text, "left": round(place(ink, size), 1), "top": font.top(base, size), "baseline": round(box[1] + base)})
         return out
 
-    title = lines_in(v["title"], show, range(84 if v["place"] == "full" else 64, 47, -4), wide, 2)
-    source = lines_in(v["source"], plain, (38, 36), wide, 2)
+    title = lines_in(v["title"], show, range(84 if v["place"] == "full" else 64, 55, -4), wide, 2)
+    source = lines_in(v["source"], plain, (least_size(v["source"]),), wide, 2)
     if not title or not source:
         raise Problem(f'the {"title" if not title else "source"} does not fit in two lines')
     pitch = min(wide / len(bars), 330)
-    label_width = pitch - 16
-    label = next(([size, [lines_in(x["label"], plain, [size], label_width, 2) for x in bars]] for size in range(48, 35, -2)
+    label_width = pitch - 36
+    label = next(([size, [lines_in(x["label"], plain, [size], label_width, 2) for x in bars]] for size in range(SENTENCE, max(least_size(x["label"]) for x in bars) - 1, -2)
                   if all(lines_in(x["label"], plain, [size], label_width, 2) for x in bars)), None)
     if not label:
         longest = max(bars, key=lambda x: plain.ink(x["label"])[2])["label"]
@@ -570,8 +571,8 @@ def real_chart(project, entry, record, v, shot):
     def figure_size(text, sizes):
         ink = show.ink(text)
         return next((s for s in sizes if (ink[2] - ink[0]) * s <= pitch - 14), None)
-    big = figure_size(texts[light], range(108, 43, -4))
-    small = min((figure_size(t, range(68, 43, -4)) or 0 for i, t in enumerate(texts) if i != light), default=0)
+    big = figure_size(texts[light], range(108, 47, -4))
+    small = min((figure_size(t, range(68, 47, -4)) or 0 for i, t in enumerate(texts) if i != light), default=0)
     if not big or not small:
         raise Problem(f'the figure "{max(texts, key=len)}" does not fit over its column: use a larger unit in the title, or fewer columns')
     small = min(small, big)
@@ -1089,12 +1090,14 @@ def before_after(project, entry, record, v, shot):
     w, h = x1 - x0, y1 - y0
     if w < limits["box"][0] or h < limits["box"][1]:
         raise Problem(f'it has {w:.0f}x{h:.0f} px and needs {limits["box"][0]}x{limits["box"][1]} for the clips to be understood')
-    display, small, note, edge = project.font("--font-display", 700), project.font("--font-text", 600), 36, 14
-    strip = 74                                                   # under the clips, for whose they are
+    display, small, note, edge = project.font("--font-display", 700), project.font("--font-text", 600), least_size(v["source"]), 14
+    reach = (BUTTONS[0] - 12 - x0 if y1 > BUTTONS[1] and x1 > BUTTONS[0] else w - edge - 20)         # the lines end before the app's buttons
+    credit = next((ls for ls in sorted(splits(v["source"], 2), key=lambda ls: (len(ls), max(map(len, ls))))
+                   if all((i[2] - i[0]) * note <= reach - edge - 20 for i in map(small.ink, ls))), None)
+    if not credit:
+        raise Problem(f'"{v["source"]}" does not fit in two lines of {reach - edge - 20:.0f} px in letters of {note} px: shorten it')
+    strip = 90 + 64 * (len(credit) - 1)                          # under the clips, for whose they are
     sw, sh = w - 2 * edge, h - edge - strip
-    ink = small.ink(v["source"])
-    if (ink[2] - ink[0]) * note > sw - 40:
-        raise Problem(f'"{v["source"]}" does not fit in one line of {sw:.0f} px: shorten it')
     crops = []
     for clip in (first, second):
         cw, ch, (x, y, vw, vh) = clip_info(project, clip, b - a)
@@ -1116,9 +1119,11 @@ def before_after(project, entry, record, v, shot):
         base = (tall + display.cap * size) / 2
         names.append({"text": clip["label"], "size": size, "left": round(size * 0.45 - i[0] * size, 1), "top": display.top(base, size), "plate": plate})
         texts.append({"group": "names", "text": clip["label"], "size": size, "baseline": round(y0 + edge + plate["top"] + base), "font": "display", "on": "accent" if n else None})
-    base = edge + sh + (strip + small.cap * note) / 2
-    source = {"text": v["source"], "size": note, "left": round(w / 2 - (ink[0] + ink[2]) * note / 2, 1), "top": small.top(base, note)}
-    texts.append({"group": "source", "text": v["source"], "size": note, "baseline": round(y0 + base), "font": "text"})
+    source = []
+    for n, text in enumerate(credit):
+        ink, base = small.ink(text), edge + sh + (90 + small.cap * note) / 2 + 64 * n
+        source.append({"text": text, "size": note, "left": round(min(w / 2 - (ink[0] + ink[2]) * note / 2, reach - ink[2] * note), 1), "top": small.top(base, note)})
+        texts.append({"group": "source", "text": text, "size": note, "baseline": round(y0 + base), "font": "text"})
     # The first state is seen whole, then the second, and the comparison stays until the end.
     room = leave - a - 0.4
     sweep = a + 0.4 + room * 0.16
@@ -1161,19 +1166,21 @@ def same_word(project, entry, record, v, shot):
                 return min(ways)[1]
         return None
 
-    pad, note = 40, 36
+    pad, note = 40, 48
     for name, (left, y0, right, y1) in zones.items():
         w = right - left
         for size in range(limits["size"][1], limits["size"][0] - 1, -2):
             before, after = [rows(p[0], size, w - 2 * pad) for p in parts], [rows(p[2], size, w - 2 * pad) for p in parts]
             if None in before or None in after:
                 continue
-            big = int(min(limits["word"][1], size * 2.3, (w - 2 * pad) / (broad + 0.5)))
             pitch, most, least = size * 1.14, max(map(len, before)), max(map(len, after))
             top = pad * 0.8 + note * 1.0 + 20                      # where the rule goes, under the outlet and the date
+            rest = top + 26 + most * pitch + 6 + 14 + least * pitch + pad * 0.75
+            # The word is as large as the room allows: it gives way before the headlines do.
+            big = int(min(limits["word"][1], size * 2.3, (w - 2 * pad) / (broad + 0.5), (y1 - y0 - 22 - rest) / (up + down + 0.42)))
             plate = (top + 26 + most * pitch + 6, (up + down + 0.42) * big)
-            h = plate[0] + plate[1] + 14 + least * pitch + pad * 0.75
-            if big >= limits["word"][0] and h + 22 <= y1 - y0:
+            h = rest + plate[1]
+            if big >= limits["word"][0]:
                 if best is None or size > best["size"]:
                     best = {"size": size, "big": big, "before": before, "after": after, "pitch": pitch, "most": most, "top": top, "plate": plate, "h": h, "w": w,
                             "name": name.split()[0], "x": left, "y": y0 + 8 if name.startswith("below") else y1 - 14 - h}
@@ -1241,11 +1248,10 @@ def tier_list(project, entry, record, v, shot):
     zones = {"full": (60, 236, 1020, BUTTONS[1] - 10)} if full else free_zones(shot, v["place"])
     ink = {t: font.ink(t) for t in [v["title"], v["opinion"], *names, *(x["text"] for x in items)]}
     broad = lambda t, size: (ink[t][2] - ink[t][0]) * size
-    pad, gap, small = 26, 10, 40
+    pad, gap, small, head = 26, 10, limits["size"][0], least_size(v["title"])
     for name, (left, y0, right, y1) in zones.items():
         w = right - left
-        tag = broad(v["opinion"], limits["size"][0]) + 36
-        head = small if broad(v["title"], small) + tag + 30 <= w - 2 * pad else limits["size"][0]
+        tag = broad(v["opinion"], small) + 36
         if broad(v["title"], head) + tag + 30 > w - 2 * pad:
             continue
         for size in range(limits["size"][1], limits["size"][0] - 1, -2):
@@ -1255,11 +1261,11 @@ def tier_list(project, entry, record, v, shot):
             if max(used) <= w - 2 * pad - tile - gap and h + 20 <= y1 - y0:
                 score = size + (8 if left == 1080 - right else 0) + (4 if name.startswith("below") else 0)
                 if best is None or score > best[0]:
-                    best = (score, size, name.split()[0], left, y0 + 8 if name.startswith("below") else y1 - 12 - h, w, h, row, tile, head, tag)
+                    best = (score, size, name.split()[0], left, y0 + 8 if name.startswith("below") else y1 - 12 - h, w, h, row, tile, tag)
                 break
     if best is None:
         raise Problem(f"the board does not fit in letters of {limits['size'][0]} px" + ("" if full else f" without covering the face ({heights(zones)})"))
-    _, size, where, x, y, w, h, row, tile, head, tag = best
+    _, size, where, x, y, w, h, row, tile, tag = best
     base = lambda size, tall: tall / 2 + font.cap * size / 2           # capitals in the middle of a box
     line = lambda text, size, left, base: {"text": text, "size": size, "left": round(left - ink[text][0] * size, 1), "top": font.top(base, size)}
     middle = lambda text, size, wide: (wide - broad(text, size)) / 2
@@ -1272,8 +1278,7 @@ def tier_list(project, entry, record, v, shot):
                        "warm": round(100 - 78 * i / (len(names) - 1)), "name": line(text, size, middle(text, size, tile), base(size, row))})
         texts.append({"group": "levels", "text": text, "size": size, "baseline": round(y + top + base(size, row)), **({"on": "accent"} if i == 0 else {})})
         taken.append(pad + tile + gap + 12)
-    label = limits["size"][0]
-    texts.append({"group": "title", "text": v["opinion"], "size": label, "baseline": round(y + pad + base(label, 60)), "tilt": 2})
+    texts.append({"group": "title", "text": v["opinion"], "size": small, "baseline": round(y + pad + base(small, 60)), "tilt": 2})
     chips, tall = [], size * 1.5
     for n, item in enumerate(items):
         i = known.index(item["level"].casefold())
@@ -1292,7 +1297,7 @@ def tier_list(project, entry, record, v, shot):
     read["title"] = read["levels"] = {"from": done, "until": leave, "visible": 0.97}
     params = {"weight": font.weight, "size": size, "depth": 20, "covers": "frame" if full else "part", "side": -1 if where == "above" else 1, "fly": fly, "ready": ready, "leave": leave,
               "box": {"x": round(x, 1), "y": round(y, 1), "w": round(w, 1), "h": round(h, 1)}, "eye": {"x": 540, "y": round(y + h / 2)}, "title": line(v["title"], head, pad + 4, pad + base(head, 60)),
-              "label": {"x": round(w - pad - tag, 1), "y": pad, "w": round(tag, 1), "h": 60, "line": line(v["opinion"], label, 18, base(label, 60))},
+              "label": {"x": round(w - pad - tag, 1), "y": pad, "w": round(tag, 1), "h": 60, "line": line(v["opinion"], small, 18, base(small, 60))},
               "levels": levels, "items": chips, "texts": texts, "read": read}
     where = "on the whole frame" if full else f"{where} the head"
     return params, f"{len(items)} things in {len(names)} levels {where}, letters of {size} px"

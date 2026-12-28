@@ -9,7 +9,7 @@ space.json):
   {"name": "B1 oven timer", "video": "../source/recording/X.MP4", "t": 2.0,
    "vf": "crop=1382:2458:173:309,scale=1080:1920",          # the same crop and scale as the chosen shot (optional)
    "subtitle": [200, 1284, 680, 106],                        # subtitle box for that beat, or null
-   "graphics": [{"name": "timer", "box": [240, 1420, 600, 240], "min_text_px": 36}],   # min_text_px is required
+   "graphics": [{"name": "timer", "box": [240, 1420, 600, 240], "min_text_px": 48}],   # min_text_px is required
    "card": {"edge": 1150},                                   # only in split view: y of the top edge of the camera card
    "face": false}                                            # only when the creator is not in the frame (full-screen visual)
 ]}
@@ -23,7 +23,7 @@ the zone of each one. A warning does not fail: fix it, or write in the proposal 
 
 Detects the face in each frame (with a margin for hair and chin) and marks: face in red, subtitle in yellow, graphics in
 blue, safe zone in gray. A beat fails if:
-- a graphic touches the face or the subtitle, its smallest text is below 36 px or is not declared, it leaves the safe
+- a graphic touches the face or the subtitle, its smallest text is below 48 px or is not declared, it leaves the safe
   zone (x 60 to 1020, y 210 to 1680) or enters the button column (x 945 to 1080, y 1095 to 1850);
 - the subtitle covers the face, leaves x 60 to 1020, starts above y 210 or ends below y 1400;
 - the frame cannot be read or the face is not detected (unless the beat says "face": false): a beat that could not be
@@ -178,7 +178,7 @@ for n, b in enumerate(beats):
         if face and overlaps(g["box"], face): problems.append("covers the face")
         if sub and overlaps(g["box"], sub): problems.append("collides with the subtitle")
         if "min_text_px" not in g: problems.append("min_text_px not declared (the smallest text of the graphic, in px on the canvas; 0 if it has no text)")
-        elif 0 < g["min_text_px"] < 36: problems.append(f"text of {g['min_text_px']} px (minimum 36)")
+        elif 0 < g["min_text_px"] < 48: problems.append(f"text of {g['min_text_px']} px (minimum 48)")
         if x < 60 or x + w > 1020 or y < 210 or y + h > 1680: problems.append("leaves the safe zone")
         if overlaps(g["box"], BUTTONS): problems.append("enters the button column")
         row(g["name"], problems, "fits")

@@ -34,7 +34,7 @@
     return side;
   });
   const sheen = add(add(glass, "shine", {}), "glass", {});
-  add(rig, "line small", {left: `${p.source.left}px`, top: `${p.source.top}px`, fontSize: `${p.source.size}px`, transform: "translateZ(1px)"}, p.source.text).dataset.read = "source";
+  p.source.forEach(l => add(rig, "line small", {left: `${l.left}px`, top: `${l.top}px`, fontSize: `${l.size}px`, transform: "translateZ(1px)"}, l.text).dataset.read = "source");
 
   // The curtain: a rail of light with its grip, and the shadow it leaves on both clips.
   const w = screen.width, h = screen.height, grip = 88;

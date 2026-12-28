@@ -16,7 +16,7 @@
     "source": {"type": "text", "min": 4, "max": 44, "required": true, "help": "who measured it and when, as it reads on screen"},
     "format": {"type": "format", "default": {}, "help": "{\"decimals\": 0, \"thousands\": \".\", \"decimal\": \",\"}; the % sign is always there"}
   },
-  "limits": {"seconds": [2.6, 6], "value": [30, 99], "size": [52, 84], "source": [48, 48], "perVideo": 1},
+  "limits": {"seconds": [2.6, 6], "value": [30, 99], "size": [56, 84], "source": [48, 56], "perVideo": 1},
   "sound": "a rise that goes with the disc and one soft hit when it stops",
   "alternatives": ["real-chart, when it is compared with something", "the figure and its source as a large text", "a shorter label or source"]
 }

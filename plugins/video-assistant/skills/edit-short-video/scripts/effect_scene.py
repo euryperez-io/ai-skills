@@ -226,7 +226,7 @@ class Project:
                                       capture_output=True, text=True, cwd=self.dir)
                 files = sorted(out.glob("frame-*.png"), key=lambda f: int(f.name.split("-")[1]))
                 if done.returncode or len(files) != len(times):
-                    raise Problem(f"hyperframes snapshot failed: {(done.stderr or done.stdout).strip()[-600:]}")
+                    raise Problem(f"hyperframes snapshot failed (exit code {done.returncode}, {len(files)} of {len(times)} frames): {(done.stderr or done.stdout).strip()[-600:]}")
                 shots = {}
                 for t, f in zip(times, files):
                     image = np.asarray(Image.open(f).convert("RGB"))

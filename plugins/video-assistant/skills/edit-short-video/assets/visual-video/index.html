@@ -25,12 +25,12 @@ body{font-family:var(--font-text),Helvetica,Arial,sans-serif;color:var(--text)}
 .scene{position:absolute;inset:0;overflow:hidden}
 .stage{position:absolute;left:108px;right:150px;top:210px;bottom:240px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:44px}
 .voiced .stage{bottom:680px}                 /* with voice-over the scene ends at y 1240 and leaves the subtitle zone free */
-.kicker{font:700 40px/1 var(--font-text);letter-spacing:2px;color:var(--light)}
-.pill{font:700 44px/1.1 var(--font-text);color:var(--accent);text-shadow:0 2px 3px rgba(var(--bg-rgb),.9),0 0 22px rgba(var(--bg-rgb),.75)}   /* the scene's label: no box */
+.kicker{font:700 48px/1 var(--font-text);letter-spacing:2px;color:var(--light)}
+.pill{font:700 48px/1.1 var(--font-text);color:var(--accent);text-shadow:0 2px 3px rgba(var(--bg-rgb),.9),0 0 22px rgba(var(--bg-rgb),.75)}   /* the scene's label: no box */
 .headline{font:700 112px/1.02 var(--font-display);color:var(--text)}
 .payoff{font:700 104px/1.04 var(--font-display);color:var(--text)}
 .support{font:600 58px/1.18 var(--font-text);color:var(--text)}
-.note{font:600 40px/1.2 var(--font-text);color:var(--text);opacity:.8}
+.note{font:600 48px/1.2 var(--font-text);color:var(--text);opacity:.8}
 .headline em,.payoff em,.support em{font-style:normal;color:var(--accent)}
 .words em{color:var(--text)}                  /* the accent of a word-by-word block lights up once the screen is read */
 .w{display:inline-block}
@@ -42,11 +42,11 @@ body{font-family:var(--font-text),Helvetica,Arial,sans-serif;color:var(--text)}
 .figure{font:700 400px/0.9 var(--font-display);letter-spacing:-12px;color:var(--accent);font-variant-numeric:tabular-nums;white-space:nowrap}
 .figure small{font:700 120px/1 var(--font-display);letter-spacing:0;color:var(--text);margin-left:18px}
 .win{width:822px;background:var(--code-bg,var(--ink));border:3px solid rgba(255,255,255,.14);border-radius:22px;box-shadow:0 30px 60px rgba(0,0,0,.35);overflow:hidden}
-.bar{height:58px;background:var(--ink);display:flex;align-items:center;gap:10px;padding:0 20px}
+.bar{height:72px;background:var(--ink);display:flex;align-items:center;gap:10px;padding:0 20px}
 .bar i{width:16px;height:16px;border-radius:50%;background:var(--light);opacity:.5;display:block}
-.bar span{margin-left:14px;font:600 36px/1 var(--font-text);color:var(--light);opacity:.75}
+.bar span{margin-left:14px;font:600 48px/1 var(--font-text);color:var(--light);opacity:.75}
 .rows{padding:22px 0}
-.row{position:relative;display:flex;justify-content:space-between;padding:14px 30px;font:500 40px/1.4 var(--font-mono,monospace);color:var(--light)}
+.row{position:relative;display:flex;justify-content:space-between;padding:14px 30px;font:500 48px/1.4 var(--font-mono,monospace);color:var(--light)}
 .row.dim{opacity:.5}
 .row .mark{position:absolute;inset:0;background:rgba(var(--accent-rgb),.3)}
 .row b{position:relative;font-weight:500}
@@ -59,7 +59,7 @@ body{font-family:var(--font-text),Helvetica,Arial,sans-serif;color:var(--text)}
 .lock i{position:absolute;left:40px;width:180px;height:180px;border:28px solid;border-radius:90px 90px 0 0}
 .lock b{position:absolute;inset:130px 0 0;background:currentColor;border-radius:24px}
 .calendar{background:var(--light);color:var(--ink);border-radius:24px;overflow:hidden;text-align:center;font:700 190px/1.2 var(--font-display)}
-.calendar span{display:block;background:var(--accent);color:var(--on-accent);padding:16px 70px;font:700 55px/1 var(--font-text)}
+.calendar span{display:block;background:var(--accent);color:var(--on-accent);padding:16px 70px;font:700 56px/1 var(--font-text)}
 .shot-in video,.shot-in img{display:block;width:100%}
 .shot .frame{position:absolute;border:6px solid var(--accent);border-radius:14px;box-shadow:0 0 0 9999px rgba(var(--bg-rgb),.35);opacity:0}
 .steps{align-self:stretch;background:var(--light);color:var(--bg);border-radius:26px;overflow:hidden}   /* one list, not a card per item */
@@ -70,7 +70,7 @@ body{font-family:var(--font-text),Helvetica,Arial,sans-serif;color:var(--text)}
 .meter{align-self:stretch}
 .meter .track{height:30px;border-radius:15px;background:rgba(255,255,255,.15);overflow:hidden}
 .meter .track i{display:block;height:100%;background:var(--accent);border-radius:15px;transform-origin:0 50%;transform:scaleX(0)}
-.meter .ends{margin-top:22px;display:flex;justify-content:space-between;font:600 40px/1.2 var(--font-text);color:var(--light)}
+.meter .ends{margin-top:22px;display:flex;justify-content:space-between;font:600 48px/1.2 var(--font-text);color:var(--light)}
 .card-img{width:822px;max-height:620px;border-radius:26px;overflow:hidden;box-shadow:0 30px 60px rgba(0,0,0,.35)}
 .card-img img{display:block;width:100%}
 
@@ -102,10 +102,10 @@ body{font-family:var(--font-text),Helvetica,Arial,sans-serif;color:var(--text)}
         <div class="bar"><i></i><i></i><i></i><span>flour-weights.pdf</span></div>
         <div class="rows">
           <div class="row dim"><b>Spooned and leveled</b><b>124 g</b></div>
-          <div id="s2-lead" class="row read" data-act="1.1" data-kind="mark"><span class="mark"></span><b>Scooped from the bag</b><b>158 g</b></div>
+          <div id="s2-lead" class="row read" data-act="1.1" data-kind="mark"><span class="mark"></span><b>Scooped from bag</b><b>158 g</b></div>
         </div>
       </div>
-      <p class="note read">Source: Example Mill, weight chart.</p>
+      <p class="note read">Source: Example Mill, 2026.</p>
     </div>
   </div>
 

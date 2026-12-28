@@ -4,7 +4,7 @@ An optional brainstorm of how a piece could look before anyone proposes visuals:
 
 ## Why it exists
 
-Baking science is invisible: gas, proteins and starch work inside an opaque batter. The first visual idea is usually a generic one (bubbles, a beaker, a molecule). The good one makes the invisible thing look like something the viewer already understands, without bending the science.
+Baking science is invisible: gas, proteins and starch work inside an opaque batter. The first visual idea is usually a generic one (bubbles, a beaker, a molecule). The good one shows the bake itself doing it, close enough to be seen, without bending the science.
 
 Reference example: for "double-acting baking powder releases gas twice, once when wet and again in the oven", the first idea was a bubble icon. The chosen direction was the batter itself through a glass dish, filmed twice, with each release of gas marked over the footage: "1. Mixing" and "2. Oven".
 
@@ -18,8 +18,8 @@ Reference example: for "double-acting baking powder releases gas twice, once whe
    - **Change of scale.** Inside the dough: the gluten net, a single gas bubble, a starch granule swelling.
    - **Notebook annotation.** The real footage with drawn labels, arrows and measurements from the icon set.
    - **The figure at its size.** The height in centimeters, the grams or the minutes, drawn next to the bake.
-3. **Look for one world for the whole piece.** A direction that can carry several beats (and reuse an image already in the script) beats a different graphic on every beat.
-4. **Rich is not loud.** A strong visual world mostly arrives with the plain rise-in entrance from `motion.md`. The single physical moment a piece is allowed is kept for the result.
+3. **Look for one thing that lasts the whole piece.** The same dish, the same slice or the same table of weights in a new state beats a different graphic on every beat. The real bake comes first and is the recommendation; the analogy and the change of scale are alternatives to it.
+4. **Rich is not loud.** A strong image mostly arrives with the plain rise-in entrance from `motion.md`. The single physical moment a piece is allowed is kept for the result.
 5. **Filter last.** With all directions written, check them against:
    - The science: no analogy that teaches something false.
    - Honesty: no staged or generated result shown as a real one.
@@ -34,6 +34,6 @@ Reference example: for "double-acting baking powder releases gas twice, once whe
 
 - Put all the directions in the chat, sorted under their categories with a single line apiece; the user picks from the full set, not a shortlist.
 - Show the two or three best as images. A direction is never approved from its description or as the only option.
-- Flag your pick and give its reason in a sentence. When the pick is a world for the whole piece, sketch beat by beat where it shows up.
+- Flag your pick and give its reason in a sentence. The pick is a direct one, and it says beat by beat what is seen.
 - Never ask for a choice before the directions are visible in the chat.
 - Write the chosen direction into the document that holds the piece's visuals: `script.md`, the edit `proposal.md`, or `piece.md` under `## Cover`.

@@ -13,7 +13,7 @@
     "items": {"type": "steps", "min": 2, "max": 5, "chars": 38, "timed": true, "required": true, "help": "[{\"text\": \"Weigh the flour\", \"at\": 12.4}, ...]: each step and the second of the video when it is said, which is when it is ticked"},
     "place": {"type": "choice", "options": ["auto", "below", "above"], "default": "auto", "help": "below the chin or above the head"}
   },
-  "limits": {"seconds": [2, 14], "lines": 2, "size": [50, 92], "perVideo": 1},
+  "limits": {"seconds": [2, 14], "lines": 2, "size": [56, 92], "perVideo": 1},
   "sound": "a dry click on each tick, a little higher on the last one",
   "alternatives": ["fewer words in each step", "fewer steps, or two lists one after the other", "a wider shot, with more space under the chin or above the head", "word-behind with the step that matters"]
 }

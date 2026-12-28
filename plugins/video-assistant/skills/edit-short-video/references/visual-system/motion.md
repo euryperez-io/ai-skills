@@ -9,7 +9,7 @@ The character and criteria of motion (including when to use physical effects suc
 - Bounce or overshoot only on the main element of a scene, small, and never on subtitles.
 - Elements of the same group enter with the same curve and a stagger of 40 to 80 ms.
 - Between two main texts, the one leaving finishes before the next enters (maximum overlap 0.1 s). Never two main texts at once or two states of the same object visible at once.
-- A key phrase can transform into something else (for example, into a header) instead of leaving: 450 to 600 ms, smooth curve at both ends (`power3.inOut`), in a single gesture. After scaling it stays at 36 px or more.
+- A key phrase can transform into something else (for example, into a header) instead of leaving: 450 to 600 ms, smooth curve at both ends (`power3.inOut`), in a single gesture. After scaling it stays at 48 px or more, 56 px if it is a sentence.
 - State changes (a check, a button that activates, a message that arrives): 150 to 350 ms, like a short pulse. The important change happens where it is best seen, not where it happened to end up.
 - Shakes and camera hits: a few frames, and they return exactly to their position.
 - **The background** changes with the content, never every so many seconds. It moves (the brand texture with a slow drift, or the place of the scene) to present the topic, to go from one idea to the next, in the key line and at the close; it is plain or still while there is something to read or look at, such as a form, a list or a screenshot. The brand texture, if the brand has one, is subtle and only goes on the background and behind cards.
@@ -18,4 +18,4 @@ The character and criteria of motion (including when to use physical effects suc
 ## See also
 
 - `references/visual-system/punch-ins-and-sounds.md`: camera changes and their sounds
-- `references/visual-system/typography.md`: the 36 px minimum after scaling
+- `references/visual-system/typography.md`: the least size of a text, after scaling

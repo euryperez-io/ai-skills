@@ -17,7 +17,7 @@
     "format": {"type": "format", "default": {}, "help": "{\"prefix\": \"\", \"suffix\": \" €\", \"decimals\": 2, \"thousands\": \".\", \"decimal\": \",\"}"},
     "at": {"type": "seconds", "help": "the second of the video when it splits; by default, when the total has been read"}
   },
-  "limits": {"seconds": [3, 7], "size": [48, 92], "name": [44, 64], "perVideo": 1},
+  "limits": {"seconds": [3, 7], "size": [48, 92], "name": [48, 64], "perVideo": 1},
   "sound": "a clean cut when it splits and a soft coin as each part arrives",
   "alternatives": ["real-chart, when the parts are compared with each other", "fewer parts, or the small ones together", "shorter names"]
 }

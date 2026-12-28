@@ -45,21 +45,28 @@ class Pace(unittest.TestCase):
         frames[30:, 60:140] = 230
         self.assertEqual(self.stretches(frames), [(0, 3), (3, 6)])
 
-    def test_a_pause_to_read_is_not_an_empty_stretch(self):
+    def test_what_comes_in_little_by_little_is_not_still(self):
+        written = self.video(4)
+        for t in range(14, 32):
+            written[t:, 90:108, 6 * (t - 14):6 * (t - 13)] = 230          # a line that is written for 1.8 s
+        self.assertEqual(self.stretches(written), [])
+        self.assertEqual(pace.quiet([0] * 10 + [.02] * 3 + [0] * 4), 1)
+        self.assertEqual(pace.quiet([0] * 10 + [.02] * 2 + [0] * 4), 1.6)       # a subtitle that changes does not count
+
+    def test_the_middle_is_marked_also_with_text_to_read(self):
         text = "one two three four five six seven eight".split()
-        self.assertEqual(pace.judge(4, 6.8, False, [], text)[0], "read")
-        self.assertEqual(pace.judge(4, 6.8, False, text, text), ("EMPTY", "nothing new to read"))
-        self.assertEqual(pace.judge(4, 6.8, False, [], text[:2])[0], "EMPTY")
-        self.assertEqual(pace.judge(4, 6.8, False, ["one", "one"], ["one"])[1], "nothing new to read")
+        kind, why = pace.judge(4, 6.8, False, [], text)
+        self.assertEqual(kind, "STILL")
+        self.assertIn("one part at a time", why)
+        self.assertEqual(pace.judge(4, 6.8, False, text, text), ("STILL", "nothing to look at but what was already there"))
 
-    def test_the_closing_can_stay_but_not_forever(self):
+    def test_the_closing_can_stay_to_be_read_but_not_forever(self):
         call = "Save it for your next loaf".split()
-        self.assertEqual(pace.judge(40, 43.5, True, call, call)[0], "read")
-        self.assertEqual(pace.judge(40, 46, True, call, call)[0], "EMPTY")
-        self.assertEqual(pace.judge(40, 43.5, True, [], [])[0], "EMPTY")
-
-    def test_words_are_compared_without_accents_or_signs(self):
-        self.assertEqual(pace.words_in(["¡Guárdalo!", "a 3 de 41"]), ["guardalo", "3", "de", "41"])
+        self.assertEqual(pace.judge(40, 43.1, True, [], call)[0], "read")
+        self.assertEqual(pace.judge(40, 43, True, call, call)[0], "read")
+        self.assertEqual(pace.judge(40, 43.5, True, call, call)[0], "LONG")
+        self.assertEqual(pace.judge(40, 44.2, True, [], call * 5)[0], "LONG")
+        self.assertEqual(pace.judge(40, 42.5, True, [], [])[0], "LONG")
 
     def test_the_words_of_a_transcript_or_of_a_cut(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -77,6 +84,10 @@ class Pace(unittest.TestCase):
         self.assertEqual(without.returncode, 2)
         self.assertIn("--topic", without.stderr)
         self.assertEqual(run("missing.mp4", "--no-opening").returncode, 2)
+        with tempfile.TemporaryDirectory() as temp:
+            holds = Path(temp) / "holds.json"
+            holds.write_text(json.dumps([{"start": 1, "end": 3, "reason": " "}]))
+            self.assertIn("its reason", run("missing.mp4", "--no-opening", "--holds", str(holds)).stderr)
 
 
 if __name__ == "__main__":

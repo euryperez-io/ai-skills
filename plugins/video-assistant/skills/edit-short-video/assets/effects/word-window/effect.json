@@ -17,7 +17,7 @@
     "plate": {"type": "choice", "options": ["dark", "light"], "default": "dark", "help": "the color of the plate: the one the clip stands out from"},
     "leave": {"type": "choice", "options": ["through", "cut"], "default": "through", "help": "through: it ends inside a letter, with the clip on the whole frame; cut: it stays on the word"}
   },
-  "limits": {"seconds": [2.4, 6], "word": [240, 1240], "size": [52, 84], "perVideo": 1},
+  "limits": {"seconds": [2.4, 6], "word": [240, 1240], "size": [56, 84], "perVideo": 1},
   "sound": "a wide whoosh when the camera pulls out and the same one, backwards, when it goes in",
   "alternatives": ["the clip on the whole frame with the word over it", "a shorter word, or in capitals", "the other plate, or a lighter clip"]
 }

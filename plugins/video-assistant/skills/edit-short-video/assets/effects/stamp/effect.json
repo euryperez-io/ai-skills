@@ -17,7 +17,7 @@
     "tone": {"type": "choice", "options": ["accent", "light"], "default": "accent", "help": "the ink: the brand's accent or its light color"},
     "place": {"type": "choice", "options": ["auto", "below", "above"], "default": "auto", "help": "for the card: below the chin or above the head"}
   },
-  "limits": {"seconds": [1.2, 7], "lines": 2, "size": [56, 150], "card": [52, 104], "perVideo": 2},
+  "limits": {"seconds": [1.2, 7], "lines": 2, "size": [56, 150], "card": [56, 104], "perVideo": 2},
   "sound": "one dry, heavy blow when it hits, with no echo",
   "alternatives": ["a shorter verdict", "strike-replace, when another idea replaces the one that is denied", "the verdict in the subtitle, in the accent color"]
 }

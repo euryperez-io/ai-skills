@@ -27,7 +27,7 @@ Resulting duration: <N> s. Removed: <silences, filler words, false starts, repet
 
 | Time | Beat | On screen | On-screen text | B-roll and function | Transition and sound |
 |---|---|---|---|---|---|
-| 0.0 to 2.8 | Hook | Creator shot A cut out, slow push-in; behind, the piece's world in drifting layers | Hook word at double size in the accent with a scale hit; the rest below it, with a shadow; no subtitles | none | zoom hit with the main emphasis hit on the hook word; the objects exit toward the next shot in a whip transition with its whoosh; no music |
+| 0.0 to 2.8 | Hook | Creator shot A cut out, slow push-in; behind, what the piece is about in drifting layers | Hook word at double size in the accent with a scale hit; the rest below it, with a shadow; no subtitles | none | zoom hit with the main emphasis hit on the hook word; the objects exit toward the next shot in a whip transition with its whoosh; no music |
 | 2.8 to 6.0 | Promise | Creator shot B | "Fact" label | none | shot cut with a cut hit; the music enters under the voice |
 | ... | ... | ... | ... | ... | ... |
 

@@ -16,7 +16,7 @@
     "place": {"type": "choice", "options": ["auto", "above", "below", "left", "right"], "default": "auto", "help": "above the head, below the chin, or at one side of the head"},
     "on": {"type": "box", "help": "[x, y, width, height] of the thing on screen it names: the tag goes stuck on its top edge, instead of next to the head"}
   },
-  "limits": {"seconds": [1.6, 5], "lines": 2, "size": [52, 132], "perVideo": 3},
+  "limits": {"seconds": [1.6, 5], "lines": 2, "size": [56, 132], "perVideo": 3},
   "sound": "tape pulled off its roll, a tap on paper, or the light knock of card when it swings",
   "alternatives": ["a shorter text", "another \"place\", or a take with more air next to the head", "the term in the subtitle, in the accent color"]
 }

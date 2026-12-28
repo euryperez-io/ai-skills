@@ -7,6 +7,7 @@ import numpy as np
 from PIL import Image
 
 from effect_scene import BUTTONS, H, READ, SAFE, W, Problem, clip_info, figure, splits
+from text_sizes import least_size
 
 LOW = 2 * 540 - BUTTONS[0], BUTTONS[0]          # the columns where a centered text can go beside the app's buttons
 COIN = {"x": 540, "y": 960, "r": 390}           # what a figure leaves for the parts to come out of
@@ -300,13 +301,15 @@ def full_figure(project, entry, record, v, joined):
     holds = lambda x0, y0, x1, y1: SAFE[0] <= x0 and x1 <= SAFE[2] and SAFE[1] <= y0 and y1 <= SAFE[3] and (x1 <= BUTTONS[0] or y1 <= BUTTONS[1]) \
         and max(math.hypot(x - 540, y - disc["y"]) for x in (x0, x1) for y in (y0, y1)) <= disc["r"] - 26
 
+    credit = least_size(v["source"])
+
     def grand():
         """The digits as wide as the frame, and under them the sign with what it means at its side."""
         size = int(min(900 / (ink[2] - ink[0]), 540 / font.cap))
         s = int(230 / (sign[1] + sign[3]))
         x0 = 100 + (sign[2] - sign[0]) * s + 56
         label = largest(font, v["label"], 3, down(limits["size"]), within(LOW[1] - x0, 300))
-        source = largest(small, v["source"], 2, down(limits["source"], 2), within(LOW[1] - x0, 130))
+        source = largest(small, v["source"], 2, (credit,), within(LOW[1] - x0, 130))
         if not label or not source:
             return None
         side = label[4] + 36 + source[4]
@@ -325,7 +328,7 @@ def full_figure(project, entry, record, v, joined):
                 for lines, inks in ways(font, v["label"], 3):
                     label = (lines, inks, letters, *stacked(inks, letters))
                     for lines2, inks2 in ways(small, v["source"], 2):
-                        source = (lines2, inks2, limits["source"][0], *stacked(inks2, limits["source"][0]))
+                        source = (lines2, inks2, credit, *stacked(inks2, credit))
                         tall = font.cap * size + 58 + label[4] + 38 + source[4]
                         y = disc["y"] - tall / 2 - 0.04 * size
                         left = 540 - wide * size / 2
@@ -549,7 +552,7 @@ def cursor_walk(project, entry, record, v, joined):
         raise Problem(f"it ends at {b:.2f} s and what the last click did has to be seen until {ends:.2f} s")
     address, texts, read = None, [], {}
     if v["address"]:
-        size = 42
+        size = 48
         address = line(font, v["address"], size, y + bar / 2 + font.cap * size / 2, "address", left=x + 132, font="text")
         if (font.ink(v["address"])[2] - font.ink(v["address"])[0]) * size > w - 132 - 40:
             raise Problem(f'"{v["address"]}" does not fit in the bar of the window')

@@ -32,10 +32,10 @@ tl.to('#headline-1',{opacity:0,y:-16,duration:0.2,ease:'power2.in'},4.3);
 ## Label
 
 ```css
-.label{position:absolute;color:var(--text);font:700 44px/1.1 var(--font-text);text-shadow:0 2px 3px rgba(var(--bg-rgb),.9),0 0 22px rgba(var(--bg-rgb),.75);opacity:0}
+.label{position:absolute;color:var(--text);font:700 48px/1.1 var(--font-text);text-shadow:0 2px 3px rgba(var(--bg-rgb),.9),0 0 22px rgba(var(--bg-rgb),.75);opacity:0}
 .label b{color:var(--accent)}
 ```
-This is the plain version, typography with a shadow. The material and the entry come from the visual world of the piece ("Headlines, labels and text" in `references/visual-system/on-screen-text.md`): a price tag swings in, a stamp lands, a line is written. The plain one only appears, `fromTo {opacity:0} {opacity:1,duration:.15}`, with an exit of 180 ms `power2.in`.
+This is the default, typography with a shadow. On something the frame already shows ("A label belongs to its frame" in `references/visual-system/on-screen-text.md`) it enters as that thing does: a price tag swings in, a stamp lands, a line is written. The plain one only appears, `fromTo {opacity:0} {opacity:1,duration:.15}`, with an exit of 180 ms `power2.in`.
 
 ## Giant typography
 

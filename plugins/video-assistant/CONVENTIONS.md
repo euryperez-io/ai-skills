@@ -128,6 +128,7 @@ social/YYYY-MM-DD-slug/
     cuts.json             the cut list of a single-take recording; a segment may name its own file (edit-short-video)
     proposal.md           the edit proposal the user approves (edit-short-video)
     space.json            the space map input
+    small-text.json       the small print of a real screen that does not have to be read, with its seconds, its zone and the reason
     overlaps.json         only when a change of screen shows two screens on purpose: its seconds and the reason
     compressed-audio.json the approval of each export as the platforms compress it: exports, by path (export/<file>.mp4), each with sha1, generated, files, moments, listened (the date the user heard it) and measured ({date, measures}: the day and the figures that accepted it unheard) (edit-short-video; schedule-social-piece reads it). A file with one export's fields at the top level is still read
     project/              the HyperFrames project: clip.mp4 or voice.wav, cut.json and assets/ (sfx/, music/)
