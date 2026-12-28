@@ -572,15 +572,20 @@ function cleanupSettings() {
   return { hours, since, folders };
 }
 // The workspace in every checkout of its repository, and of the ones --in names: a piece leaves files where it was made.
+// `gone` has the worktrees git lists whose folder is not there. One that cannot be read stops everything.
 function checkouts(others) {
   const top = git(ROOT, 'rev-parse', '--show-toplevel'); const sub = top.status === 0 ? path.relative(top.stdout.trim(), fs.realpathSync(ROOT)) : '';
-  const found = new Set([fs.realpathSync(ROOT)]);
+  const found = new Set([fs.realpathSync(ROOT)]), gone = new Set();
   for (const repo of [ROOT, ...others]) {
     const r = git(repo, 'worktree', 'list', '--porcelain');
     if (r.status !== 0) { if (repo === ROOT) continue; die(`--in ${repo}: it is not a git repository`, 2); }
-    for (const m of r.stdout.matchAll(/^worktree (.+)$/gm)) { const dir = path.join(m[1], sub); if (fs.existsSync(path.join(dir, fileName('social')))) found.add(fs.realpathSync(dir)); }
+    for (const m of r.stdout.matchAll(/^worktree (.+)$/gm)) {
+      let there; try { there = fs.statSync(m[1], { throwIfNoEntry: false }) && fs.readdirSync(m[1]); } catch (e) { die(`the worktree ${m[1]} cannot be read, and it may have the record of a piece: ${e.message}`); }
+      if (!there) { gone.add(m[1]); continue; }
+      const dir = path.join(m[1], sub); if (fs.existsSync(path.join(dir, fileName('social')))) found.add(fs.realpathSync(dir));
+    }
   }
-  return [...found];
+  return { dirs: [...found], gone: [...gone] };
 }
 // Every network of a record, with its section: the ones this script schedules and the others.
 const networksOf = (f) => [...Object.entries(f.channels), ...OTHER_NETWORKS.map(n => [n.toLowerCase(), readChannel(f.text, n.toLowerCase(), f.tz, new RegExp(`^## ${n}\\s*$`, 'm'))]).filter(([, ch]) => ch)];
@@ -672,14 +677,16 @@ function usedElsewhere(pieces, dirs, places, finished) {
   return used;
 }
 // The folders of these pieces: in every checkout, in the media folder and, named as the piece with or without its day, in
-// each of cleanup.folders. A name that several pieces share is nobody's: it goes to `shared`.
+// each of cleanup.folders. A name that several pieces share is nobody's: it goes to `shared`. `others` has, for each of
+// those folders, the names that are of no piece.
 function placesOf(pieces, dirs, work, folders) {
-  const social = fileName('social'); const places = [], shared = [];
+  const social = fileName('social'); const places = [], shared = [], others = new Map();
   for (const piece of pieces) {
     for (const dir of dirs) places.push({ piece, dir: path.join(dir, social, piece), root: path.join(dir, social, piece) });
     if (work) places.push({ piece, dir: path.join(work, piece), root: path.join(work, piece), scratch: true, media: true });
   }
   const loose = folders.flatMap(x => { const dir = fromHome(x); return path.isAbsolute(dir) ? [dir] : dirs.map(d => path.join(d, dir)); }).filter(d => fs.existsSync(d)).map(d => fs.realpathSync(d));
+  if (work && fs.existsSync(work)) others.set(work, fs.readdirSync(work, { withFileTypes: true }).filter(e => e.isDirectory() && !pieces.includes(e.name)).map(e => e.name));
   for (const folder of new Set(loose)) {
     if (folder === work) continue;
     if (dirs.some(d => inside(folder, path.join(d, social)))) throw new Error(`${configFile}: cleanup.folders is for folders outside ${social}/: ${folder}`);
@@ -688,9 +695,10 @@ function placesOf(pieces, dirs, work, folders) {
       const dir = path.join(folder, e.name); const mine = pieces.includes(e.name) ? [e.name] : pieces.filter(p => withoutDay(p) === e.name);
       if (mine.length === 1) places.push({ piece: mine[0], dir, root: folder, scratch: true, called: `${path.basename(folder)}/${e.name}` });
       else if (mine.length) shared.push({ dir, pieces: mine });
+      else others.set(folder, [...(others.get(folder) || []), e.name]);
     }
   }
-  return { places: places.filter(p => isFolder(p.dir)), shared };
+  return { places: places.filter(p => isFolder(p.dir)), shared, others };
 }
 // What git has of a folder: nothing outside a repository, and no guess when git does not answer.
 function inGit(dir) {
@@ -701,9 +709,9 @@ function inGit(dir) {
 const mb = (bytes) => Math.round(bytes / 1e4) / 100;
 async function cmdCleanup(arg, flags) {
   const { hours, since, folders } = cleanupSettings(); const now = Date.now(); const social = fileName('social');
-  const dirs = checkouts(String(flags.in || '').split(',').filter(Boolean).map(d => path.resolve(fromHome(d))));
+  const { dirs, gone } = checkouts(String(flags.in || '').split(',').filter(Boolean).map(d => path.resolve(fromHome(d))));
   let work = config.paths?.workMedia ? path.resolve(ROOT, fromHome(config.paths.workMedia)) : null; if (work && fs.existsSync(work)) work = fs.realpathSync(work);
-  const rows = []; const row = (piece, state, more = {}) => rows.push({ piece, state, ...more }); let before = 0;
+  const rows = []; const row = (piece, state, more = {}) => rows.push({ piece, state, ...more }); const before = [], empty = [];
   // The pieces of every checkout: many are written in a worktree and their record takes days to reach this one.
   const kept = new Map();
   for (const dir of dirs) for (const d of ls(path.join(dir, social))) if (fs.existsSync(path.join(d, RECORD))) kept.set(path.basename(d), [...(kept.get(path.basename(d)) || []), d]);
@@ -712,13 +720,13 @@ async function cmdCleanup(arg, flags) {
   for (const piece of arg ? [only] : [...kept.keys()].sort()) {
     const one = pieceIn(piece, kept.get(piece)); const { records, networks } = one;
     const days = [...networks].filter(([name]) => CHANNELS[name]).map(([, [ch]]) => statusIs(ch.status, 'published') && dayIn(ch.status));
-    if (!arg && since && days.length && days.every(d => d && d < since)) { before++; continue; }
+    if (!arg && since && days.length && days.every(d => d && d < since)) { before.push(piece); continue; }
     const keep = records.find(r => yes(field(r.text.split(/^## /m)[0], 'Keep')));
     if (keep) row(piece, 'kept', { note: `${path.join(keep.dir, RECORD)} says "- ${label('Keep')}: ${label('yes')}"` }); else pieces.push(one);
   }
   // A folder without a record is never finished: it is said, so that its files are not forgotten.
   const all = [...new Set([...dirs.map(d => path.join(d, social)), ...(work ? [work] : [])].filter(d => fs.existsSync(d)).flatMap(d => fs.readdirSync(d)).filter(n => beganOn(n) || kept.has(n)))].sort();
-  for (const piece of arg ? [] : all) if (!kept.has(piece) && (!since || beganOn(piece) >= since)) row(piece, 'waiting', { note: `it has no ${RECORD}` });
+  for (const piece of arg ? [] : all) if (!kept.has(piece)) row(piece, 'waiting', { note: `it has no ${RECORD} in any checkout` });
   const asked = pieces.flatMap(({ networks }) => [...networks].filter(([, [ch]]) => !statusIs(ch.status, 'discarded')).map(([name]) => name));
   if (config.flow?.schedule === true && !process.env.BUFFER_API_KEY && asked.some(name => CHANNELS[name])) die('BUFFER_API_KEY is missing: without asking Buffer nothing is given as published', 3);
   const posts = asked.length && process.env.BUFFER_API_KEY ? await postsSince(asked.map(inBuffer), pieces.map(p => beganOn(p.piece)).filter(Boolean).sort()[0], ['sent', 'scheduled', 'sending', 'error']) : {};
@@ -731,10 +739,10 @@ async function cmdCleanup(arg, flags) {
     else if (!last && states.some(s => !s.discarded)) row(piece, 'waiting', { note: `write the day in "${label('discarded')} (YYYY-MM-DD)"` });
     else {
       const day = last ? last.day : states.map(s => s.discarded).sort().pop();
-      if (!arg && since && day < since) before++; else done.push({ ...one, day, last: last ? last.out : null });
+      if (!arg && since && day < since) before.push(piece); else done.push({ ...one, day, last: last ? last.out : null });
     }
   }
-  const finished = new Set(done.map(d => d.piece)); const { places, shared } = placesOf(all, dirs, work, folders);
+  const finished = new Set(done.map(d => d.piece)); const { places, shared, others } = placesOf(all, dirs, work, folders);
   const used = usedElsewhere([...finished], dirs, places, finished);
   const tracked = new Map(places.filter(p => finished.has(p.piece)).map(p => [p.dir, inGit(p.dir)]));
   let freed = 0, failed = 0;
@@ -767,7 +775,7 @@ async function cmdCleanup(arg, flags) {
     const go = [...draft, ...(wait || coverless ? [] : material)]; const total = (list) => ({ files: list.length, mb: mb(list.reduce((n, x) => n + x.size, 0)) });
     // Outside git the cover may be only in a checkout that will be deleted: the media folder gets a copy.
     const copies = work && go.some(x => material.includes(x)) && !keep.some(k => k.media) ? [...new Map(keep.map(k => [path.join(work, piece, k.slide ? path.join(fileName('slides'), path.basename(k.file)) : path.basename(k.file)), k.file]))] : [];
-    if (!draft.length && !material.length) continue;
+    if (!draft.length && !material.length) { empty.push(piece); continue; }
     const report = { [last === null ? 'discarded' : 'published']: day, tests: total(draft), material: { ...total(material), ...(wait || coverless ? { waits: wait || coverless } : {}) },
       ...(inside(records[0].dir, path.join(dirs[0], social)) ? {} : { record: records[0].dir }), ...(stays.size ? { in_use: Object.fromEntries(stays) } : {}), ...(copies.length ? { cover_copy: copies.map(([to]) => to) } : {}), ...(flags.list ? { files: go.map(x => x.file) } : {}) };
     if (flags.yes) {
@@ -780,9 +788,14 @@ async function cmdCleanup(arg, flags) {
   }
   const levels = path.resolve(SCRIPTS, '../../edit-short-video/scripts/stream_levels.py');
   if (flags.yes && !arg && fs.existsSync(levels)) for (const d of dirs) { const r = spawnSync('python3', [levels, 'clean', path.join(d, social)], { encoding: 'utf8', cwd: ROOT }); if (r.status !== 0) { failed++; log(`stream_levels.py: ${(r.stderr || '').trim().slice(-200)}`); } }
+  // What was left out is said too: nothing is passed over in silence.
+  if (before.length) rows.push({ state: 'not touched', note: `finished before ${since} (cleanup.since): each one is cleaned by its name`, pieces: before.sort() });
+  if (empty.length) rows.push({ state: 'nothing left', note: 'finished, with nothing to delete', pieces: empty });
+  for (const dir of gone) rows.push({ state: 'not seen', folder: dir, note: 'git lists this worktree and its folder is not there: if it had the record of a piece, it was not read' });
+  if (!arg) for (const [folder, names] of others) if (names.length) rows.push({ state: 'not seen', folder, note: 'not named like a piece: never touched', names: names.sort() });
   console.log(JSON.stringify(rows, null, 2));
   const sum = (state) => rows.filter(r => r.state === state).length;
-  log(`${sum('cleaned') ? `cleaned: ${sum('cleaned')}, ${mb(freed)} MB freed` : `to clean: ${sum('to clean')}`} · waiting: ${sum('waiting')} · kept: ${sum('kept')}${before ? ` · finished before ${since}, not touched: ${before}` : ''}${flags.yes ? '' : ' · nothing was deleted: --yes does it'}`);
+  log(`${sum('cleaned') ? `cleaned: ${sum('cleaned')}, ${mb(freed)} MB freed` : `to clean: ${sum('to clean')}`} · waiting: ${sum('waiting')} · kept: ${sum('kept')}${before.length ? ` · finished before ${since}, not touched: ${before.length}` : ''}${sum('not seen') ? ` · not seen: ${rows.reduce((n, r) => n + (r.state === 'not seen' ? r.names?.length || 1 : 0), 0)}` : ''}${flags.yes ? '' : ' · nothing was deleted: --yes does it'}`);
   if (failed) die(`${failed} files could not be deleted`);
 }
 

@@ -969,7 +969,9 @@ exit 0""")
     def cleanup(self, *args):
         done = self.schedule("cleanup", *args)
         self.assertEqual(done.returncode, 0, done.stderr)
-        return {r["piece"]: r for r in json.loads(done.stdout)}, done.stderr
+        rows = json.loads(done.stdout)
+        self.aside = [r for r in rows if "piece" not in r]  # what it did not look at or did not touch
+        return {r["piece"]: r for r in rows if "piece" in r}, done.stderr
 
     def left(self, folder):
         return {str(f.relative_to(folder)) for f in folder.rglob("*") if not f.is_dir()}
@@ -1008,6 +1010,7 @@ exit 0""")
         self.assertEqual(self.left(other / "social" / folder), text - {"edit/candidates/hit.license.json"})
         self.assertEqual(self.left(scratch), {"cover-instagram.png"})
         self.assertEqual(self.cleanup("--yes")[0], {})
+        self.assertEqual([(r["state"], r["pieces"]) for r in self.aside], [("nothing left", [folder])])
 
     def test_what_is_not_out_everywhere_is_not_cleaned(self):
         waiting = self.finished("2026-01-01-waiting", "instagram", "tiktok")
@@ -1103,6 +1106,33 @@ exit 0""")
         self.assertEqual(self.left(self.root / "media-work/2026-01-05-none"), {"take.mp4"})
         self.assertNotEqual(self.schedule("cleanup", "2026-01-09-missing").returncode, 0)
 
+    def test_what_the_cleanup_does_not_see_is_said(self):
+        today = f"{datetime.now(timezone.utc):%Y-%m-%d}"
+        self.finished("2026-01-01-old", "instagram", since=today)
+        self.committed()
+        for name in ("media-work/2026-01-02-none/take.mp4", "media-work/talk-photos/only.jpg"):
+            (self.root / name).parent.mkdir(parents=True)
+            (self.root / name).write_text(name)
+        other = self.worktree()
+        shutil.rmtree(other)
+        rows, said = self.cleanup("--yes")
+        # Also a folder from before the first day of the cleanup.
+        self.assertEqual({k: r["state"] for k, r in rows.items()}, {"2026-01-02-none": "waiting"})
+        self.assertEqual([(r["state"], r.get("folder"), r.get("pieces") or r.get("names")) for r in self.aside], [
+            ("not touched", None, ["2026-01-01-old"]), ("not seen", str(other), None),
+            ("not seen", str((self.root / "media-work").resolve()), ["talk-photos"])])
+        self.assertIn("not touched: 1 · not seen: 2", said)
+        self.assertTrue((self.root / "media-work/talk-photos/only.jpg").exists())
+
+        # A worktree that is there and cannot be read may have a record that says to keep the piece.
+        other.mkdir()
+        other.chmod(0)
+        self.addCleanup(other.chmod, 0o700)
+        done = self.schedule("cleanup", "2026-01-01-old", "--yes")
+        self.assertIn(f"{other} cannot be read", done.stderr)
+        self.assertNotEqual(done.returncode, 0)
+        self.assertIn("edit/tests/frame.png", self.left(self.root / "social/2026-01-01-old"))
+
     def test_the_hours_count_from_the_hour_of_buffer(self):
         self.buffer.services = (*CHANNELS, "linkedin")
         now = datetime.now(timezone.utc)
@@ -1148,6 +1178,7 @@ exit 0""")
         self.assertEqual(self.left(self.root / "deliveries"), {"crust/sheet.png", "loose.png"})
         self.assertFalse((self.root / "deliveries/bread").exists())
         self.assertEqual(self.left(other / "deliveries"), set())
+        self.assertEqual({r["folder"]: r["names"] for r in self.aside if "names" in r}, {str((self.root / "deliveries").resolve()): ["crust"], str(outside.resolve()): ["bread-old"]})
         self.assertEqual(self.left(outside), {"bread/site.png", "bread/clone/.git/HEAD", "bread/clone/only-here.py", "twice/a.mp4", "bread-old/a.mp4"})
         self.assertEqual(rows[folder]["in_use"], {"site/page.html": 1, f"{outside.resolve() / 'bread/clone'} is a git repository": 2})
         self.assertIn(f"{outside.resolve() / 'twice'} may be of 2026-01-02-twice or 2026-01-03-twice", rows["2026-01-02-twice"]["in_use"])
@@ -1201,6 +1232,7 @@ exit 0""")
         rows, said = self.cleanup("--yes")
         self.assertEqual(rows, {})
         self.assertIn("not touched: 3", said)
+        self.assertEqual(self.aside[0]["pieces"], ["2026-01-01-dropped", "2026-01-02-done", "2026-01-03-old"])
         self.assertIn("edit/tests/frame.png", self.left(old))
         self.assertEqual(self.cleanup("2026-01-03-old")[0]["2026-01-03-old"]["state"], "to clean")
 

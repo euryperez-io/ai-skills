@@ -264,9 +264,14 @@ The deletion is for good, so it stops at any doubt and says why in `note` or
   count; code does, and keeps everything in it.
 - The recordings and the project also wait when one of their files changed in
   those hours, and when no cover is found.
-- A folder of a piece without a `piece.md` in any worktree waits.
+- A folder of a piece without a `piece.md` in any worktree waits. A worktree that
+  cannot be read stops the whole cleanup.
 - A git repository inside the folders of a piece stays, and so does a loose
   folder whose name several pieces share.
+
+The list also names what the cleanup leaves aside: `not touched`, finished before
+`cleanup.since`, and `not seen`, a worktree whose folder is gone or a folder of
+`paths.workMedia` or `cleanup.folders` not named like a piece.
 
 `--list` names every file, and `--in <repository>,…` also looks in another
 clone and its worktrees; those of this one are always looked at. With
