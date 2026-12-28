@@ -26,7 +26,7 @@ Image, on the render:
 - Nothing of another brand: `uv run -q --python 3.11 --with numpy python scripts/check-brand.py social/<piece> [<cover>]` exits with 0. It compares every sound, logo and color of the composition with the ones other brands declare in `"identity"` of their `video-assistant.json`, and fails when one is theirs or can be taken for theirs: a sound with the same notes in another timbre is one. It is replaced, never adjusted until it passes. A piece about another brand names it in `piece.md` (`- Brands:`). Without other brands declared it says so, and the check is by ear and eye.
 - Every figure on screen, read on the frame, matches its claim in the research: number, unit, what it measures and what it is a share of ("Proof" in the plugin's `PROCESS.md`).
 - What depends on measurements (text on one line, distance between text and object, size after scaling) is measured, not estimated by eye.
-- The render is watched in motion at phone size.
+- The render is watched in motion at phone size, by the agent, before the user is told that it is ready: they watch it once and it is not their job to find these failures (`references/hyperframes/review-page.md`).
 
 Audio, measured on the render:
 

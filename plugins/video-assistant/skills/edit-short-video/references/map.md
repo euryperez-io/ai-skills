@@ -55,6 +55,7 @@ The source of truth for the finish and for every number; the other files point t
 | `special-effects.md` | Freeze with depth, closing gesture over the lens, a real object in 3D, letters in a scene, props that follow a face | Build, when the piece uses one |
 | `visuals-before-recording.md` | Building the visuals on a stand-in and the b-roll page | When the visuals go ahead of the recording |
 | `music-bed.md` | Building and placing the music bed, `verify-music-end.py`, the two versions the user chooses the music from | Build and renders, when there is music |
+| `review-page.md` | The page the user watches the review render on: building, serving and checking it, its levels and when they are deleted | Review render and final render |
 | `speed-and-encode.md` | `final-encode.sh`, b-roll at the inverse of the speed, sections at different speeds | Build, review render and final render |
 | `design-variants.md` | Showing two or three real variants of a detail | When a detail has to be decided |
 | `render.md` | `check`, `snapshot`, render and review commands, render problems, known `check` warnings | Build, review render and final render |

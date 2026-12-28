@@ -8,12 +8,14 @@ The whole composition is built at normal speed (the timings of `cut.json`, subti
 <skill-dir>/scripts/check-render.sh ../../export/<slug>-<channel>.mp4 ../layouts.json ../tests/layouts --cut cut.json --speed 1.1 --references ../tests/layouts/approved
 ```
 
-The review render of step 6 goes through the same script, so the user watches the final speed and level, into the piece's tests and never into `export/`, which only the final render writes after the user's yes:
+The review render of step 6 goes through the same script, so the user watches the final speed and level, into the piece's tests and never into `export/`, which only the final render writes after the user's go on the review:
 
 ```bash
 <skill-dir>/scripts/final-encode.sh renders/review.mp4 ../tests/review/<slug>-review.mp4 [--speed 1.1]
 <skill-dir>/scripts/check-render.sh ../tests/review/<slug>-review.mp4 ../layouts.json ../tests/layouts --cut cut.json [--speed 1.1] --references ../tests/layouts/approved
 ```
+
+The user watches that file on the review page, which streams it in levels made by a second encode (`references/hyperframes/review-page.md`). Those levels are only for watching: `compare-renders.py` and every measurement use the file, and nothing is published from them.
 
 `check-render.sh` takes the layout gate's options as "The run" of `references/quality-control.md` gives them (`--speed` only when the piece is sped up, `--bg` with a dark brand background).
 
@@ -26,6 +28,7 @@ When sections go at different speeds (the hook faster than the body, or the body
 ## See also
 
 - `references/hyperframes/render.md`: the render commands
+- `references/hyperframes/review-page.md`: the page the review render is watched on
 - `references/hyperframes/preparing-clips.md`: preparing b-roll
 - `references/hyperframes/cut-master.md`: the master and `cut.json`
 - `references/quality-control.md`: the export preset

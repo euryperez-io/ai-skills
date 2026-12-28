@@ -84,7 +84,7 @@ The same scripts run on macOS and Linux. Everything runs on one computer. Transc
 | `whisper.py` | The transcription backend the other scripts import; `python3 scripts/whisper.py --uv-args` prints the `uv run` dependencies it needs on this machine |
 | `takes.sh`, `vad.py`, `voice-bank.py`, `choose-takes.py`, `score-takes.py`, `cuts.py`, `gaze.py`, `audit-cuts.py`, `check-cuts.py` | Recording by sentences (see `references/sentence-recording/`) |
 | `uv run -q --python 3.11 --with numpy python check-names.py <audio> <words.json\|cut.json> [--names "A, B"]` | Pauses inside the name of a company or a product, which a synthetic or cloned voice makes; without `--names`, the ones of `transcription.vocabulary` |
-| `serve-choice-page.py <dir> [port] [state.json\|-] [page]` | Serves the editing pages and saves each choice in their JSON: takes (`sentences.json`), the sounds of `find-video-audio` (`sounds.json`), the b-roll of `edit-short-video` (`-`, read only) and the script pages of `write-short-video-script` (`script-state.json`); usage in its docstring |
+| `serve-choice-page.py <dir> [port] [state.json\|-] [page]` | Serves the editing pages and saves each choice in their JSON: takes (`sentences.json`), the sounds of `find-video-audio` (`sounds.json`), the b-roll and the review render of `edit-short-video` (`-`, no choice is saved) and the script pages of `write-short-video-script` (`script-state.json`); usage in its docstring |
 
 ## Deliver
 

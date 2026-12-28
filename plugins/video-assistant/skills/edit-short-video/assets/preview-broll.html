@@ -5,9 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>{{L.heading}} · {{TITLE}}</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='{{ICON_BG}}'/%3E%3Cpolygon points='12,9 24,16 12,23' fill='{{ICON_ACCENT}}'/%3E%3C/svg%3E">
+{{PLAYER}}
 <link rel="stylesheet" href="/_brand/fonts/fonts.css">
 <style>
 {{BASE_STYLES}}
+
+[hidden] { display: none !important; }
 
 /* B-roll preview */
 .broll-pieces {
@@ -310,6 +313,9 @@ body.mode-compare .broll-grid { grid-template-columns: 1fr; }
   align-items: center;
 }
 
+.broll-now { min-height: 2.8em; font-size: 12px; line-height: 1.4; color: var(--ds-text-muted); }
+.broll-now:empty { display: none; }
+
 .broll-controls {
   display: flex;
   flex-wrap: wrap;
@@ -371,6 +377,10 @@ body.mode-compare .broll-grid { grid-template-columns: 1fr; }
         <button type="button" class="pv-seg__btn" data-speed="0.5" aria-pressed="false">0.5×</button>
         <button type="button" class="pv-seg__btn is-active" data-speed="1" aria-pressed="true">1×</button>
       </div>
+      <div class="pv-seg" id="global-quality" role="group" aria-label="{{L.quality}}">
+        <button type="button" class="pv-seg__btn" data-max="false">{{L.automatic}}</button>
+        <button type="button" class="pv-seg__btn" data-max="true">{{L.maximum}}</button>
+      </div>
     </div>
   </div>
 </header>
@@ -395,6 +405,7 @@ body.mode-compare .broll-grid { grid-template-columns: 1fr; }
       <button type="button" class="pv-btn pv-btn--sm" id="modal-close">{{L.close}}</button>
     </div>
     <video id="modal-video" class="pv-modal__video" controls playsinline loop></video>
+    <div class="broll-now" id="modal-now" role="status"></div>
     <div class="broll-modal-bar">
       <div class="pv-seg" id="modal-variants" role="group" aria-label="{{L.change_version}}"></div>
       <a class="pv-btn pv-btn--sm" id="modal-open" href="#" target="_blank" rel="noopener">{{L.open_mp4}}</a>
@@ -405,7 +416,7 @@ body.mode-compare .broll-grid { grid-template-columns: 1fr; }
 <script>
 const BROLL_DATA = {{DATA_JSON}};
 
-(() => {
+addEventListener("DOMContentLoaded", () => {
   // Interface texts come from the LABELS block of scripts/preview-broll.py (or the folder's labels.json)
   const L = {{LABELS_JSON}};
   const fill = (text, values) => text.replace(/\{(\w+)\}/g, (m, k) => (k in values ? values[k] : m));
@@ -424,6 +435,7 @@ const BROLL_DATA = {{DATA_JSON}};
   const jumpStrip = document.getElementById("jump-strip");
   const globalModeEl = document.getElementById("global-mode");
   const globalSpeedEl = document.getElementById("global-speed");
+  const globalQualityEl = document.getElementById("global-quality");
 
   let activePieceId = pieces[0] ? pieces[0].id : null;
   let globalMode = "clean";
@@ -475,18 +487,31 @@ const BROLL_DATA = {{DATA_JSON}};
 
   // A video loads only when played and is unloaded when another one plays: the browser keeps six connections per
   // server, and a page full of loading videos makes the one tapped wait for the others
+  const players = new Map();
+
+  function load(v, source, nowEl, at = 0) {
+    unload(v);
+    v.dataset.loaded = "";
+    players.set(v, StreamPlayer.attach(v, source, { at, onState: state => { nowEl.textContent = StreamPlayer.describe(state, L); } }));
+  }
+
+  function unload(v) {
+    if (!players.has(v)) return;
+    players.get(v).close();
+    players.delete(v);
+    v.removeAttribute("data-loaded");
+  }
+
   function unloadVideo(v) {
-    if (!v || v.id === "modal-video") return;
-    v.pause();
-    v.removeAttribute("src");
-    v.load();
+    unload(v);
     v.controls = false;
+    v.closest(".broll-slot").querySelector(".broll-now").textContent = "";
     const frame = v.closest(".broll-frame");
     if (frame) frame.classList.remove("is-loaded");
   }
 
   function unloadAllExcept(keep) {
-    document.querySelectorAll(".broll-frame video[src]").forEach(v => {
+    document.querySelectorAll(".broll-frame video[data-loaded]").forEach(v => {
       if (!keep.has(v)) unloadVideo(v);
     });
   }
@@ -495,8 +520,8 @@ const BROLL_DATA = {{DATA_JSON}};
 
   function playSlotVideo(v, seekTime = null, keep = null) {
     unloadAllExcept(keep || new Set([v]));
-    if (!v.getAttribute("src")) {
-      v.src = v.dataset.src;
+    if (!players.has(v)) {
+      load(v, { levels: v.dataset.levels, file: v.dataset.src }, v.closest(".broll-slot").querySelector(".broll-now"), seekTime || 0);
       v.controls = true;
       const frame = v.closest(".broll-frame");
       if (frame) frame.classList.add("is-loaded");
@@ -519,13 +544,14 @@ const BROLL_DATA = {{DATA_JSON}};
       `<div class="broll-slot" data-type="${esc(r.type)}">` +
       `<div class="broll-slot__label"><span>${esc(r.label)}</span><span>${esc(r.duration_txt || "")}</span></div>` +
       `<div class="broll-frame">` +
-      `<video data-src="${esc(r.file)}"${r.poster ? ` data-poster="${esc(r.poster)}"` : ""} ` +
+      `<video data-src="${esc(r.file)}" data-levels="${esc(r.levels)}"${r.poster ? ` data-poster="${esc(r.poster)}"` : ""} ` +
       `style="aspect-ratio:${ratio}" preload="none" playsinline loop></video>` +
       `<button type="button" class="broll-play" aria-label="${esc(fill(L.play, { label: r.label }))}">${PLAY_SVG}</button>` +
       `<span class="${tagCls}">${esc(r.label)}</span>` +
       (r.duration_txt ? `<span class="broll-dur-overlay">${esc(r.duration_txt)}</span>` : "") +
       `</div>` +
       `<div class="broll-specs">${esc(formatSpecs(r))}</div>` +
+      `<div class="broll-now" role="status"></div>` +
       `</div>`
     );
   }
@@ -547,10 +573,10 @@ const BROLL_DATA = {{DATA_JSON}};
 
   function renderStage(card, beat, mode) {
     const stage = card.querySelector(".broll-stage");
-    const prev = stage.querySelector("video[src]");
+    const prev = stage.querySelector("video[data-loaded]");
     const prevTime = prev ? prev.currentTime : null;
     const wasPlaying = prev ? !prev.paused : false;
-    stage.querySelectorAll("video[src]").forEach(unloadVideo);
+    stage.querySelectorAll("video[data-loaded]").forEach(unloadVideo);
 
     const clean = beat.renders.find(r => r.type === "clean");
     const guide = beat.renders.find(r => r.type === "guide");
@@ -685,7 +711,7 @@ const BROLL_DATA = {{DATA_JSON}};
         syncBtn.addEventListener("click", () => {
           const vids = [...card.querySelectorAll("video")];
           if (!vids.length) return;
-          if (vids.some(v => !v.paused && v.getAttribute("src"))) {
+          if (vids.some(v => !v.paused && players.has(v))) {
             vids.forEach(v => v.pause());
             syncBtn.textContent = L.play_both;
           } else {
@@ -764,6 +790,16 @@ const BROLL_DATA = {{DATA_JSON}};
     document.querySelectorAll("video").forEach(v => { v.playbackRate = globalSpeed; });
   });
 
+  const pressQuality = () => globalQualityEl.querySelectorAll("[data-max]").forEach(b => {
+    b.setAttribute("aria-pressed", String((b.dataset.max === "true") === StreamPlayer.pinned));
+  });
+  globalQualityEl.addEventListener("click", e => {
+    const btn = e.target.closest("[data-max]");
+    if (btn) { StreamPlayer.pin(btn.dataset.max === "true"); pressQuality(); }
+  });
+  globalQualityEl.hidden = !allBeats.some(b => b.renders.some(r => r.levels));
+  pressQuality();
+
   // Enlarged view, switching versions at the same instant
   const modal = document.getElementById("modal");
   const modalTitle = document.getElementById("modal-title");
@@ -776,15 +812,10 @@ const BROLL_DATA = {{DATA_JSON}};
     const r = pickRender(beat, type);
     const t = keepTime ? modalVideo.currentTime : 0;
     modalTitle.textContent = `${beat.part || beat.id} · ${beat.title} (${r.label})`;
-    modalVideo.src = r.file;
     modalVideo.poster = r.poster || "";
+    load(modalVideo, r, document.getElementById("modal-now"), t);
     modalVideo.playbackRate = globalSpeed;
     modalOpen.href = r.file;
-    if (keepTime && t > 0) {
-      modalVideo.addEventListener("loadedmetadata", () => {
-        try { modalVideo.currentTime = Math.min(t, Math.max(0, (modalVideo.duration || t) - 0.05)); } catch (_) {}
-      }, { once: true });
-    }
     modalVideo.play().catch(() => {});
     modalVariants.querySelectorAll("[data-mvar]").forEach(b => {
       const on = b.dataset.mvar === r.type;
@@ -810,9 +841,7 @@ const BROLL_DATA = {{DATA_JSON}};
 
   function closeModal() {
     modal.classList.remove("is-open");
-    modalVideo.pause();
-    modalVideo.removeAttribute("src");
-    modalVideo.load();
+    unload(modalVideo);
   }
 
   modalClose.addEventListener("click", closeModal);
@@ -820,7 +849,7 @@ const BROLL_DATA = {{DATA_JSON}};
   document.addEventListener("keydown", e => { if (e.key === "Escape" && modal.classList.contains("is-open")) closeModal(); });
 
   renderPieces();
-})();
+});
 </script>
 </body>
 </html>

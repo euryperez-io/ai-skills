@@ -5,7 +5,8 @@ Usage: python3 serve-choice-page.py <dir> [port] [file.json|-] [page.html]
    (defaults 8766, sentences.json and choose-takes.html; run in the background)
 - Takes (analyze-video):       serve-choice-page.py <takes_dir> 8766 sentences.json choose-takes.html
 - Sounds (find-video-audio):   serve-choice-page.py <candidates_dir> 8767 sounds.json choose-sounds.html
-- B-roll (edit-short-video):   serve-choice-page.py <broll_dir> 8768 - preview-broll.html   ("-": read only, nothing saved)
+- B-roll (edit-short-video):   serve-choice-page.py <broll_dir> 8768 - preview-broll.html   ("-": no choice is saved)
+- Review (edit-short-video):   serve-choice-page.py <review_dir> 8770 - review.html
 - Script (write-short-video-script): serve-choice-page.py <edit/script> 8769 script-state.json review-script.html
   (the same server shows record-script.html)
 Open http://localhost:<port>/: "/" redirects to the page. It listens on 127.0.0.1; $CHOICE_PAGE_HOST sets another
@@ -23,11 +24,17 @@ Protocol of the choice pages:
 So the agent reads the choice without the user copying or pasting anything. Opened as a file (file://) the pages still
 work with their "Copy choice" button.
 
+- POST /times   adds what a visit took to load (how long until it played, stops, jumps, levels) as a line of
+  <dir>/viewing-times.jsonl, with its time and its browser, only when that file is there: the review page makes it.
+
 Files are served with byte ranges (206 Partial Content): Safari asks for video in ranges to play and seek it, and
-without them every request downloads the whole file. /_brand/fonts/ serves the workspace's brand fonts: the
+without them every request downloads the whole file. The browser keeps for a day what has its content in its address (the
+levels of a video in .levels/, and a file asked for with ?v=), asks again for the pages every time, and gets texts
+compressed. /_brand/fonts/ serves the workspace's brand fonts: the
 assets/fonts/ folder of $BRAND_DIR when it is set, otherwise of the first brand-guide/ found in the current folder or
 from <dir> upwards. Without it, /_brand/fonts/fonts.css is empty and the pages use the system fonts.
 """
+import gzip
 import json
 import mimetypes
 import os
@@ -36,7 +43,8 @@ import stat
 import sys
 import tempfile
 import threading
-from functools import partial
+import time
+from functools import lru_cache, partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import unquote, urlsplit
 from pathlib import Path
@@ -94,7 +102,18 @@ def write_json_atomic(path, data):
         os.close(dfd)
 
 
+@lru_cache(maxsize=8)
+def compressed(path, changed):
+    with open(path, "rb") as fh:
+        return gzip.compress(fh.read(), 9)
+
+
 class Handler(SimpleHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"                 # one connection for all the pieces of a video, not one for each
+    timeout = 60                                  # seconds an idle connection is kept
+    extensions_map = {**SimpleHTTPRequestHandler.extensions_map, ".m4s": "video/iso.segment",
+                      ".m3u8": "application/vnd.apple.mpegurl"}
+
     def __init__(self, *args, state_file=None, default_page="choose-takes.html", fonts_dir=None, lock=None, **kwargs):
         self._state_file = state_file
         self._default_page = default_page
@@ -105,10 +124,44 @@ class Handler(SimpleHTTPRequestHandler):
     def log_message(self, *a):
         pass
 
+    def send_response(self, code, message=None):
+        self._code = code
+        super().send_response(code, message)
+
     def end_headers(self):
         if not self._has_header("Accept-Ranges"):
             self.send_header("Accept-Ranges", "bytes")
+        if self._code in (200, 206, 304) and not self._has_header("Cache-Control"):
+            url = urlsplit(self.path)
+            if "/.levels/" in url.path or re.search(r"(^|&)v=", url.query):
+                self.send_header("Cache-Control", "private, max-age=86400, immutable")
+            elif url.path.endswith(".html"):
+                self.send_header("Cache-Control", "no-cache")
+        if self.close_connection and not self._has_header("Connection"):
+            self.send_header("Connection", "close")              # or the browser sends its next request to nobody
         super().end_headers()
+
+    def copyfile(self, source, outputfile):
+        try:
+            super().copyfile(source, outputfile)
+        except (BrokenPipeError, ConnectionResetError):          # the browser drops a file it no longer needs
+            self.close_connection = True
+
+    def _compressed(self):
+        """A page or a script, compressed when the browser takes it; False falls back to the file as it is."""
+        path = self.translate_path(self.path)
+        if not path.endswith((".html", ".js", ".css")) or not os.path.isfile(path) \
+                or "gzip" not in self.headers.get("Accept-Encoding", ""):
+            return False
+        body = compressed(path, os.stat(path).st_mtime_ns)
+        self.send_response(200)
+        self.send_header("Content-Type", self.guess_type(path) + "; charset=utf-8")
+        self.send_header("Content-Encoding", "gzip")
+        self.send_header("Vary", "Accept-Encoding")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+        return True
 
     def _has_header(self, name):
         low = name.lower().encode("latin-1")
@@ -195,7 +248,10 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_header("Content-Length", "0")
             self.end_headers()
             return
-        if self.headers.get("Range") and self._range(self.headers["Range"]):
+        if self.headers.get("Range"):
+            if self._range(self.headers["Range"]):
+                return
+        elif self._compressed():
             return
         return super().do_GET()
 
@@ -234,10 +290,29 @@ class Handler(SimpleHTTPRequestHandler):
                     self.wfile.write(block)
                     left -= len(block)
             except (BrokenPipeError, ConnectionResetError):       # the browser drops a range it no longer needs
-                pass
+                self.close_connection = True
         return True
 
+    def _times(self):
+        path = os.path.join(self.directory, "viewing-times.jsonl")
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            data = json.loads(self.rfile.read(length)) if 0 < length <= 4096 else None
+        except ValueError:
+            data = None
+        if not isinstance(data, dict):
+            return self._json({"ok": False, "error": "the request is not valid JSON"}, 400)
+        if not os.path.isfile(path):
+            return self._json({"ok": False, "error": "this page notes no times"}, 404)
+        row = {"at": time.strftime("%Y-%m-%d %H:%M:%S %z"), "browser": self.headers.get("User-Agent", "")[:300], **data}
+        with self._lock, open(path, "a", encoding="utf-8") as fh:
+            fh.write(json.dumps(row, ensure_ascii=False) + "\n")
+        return self._json({"ok": True})
+
     def do_POST(self):
+        self.close_connection = True                       # a refused request may leave its body unread
+        if urlsplit(self.path).path == "/times":
+            return self._times()
         if urlsplit(self.path).path != "/choose":
             return self._json({"ok": False, "error": "unknown path"}, 404)
         if not self._state_file or not os.path.isfile(self._state_file):
