@@ -10,6 +10,9 @@
 {{BASE_STYLES}}
 
 /* Styles of this page: the script and its hook */
+/* A jump leaves its target below the top bar, whose height depends on the title (--topbar, set by the script) */
+.rev-hero, .beat-item, .pv-section { scroll-margin-top: calc(var(--topbar, 72px) + 16px); }
+
 .rev-hero {
   position: relative;
   margin: 0 0 24px;
@@ -18,7 +21,6 @@
   background: var(--ds-card-bg);
   border: 1px solid var(--ds-accent-border);
   box-shadow: inset 3px 0 0 var(--ds-accent), var(--ds-rim);
-  scroll-margin-top: 88px;
 }
 
 @media (min-width: 768px) {
@@ -157,6 +159,9 @@
   .hook-row__asks { display: block; }
 }
 
+/* With the publication and the changes, the links no longer fit in one row of a phone */
+.pv-jump-strip.is-long { flex-wrap: wrap; overflow: visible; }
+
 /* Script reader tabs & beats */
 .script-tabs {
   display: flex;
@@ -165,6 +170,11 @@
   justify-content: space-between;
   gap: 10px;
   margin-bottom: 16px;
+}
+
+/* Phone: the views share the width in two columns, so none is cut */
+@media (max-width: 639px) {
+  #script-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
 }
 
 .script-pane { display: none; }
@@ -182,7 +192,6 @@
   background: var(--ds-card-bg);
   border: 1px solid var(--ds-border);
   box-shadow: var(--ds-rim);
-  scroll-margin-top: 88px;
 }
 
 .beat-item--hook {
@@ -306,6 +315,45 @@
   color: var(--ds-text);
 }
 
+/* Lines kept as they are written: a prompt inside a beat, a caption */
+.text-block {
+  margin: 12px 0 0;
+  padding: 12px 14px;
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-sunken);
+  border: 1px solid var(--ds-border-subtle);
+  font-family: var(--ds-font-mono);
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--ds-text-strong);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.pub-item + .pub-item { margin-top: 20px; }
+.pub-item .text-block { font-family: inherit; font-size: 16px; }
+.pub-item p { margin: 8px 0 0; line-height: 1.5; color: var(--ds-text); white-space: pre-line; overflow-wrap: anywhere; }
+.pub-item p:first-of-type { font-size: 16px; color: var(--ds-text-strong); }
+
+.changes-note { margin: 0 0 14px; line-height: 1.5; color: var(--ds-text-muted); }
+.changes-table { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 1.45; }
+.changes-table th, .changes-table td { padding: 10px 12px; text-align: left; vertical-align: top; overflow-wrap: anywhere; border-bottom: 1px solid var(--ds-border-subtle); }
+.changes-table th { font-family: var(--ds-font-mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--ds-text-muted); }
+.changes-table td:first-child { font-weight: 600; color: var(--ds-accent); }
+
+/* Phone: each change as a stacked row, with the name of its column over each text */
+@media (max-width: 819px) {
+  .changes-table thead { display: none; }
+  .changes-table, .changes-table tbody, .changes-table tr, .changes-table td { display: block; }
+  .changes-table tr { padding: 14px 0; border-bottom: 1px solid var(--ds-border); }
+  .changes-table tr:last-child { border-bottom: 0; }
+  .changes-table td { padding: 0; border-bottom: 0; font-size: 15px; }
+  .changes-table td + td { margin-top: 8px; }
+  .changes-table td + td::before { content: attr(data-label); display: block; font-family: var(--ds-font-mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--ds-text-muted); }
+}
+
+[hidden] { display: none !important; }
+
 .pv-rail__sep {
   height: 1px;
   background: var(--ds-border-subtle);
@@ -346,7 +394,7 @@
     <div class="pv-rail__head">{{L.review}}</div>
     <a class="pv-jump__item is-active" href="#chosen-hook" data-jump="chosen-hook">
       <span class="pv-jump__code" id="rail-hook-id">#—</span>
-      <span class="pv-jump__label">{{L.chosen_hook}}</span>
+      <span class="pv-jump__label" id="rail-hook-state">{{L.chosen_hook}}</span>
     </a>
     <a class="pv-jump__item" href="#alternatives" data-jump="alternatives">
       <span class="pv-jump__code" id="rail-alt-count">0</span>
@@ -355,13 +403,17 @@
     <div class="pv-rail__sep"></div>
     <div class="pv-rail__head">{{L.script}}</div>
     <div id="rail-beats"></div>
+    <a class="pv-jump__item" href="#publication" data-needs="publication" hidden><span class="pv-jump__label">{{L.publication}}</span></a>
+    <a class="pv-jump__item" href="#changes" data-needs="changes" hidden><span class="pv-jump__label">{{L.changes}}</span></a>
   </aside>
 
   <main>
     <nav class="pv-jump-strip" aria-label="{{L.jump}}">
-      <a class="pv-jump__item is-active" href="#chosen-hook"><span class="pv-jump__code">{{L.hook}}</span><span>{{L.chosen}}</span></a>
+      <a class="pv-jump__item is-active" href="#chosen-hook"><span class="pv-jump__code">{{L.hook}}</span><span id="strip-hook-state">{{L.chosen}}</span></a>
       <a class="pv-jump__item" href="#alternatives"><span class="pv-jump__code" id="strip-alt-count">0</span><span>{{L.alternatives}}</span></a>
       <a class="pv-jump__item" href="#full-script"><span class="pv-jump__code">{{L.script}}</span><span>{{L.full}}</span></a>
+      <a class="pv-jump__item" href="#publication" data-needs="publication" hidden><span>{{L.publication}}</span></a>
+      <a class="pv-jump__item" href="#changes" data-needs="changes" hidden><span>{{L.changes}}</span></a>
     </nav>
 
     <!-- The hook being looked at -->
@@ -420,6 +472,28 @@
       <div class="script-pane" id="pane-recording"></div>
       <div class="script-pane" id="pane-concept"></div>
     </section>
+
+    <!-- What is published with the video, when the piece already has it -->
+    <section class="pv-section" id="publication" data-needs="publication" hidden>
+      <div class="pv-section__head">
+        <div class="pv-section__title-wrap">
+          <div class="pv-eyebrow">{{L.publication}}</div>
+          <h2 class="pv-section__h2">{{L.publication_title}}</h2>
+        </div>
+      </div>
+      <div id="publication-items"></div>
+    </section>
+
+    <!-- What a new version changes from the approved text -->
+    <section class="pv-section" id="changes" data-needs="changes" hidden>
+      <div class="pv-section__head">
+        <div class="pv-section__title-wrap">
+          <div class="pv-eyebrow">{{L.changes}}</div>
+          <h2 class="pv-section__h2">{{L.changes_title}}</h2>
+        </div>
+      </div>
+      <div id="changes-items"></div>
+    </section>
   </main>
 </div>
 
@@ -448,7 +522,7 @@
 <script>
 const SCRIPT_DATA = {{DATA_JSON}};
 const L = {{LABELS_JSON}};
-const isHook = text => String(text || "").toLowerCase().startsWith({{HOOK_LABEL}}.toLowerCase());
+const isHook = text => String(text || "").replace(/^\s*\d+[.)]\s*/, "").toLowerCase().startsWith({{HOOK_LABEL}}.toLowerCase());
 
 (() => {
   const t = (key, values = {}) => String(L[key] ?? key).replace(/\{(\w+)\}/g, (m, k) => (k in values ? values[k] : m));
@@ -478,7 +552,8 @@ const isHook = text => String(text || "").toLowerCase().startsWith({{HOOK_LABEL}
   const rounds = SCRIPT_DATA.rounds || [];
   const hookById = new Map(hooks.map(h => [String(h.id), h]));
   const originalId = String(SCRIPT_DATA.original_id || (hooks[0] ? hooks[0].id : ""));
-  let selectedId = String(SCRIPT_DATA.chosen_id || originalId);
+  let chosenId = String(SCRIPT_DATA.chosen_id || "");   // empty until someone picks: a recommended hook is not a chosen one
+  let selectedId = chosenId || originalId;
   const roundOf = id => (hookById.get(String(id)) || {}).round_id;
   let activeRound = roundOf(selectedId) || (rounds.length > 0 ? rounds[0].id : "all");
   let sortMode = "order";
@@ -615,13 +690,20 @@ const isHook = text => String(text || "").toLowerCase().startsWith({{HOOK_LABEL}
     const isChanged = originalId && selectedId !== originalId;
     changedBox.classList.toggle("is-visible", !!isChanged);
     if (isChanged) {
-      document.getElementById("hero-changed-msg").textContent = t("preview_with", { id: selectedId, original: originalId });
+      const beats = SCRIPT_DATA.beats || [];
+      const opening = beats[SCRIPT_DATA.hook_beat];
+      document.getElementById("hero-changed-msg").textContent = t("preview_with", { id: selectedId, original: originalId }) +
+        (opening ? " " + t("preview_beat", { beat: opening.name, original: originalId }) : beats.length ? " " + t("preview_no_beat") : "");
     }
 
     document.getElementById("rail-hook-id").textContent = `#${h.id}`;
-    dockHookChip.textContent = t("hook_n", { id: h.id });
-    res.value = t("summary_text", { id: h.id, line: fullHookLine(h) }) +
+    // Until someone picks, the star of the recommended hook, never the look of a choice
+    dockHookChip.textContent = (chosenId || !h.recommended ? "" : "★ ") + t("hook_n", { id: h.id });
+    document.getElementById("rail-hook-state").textContent = t(chosenId ? "chosen_hook" : "none_chosen");
+    document.getElementById("strip-hook-state").textContent = t(chosenId ? "chosen" : "none_chosen");
+    res.value = t(chosenId ? "summary_text" : "summary_none", { id: h.id, line: fullHookLine(h) }) +
       (h.on_screen_text ? ` · ${t("on_screen_text")}: ${h.on_screen_text}` : "");
+    fitSummary();
   }
 
   function renderHooksList() {
@@ -670,11 +752,12 @@ const isHook = text => String(text || "").toLowerCase().startsWith({{HOOK_LABEL}
     // The last column says why the person stays: what they get or, in older files, the question the hook leaves or its lever
     const asks = h => h.gets || h.question || h.lever || "";
     const asksName = t(["gets", "question", "lever"].find(k => list.some(h => h[k])) || "gets");
+    const whys = list.some(h => h.why);
     grid.innerHTML =
       `<table class="hook-table"><thead><tr><th>#</th><th>${esc(t("hook"))}</th><th>${esc(t("template"))}</th>` +
-      `<th class="is-wide">${esc(t("frame0"))}</th><th class="is-wide">${esc(asksName)}</th></tr></thead><tbody>` +
+      `<th class="is-wide">${esc(t("frame0"))}</th><th class="is-wide">${esc(asksName)}</th>${whys ? `<th class="is-wide">${esc(t("why"))}</th>` : ""}</tr></thead><tbody>` +
       list.map(h => {
-        const checked = String(h.id) === selectedId;
+        const checked = String(h.id) === chosenId;
         return (
           `<tr class="hook-row${checked ? " is-selected" : ""}" data-hook-id="${esc(h.id)}">` +
           `<td><label class="pv-radio-label"><input type="radio" name="hook-choice" value="${esc(h.id)}"${checked ? " checked" : ""}>${esc(h.id)}</label>` +
@@ -682,9 +765,10 @@ const isHook = text => String(text || "").toLowerCase().startsWith({{HOOK_LABEL}
           `<td>` + (h.recommended ? `<span class="pv-badge pv-badge--fav">${esc(t("recommended"))}</span>` : "") +
           `<p class="hook-row__line">“${esc(h.line)}”</p>` +
           (h.second ? `<p class="hook-row__sub">${esc(h.second)}</p>` : "") +
-          (asks(h) ? `<p class="hook-row__asks">${esc(asksName)}: ${esc(asks(h))}</p>` : "") + `</td>` +
+          (asks(h) ? `<p class="hook-row__asks">${esc(asksName)}: ${esc(asks(h))}</p>` : "") +
+          (h.why ? `<p class="hook-row__asks">${esc(t("why"))}: ${esc(h.why)}</p>` : "") + `</td>` +
           `<td class="hook-row__type">${esc(h.template)}</td>` +
-          `<td class="is-wide">${esc(h.frame0)}</td><td class="is-wide">${esc(asks(h))}</td></tr>`
+          `<td class="is-wide">${esc(h.frame0)}</td><td class="is-wide">${esc(asks(h))}</td>${whys ? `<td class="is-wide">${esc(h.why)}</td>` : ""}</tr>`
         );
       }).join("") + `</tbody></table>`;
   }
@@ -694,7 +778,9 @@ const isHook = text => String(text || "").toLowerCase().startsWith({{HOOK_LABEL}
     const isChanged = originalId && selectedId !== originalId;
     const hookText = h ? fullHookLine(h) : "";
 
-    document.getElementById("words-chip").textContent = "· " + (SCRIPT_DATA.words || t("clips_count", { count: (SCRIPT_DATA.clips || []).length }));
+    const clipCount = (SCRIPT_DATA.clips || []).length;
+    const length = SCRIPT_DATA.words || (clipCount ? t("clips_count", { count: clipCount }) : "");
+    document.getElementById("words-chip").textContent = length ? `· ${length}` : "";
 
     // Unified
     const beats = SCRIPT_DATA.beats || [];
@@ -707,11 +793,15 @@ const isHook = text => String(text || "").toLowerCase().startsWith({{HOOK_LABEL}
       (SCRIPT_DATA.unified_intro ? `<p class="round-note">${esc(SCRIPT_DATA.unified_intro)}</p>` : "") +
       `<div class="beat-list">` +
       beats.map((b, idx) => {
-        const hookBeat = idx === 0 && isHook(b.name);
-        const say = hookBeat && isChanged && hookText ? hookText : b.say;
+        const hookBeat = idx === SCRIPT_DATA.hook_beat;
+        const swap = hookBeat && isChanged && hookText;
+        // A beat nobody says shows the hook itself, with its second line; a spoken one, the hook's text for the screen
+        const say = swap && (b.say || !b.on_screen_text) ? hookText : b.say;
+        const shown = !swap || !b.on_screen_text ? b.on_screen_text
+          : b.say ? h.on_screen_text || b.on_screen_text : [h.line, h.second].filter(Boolean).join(" / ");
         const seen = hookBeat && isChanged && h && h.frame0 ? h.frame0 : b.on_screen;
         const props = [];
-        if (b.on_screen_text) props.push([t("on_screen_text"), `<span class="pv-prop__mono">${esc(b.on_screen_text)}</span>`]);
+        if (shown) props.push([t("on_screen_text"), `<span class="pv-prop__mono">${esc(shown)}</span>`]);
         if (seen) props.push([t("on_screen"), esc(seen)]);
         if (b.sound) props.push([t("sound"), esc(b.sound)]);
         return (
@@ -722,6 +812,7 @@ const isHook = text => String(text || "").toLowerCase().startsWith({{HOOK_LABEL}
           `</div>` +
           (say ? `<p class="beat-item__say">${esc(say)}</p>` : "") +
           (props.length ? `<dl class="pv-props">${props.map(([k, v]) => prop(k, v)).join("")}</dl>` : "") +
+          (b.blocks || []).map(textBlock).join("") +
           `</article>`
         );
       }).join("") +
@@ -760,9 +851,43 @@ const isHook = text => String(text || "").toLowerCase().startsWith({{HOOK_LABEL}
       : `<p style="color:var(--ds-text-muted)">${esc(t("no_concept"))}</p>`;
   }
 
+  const textBlock = text => `<pre class="text-block">${esc(text)}</pre>`;
+  const renderParts = list => list.map(p => p.block ? textBlock(p.text) : `<p>${esc(p.text)}</p>`).join("");
+
+  // With nobody speaking there is nothing to read aloud or record: the views left empty are not offered
+  function hideEmptyViews() {
+    const { spoken = [], clips = [], concept = [] } = SCRIPT_DATA;
+    if (spoken.length || clips.length) return;
+    const tabs = document.getElementById("script-tabs");
+    tabs.querySelectorAll("[data-pane]").forEach(b => {
+      b.hidden = b.dataset.pane !== "unified" && !(b.dataset.pane === "concept" && concept.length);
+    });
+    tabs.hidden = !concept.length;
+  }
+
+  // The caption, the title, the date and the changes do not depend on the hook; what the piece lacks is not shown
+  function renderPublication() {
+    const item = (name, sub, list) => list && list.length
+      ? `<div class="pub-item"><div class="pv-eyebrow">${esc(name)}${sub ? ` <span class="pv-eyebrow__sub">· ${esc(sub)}</span>` : ""}</div>${renderParts(list)}</div>` : "";
+    const changes = SCRIPT_DATA.changes || {}, headers = changes.headers || [], rows = changes.rows || [];
+    const content = {
+      publication: (SCRIPT_DATA.captions || []).map(c => item(t("caption"), c.channels, c.parts)).join("") +
+        item(t("youtube_title"), "", SCRIPT_DATA.youtube_title) + item(t("date"), "", SCRIPT_DATA.publication_date),
+      changes: (changes.notes || []).map(p => p.block ? textBlock(p.text) : `<p class="changes-note">${esc(p.text)}</p>`).join("") +
+        (rows.length ? `<table class="changes-table"><thead><tr>${headers.map(x => `<th>${esc(x)}</th>`).join("")}</tr></thead><tbody>` +
+          rows.map(r => `<tr>${r.map((c, i) => `<td data-label="${esc(headers[i] || "")}">${esc(c)}</td>`).join("")}</tr>`).join("") +
+          `</tbody></table>` : "")
+    };
+    for (const [id, markup] of Object.entries(content)) {
+      document.getElementById(`${id}-items`).innerHTML = markup;
+      document.querySelectorAll(`[data-needs="${id}"]`).forEach(el => { el.hidden = !markup; });
+      if (markup) document.querySelector(".pv-jump-strip").classList.add("is-long");
+    }
+  }
+
   function selectHook(id, persist = true) {
     hookTouched = true;
-    selectedId = String(id);
+    selectedId = chosenId = String(id);
     renderHero();
     renderHooksList();
     renderScript();
@@ -773,11 +898,11 @@ const isHook = text => String(text || "").toLowerCase().startsWith({{HOOK_LABEL}
     const row = e.target.closest(".hook-row[data-hook-id]");
     if (!row) return;
     const id = row.dataset.hookId;
-    if (id !== selectedId) selectHook(id, true);
+    if (id !== chosenId) selectHook(id, true);
   });
 
   document.getElementById("hooks-grid").addEventListener("change", e => {
-    if (e.target.name === "hook-choice" && e.target.value !== selectedId) selectHook(e.target.value, true);
+    if (e.target.name === "hook-choice" && e.target.value !== chosenId) selectHook(e.target.value, true);
   });
 
   document.getElementById("round-tabs").addEventListener("click", e => {
@@ -821,6 +946,8 @@ const isHook = text => String(text || "").toLowerCase().startsWith({{HOOK_LABEL}
   renderHero();
   renderHooksList();
   renderScript();
+  hideEmptyViews();
+  renderPublication();
 
   function restoreHook() {
     restoreFailed = false;
@@ -829,14 +956,14 @@ const isHook = text => String(text || "").toLowerCase().startsWith({{HOOK_LABEL}
       .then(state => {
         if (hookTouched) return;
         if (state && state.hook && hookById.has(String(state.hook))) {
-          selectedId = String(state.hook);
+          selectedId = chosenId = String(state.hook);
           activeRound = roundOf(selectedId) || activeRound;
           renderHero();
           renderHooksList();
           renderScript();
           setStatus("saved", t("saved_hook", { id: selectedId }), t("saved_short", { id: selectedId }));
         } else {
-          setStatus("idle", t("autosave_ready"), "");
+          setStatus("idle", `${t("none_chosen")} · ${t("autosave_ready")}`, "");
         }
       })
       .catch(() => {
@@ -869,10 +996,23 @@ const isHook = text => String(text || "").toLowerCase().startsWith({{HOOK_LABEL}
     }
   });
 
+  // The whole summary is in view, however many lines it takes
+  function fitSummary() {
+    res.style.height = "";
+    if (res.scrollHeight > res.clientHeight) res.style.height = `${res.scrollHeight + res.offsetHeight - res.clientHeight}px`;
+  }
+
+  const topbar = document.querySelector(".pv-topbar");
+  new ResizeObserver(() => {
+    document.documentElement.style.setProperty("--topbar", `${topbar.offsetHeight}px`);
+    fitSummary();
+  }).observe(topbar);
+
   dockToggle.addEventListener("click", () => {
     const open = dock.classList.toggle("is-expanded");
     dockToggle.setAttribute("aria-expanded", String(open));
     dockToggle.textContent = open ? t("hide") : t("summary");
+    fitSummary();
   });
 })();
 </script>

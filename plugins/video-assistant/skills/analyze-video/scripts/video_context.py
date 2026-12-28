@@ -10,8 +10,10 @@ import json
 import os
 import re
 import shlex
-from pathlib import Path
+import subprocess
 import sys
+import tempfile
+from pathlib import Path
 
 def _find(start):
     for folder in (start, *start.parents):
@@ -162,6 +164,22 @@ def command(key):
         return value
     args[0] = str(ROOT / args[0])
     return args[0] if key == "chrome" else shlex.join(args)
+
+
+def ask_reader(prompt):
+    """The answer of commands.localReader, a small model that reads the prompt on stdin and prints its answer, run in an
+    empty folder so it sees nothing of the piece. None when no command is set."""
+    cmd = os.getenv("LOCAL_READER") or command("localReader")
+    if not cmd:
+        return None
+    with tempfile.TemporaryDirectory() as folder:
+        try:
+            run = subprocess.run(shlex.split(cmd), input=prompt, text=True, capture_output=True, cwd=folder, timeout=300)
+        except (OSError, subprocess.TimeoutExpired) as e:
+            raise RuntimeError(f"commands.localReader did not answer: {e}")
+    if run.returncode or not run.stdout.strip():
+        raise RuntimeError(f"commands.localReader failed ({run.returncode}): {run.stderr.strip()[-400:] or 'no answer'}")
+    return run.stdout
 
 
 def matte_args(video, masks):

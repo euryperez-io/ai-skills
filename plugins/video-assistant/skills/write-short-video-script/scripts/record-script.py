@@ -9,10 +9,10 @@ end_gesture). Writes <output_dir>/record-script.html (by default <piece_dir>/edi
 edit/takes/sentences.json), which inlines analyze-video's assets/preview-base.css (the analyze-video skill must be
 installed next to this one).
 
-Each screen shows the clip's sentence, its intonation (open or closes, from "How to say it"), how to say it and the
-next sentence. It moves with the buttons, a swipe, the arrows, space or a presentation clicker (PageDown, PageUp),
-marks the clips already recorded (G) in that browser, and has the list (L), the text size (A-, A+), a mirror (M), the
-notes (N) and full screen (F). It keeps the screen on only over HTTPS or on localhost. Served from the same folder as
+Each screen shows the clip's sentence, whether it is open (it continues in the next one), how to say it and the next
+sentence. When review-script.html is in the output folder, a link in the top bar goes back to it. It moves with the
+buttons, a swipe, the arrows, space or a presentation clicker (PageDown, PageUp), marks the clips already recorded (G) in
+that browser, and has the list (L), the text size (A-, A+), a mirror (M), the notes (N) and full screen (F). It keeps the screen on only over HTTPS or on localhost. Served from the same folder as
 review-script.html, it reads script-state.json and shows the hook chosen in the review while script.md does not have it
 yet. Serve it with the review page (see review-script.py) or read only:
   python3 <skills>/analyze-video/scripts/serve-choice-page.py <output_dir> 8770 - record-script.html
@@ -77,9 +77,12 @@ def main():
     labels = load_labels(out_dir)
 
     title, notes, clips = from_script(script_path) if script_path else from_sentences(source, labels)
+    review = workspace.name("review-script.html")
+    link = (f'<a class="pv-btn pv-btn--sm" href="{html.escape(review)}">{html.escape(labels["read_script"])}</a>'
+            if os.path.isfile(os.path.join(out_dir, review)) else "")
     slug = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-") or "script"
     render_page("record-script.html",
-                {"TITLE": html.escape(title), "TOTAL_CLIPS": str(len(clips)).zfill(2),
+                {"TITLE": html.escape(title), "TOTAL_CLIPS": str(len(clips)).zfill(2), "REVIEW_LINK": link,
                  "DATA_JSON": script_json({"title": title, "slug": slug, "notes": notes, "clips": clips})},
                 labels, os.path.join(out_dir, workspace.name("record-script.html")))
 

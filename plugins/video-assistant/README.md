@@ -157,6 +157,7 @@ Paths start at the workspace root unless noted. Explicit files override folder d
 | `reports` | `reports/`, created when it is missing: research that belongs to no piece |
 | `icons`, `textures` | Under `brand` at `assets/icons/`, `assets/textures/` |
 | `bufferRegistry` | `.buffer-state/media.json` (keep out of Git) |
+| `scriptLabels` | Unset: the script's review and recording pages are in English. A JSON file with their texts in your language, for every piece |
 | `integration`, `workMedia` | Unset. Optional tool guide, and scratch directory with one folder per piece, which `schedule cleanup` empties when the piece is finished. |
 
 ### names and fields
@@ -170,8 +171,8 @@ Both default to the key itself. Use exact English keys.
 |---|---|
 | Piece | Status, Date, Time zone, Schedule, File, Cover, Caption, Slides, Title, Privacy, Category, Buffer, Link, AI, Source, Brands, Metrics, Decision |
 | States | approved, scheduled, published, error in Buffer, yes, none |
-| Script | Agreed plan, Concept, Hook, Spoken script, For recording, Unified script, Presenter, Speaker, Who, Say, Voice-over, Voice over, On screen, Sound, Words, Total words |
-| Hooks and cues | Template, Type, Hook type, Spoken line, Line, Second line, Second sentence, First frame, Frame 0, On-screen text, On screen text, Delivery, Why this one, Why not, Stops the scroll, Points, What they get, The question it leaves, Score, Chosen hook, Round, chosen, open, none |
+| Script | Agreed plan, Concept, Offer, List, Hook, Effectiveness review, New reader, CTA, Spoken script, For recording, Unified script, Proposed caption, YouTube title, Publication date, Changes, Presenter, Speaker, Who, Say, Voice-over, Voice over, On screen, Sound, Words, Total words |
+| Hooks and cues | Template, Type, Hook type, Spoken line, Line, Second line, Second sentence, First frame, Frame 0, On-screen text, On screen text, Delivery, Why, Why this one, Why not, Stops the scroll, Points, What they get, The question it leaves, Score, Chosen hook, Round, chosen, open, closes, closed, none |
 
 ### tokens, commands and fillerPhrases
 
@@ -184,6 +185,7 @@ Both default to the key itself. Use exact English keys.
 | `transcribe` | Local Whisper | Use `{audio}`, `{language}`, `{prompt}`. Print Whisper JSON with word timings. |
 | `chrome` | Detect Chrome or Chromium | One executable path, without flags or embedded quotes. |
 | `hyperframes` | Verified HyperFrames version via npx | CLI prefix including any fixed arguments. |
+| `localReader` | None: a separate conversation on a small model | A small model on your machine that reads the prompt on stdin and prints the answer (`LOCAL_READER`). It plays the people who read the hooks, three short calls each time, and the new reader of a script ([Blind readings](PROCESS.md#blind-readings)). |
 | `sources` | None: the hook references are read with git from the default branch on the remote | Use `{piece}`, the folder of the piece. Print the rules it is written with, as they are now, and their version. |
 | `matte` | Fast on macOS, portrait elsewhere | Use both `{video}` and `{masks}` or receive them as trailing arguments. Write numbered masks. |
 
