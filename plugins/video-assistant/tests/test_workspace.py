@@ -1076,6 +1076,18 @@ print([(h["id"], h["recommended"], h["score"], h["line"], h["template"]) for h i
         page = (self.root / "edit/script/review-script.html").read_text()
         for text in ("Robin", "Stop kneading.", "One bowl"):
             self.assertIn(text, page)
+        # The table of recommend-video-hook, with its columns in any order and in the user's language.
+        self.config(fields={"Type": "Tipo", "First frame": "Primer frame", "The question it leaves": "La pregunta que deja", "Score": "Puntos"})
+        (self.root / "hooks.md").write_text("- Status: chosen 2\n\n## Alternatives\n\n| # | Hook | Tipo | Primer frame | La pregunta que deja | Puntos |\n|---|---|---|---|---|---|\n"
+            "| 1 ★ | **\"Bread in one bowl.\"** / Ready in 1/2 hour | B2 Direct promise | the bowl | How? | 14/16 |\n"
+            "| 2 | **\"Stop kneading.\"** | C2 Common mistake | hands | What then? | 13/16 |\n\n## 1. Bread in one bowl.\n\n- Why this one: two readers put it first\n")
+        self.assertEqual(self.command(sys.executable, "-c", """
+import sys; sys.path.insert(0, sys.argv[1])
+from script_pages import LABELS, parse_hooks
+chosen, rounds, hooks = parse_hooks("hooks.md", LABELS)
+print(chosen, rounds[0]["count"], [[h[k] for k in ("id", "recommended", "line", "second", "template", "frame0", "question", "score", "why")] for h in hooks])""", pages).strip(),
+            "2 2 [['1', True, 'Bread in one bowl.', 'Ready in 1/2 hour', 'B2 Direct promise', 'the bowl', 'How?', '14', 'two readers put it first'], "
+            "['2', False, 'Stop kneading.', '', 'C2 Common mistake', 'hands', 'What then?', '13', '']]")
 
     def test_process_pages(self):
         # The steps that open a web page are the ones whose skill has it, and the choice is on the page when it saves it.

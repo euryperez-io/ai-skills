@@ -38,9 +38,20 @@ Decide the frame and the text before the spoken line: they are read and seen fas
 
 When the video is edited with the `edit-short-video` skill (if it is installed), its editing system makes the opening a spectacular hook: no subtitles and no music, animated typography synced with the voice, animations and effect transitions with impactful sounds on the camera shots and the b-roll, and the piece's visual world (or darkened b-roll) moving from frame 0 (`edit-short-video/references/visual-system/opening-and-closing.md`). The devices in this table combine with that rule, they do not replace it.
 
+## Gates
+
+Four questions with a yes or a no, before any score. Write the answer in the words of the piece: an answer that takes a paragraph, or that would fit any piece on the topic, is a no. When nothing passes, look for another angle rather than lowering the gate.
+
+| Gate | What to write | It passes when | It fails when |
+|---|---|---|---|
+| Stake | What the person loses, gains, gets wrong or sees happen | It is one concrete thing, and it is in the line or in its second line: "you throw away half the dough" | The line describes or announces the topic ("Your bread is dense for two reasons", "The key to a good crust"), or what is at stake is general ("you waste time") |
+| Question | What they want to know next, in their words | Its answer is in the piece and they cannot give it themselves | The line already answers it ("Cold dough tears. Warm dough does not."), anyone knows the answer, or they think "so what?" |
+| Two seconds | What someone new to the topic says the piece is about, after one reading | They say it right | It takes a second reading, the second line or a term they do not know |
+| Promise | The beat that keeps it, and its source | The beat gives what the line announces, all of it | The line is bigger than the beat, or true only with a nuance it leaves out |
+
 ## Rubric
 
-Each candidate is scored from 0 to 2 on each criterion (maximum 16). Recommend only what scores 13 or more and never one with 0 in "Open unknown"; if nothing reaches it, replace the weakest candidates with new ones from other angles rather than lowering the bar.
+It orders the candidates that passed the gates, and says nothing about whether they are good. Each one gets from 0 to 2 on each criterion (maximum 16).
 
 | Criterion | 0 | 1 | 2 |
 |---|---|---|---|
@@ -66,4 +77,4 @@ What each criterion rests on, to settle a doubtful score:
 | Creator's voice | No throat-clearing ("today I bring you…") and no series name instead of a promise |
 | Speed to value | The first piece of value is inside the hook or right after it. A data point goes with a second line that compares or twists it: alone, it loses |
 
-These notes are practitioner opinion (Kallaway, Hormozi, Brendan Kane) except TikTok's, which is its own guide; sources in "What separates a strong hook" and "Time window" in `evidence.md`. The research does not weigh the criteria: all count the same.
+These notes are practitioner opinion (Kallaway, Hormozi, Brendan Kane) except TikTok's, which is its own guide; sources in "What separates a strong hook" and "Time window" in `evidence.md`. The research does not weigh the criteria. Six of them are met by any correct sentence; "Specificity" and "Contrast or tension" are the ones that separate two candidates, so the ranking looks at them first.

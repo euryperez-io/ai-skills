@@ -88,7 +88,7 @@ A4, A6, C3, D3, D4, E2, F1 and F2 have no spoken formula: their card gives the s
 
 ## Ranking
 
-**What the evidence allows.** No platform and no independent study compares hook types in short video. What is known is the mechanism, tested mostly with headlines, plus what practitioners agree on. So the ranking of a piece's candidates comes from the rubric of `hook-library.md`, and the evidence breaks the ties.
+**What the evidence allows.** No platform and no independent study compares hook types in short video. What is known is the mechanism, tested mostly with headlines, plus what practitioners agree on. So a piece's candidates pass the gates and the rubric of `hook-library.md`, the evidence breaks the ties and new readers have the last word.
 
 | Evidence | Templates it supports | Strength and limit |
 |---|---|---|
@@ -102,11 +102,12 @@ A4, A6, C3, D3, D4, E2, F1 and F2 have no spoken formula: their card gives the s
 
 **How to rank:**
 
-1. Leave out what the approach leaves out ("Direct or narrative"), then score every candidate with the rubric and sort by score.
+1. Leave out what the approach leaves out ("Direct or narrative") and what fails a gate of `hook-library.md`. Score the rest with the rubric and sort them by "Specificity" plus "Contrast or tension", then by the total.
 2. On a tie, a hook with the idea goes before one with an example; then the template that comes first in the row of the piece's format.
 3. If the tie remains, the one with stronger evidence in the table above; then the one whose payoff can be seen in frame 0.
 4. Adjust to the goal. To reach people who do not follow the account, prefer what people send to others: identifiable opinions and surprising results (C1, B4), and with the story approach real moments (E1). To be saved: steps and checklists (B2, B3). Both come from a vendor's review of 200 Reels (CreatorsJet, no link recorded), and matching them to templates is an inference. To speak to a niche: D1, knowing that it reduces reach outside it.
 5. For a technical audience, B1, C2, C4 with its trade-off and D2 with recognition humor go before anything that depends on urgency, a superlative or a secret ("Technical audiences" in `evidence.md`).
+6. The ranking says which ones the readers compare (step 12 of "Choose the hook" in `SKILL.md`); their order is the one that is shown.
 
 The best hook for the piece wins, whatever type recent pieces used. A type can repeat; a worn-out line cannot.
 
@@ -129,6 +130,8 @@ Evidence labels in the cards, from stronger to weaker: **randomized trials**, **
 13. Trusting the hook to save weak content.
 14. Hook that only works with sound.
 15. Asking for interaction as an opener ("comment X if...").
+
+Two more are easy to miss because the line is clear and true: the one that **describes the topic** instead of putting something at stake, and the one that **carries its own answer**. The gates of `hook-library.md` are there for them.
 
 ## Worn-out or well-executed formulas
 

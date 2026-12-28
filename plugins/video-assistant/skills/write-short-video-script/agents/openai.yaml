@@ -1,4 +1,4 @@
 interface:
   display_name: "Write Short Video Script"
   short_description: "Writes short-video scripts that hook without being frantic"
-  default_prompt: "Use $write-short-video-script to write a short-video script for this idea, with its plan and 10 hook alternatives first."
+  default_prompt: "Use $write-short-video-script to write a short-video script for this idea, with its plan and its table of hooks first."
