@@ -119,6 +119,10 @@ buffer post create … --yes                                                    
   file is uploaded once and reused by every post (the same video on several
   channels). In a store it must stay alive until Buffer publishes the last of
   them; Buffer looks after what was uploaded to it.
+- Images: `--alt-text "…"` for a single one, or `--alt-text-file f` with one
+  line per image, in their order. Another number of lines than images is a
+  problem, and images without any get a warning. After creating, the CLI reads
+  the post back and exits with 1 when an image lost its text.
 - Instagram: `--type reel|post|story`. Without it, one video is a Reel
   and anything else a post. The CLI does not restrict which type a video
   takes: Buffer decides, so validate another combination with `--check`.
@@ -151,8 +155,10 @@ problem: tell the user which posts fill it before anything else is prepared.
 
 ## Edit, delete and clean up
 
-- `buffer post edit <id> --at "…" --tz <zone>` or `--text-file f`, with
-  `--yes`. Only scheduled posts, drafts or posts with an error.
+- `buffer post edit <id> --at "…" --tz <zone>`, `--text-file f` or
+  `--alt-text-file f`, with `--yes`. Only scheduled posts, drafts or posts with
+  an error. It keeps the rest of the post, also the alternative text of each
+  image, and exits with 1 when the post read back lost one.
 - `buffer post delete <id> --yes` deletes the post, and its uploaded media
   only if no other post uses it. A post already sent does not disappear from
   the social network when deleted in Buffer.

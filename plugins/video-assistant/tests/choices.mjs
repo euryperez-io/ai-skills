@@ -13,7 +13,7 @@ for (const file of ['analyze-video/assets/choose-takes.html', 'find-video-audio/
   const context = vm.createContext({
     fetch: async () => ++attempts === 1 ? {ok:false, status:500} : {ok:true, json:()=>({1:'old', 2:'old'})},
     inputFor: clip => inputs[clip], document:{querySelector: query => inputs[query.match(/c(\d)/)[1]]},
-    CSS:{escape:String}, failed:new Map(), inflight:new Set(), touched:new Set(), restoreFailed:false,
+    CSS:{escape:String}, AbortSignal, REPLY_LIMIT:5000, failed:new Map(), inflight:new Set(), touched:new Set(), restoreFailed:false,
     setGlobalStatus(){}, setSectionStatus(){}, upd(){}, shown(){}, fill(){}, L:{}
   });
   vm.runInContext(restore + retry + 'restoreChoices()', context);
@@ -38,7 +38,7 @@ for (const file of ['analyze-video/assets/choose-takes.html', 'find-video-audio/
   const context = vm.createContext({
     fetch: async () => ++attempts === 1 ? {ok:false, status:500} : {ok:true, json:()=>({hook:'old'})},
     hookById:new Map([['old', {}]]), selectedId:'initial', roundOf:()=>1,
-    setStatus(){}, renderHero(){}, renderHooksList(){}, renderScript(){}, t(){}, saveHook(){}
+    AbortSignal, REPLY_LIMIT:5000, setStatus(){}, renderHero(){}, renderHooksList(){}, renderScript(){}, t(){}, saveHook(){}
   });
   vm.runInContext(retry + restore + pick + 'restoreHook()', context);
   await setImmediate();

@@ -64,6 +64,7 @@ class FakeBuffer(BaseHTTPRequestHandler):
                     "channel": given["channelId"], "mode": given["mode"], "schedulingType": "automatic", "draft": given.get("saveToDraft", False),
                     "assets": [next(iter(a.values())) for a in given["assets"]]}
             buffer.created.append(post)
+            buffer.read[post["id"]] = self.as_read(given["assets"])
             return 200, {"createPost": {"__typename": "PostActionSuccess", "post": post}}
         if "deletePost" in query:
             buffer.deleted.append(given["id"])
@@ -71,6 +72,7 @@ class FakeBuffer(BaseHTTPRequestHandler):
         if "editPost" in query:
             buffer.edited.append(given["id"])
             buffer.kept = given["assets"]
+            buffer.read[given["id"]] = self.as_read(given["assets"])
             return 200, {"editPost": {"__typename": "PostActionSuccess", "post": {"id": given["id"], "status": "scheduled"}}}
         if "createIdea" in query:
             buffer.ideas.append(given["content"]["title"])
@@ -84,12 +86,26 @@ class FakeBuffer(BaseHTTPRequestHandler):
         if "post(" in query and given["id"] in buffer.missing:
             return 200, {"post": None}
         if "post(" in query:
+            sent = buffer.read.get(given["id"], [])
+            assets = sent if given["id"] in buffer.edited else buffer.attached or sent
             return 200, {"post": {"id": given["id"], "status": buffer.status.get(given["id"], "sent"), "text": "",
                                   "channelService": "instagram", "schedulingType": "automatic", "externalLink": "https://example.com/p",
-                                  "dueAt": "2026-01-02T12:00:00Z", "sentAt": "2026-01-02T12:00:00Z", "assets": buffer.attached}}
+                                  "dueAt": "2026-01-02T12:00:00Z", "sentAt": "2026-01-02T12:00:00Z", "assets": assets}}
         if "channels(" in query:
-            return 200, {"channels": [{"id": s, "name": f"my {s}", "service": s, "hasActiveMemberDevice": True} for s in CHANNELS]}
+            return 200, {"channels": [{"id": s, "name": f"my {s}", "service": s, "hasActiveMemberDevice": True} for s in buffer.services]}
         return 200, {"account": {"id": "a", "timezone": "UTC", "organizations": [{"id": "o", "name": "o"}]}}
+
+
+    def as_read(self, assets):
+        """Media as Buffer gives it back, without the alternative texts the test says it loses."""
+        read = []
+        for asset in assets:
+            (kind, given), = asset.items()
+            meta = given.get("metadata", {})
+            own = {"altText": "" if meta.get("altText") in self.server.loses else meta.get("altText", ""), "userTags": meta.get("userTags")}
+            read.append({"__typename": "ImageAsset" if kind == "image" else "VideoAsset", "id": given.get("id"), "source": given.get("url"),
+                         **({"image": own} if kind == "image" else {"video": meta})})
+        return read
 
 
 class Publishing(unittest.TestCase):
@@ -102,7 +118,8 @@ class Publishing(unittest.TestCase):
         self.buffer.edited, self.buffer.ideas, self.buffer.sent = [], [], []
         self.buffer.refused_queues, self.buffer.creates_until_limit = 0, None
         self.buffer.uploads, self.buffer.upload_answer, self.buffer.attached = [], None, []
-        self.buffer.posts, self.buffer.missing = [], []
+        self.buffer.posts, self.buffer.missing, self.buffer.services = [], [], CHANNELS
+        self.buffer.read, self.buffer.loses = {}, []
         threading.Thread(target=self.buffer.serve_forever, daemon=True).start()
         self.addCleanup(self.buffer.server_close)
         self.addCleanup(self.buffer.shutdown)
@@ -133,7 +150,7 @@ exit 0""")
         return self.run_cli(SCHEDULE, *args)
 
     def piece(self, *channels, slides=(), when="2030-01-02 12:00 (UTC)"):
-        """An approved piece without a cover: a carousel with these slides or, without them, a video."""
+        """An approved piece without a cover: a carousel with these slides and their alternative texts or, without them, a video."""
         folder = self.root / "social/item"
         for name in ("export", "slides", "edit"):
             (folder / name).mkdir(parents=True, exist_ok=True)
@@ -146,7 +163,8 @@ exit 0""")
         record = "# Item\n\n## Progress\n\n- [-] 13 Cover: none\n"
         for name, heading in zip(CHANNELS, ("Instagram", "TikTok", "YouTube")):
             if name in channels:
-                record += (f"\n## {heading}\n\n- Status: approved\n- Schedule: {when}\n- Title: Item\n- Category: 22\n\n"
+                record += (f"\n## {heading}\n\n- Status: approved\n- Schedule: {when}\n- Title: Item\n- Category: 22\n"
+                           + ("- Alt text:\n" + "".join(f"  {n}. Slide {n}\n" for n, _ in enumerate(slides, 1)) if slides else "") + "\n"
                            "Caption:\n\n```\nHi\n```\n")
         (folder / "piece.md").write_text(record)
         return folder
@@ -403,6 +421,82 @@ exit 0""")
             self.assertEqual(done.returncode, 2)
             self.assertIn(message, done.stdout)
         self.assertEqual(len(self.buffer.created), 1)
+
+    def test_each_slide_goes_with_its_alternative_text(self):
+        folder = self.piece("instagram", slides=["01.jpg", "02.jpg", "03.jpg"])
+        record, written = folder / "piece.md", (folder / "piece.md").read_text()
+        self.env["TMPDIR"] = str(self.root)
+        listed = "- Alt text:\n  1. Slide 1\n  2. Slide 2\n  3. Slide 3\n"
+        self.assertIn(listed, written)
+
+        def run(alt, *args):
+            record.write_text(written.replace(listed, alt))
+            done = self.schedule(*(args or ("run", "item", "--yes")))
+            self.assertFalse(list(self.root.glob("schedule-*")))
+            return done
+
+        def alts():
+            return [a.get("metadata", {}).get("altText") for a in self.buffer.created[-1]["assets"]]
+
+        # One missing, or none, stops the piece before anything is sent.
+        for alt, count in (("", 0), ("- Alt text:\n  1. One\n  2. Two\n", 2), ("- Alt text: only one\n", 1), ("- Alt text:\n- Privacy: public\n", 0)):
+            done = run(alt)
+            self.assertEqual(done.returncode, 2, alt)
+            self.assertIn(f"{count} alternative texts for 3 slides", done.stdout)
+        self.assertEqual(self.buffer.created, [])
+        self.assertEqual(run(listed, "plan", "item").returncode, 0)
+
+        # In a list, numbered or not, with a text that goes on in the next line.
+        for alt in ("- Alt text:\n  1. One: «a, b»\n  2. Two\n     goes on\n  3. Three\n", "- Alt text:\n\n  - One: «a, b»\n  - Two goes on\n  - Three\n",
+                    "Alt text:\n\n- One: «a, b»\n- Two goes on\n- Three\n"):
+            done = run(alt)
+            self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+            self.assertEqual(alts(), ["One: «a, b»", "Two goes on", "Three"])
+        done = run("- Alt text: none\n")
+        self.assertEqual((done.returncode, alts()), (0, [None] * 3), done.stderr)
+
+        # Buffer has to give every one back. The test draft is deleted all the same, and the post of the real run is in the record.
+        self.buffer.loses = ["Slide 2"]
+        done = run(listed, "plan", "item", "--check")
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("did not keep the alternative text of image(s) 2", done.stdout)
+        self.assertEqual(self.buffer.deleted, [self.buffer.created[-1]["id"]])
+        done = run(listed)
+        self.assertEqual(done.returncode, 1)
+        self.assertIn(f"post edit {self.buffer.created[-1]['id']} --alt-text-file", done.stdout)
+        self.assertIn(f"- Buffer: {self.buffer.created[-1]['id']}", record.read_text())
+
+    def test_an_edit_keeps_the_alternative_texts(self):
+        tags = [{"handle": "someone", "x": 0.5, "y": 0.5}]
+        self.buffer.attached = [{"__typename": "ImageAsset", "id": "a1", "source": "https://media.example/1.jpg", "image": {"altText": "One", "userTags": tags}},
+                                {"__typename": "ImageAsset", "id": None, "source": "https://media.example/2.jpg", "image": {"altText": "Two", "userTags": None}}]
+        ids = iter(range(100))
+
+        def edit(*args):
+            post = f"p{next(ids)}"
+            self.buffer.status[post] = "scheduled"
+            return self.run_cli(BUFFER, "post", "edit", post, *args, "--yes")
+
+        for change in (("--at", "2030-01-02 12:00", "--tz", "UTC"), ("--text", "New")):
+            done = edit(*change)
+            self.assertEqual(done.returncode, 0, done.stderr)
+            self.assertEqual(self.buffer.kept, [{"image": {"id": "a1", "metadata": {"altText": "One", "userTags": tags}}},
+                                                {"image": {"url": "https://media.example/2.jpg", "metadata": {"altText": "Two"}}}])
+        texts = self.root / "alt.txt"
+        texts.write_text("Uno\nDos\n")
+        self.assertEqual(edit("--alt-text-file", texts).returncode, 0)
+        self.assertEqual([a["image"]["metadata"]["altText"] for a in self.buffer.kept], ["Uno", "Dos"])
+        edits = len(self.buffer.edited)
+        for args, message in ((("--alt-text", "One for both"), "1 alternative text(s) for 2 image(s)"), (("--alt-text",), "--alt-text needs a value"),
+                              (("--alt-text", "a", "--alt-text-file", texts), "give one of them")):
+            done = edit(*args)
+            self.assertEqual(done.returncode, 2)
+            self.assertIn(message, done.stderr)
+        self.assertEqual(len(self.buffer.edited), edits)
+        self.buffer.loses = ["Two"]
+        done = edit("--text", "New")
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("did not keep the alternative text of image(s) 2", done.stderr)
 
     def test_a_carousel_beside_a_video(self):
         folder = self.piece("instagram", slides=["01.jpg", "02.jpg"])
@@ -840,6 +934,415 @@ exit 0""")
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertEqual([p["channel"] for p in self.buffer.created], list(CHANNELS))
         self.assertEqual((folder / "piece.md").read_text().count("- Status: scheduled"), 3)
+
+
+    def finished(self, folder, *channels, hours=72, files=(), header="", **config):
+        """A piece of a repository that went out those hours ago, with the files of its work, its tests and its cover."""
+        when = datetime.now(timezone.utc) - timedelta(hours=hours)
+        social = self.root / "social" / folder
+        body = f"# {folder}\n\n- Time zone: UTC\n{header}\n## Cover\n\n- File: `cover-instagram.png`\n"
+        for name, heading in zip(CHANNELS, ("Instagram", "TikTok", "YouTube")):
+            if name in channels:
+                body += f"\n## {heading}\n\n- Status: scheduled ({when:%Y-%m-%d %H:%M}, UTC).\n- Buffer: {folder}-{name}\n"
+                self.buffer.posts.append({"id": f"{folder}-{name}", "status": "sent", "channelService": name, "schedulingType": "automatic",
+                                          "text": "Hi", "dueAt": f"{when:%Y-%m-%dT%H:%M:%SZ}", "sentAt": f"{when:%Y-%m-%dT%H:%M:%SZ}",
+                                          "externalLink": "https://example.com/p", "assets": []})
+        for name in ("script.md", "cover-instagram.png", "source/recording/take.mp4", "source/broll/map.png", "edit/proposal.md",
+                     "edit/tests/frame.png", "edit/candidates/hit.wav", "edit/candidates/hit.license.json", "edit/analysis/sheet.jpg",
+                     "edit/analysis/words.json", "edit/project/index.html", "edit/project/renders/v1.mp4", "slides/tests/a-b.png", "export/final.mp4",
+                     "export/final-instagram-buffer.mp4", *files):
+            (social / name).parent.mkdir(parents=True, exist_ok=True)
+            (social / name).write_text(name)
+            os.utime(social / name, (when.timestamp(),) * 2)
+        (social / "piece.md").write_text(body)
+        config = {"materialAfterHours": 48, **config}
+        (self.root / "video-assistant.json").write_text(json.dumps(
+            {"flow": {"schedule": True}, "paths": {"workMedia": "media-work"}, "cleanup": {k: v for k, v in config.items() if v is not None}}))
+        return social
+
+    def committed(self):
+        """What a repository keeps of its pieces: their text."""
+        (self.root / ".gitignore").write_text("*.mp4\n*.png\n*.jpg\n*.wav\nsource/\nexport/\ntests/\ncandidates/\nproject/\n.state/\nbin/\n")
+        for order in (["init", "-q", "-b", "main"], ["add", "."], ["-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-qm", "x"]):
+            subprocess.run(["git", "-c", "core.hooksPath=/dev/null", *order], cwd=self.root, env=self.env, check=True, capture_output=True)
+
+    def cleanup(self, *args):
+        done = self.schedule("cleanup", *args)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        rows = json.loads(done.stdout)
+        self.aside = [r for r in rows if "piece" not in r]  # what it did not look at or did not touch
+        return {r["piece"]: r for r in rows if "piece" in r}, done.stderr
+
+    def left(self, folder):
+        return {str(f.relative_to(folder)) for f in folder.rglob("*") if not f.is_dir()}
+
+    def test_a_finished_piece_keeps_its_text_and_its_cover(self):
+        folder = "2026-01-01-done"
+        piece = self.finished(folder, *CHANNELS)
+        self.committed()
+        scratch = self.root / "media-work" / folder
+        for name in ("source/take-2.mp4", "scenes/room.exr", "serve.py"):
+            (scratch / name).parent.mkdir(parents=True, exist_ok=True)
+            (scratch / name).write_text(name)
+            os.utime(scratch / name, (0, 0))
+        os.symlink(scratch / "source", piece / "source/linked")
+        os.utime(piece / "source/linked", (0, 0), follow_symlinks=False)
+        # Another checkout of the repository, where the piece was made.
+        other = self.root.parent / f"{self.root.name}-other"
+        self.addCleanup(shutil.rmtree, other, True)
+        subprocess.run(["git", "worktree", "add", "-q", other], cwd=self.root, check=True, capture_output=True)
+        for name in ("edit/tests/old.png", "export/old.mp4"):
+            (other / "social" / folder / name).parent.mkdir(parents=True, exist_ok=True)
+            (other / "social" / folder / name).write_text(name)
+            os.utime(other / "social" / folder / name, (0, 0))
+
+        before = self.left(self.root)
+        rows, said = self.cleanup()
+        self.assertEqual((rows[folder]["state"], rows[folder]["tests"]["files"], rows[folder]["material"]["files"]), ("to clean", 7, 9))
+        self.assertIn("nothing was deleted", said)
+        self.assertEqual(self.left(self.root), before)
+        self.assertEqual(self.cleanup("--yes", "--check")[0], rows)
+        self.assertEqual(self.left(self.root), before)
+
+        self.assertEqual(self.cleanup("--yes")[0][folder]["state"], "cleaned")
+        text = {"piece.md", "script.md", "edit/proposal.md", "edit/analysis/words.json", "edit/candidates/hit.license.json"}
+        self.assertEqual(self.left(piece), text | {"cover-instagram.png"})
+        self.assertEqual(self.left(other / "social" / folder), text - {"edit/candidates/hit.license.json"})
+        self.assertEqual(self.left(scratch), {"cover-instagram.png"})
+        self.assertEqual(self.cleanup("--yes")[0], {})
+        self.assertEqual([(r["state"], r["pieces"]) for r in self.aside], [("nothing left", [folder])])
+
+    def test_what_is_not_out_everywhere_is_not_cleaned(self):
+        waiting = self.finished("2026-01-01-waiting", "instagram", "tiktok")
+        self.buffer.posts[1].update(status="scheduled", sentAt=None, externalLink=None)
+        recent = self.finished("2026-01-02-recent", "instagram", hours=5)
+        kept = self.finished("2026-01-03-kept", "instagram", header="- Keep: yes\n")
+        by_hand = self.finished("2026-01-04-by-hand", "instagram")
+        (by_hand / "piece.md").write_text("## Instagram\n\n- Status: published (2026-01-04).\n- Link: https://example.com/p\n")
+        network = self.finished("2026-01-05-network", "instagram")
+        (network / "piece.md").write_text((network / "piece.md").read_text() + "\n## LinkedIn\n\n- Status: approved\n")
+        phone = self.finished("2026-01-06-phone", "instagram")
+        self.buffer.posts[-1].update(schedulingType="notification", externalLink=None)
+        self.committed()
+        whole = {f: self.left(f) for f in (waiting, recent, kept, by_hand, network, phone)}
+
+        rows, _ = self.cleanup("--yes")
+        self.assertEqual({k[11:]: r["state"] for k, r in rows.items()}, {
+            "waiting": "waiting", "recent": "cleaned", "kept": "kept", "by-hand": "waiting", "network": "waiting", "phone": "waiting"})
+        for folder in (waiting, kept, by_hand, network, phone):
+            self.assertEqual(self.left(folder), whole[folder], folder)
+        self.assertIn("Buffer does not show it", rows["2026-01-04-by-hand"]["note"])
+        # Out for 5 hours: the tests go, the recordings and the final video wait.
+        self.assertIn("from ", rows["2026-01-02-recent"]["material"]["waits"])
+        self.assertTrue({"source/recording/take.mp4", "edit/project/index.html", "export/final.mp4"} <= self.left(recent))
+        self.assertFalse({"edit/tests/frame.png", "slides/tests/a-b.png", "edit/analysis/sheet.jpg", "export/final-instagram-buffer.mp4"} & self.left(recent))
+
+        # Seen by the user in the account, for that piece alone.
+        self.cleanup("2026-01-04-by-hand", "--by-record", "--yes")
+        self.assertNotIn("source/recording/take.mp4", self.left(by_hand))
+
+    def test_files_in_use_and_doubts_stop_the_cleanup(self):
+        used = self.finished("2026-01-01-used", "instagram", files=("source/broll/site.png", "source/broll/next.png", "source/broll/linked.png"))
+        whole = self.finished("2026-01-02-whole", "instagram")
+        touched = self.finished("2026-01-03-touched", "instagram")
+        os.utime(touched / "source/recording/take.mp4")
+        bare = self.finished("2026-01-04-bare", "instagram")
+        (bare / "cover-instagram.png").unlink()
+        (self.root / "site").mkdir()
+        (self.root / "site/page.html").write_text('<img src="../social/2026-01-01-used/source/broll/site.png">')
+        (self.root / "site/build.py").write_text('SRC = "../social/2026-01-02-whole"')
+        (self.root / "site/notes.md").write_text("See social/2026-01-03-touched.")
+        following = self.root / "social/2026-01-05-next"
+        following.mkdir()
+        (following / "piece.md").write_text("## Instagram\n\n- Status: draft\n- Source: ../2026-01-01-used/source/broll/next.png\n")
+        os.symlink(used / "source/broll/linked.png", following / "photo.png")
+        self.committed()
+
+        rows, _ = self.cleanup("--yes")
+        self.assertEqual({f for f in self.left(used) if f.startswith("source")}, {f"source/broll/{n}.png" for n in ("site", "next", "linked")})
+        self.assertEqual(sum(rows["2026-01-01-used"]["in_use"].values()), 3)
+        self.assertIn("edit/tests/frame.png", self.left(whole))
+        self.assertIn("somebody may be using them", rows["2026-01-03-touched"]["material"]["waits"])
+        self.assertIn("no cover was found", rows["2026-01-04-bare"]["material"]["waits"])
+        for folder in (whole, touched, bare):
+            self.assertIn("source/recording/take.mp4", self.left(folder))
+
+    def worktree(self):
+        """Another checkout of the repository, with nothing of its own yet."""
+        other = self.root.parent / f"{self.root.name}-other"
+        self.addCleanup(shutil.rmtree, other, True)
+        subprocess.run(["git", "worktree", "add", "-q", other], cwd=self.root, check=True, capture_output=True)
+        return other.resolve()
+
+    def test_the_records_of_every_checkout_count(self):
+        self.finished("2026-01-01-elsewhere", "instagram")
+        self.finished("2026-01-02-kept", "instagram")
+        self.finished("2026-01-03-pending", "instagram")
+        self.finished("2026-01-04-done-there", "instagram")
+        moved = [self.root / "social" / name for name in ("2026-01-01-elsewhere", "2026-01-04-done-there")]
+        self.committed()
+        other = self.worktree()
+        # One is only there; the others say something there that this checkout does not know yet.
+        shutil.copytree(moved[0], other / "social" / moved[0].name, dirs_exist_ok=True)
+        shutil.rmtree(moved[0])
+        kept, pending, done = (other / "social" / name / "piece.md" for name in ("2026-01-02-kept", "2026-01-03-pending", "2026-01-04-done-there"))
+        kept.write_text(kept.read_text().replace("- Time zone: UTC", "- Time zone: UTC\n- Keep: yes"))
+        pending.write_text(pending.read_text() + "\n## TikTok\n\n- Status: approved\n")
+        here = moved[1] / "piece.md"
+        done.write_text(done.read_text() + "\n## LinkedIn\n\n- Status: published (2026-01-05).\n- Link: https://example.com/in\n")
+        here.write_text(here.read_text() + "\n## LinkedIn\n\n- Status: approved\n")
+        for name in ("2026-01-05-none/take.mp4", "shared/hit.wav"):
+            (self.root / "media-work" / name).parent.mkdir(parents=True)
+            (self.root / "media-work" / name).write_text(name)
+
+        rows, _ = self.cleanup("--yes")
+        self.assertEqual({k[11:]: r["state"] for k, r in rows.items()}, {
+            "elsewhere": "cleaned", "kept": "kept", "pending": "waiting", "done-there": "cleaned", "none": "waiting"})
+        self.assertEqual(rows["2026-01-01-elsewhere"]["record"], str(other / "social/2026-01-01-elsewhere"))
+        self.assertEqual(self.left(other / "social/2026-01-01-elsewhere"), {"piece.md", "script.md", "edit/proposal.md", "edit/analysis/words.json", "edit/candidates/hit.license.json", "cover-instagram.png"})
+        self.assertIn(str(kept), rows["2026-01-02-kept"]["note"])
+        self.assertEqual(rows["2026-01-03-pending"]["note"], f"tiktok: approved ({pending})")
+        self.assertIn("edit/tests/frame.png", self.left(self.root / "social/2026-01-03-pending"))
+        self.assertEqual(self.left(self.root / "media-work/2026-01-05-none"), {"take.mp4"})
+        self.assertNotEqual(self.schedule("cleanup", "2026-01-09-missing").returncode, 0)
+
+    def test_what_the_cleanup_does_not_see_is_said(self):
+        today = f"{datetime.now(timezone.utc):%Y-%m-%d}"
+        self.finished("2026-01-01-old", "instagram", since=today)
+        self.committed()
+        for name in ("media-work/2026-01-02-none/take.mp4", "media-work/talk-photos/only.jpg"):
+            (self.root / name).parent.mkdir(parents=True)
+            (self.root / name).write_text(name)
+        other = self.worktree()
+        shutil.rmtree(other)
+        rows, said = self.cleanup("--yes")
+        # Also a folder from before the first day of the cleanup.
+        self.assertEqual({k: r["state"] for k, r in rows.items()}, {"2026-01-02-none": "waiting"})
+        self.assertEqual([(r["state"], r.get("folder"), r.get("pieces") or r.get("names")) for r in self.aside], [
+            ("not touched", None, ["2026-01-01-old"]), ("not seen", str(other), None),
+            ("not seen", str((self.root / "media-work").resolve()), ["talk-photos"])])
+        self.assertIn("not touched: 1 · not seen: 2", said)
+        self.assertTrue((self.root / "media-work/talk-photos/only.jpg").exists())
+
+        # A worktree that is there and cannot be read may have a record that says to keep the piece.
+        other.mkdir()
+        other.chmod(0)
+        self.addCleanup(other.chmod, 0o700)
+        done = self.schedule("cleanup", "2026-01-01-old", "--yes")
+        self.assertIn(f"{other} cannot be read", done.stderr)
+        self.assertNotEqual(done.returncode, 0)
+        self.assertIn("edit/tests/frame.png", self.left(self.root / "social/2026-01-01-old"))
+
+    def test_the_hours_count_from_the_hour_of_buffer(self):
+        self.buffer.services = (*CHANNELS, "linkedin")
+        now = datetime.now(timezone.utc)
+        day = f"{now - timedelta(hours=40):%Y-%m-%d}"
+        network = f"\n## LinkedIn\n\n- Status: published ({day}).\n- Link: https://example.com/in\n\nCaption:\n```\n%s\n```\n"
+        # Without an id, its caption finds the post, and its hour is Buffer's.
+        for name, caption in (("2026-01-01-by-buffer", "The post of LinkedIn"), ("2026-01-02-by-day", "Published by hand"), ("2026-01-03-queued", "Still in the queue")):
+            record = self.finished(name, "instagram", hours=90) / "piece.md"
+            record.write_text(record.read_text().replace("Time zone: UTC", "Time zone: Pacific/Honolulu") + network % caption)
+        for name, status, caption, hours in (("a", "sent", "The post of LinkedIn", 40), ("b", "scheduled", "Still in the queue", -9)):
+            when = f"{now - timedelta(hours=hours):%Y-%m-%dT%H:%M:%SZ}"
+            self.buffer.posts.append({"id": name, "status": status, "channelService": "linkedin", "schedulingType": "automatic", "text": caption, "dueAt": when,
+                                      "sentAt": when if status == "sent" else None, "externalLink": None, "assets": []})
+        self.committed()
+        rows, _ = self.cleanup("--yes")
+        said = lambda when: f"from {when - timedelta(hours=10):%Y-%m-%d %H:%M}"  # Honolulu's clock
+        self.assertEqual(rows["2026-01-01-by-buffer"]["material"]["waits"], said(now + timedelta(hours=8)))
+        # The record only has the day: it counts until it ends where the piece is published.
+        self.assertEqual(rows["2026-01-02-by-day"]["material"]["waits"], f"from {datetime.fromisoformat(day) + timedelta(days=2):%Y-%m-%d} 23:59")
+        self.assertIn("scheduled in Buffer", rows["2026-01-03-queued"]["note"])
+        self.assertIn("edit/tests/frame.png", self.left(self.root / "social/2026-01-03-queued"))
+
+    def test_the_loose_folders_of_the_repository(self):
+        folder = "2026-01-01-bread"
+        outside = self.root.parent / f"{self.root.name}-scratch"
+        self.addCleanup(shutil.rmtree, outside, True)
+        self.finished(folder, "instagram", folders=["deliveries", str(outside)])
+        self.finished("2026-01-02-twice", "instagram", folders=["deliveries", str(outside)])
+        (self.root / "social/2026-01-03-twice").mkdir()
+        (self.root / "site").mkdir()
+        (self.root / "site/page.html").write_text(f'<img src="/{outside.name}/bread/site.png"><a href="deliveries/bread-old/x.png">')
+        self.committed()
+        other = self.worktree()
+        loose = {self.root / "deliveries": ("bread/sheet.png", "bread/notes.txt", "crust/sheet.png", "loose.png"), other / "deliveries": ("bread/sheet.png",),
+                 outside: (f"{folder}/take.mp4", "bread/site.png", "bread/take.mp4", "bread/clone/.git/HEAD", "bread/clone/only-here.py", "twice/a.mp4", "bread-old/a.mp4")}
+        for where, names in loose.items():
+            for name in names:
+                (where / name).parent.mkdir(parents=True, exist_ok=True)
+                (where / name).write_text(name)
+                os.utime(where / name, (0, 0))
+
+        rows, _ = self.cleanup("--yes")
+        self.assertEqual(self.left(self.root / "deliveries"), {"crust/sheet.png", "loose.png"})
+        self.assertFalse((self.root / "deliveries/bread").exists())
+        self.assertEqual(self.left(other / "deliveries"), set())
+        self.assertEqual({r["folder"]: r["names"] for r in self.aside if "names" in r}, {str((self.root / "deliveries").resolve()): ["crust"], str(outside.resolve()): ["bread-old"]})
+        self.assertEqual(self.left(outside), {"bread/site.png", "bread/clone/.git/HEAD", "bread/clone/only-here.py", "twice/a.mp4", "bread-old/a.mp4"})
+        self.assertEqual(rows[folder]["in_use"], {"site/page.html": 1, f"{outside.resolve() / 'bread/clone'} is a git repository": 2})
+        self.assertIn(f"{outside.resolve() / 'twice'} may be of 2026-01-02-twice or 2026-01-03-twice", rows["2026-01-02-twice"]["in_use"])
+
+        # Never the folder of the pieces themselves, however it is written.
+        self.finished("2026-01-04-next", "instagram", folders=["./social"])
+        whole = self.left(self.root / "social")
+        done = self.schedule("cleanup", "--yes")
+        self.assertIn("folders outside social/", done.stderr)
+        self.assertEqual((done.returncode, self.left(self.root / "social")), (1, whole))
+
+    def test_what_git_ignores_also_uses_the_files(self):
+        folder = "2026-01-01-used"
+        used = self.finished(folder, "instagram", files=("source/broll/project.png", "source/broll/linked.png"))
+        project = self.root / "social/2026-01-02-open/edit/project/index.html"
+        project.parent.mkdir(parents=True)
+        project.write_text(f'<img src="../../../{folder}/source/broll/project.png"><img src="../../../{folder}-two/a.png">')
+        (self.root / "site").mkdir()
+        os.symlink(f"../social/{folder}/source/broll/linked.png", self.root / "site/photo")
+        self.committed()
+        rows, _ = self.cleanup("--yes")
+        self.assertEqual({f for f in self.left(used) if f.startswith("source")}, {"source/broll/project.png", "source/broll/linked.png"})
+        self.assertEqual(sum(rows[folder]["in_use"].values()), 2)
+
+    def test_the_cleanup_deletes_nothing_without_buffer(self):
+        folder = self.finished("2026-01-01-done", "instagram")
+        self.committed()
+        whole = self.left(folder)
+        self.buffer.refused_queues = 9
+        self.assertNotEqual(self.schedule("cleanup", "--yes").returncode, 0)
+        self.buffer.refused_queues = 0
+        self.env.pop("BUFFER_API_KEY")
+        self.assertEqual(self.schedule("cleanup", "--yes").returncode, 3)
+        self.assertEqual(self.left(folder), whole)
+
+    def test_the_material_stays_until_the_workspace_or_the_user_says(self):
+        dropped = self.finished("2026-01-01-dropped")
+        (dropped / "piece.md").write_text("## Instagram\n\n- Status: discarded (2026-01-09)\n")
+        done = self.finished("2026-01-02-done", "instagram", materialAfterHours=None)
+        self.committed()
+        rows, _ = self.cleanup("--yes")
+        for folder in (dropped, done):
+            self.assertIn("source/recording/take.mp4", self.left(folder))
+            self.assertNotIn("edit/tests/frame.png", self.left(folder))
+            self.assertIn("until the user asks", rows[folder.name]["material"]["waits"])
+        self.cleanup("2026-01-02-done", "--material", "--yes")
+        self.assertNotIn("source/recording/take.mp4", self.left(done))
+
+        # With a first day, what finished earlier is only touched by its name.
+        old = self.finished("2026-01-03-old", "instagram", since=f"{datetime.now(timezone.utc):%Y-%m-%d}")
+        rows, said = self.cleanup("--yes")
+        self.assertEqual(rows, {})
+        self.assertIn("not touched: 3", said)
+        self.assertEqual(self.aside[0]["pieces"], ["2026-01-01-dropped", "2026-01-02-done", "2026-01-03-old"])
+        self.assertIn("edit/tests/frame.png", self.left(old))
+        self.assertEqual(self.cleanup("2026-01-03-old")[0]["2026-01-03-old"]["state"], "to clean")
+
+    def test_a_section_it_cannot_read_counts_as_not_out(self):
+        more = {
+            "joined": "## TikTok, YouTube Shorts and LinkedIn\n\n- Link: https://example.com/p\n",
+            "unknown": "## Newsletter\n\n- Status: approved\n",
+            "deeper": "## Others\n\n### Bluesky\n\n- Status: published (2026-01-05).\n- Link: https://example.com/p\n",
+            "twice": "## Instagram\n\n- Status: approved\n",
+            "ignored": "## DM campaign\n\n- Status: active\n",
+            "notes": "## Decisions\n\n- The first cut.\n"}
+        pieces = {}
+        for day, (name, text) in enumerate(more.items(), 1):
+            pieces[name] = self.finished(f"2026-01-0{day}-{name}", "instagram", ignoreSections=["dm campaign"])
+            with (pieces[name] / "piece.md").open("a") as record:
+                record.write(f"\n{text}")
+        self.committed()
+        whole = {name: self.left(folder) for name, folder in pieces.items()}
+
+        rows, _ = self.cleanup("--yes")
+        said = {k[11:]: r for k, r in rows.items()}
+        self.assertEqual({k: r["state"] for k, r in said.items()}, {
+            "joined": "waiting", "unknown": "waiting", "deeper": "waiting", "twice": "waiting", "ignored": "cleaned", "notes": "cleaned"})
+        for name, heading in (("joined", "TikTok, YouTube Shorts and LinkedIn"), ("unknown", "Newsletter"), ("deeper", "Bluesky"), ("twice", "Instagram")):
+            self.assertEqual(self.left(pieces[name]), whole[name], name)
+            self.assertIn(f'"{heading}"', said[name]["note"])
+            self.assertIn("counts as not published", said[name]["note"])
+
+    def test_the_approved_images_stay(self):
+        folder = "2026-01-01-images"
+        stay = {"post.png", "slides/a-final.png", "export/set.pdf", "slides/cover-tiktok.png", "export/story.jpg", "source/broll/named.png",
+                "cover-src/cover-youtube.png", "edit/cover/reel.png", "edit/tests/chosen.png", "edit/tests/proof.png", "source/broll/called.png",
+                "source/broll/shown.png"}
+        go = {"cover-src/photo.png", "slides/generated/a.png", "slides/tests/a-final.png", "source/broll/other.png", "export/reel/draft.jpg", "edit/tests/cover-old.png"}
+        outside = self.root / "deliveries/images"
+        piece = self.finished(folder, "instagram", files=(*stay, *go), folders=["deliveries"])
+        record = piece / "piece.md"
+        record.write_text(record.read_text().replace("- File: `cover-instagram.png`", "- File: `cover-instagram.png`, and `edit/cover/reel.png` for the grid")
+                          + "- Cover: `edit/tests/chosen.png`\n\n## Images\n\nThe map is source/broll/named.png, the photo is called.png, the proof is `edit/tests/proof.png` and ![the drawing](deliveries/images/drawing.png).\n")
+        # An approved image that is a link, and another version of the cover in the media folder.
+        os.symlink("../source/broll/shown.png", piece / "slides/shown.png")
+        media = self.root / "media-work" / folder
+        media.mkdir(parents=True)
+        (media / "cover-instagram.png").write_text("another")
+        for name in ("drawing.png", "sheet.png"):
+            outside.mkdir(parents=True, exist_ok=True)
+            (outside / name).write_text(name)
+            os.utime(outside / name, (0, 0))
+        self.committed()
+
+        listed, _ = self.cleanup("--list")
+        goes, stays = ({str(Path(f).relative_to(piece.resolve())) for f in listed[folder].get(key, ()) if Path(f).is_relative_to(piece.resolve())} for key in ("files", "stays"))
+        self.assertEqual((stay & goes, go - goes), (set(), set()))
+        self.assertEqual(stays, stay - {"source/broll/shown.png"} | {"cover-instagram.png", "slides/shown.png"})
+        self.assertEqual(listed[folder]["not_copied"], [str(piece.resolve() / "cover-instagram.png")])
+        self.cleanup("--yes")
+        left = self.left(piece)
+        self.assertEqual((stay - left, go & left), (set(), set()))
+        self.assertEqual(self.left(outside), {"drawing.png"})
+        # They may be only in a checkout that will be deleted: the media folder gets each one that is not there.
+        self.assertEqual(self.left(media), stay - {"source/broll/shown.png"} | {"cover-instagram.png", "drawing.png", "slides/shown.png"})
+        self.assertEqual(((media / "cover-instagram.png").read_text(), (media / "slides/shown.png").read_text()), ("another", "source/broll/shown.png"))
+
+        # The source of a cover is not the cover, nor are the images of a video: without it the recordings wait.
+        bare = self.finished("2026-01-02-bare", "instagram", files=("cover-src/cover-photo.png", "slides/a-final.png"))
+        (bare / "cover-instagram.png").unlink()
+        self.assertIn("no cover was found", self.cleanup("--yes")[0]["2026-01-02-bare"]["material"]["waits"])
+        self.assertIn("source/recording/take.mp4", self.left(bare))
+        # In any folder, the one that the record gives as its cover is.
+        (bare / "piece.md").write_text((bare / "piece.md").read_text().replace("`cover-instagram.png`", "`cover-src/cover-photo.png`"))
+        self.cleanup("--yes")
+        self.assertNotIn("source/recording/take.mp4", self.left(bare))
+        self.assertIn("cover-src/cover-photo.png", self.left(bare))
+
+    def test_a_cover_that_git_has_counts(self):
+        folder = self.finished("2026-01-01-kept-cover", "instagram")
+        carousel = self.finished("2026-01-02-kept-slides", "instagram", files=("slides/a.png",))
+        for name in ("cover-instagram.png", "export/final.mp4", "export/final-instagram-buffer.mp4"):
+            (carousel / name).unlink()
+        self.committed()
+        for name in ("add", "-f", "social/2026-01-01-kept-cover/cover-instagram.png", "social/2026-01-02-kept-slides/slides/a.png"), ("-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-qm", "y"):
+            subprocess.run(["git", *name], cwd=self.root, env=self.env, check=True, capture_output=True)
+        rows, _ = self.cleanup("--yes")
+        for piece, image in ((folder, "cover-instagram.png"), (carousel, "slides/a.png")):
+            self.assertEqual((rows[piece.name]["state"], rows[piece.name]["material"].get("waits")), ("cleaned", None))
+            self.assertNotIn("source/recording/take.mp4", self.left(piece))
+            self.assertIn(image, self.left(piece))
+            # Git has it: the media folder needs no copy.
+            self.assertFalse((self.root / "media-work" / piece.name).exists())
+
+    def test_the_copies_of_a_record_agree_on_a_discard(self):
+        for name in ("2026-01-01-here", "2026-01-02-there", "2026-01-03-both"):
+            self.finished(name, "instagram")
+        self.committed()
+        other = self.worktree()
+        dropped = "## Instagram\n\n- Status: discarded (2026-01-0%s)\n"
+        for name, places in (("2026-01-01-here", {self.root: 8}), ("2026-01-02-there", {other: 8}), ("2026-01-03-both", {self.root: 8, other: 9})):
+            for where, day in places.items():
+                (where / "social" / name / "piece.md").write_text(dropped % day)
+        whole = {name: self.left(self.root / "social" / name) for name in ("2026-01-01-here", "2026-01-02-there")}
+
+        rows, _ = self.cleanup("--yes")
+        self.assertEqual({k[11:]: r["state"] for k, r in rows.items()}, {"here": "waiting", "there": "waiting", "both": "cleaned"})
+        for name, files in whole.items():
+            self.assertEqual(self.left(self.root / "social" / name), files)
+            for words in ("discarded (2026-01-08)", "scheduled (", str(self.root.resolve() / "social" / name / "piece.md"), str(other / "social" / name / "piece.md")):
+                self.assertIn(words, rows[name]["note"])
+        self.assertEqual(rows["2026-01-03-both"]["discarded"], "2026-01-09")
+        # Nor when the user asks for that piece.
+        self.assertEqual(self.cleanup("2026-01-01-here", "--material", "--yes")[0]["2026-01-01-here"]["state"], "waiting")
 
 
 if __name__ == "__main__":
