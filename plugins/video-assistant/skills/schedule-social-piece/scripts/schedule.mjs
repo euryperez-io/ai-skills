@@ -609,9 +609,8 @@ const isSlide = (rel) => slideNumber(rel) !== null && [fileName('slides'), fileN
 function kindOf(rel, scratch) {
   const edit = fileName('edit'); const project = path.join(edit, fileName('project')); const under = (...folders) => folders.some(x => inside(rel, x));
   if (/\.license\.json$/i.test(rel)) return null;
-  if (under(path.join(edit, fileName('tests')), path.join(edit, fileName('candidates')), path.join(fileName('cover-src'), fileName('frames')),
-    ...['renders', 'snapshots', '.hyperframes', '.transcode-cache', '.thumbnails'].map(x => path.join(project, x))) ||
-    rel.split(path.sep).includes('.levels') || ends(rel, '-buffer.mp4') || (MEDIA.test(rel) && under(path.join(edit, fileName('analysis')), path.join(edit, fileName('takes'))))) return 'draft';
+  if (under(path.join(fileName('cover-src'), fileName('frames')), ...['renders', 'snapshots', '.hyperframes', '.transcode-cache', '.thumbnails'].map(x => path.join(project, x))) ||
+    path.dirname(rel).split(path.sep).some(x => [fileName('tests'), fileName('candidates'), '.levels'].includes(x)) || ends(rel, '-buffer.mp4') || (MEDIA.test(rel) && under(path.join(edit, fileName('analysis')), path.join(edit, fileName('takes'))))) return 'draft';
   return scratch || MEDIA.test(rel) || under(fileName('source'), fileName('export'), project) ? 'material' : null;
 }
 // The files of these pieces that the site, another piece still open or anything else in the workspace names or links to.
@@ -658,6 +657,12 @@ async function cmdCleanup(arg, flags) {
     if (!arg && since && dates.length && Object.values(f.channels).every((ch, i) => statusIs(ch.status, 'published') && dates[i] && dates[i] < since)) { before++; continue; }
     if (records.concat(f).some(r => yes(field(r.text.split(/^## /m)[0], 'Keep')))) { row(piece, 'kept', { note: `its record says "- ${label('Keep')}: ${label('yes')}"` }); continue; }
     pieces.push({ piece, f });
+  }
+  // A folder whose record is missing here is never finished: it is said, so that its files are not forgotten.
+  for (const piece of arg ? [] : [...new Set([...dirs.map(d => path.join(d, social)), ...(work ? [work] : [])].filter(d => fs.existsSync(d)).flatMap(d => fs.readdirSync(d)))].filter(beganOn).sort()) {
+    if (fs.existsSync(path.join(SOCIAL, piece, RECORD))) continue;
+    const at = dirs.find(d => fs.existsSync(path.join(d, social, piece, RECORD)));
+    if (at || !since || beganOn(piece) >= since) row(piece, 'waiting', { note: at ? `its ${RECORD} is only in ${at}: bring it to this checkout` : `it has no ${RECORD}` });
   }
   const asked = pieces.flatMap(({ f }) => Object.values(f.channels).filter(ch => !statusIs(ch.status, 'discarded')).map(ch => ch.key));
   if (config.flow?.schedule === true && !process.env.BUFFER_API_KEY && asked.length) die('BUFFER_API_KEY is missing: without asking Buffer nothing is given as published', 3);

@@ -949,7 +949,7 @@ exit 0""")
                                           "externalLink": "https://example.com/p", "assets": []})
         for name in ("script.md", "cover-instagram.png", "source/recording/take.mp4", "source/broll/map.png", "edit/proposal.md",
                      "edit/tests/frame.png", "edit/candidates/hit.wav", "edit/candidates/hit.license.json", "edit/analysis/sheet.jpg",
-                     "edit/analysis/words.json", "edit/project/index.html", "edit/project/renders/v1.mp4", "export/final.mp4",
+                     "edit/analysis/words.json", "edit/project/index.html", "edit/project/renders/v1.mp4", "slides/tests/a-b.png", "export/final.mp4",
                      "export/final-instagram-buffer.mp4", *files):
             (social / name).parent.mkdir(parents=True, exist_ok=True)
             (social / name).write_text(name)
@@ -996,7 +996,7 @@ exit 0""")
 
         before = self.left(self.root)
         rows, said = self.cleanup()
-        self.assertEqual((rows[folder]["state"], rows[folder]["tests"]["files"], rows[folder]["material"]["files"]), ("to clean", 6, 9))
+        self.assertEqual((rows[folder]["state"], rows[folder]["tests"]["files"], rows[folder]["material"]["files"]), ("to clean", 7, 9))
         self.assertIn("nothing was deleted", said)
         self.assertEqual(self.left(self.root), before)
         self.assertEqual(self.cleanup("--yes", "--check")[0], rows)
@@ -1032,7 +1032,7 @@ exit 0""")
         # Out for 5 hours: the tests go, the recordings and the final video wait.
         self.assertIn("from ", rows["2026-01-02-recent"]["material"]["waits"])
         self.assertTrue({"source/recording/take.mp4", "edit/project/index.html", "export/final.mp4"} <= self.left(recent))
-        self.assertFalse({"edit/tests/frame.png", "edit/analysis/sheet.jpg", "export/final-instagram-buffer.mp4"} & self.left(recent))
+        self.assertFalse({"edit/tests/frame.png", "slides/tests/a-b.png", "edit/analysis/sheet.jpg", "export/final-instagram-buffer.mp4"} & self.left(recent))
 
         # Seen by the user in the account, for that piece alone.
         self.cleanup("2026-01-04-by-hand", "--by-record", "--yes")
@@ -1063,6 +1063,23 @@ exit 0""")
         self.assertIn("no cover was found", rows["2026-01-04-bare"]["material"]["waits"])
         for folder in (whole, touched, bare):
             self.assertIn("source/recording/take.mp4", self.left(folder))
+
+    def test_a_folder_without_its_record_here_is_said(self):
+        self.finished("2026-01-01-done", "instagram")
+        self.committed()
+        other = self.root.parent / f"{self.root.name}-other"
+        self.addCleanup(shutil.rmtree, other, True)
+        subprocess.run(["git", "worktree", "add", "-q", other], cwd=self.root, check=True, capture_output=True)
+        elsewhere = other / "social/2026-01-02-elsewhere"
+        elsewhere.mkdir()
+        (elsewhere / "piece.md").write_text("## Instagram\n\n- Status: published (2026-01-02)\n")
+        for name in ("2026-01-03-none/take.mp4", "shared/hit.wav"):
+            (self.root / "media-work" / name).parent.mkdir(parents=True)
+            (self.root / "media-work" / name).write_text(name)
+        rows, _ = self.cleanup("--yes")
+        self.assertEqual({k: r["state"] for k, r in rows.items()}, {"2026-01-01-done": "cleaned", "2026-01-02-elsewhere": "waiting", "2026-01-03-none": "waiting"})
+        self.assertIn(f"only in {other}", rows["2026-01-02-elsewhere"]["note"])
+        self.assertEqual(self.left(self.root / "media-work/2026-01-03-none"), {"take.mp4"})
 
     def test_the_cleanup_deletes_nothing_without_buffer(self):
         folder = self.finished("2026-01-01-done", "instagram")

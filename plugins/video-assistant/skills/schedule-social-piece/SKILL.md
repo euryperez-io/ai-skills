@@ -227,7 +227,7 @@ A piece is finished when it is out on every network of its record, or
 discarded (`- Status: discarded (YYYY-MM-DD)`). `schedule cleanup` finds the
 finished ones and lists what goes, in two parts:
 
-- **At once:** `edit/tests/`, `edit/candidates/`, the media of
+- **At once:** every `tests/` and `candidates/` folder, the media of
   `edit/analysis/` and `edit/takes/`, the renders and caches of the project,
   `cover-src/frames/` and the `*-buffer.mp4` copies.
 - **`cleanup.materialAfterHours` after the last network:** the recordings, the
@@ -252,6 +252,8 @@ The deletion is for good, so it stops at any doubt and says why in `note` or
   count; code does, and keeps everything in it.
 - The recordings and the project also wait when one of their files changed in
   those hours, and when no cover is found.
+- A piece whose `piece.md` is missing, or is only in another worktree, waits
+  until this checkout has it.
 
 `--list` names every file, and `--in <repository>,…` also looks in another
 clone and its worktrees; those of this one are always looked at. With
