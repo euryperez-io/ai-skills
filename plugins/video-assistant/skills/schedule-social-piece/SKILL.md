@@ -149,7 +149,11 @@ Caption:
 - `- AI: yes` in the record's header (before the first `##` section) flags
   the content as AI-generated on every channel; written in a channel's
   section, only on that channel. The line counts nowhere else in the
-  record. It goes on realistic image, video or audio made or altered with
+  record. The label and its value are read in the plugin's words and in the
+  workspace's (`fields` in `video-assistant.json`), and `- AI: no` is valid
+  too. Any other value, or a "no" with something else in the same sentence,
+  blocks the channel, so no piece goes out without its label because of how
+  the line is written. It goes on realistic image, video or audio made or altered with
   AI that could pass as real (a photo of the creator edited with AI, a
   synthetic voice, a generated clip); clearly stylized illustrations,
   graphics or animations and minor touch-ups do not need it. Instagram

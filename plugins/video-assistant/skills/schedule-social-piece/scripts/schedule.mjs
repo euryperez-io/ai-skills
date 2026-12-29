@@ -42,7 +42,7 @@
 // Environment: same as buffer.mjs (BUFFER_API_KEY, the media store variables, BUFFER_TIMEZONE,
 // BUFFER_SECONDARY_TIMEZONE, BUFFER_QUEUE_LIMIT, BUFFER_YOUTUBE_CATEGORY, BUFFER_STATE_DIR, WORKSPACE_ROOT,
 // BUFFER_API_URL, BUFFER_ORGANIZATION). "- AI: yes" in the piece record header flags every channel as AI-generated;
-// in a channel's section, only that channel.
+// in a channel's section, only that channel. A value that is neither yes nor no blocks it.
 // Pieces live in <workspace>/social/.
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -112,8 +112,19 @@ function section(text, heading) {
   const rest = text.slice(i + 1); const j = rest.search(/^## /m);
   return { start: i + 1, body: j < 0 ? rest : rest.slice(0, j) };
 }
-const yes = (v) => statusIs(v || '', 'yes') || /^true\b/i.test(v || '');
+const yes = (v) => statusIs(v || '', 'yes') || /^(yes|true)(?=$|[\s.,;:()])/i.test(v || '');
+// Alone or closed by its punctuation: "no idea yet" and "no, only the voice" are not a no.
+const no = (v) => new RegExp(`^(${literal(fold(label('no')))}|no|false)\\s*(?=$|[.;:(])`, 'i').test(fold(v || ''));
 const field = (body, name) => (new RegExp(`^- ${literal(label(name))}:[ \\t]*(.*)$`, 'mi').exec(body) || [])[1]?.trim() ?? null;
+// The "- AI:" lines of the header or of a channel's section, with the word of the plugin or the one of the workspace. A piece
+// never goes out without its label because of how the line is written: a value that is neither yes nor no is a problem.
+function aiMark(text, { start: from, body }) {
+  const outside = body.replace(/^(```|~~~)[^\n]*\n[\s\S]*?^\1/gm, block => block.replace(/[^\n]/g, ' ')); // a caption may talk about AI
+  const lines = [...outside.matchAll(new RegExp(`^- (?:${literal(label('AI'))}|AI):[ \\t]*(.*)$`, 'gmi'))];
+  const [y, n] = ['yes', 'no'].map(key => `"- ${label('AI')}: ${label(key)}"`);
+  return { ai: lines.some(m => yes(m[1])), aiProblems: lines.filter(m => !yes(m[1]) && !no(m[1])).map(m =>
+    `line ${text.slice(0, from + m.index).split('\n').length} of ${RECORD}, "${m[0].trim()}", says neither yes nor no, so nothing tells whether the platforms have to label it as made with AI: write ${y} or ${n}`) };
+}
 // An alternative text still to be written, as the whole text: only marks, a placeholder in <> or [] or a word that says so.
 const UNWRITTEN = [
   /^(<[^<>]*>|\[[^\]]*\]|none|ningun[oa]?|no|n\/?a|no aplica|not applicable|no lleva|(no|sin|without) (alt text|alternative text|texto alternativo)|missing|falta|dato pendiente|to ?do|tbd|pending|pendiente|(to be|por) (defined|written|definir|escribir)|pendiente de (definir|escribir|redactar|hacer|aprobar|revisar))?[^\p{L}\p{N}]*$/iu,
@@ -164,7 +175,7 @@ function readChannel(text, key, pieceTz, heading = CHANNELS[key].heading) {
   if (sched) { const m = /^(\d{4}-\d{2}-\d{2}[ T]\d{1,2}:\d{2})(?!\d)\s*(.*)$/.exec(sched); if (m) { when = m[1]; tz = m[2].replace(/^\((.*)\)$/, '$1').trim() || pieceTz; } }
   // "- Cover: none", "- Caption: none" and "- Alt text: none": the user said this channel goes without them.
   const without = (name) => statusIs(field(s.body, name) || '', 'none'); const alt = altTexts(text, s);
-  return { key, noCover: without('Cover'), noCaption: without('Caption'), noAlt: statusIs(alt.behind || '', 'none'), alt, altTexts: alt.texts, body: s.body, status: field(s.body, 'Status') || '', schedule: sched, when, tz, title: field(s.body, 'Title'), privacy: field(s.body, 'Privacy'), category: field(s.body, 'Category'), file: field(s.body, 'File'), cover: field(s.body, 'Cover'), bufferId: (field(s.body, 'Buffer') || '').split(/\s/)[0] || null, link: field(s.body, 'Link'), ai: yes(field(s.body, 'AI')), caption: cap ? cap[1] : '' };
+  return { key, noCover: without('Cover'), noCaption: without('Caption'), noAlt: statusIs(alt.behind || '', 'none'), alt, altTexts: alt.texts, body: s.body, status: field(s.body, 'Status') || '', schedule: sched, when, tz, title: field(s.body, 'Title'), privacy: field(s.body, 'Privacy'), category: field(s.body, 'Category'), file: field(s.body, 'File'), cover: field(s.body, 'Cover'), bufferId: (field(s.body, 'Buffer') || '').split(/\s/)[0] || null, link: field(s.body, 'Link'), ...aiMark(text, s), caption: cap ? cap[1] : '' };
 }
 function readPiece(dir) {
   const file = path.join(dir, RECORD); const text = fs.readFileSync(file, 'utf8');
@@ -176,7 +187,7 @@ function readPiece(dir) {
   // A step the progress marks as not applying ("- [-] 13 Cover: …") counts for the whole piece. A line that names a
   // channel does not: which channels go without it is said in their sections.
   const skips = (step) => { const line = new RegExp(`^\\s*- \\[-\\] ${step}\\b.*$`, 'm').exec(text); return !!line && !/\b(instagram|tiktok|youtube|shorts)\b/i.test(line[0]); };
-  return { file, text, noCover: skips(13), noCaption: skips(14), slides: Number(/^\d+/.exec(field(text, 'Slides') || '')?.[0] || 0), title: (/^# (.+)$/m.exec(text) || [])[1] || slug, slug, tz: pieceTz, channels, ai: yes(field(header, 'AI')) };
+  return { file, text, noCover: skips(13), noCaption: skips(14), slides: Number(/^\d+/.exec(field(text, 'Slides') || '')?.[0] || 0), title: (/^# (.+)$/m.exec(text) || [])[1] || slug, slug, tz: pieceTz, channels, ...aiMark(text, { start: 0, body: header }) };
 }
 // Rewrites fields in a channel's section (adds the missing ones under "Status").
 function writeFields(file, key, fields) {
@@ -396,6 +407,7 @@ function prepare(dir, flags) {
     }
     if (ch.tz && !validTz(ch.tz)) problems.push(`unknown time zone: ${ch.tz} (write Area/City, such as Europe/London, or UTC)`);
     else if (!flags.now && ch.when && ch.tz) { try { wallToUtc(ch.when, ch.tz); } catch (e) { problems.push(e.message); } }
+    problems.push(...f.aiProblems, ...ch.aiProblems);
     if (key === 'youtube' && !ch.title) problems.push('missing "- Title:" in the YouTube section');
     if (key === 'youtube' && !ch.category && !String(process.env.BUFFER_YOUTUBE_CATEGORY || config.schedule?.youtubeCategory || '').trim()) problems.push('missing "- Category: <YouTube category id>" in the YouTube section (or set schedule.youtubeCategory in video-assistant.json)');
     // On Instagram the approved slides are the piece unless a video carries its name. Beside any other video nothing

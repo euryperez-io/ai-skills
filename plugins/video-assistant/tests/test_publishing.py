@@ -565,6 +565,46 @@ exit 0""")
             code, out = run(status, "sync", "item")
             self.assertEqual((code, len(json.loads(out))), (0, rows), status)
 
+    def test_the_ai_label_is_never_lost_in_how_it_is_written(self):
+        record = self.piece("instagram", slides=["01.jpg"]) / "piece.md"
+        text = record.read_text()
+
+        def label(line, where="header"):
+            """(marked as AI, or None when it is blocked; what the plan says) with this line in the record."""
+            at = ("# Item\n", f"# Item\n\n{line}\n") if where == "header" else ("- Status: approved\n", f"- Status: approved\n{line}\n")
+            record.write_text(text.replace(*at))
+            done = self.schedule("plan", "item")
+            out = json.loads(done.stdout)
+            self.assertEqual(done.returncode, 2 if "problems" in out else 0, line)
+            return out["results"][0]["plan"]["ai_generated"] if "results" in out else None, done.stdout.replace('\\"', '"')
+
+        plugin = (("yes", True), ("Yes, a synthetic voice", True), ("true", True), ("no", False), ("No. It is an illustration.", False),
+                  ("no (a drawing)", False), ("false", False), ("maybe", None), ("", None), ("yesterday", None), ("no idea yet", None),
+                  ("no, only the voice", None), ("sí", None))
+        for value, marked in plugin:
+            for where in ("header", "section"):
+                got, out = label(f"- AI: {value}", where)
+                self.assertIs(got, marked, (value, where))
+                if marked is None:
+                    self.assertIn(f'"{f"- AI: {value}".strip()}", says neither yes nor no', out)
+                    self.assertIn('write "- AI: yes" or "- AI: no"', out)
+        self.assertIn("line 3 of piece.md", label("- AI: maybe")[1])
+        self.assertIs(label("- Source: `script.md`")[0], False)
+        # A yes in either place wins, and a caption may talk about AI.
+        self.assertIs(label("- AI: no\n- AI: yes")[0], True)
+        record.write_text(text.replace("```\nHi\n```", "```\nHi\n- AI: what it can do\n```"))
+        self.assertEqual(self.schedule("plan", "item").returncode, 0)
+
+        # In the words of the workspace, and still in the plugin's.
+        (self.root / "video-assistant.json").write_text(json.dumps({"fields": {"AI": "IA", "yes": "sí"}}))
+        for line, marked in (("- IA: sí", True), ("- IA: si", True), ("- IA: yes", True), ("- AI: yes", True), ("- AI: sí", True),
+                             ("- IA: no", False), ("- AI: no", False), ("- IA: quizá", None), ("- AI: quizá", None)):
+            got, out = label(line)
+            self.assertIs(got, marked, line)
+            if marked is None:
+                self.assertIn('write "- IA: sí" or "- IA: no"', out)
+        self.assertEqual(self.buffer.created, [])
+
     def test_an_edit_keeps_the_alternative_texts(self):
         tags = [{"handle": "someone", "x": 0.5, "y": 0.5}]
         self.buffer.attached = [{"__typename": "ImageAsset", "id": "a1", "source": "https://media.example/1.jpg", "image": {"altText": "One", "userTags": tags}},

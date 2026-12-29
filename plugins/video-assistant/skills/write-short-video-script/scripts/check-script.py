@@ -28,7 +28,8 @@ from script_pages import check_promises, is_none, parse_script, workspace, write
 QUESTIONS = """You are watching a short video for the first time. Below is everything that is {how} in it, in order.
 Read it once, at the pace of a video, and answer in the language of the text, in your own words:
 
-1. Each thing the video teaches or lists, in order: what it is, as you would tell a friend. Do not copy its sentences.
+1. Each thing the video teaches or lists, in order: what it is and what to do about it, as you would tell a friend. Do not
+   copy its sentences.
 2. What it offers or asks for at the end, what that is for, and where in the video you first heard of it.
 3. Which sentence you had to read twice, or "none".
 

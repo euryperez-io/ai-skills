@@ -129,6 +129,7 @@ Someone who reads blind (the hooks, the points of a script) or reviews from outs
 - One conversation per reading, on a small model when it only reads. The script of each skill writes the prompt and leaves it in that folder.
 - With `commands.localReader` in `video-assistant.json`, a model that runs on the user's machine answers instead of that conversation, and the script calls it by itself.
 - An outside review, which does need the plan and the sources, gets them as files copied to its folder.
+- **A reading finds faults; it is not proof.** That simulated readers understand everything does not show that a hook or a script is good: they miss faults a person sees at once. Never tell the user that it was tested, or that it works, because of them.
 - Without a way to open another conversation, say that the reading was not blind and count it as one more look of your own.
 
 ## Without the user

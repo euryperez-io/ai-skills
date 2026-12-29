@@ -2,6 +2,27 @@
 
 All notable changes to the video-assistant plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.29.0] - 2026-12-29
+
+### Added
+
+- `write-short-video-script` has a structure for lists ("List" in `references/structures.md`): the number and the name of each point first and on screen until the next one, the same form in all of them, how many fit and how to close.
+- Every script is heard once by someone who has not read it, a person when there is one at hand. Without one, `check-script.py --reader` takes their place, also asks what to do about each point, and the user is told that no person has tested it.
+
+### Changed
+
+- The thing is named before its example, not only before a comparison, and a comparison comes after the literal sentence.
+- What the close offers is also seen working in the body, after advice that already works without it.
+- The number and the name of each point of a list stay on screen: `write-short-video-script` and `edit-short-video` no longer count them as text that repeats the voice.
+- The reference pace for Spanish comes from the original study: 170 words per minute with dense text and 190 with light text, instead of a mean of 152.
+- What tires is the joke, the anecdote or the fact that does not explain the point, not a long list. Words that say where we are ("the second one is…") may stay.
+- With a script critic, the four looks are the critic's and are not done twice.
+- A reading by simulated people finds faults and is never shown as proof that a hook or a script works.
+
+### Fixed
+
+- `schedule` reads the AI label of the record in the plugin's words and in the workspace's (`- AI: yes` where the workspace writes `- IA: sí`), and blocks the channel, naming the line, when its value is neither yes nor no. Before, the piece went out without the label.
+
 ## [1.28.0] - 2026-12-28
 
 ### Added
