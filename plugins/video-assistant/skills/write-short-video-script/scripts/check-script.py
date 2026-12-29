@@ -78,7 +78,7 @@ def main():
                 f"\"{workspace.field('none')}\" when there is none)" for key in missing] + failures
     if failures:
         sys.exit("Not ready to be shown:\n- " + "\n- ".join(failures))
-    print("The script keeps its offer and its list, and someone new has heard it")
+    print("The script keeps its offer and its list, and has the answers of its new reader")
 
 
 if __name__ == "__main__":

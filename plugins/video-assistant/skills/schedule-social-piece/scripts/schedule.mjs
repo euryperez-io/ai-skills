@@ -118,22 +118,26 @@ const no = (v) => new RegExp(`^(${literal(fold(label('no')))}|no|false)\\s*(?=$|
 const field = (body, name) => (new RegExp(`^- ${literal(label(name))}:[ \\t]*(.*)$`, 'mi').exec(body) || [])[1]?.trim() ?? null;
 // The AI label, read whatever the bullet, the indent or the marks around it, in the plugin's words and in the workspace's ("IA" is
 // also how a workspace that has not translated it may write it). A line that names AI and says yes in any other shape is not
-// guessed: it blocks. So does a yes where nothing reads it, because a piece never goes out without its label in silence.
+// guessed: it blocks. So does a yes where nothing reads it. A piece without any line goes out with a warning.
 const AI = [...new Set([label('AI'), 'AI', 'IA'])].map(literal).join('|');
 const AI_LINE = new RegExp(`^[ \\t]*(?:[-*+][ \\t]+)?(?:\\[[ x]\\][ \\t]+)?[*_\`]*(?:${AI})[*_\`]*[ \\t]*[:=](.*)$`, 'iu');
-const AI_LOOSE = [new RegExp(`(?<![\\p{L}\\p{N}])(?:${AI})(?![\\p{L}\\p{N}])[^:=]*[:=](.*)$`, 'iu'), new RegExp(`^[ \\t]*(?:[-*+][ \\t]+)?[*_\`]*(?:${AI})[*_\`]*[ \\t]+(.*)$`, 'iu')];
+// "AI label: yes", "AI — yes", "| AI | yes |": AI, up to three words, and a yes.
+const AI_LOOSE = new RegExp(`(?<![\\p{L}\\p{N}])(?:${AI})(?![\\p{L}\\p{N}])(?:[^\\p{L}\\p{N}]+\\p{L}+){0,3}?([^\\p{L}\\p{N}]+)(${[...new Set([label('yes'), fold(label('yes')), 'yes', 'true'])].map(literal).join('|')})(?![\\p{L}\\p{N}])(.*)$`, 'iu');
+// With more words after it, it is a yes only behind a colon ("AI sí puede…" is a sentence), and never without its accent ("si" is "if").
+const looseYes = (line) => { const m = AI_LOOSE.exec(line); return !!m && (!/^\s+[\p{L}\p{N}]/u.test(m[3]) || (/[:=]/.test(m[1]) && (m[2].toLowerCase() === label('yes').toLowerCase() || m[2].toLowerCase() !== fold(label('yes')).toLowerCase()))); };
+const AI_NAMED = new RegExp(`^[^:=]*(?<![\\p{L}\\p{N}])(?:${AI})(?![\\p{L}\\p{N}])`, 'iu');
 const FENCED = /^[ \t]*(`{3,}|~{3,})(?![`~])[^\n]*\n[\s\S]*?^[ \t]*\1[`~]*[ \t]*$/gm;
-// "si", without its accent and with more words after it, may be the Spanish "if": outside the label's own line it is not a yes.
-const plainYes = (v) => yes(v) && !(/^si\s+[^\s(]/i.test(v) && fold(label('yes')) !== label('yes'));
 function aiLines(text) {
   const outside = text.replace(FENCED, block => block.replace(/[^\n]/g, ' ')).split('\n'); // a caption may talk about AI, or hold a "## " line
   let heading = null; const found = [];
   text.split('\n').forEach((raw, i) => {
     if (/^## /.test(outside[i])) heading = outside[i];
     const line = raw.trimEnd(); const quoted = !outside[i].trim();
-    const value = (shape) => shape.exec(line)?.[1].replace(/^[\s*_`]+|[\s*_`]+$/g, '');
-    const said = value(AI_LINE); const loose = said === undefined && !quoted && AI_LOOSE.some(shape => plainYes(value(shape)));
-    if (said !== undefined || loose) found.push({ at: `line ${i + 1} of ${RECORD}, "${line.trim()}",`, heading, quoted, loose, yes: !loose && yes(said), no: !loose && no(said) });
+    const said = AI_LINE.exec(line)?.[1].replace(/^[\s*_`]+|[\s*_`]+$/g, ''); const loose = said === undefined && !quoted && looseYes(line);
+    if (said === undefined && !loose) return;
+    // What talks about AI without being its label: a caption, or a title or a hook that names it after the field's own name.
+    const talk = quoted || (loose && !AI_NAMED.test(line));
+    found.push({ at: `line ${i + 1} of ${RECORD}, "${line.trim()}",`, heading, quoted, talk, loose, yes: !loose && yes(said), no: !loose && no(said) });
   });
   return found;
 }
@@ -142,16 +146,18 @@ const OWN_SECTION = [...Object.values(CHANNELS).map(c => c.heading), new RegExp(
 // The label of the header (without heading) or of a channel's section, and what keeps the piece from going out until it is clear.
 function aiMark(text, heading) {
   const lines = aiLines(text); const inHeader = (l) => !l.heading; const inPlace = heading ? (l) => !!l.heading && heading.test(l.heading) : inHeader;
-  const here = lines.filter(l => !l.quoted && inPlace(l)); const ai = here.some(l => l.yes);
-  const marked = ai || lines.some(l => l.yes && !l.quoted && inHeader(l));
+  const here = lines.filter(l => !l.quoted && inPlace(l)); const read = lines.filter(l => !l.quoted && (inPlace(l) || inHeader(l)));
+  const marked = read.some(l => l.yes); const refused = read.some(l => l.no);
   const problems = here.filter(l => !l.yes && !l.no && !l.loose).map(l =>
     `${l.at} is neither a yes nor a plain no, so nothing tells whether the platforms have to label it as made with AI: write ${AI_YES} or ${AI_NO}, with any reason after a full stop`);
-  if (!marked) problems.push(...here.filter(l => l.loose).map(l => `${l.at} says yes about AI, but not as the label that is read: write ${AI_YES}`));
+  // A plain no settles what only talks about AI, never a line that names the label and says yes.
+  const open = (l) => !marked && !(refused && l.talk);
+  problems.push(...here.filter(l => l.loose && open(l)).map(l => `${l.at} says yes about AI, but not as the label that is read: write ${AI_YES} or ${AI_NO}`));
   // In a code block, or in a section that is not a network's.
   const unread = (l) => (l.yes || l.loose) && (inPlace(l) || inHeader(l) ? l.quoted : !OWN_SECTION.some(re => re.test(l.heading)));
-  if (heading && !marked) problems.push(...lines.filter(unread).map(l =>
-    `${l.at} says yes about AI where nothing reads it: write ${AI_YES} in the header, before the first "## ", or in the channel's section`));
-  return { ai, aiProblems: problems };
+  if (heading) problems.push(...lines.filter(l => unread(l) && open(l)).map(l =>
+    `${l.at} says yes about AI where nothing reads it: write ${AI_YES} or ${AI_NO} in the header, before the first "## ", or in the channel's section`));
+  return { ai: here.some(l => l.yes), aiSaid: marked || refused, aiProblems: problems };
 }
 // An alternative text still to be written, as the whole text: only marks, a placeholder in <> or [] or a word that says so.
 const UNWRITTEN = [
@@ -442,6 +448,7 @@ function prepare(dir, flags) {
     // says which of the two is approved, so the plan stops instead of choosing.
     const carousel = key === 'instagram' && slides.length && !ch.file && !namedVideo(dir, f.slug, key);
     const found = carousel ? null : findVideo(dir, f.slug, key, ch.file); const v = found?.file ? found : null; const warnings = [];
+    if (!ch.aiSaid) warnings.push(`no "- ${label('AI')}:" line: it goes out without the AI label (write ${AI_YES} or ${AI_NO})`);
     if (found?.problem) problems.push(found.problem);
     const goesWithout = (step, name) => `(if the user said the piece goes without one, mark step ${step} as [-] in the progress of ${RECORD}; if only this channel does, write "- ${label(name)}: ${label('none')}" in its section)`;
     if (ch.caption.trim()) { if (ch.noCaption) problems.push(`the section says "- ${label('Caption')}: ${label('none')}" and has a caption: leave only one`); }

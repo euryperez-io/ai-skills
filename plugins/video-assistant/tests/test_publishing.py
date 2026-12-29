@@ -598,13 +598,22 @@ exit 0""")
                      "- `AI`: yes", "- [x] AI: yes", "- AI = yes", "- ai: YES", "- AI: yes\r"):
             for where in ("header", "section"):
                 self.assertIs(label(line, where)[0], True, (line, where))
-        for line in ("- AI yes", "- AI label: yes", "- Made with AI: yes, the voice"):
+        for line in ("- AI yes", "- AI label: yes", "- Made with AI: yes, the voice", "- AI — yes", "- AI, yes", "- AI label yes", '- AI label: "yes"',
+                     "- AI label: \u2705 yes", "| AI | yes |"):
             for where in ("header", "section"):
                 got, out = label(line, where)
                 self.assertIsNone(got, (line, where))
                 self.assertIn('not as the label that is read: write "- AI: yes"', out)
         self.assertIs(label("- AI: yes\n- Voice made with AI: yes")[0], True)
-        self.assertIs(label("- Title: Three ways to use AI: are you in the right one?")[0], False)
+        for line in ("- Title: Three ways to use AI: are you in the right one?", "- Title: With AI yes means yes"):
+            got, out = label(line)
+            self.assertIs(got, False, line)
+            self.assertIn('no "- AI:" line', out)
+        self.assertNotIn('no "- AI:" line', label("- AI: no")[1])
+        # A plain no settles a title that talks about AI, not a line that names the label.
+        self.assertIsNone(label("- Title: Using AI: yes or no")[0])
+        self.assertIs(label("- AI: no\n- Title: Using AI: yes or no")[0], False)
+        self.assertIsNone(label("- AI: no\n- AI label: yes")[0])
 
         # A caption may talk about AI. A block closed with an indent, or a "## " line inside one, hides nothing.
         def plan(record_text):
@@ -614,6 +623,9 @@ exit 0""")
             return out["results"][0]["plan"]["ai_generated"] if "results" in out else done.stdout
 
         self.assertIs(plan(text.replace("```\nHi\n```", "```\nHi\n- AI: what it can do\n```")), False)
+        debate = text.replace("```\nHi\n```", "```\nHi\nAI: yes, with care\n```")
+        self.assertIn("where nothing reads it", plan(debate))
+        self.assertIs(plan(debate.replace("# Item\n", "# Item\n\n- AI: no\n")), False)
         for note in ("```\nnote\n  ```\n- AI: yes\n", "````\n```\n````\n- AI: yes\n"):
             self.assertIs(plan(text.replace("- Status: approved\n", f"- Status: approved\n{note}", 1)), True, note)
         self.assertIs(plan(text.rstrip("\n") + "\n\n```\n## Not a section\n```\n- AI: yes\n"), True)
@@ -627,7 +639,8 @@ exit 0""")
         (self.root / "video-assistant.json").write_text(json.dumps({"fields": {"AI": "IA", "yes": "sí"}}))
         for line, marked in (("- IA: sí", True), ("- IA: si", True), ("- IA: yes", True), ("- AI: yes", True), ("- AI: sí", True),
                              ("- IA: no", False), ("- AI: no", False), ("- IA: no. Si la voz es clonada, pasa a sí", False), ("- IA: quizá", None),
-                             ("- AI: quizá", None), ("- Etiqueta de IA: sí", None), ("- IA sí", None), ("- Nota de IA: si la voz es clonada, cambia", False)):
+                             ("- AI: quizá", None), ("- Etiqueta de IA: sí", None), ("- IA sí", None), ("- Etiqueta de IA: sí con la voz clonada", None),
+                             ("- Nota de IA: si la voz es clonada, cambia", False), ("- Título: La IA sí puede hacerlo", False)):
             got, out = label(line)
             self.assertIs(got, marked, line)
             if marked is None:
