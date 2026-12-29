@@ -194,7 +194,10 @@ Caption:
      `export/`, with the same name (JPEG at quality 92, regenerated when a PNG
      changes, because Instagram only takes JPEG images) and the JPEG ones go
      as they are, all in one Instagram post (`--files`, `--type post`) whose
-     cover is slide 1.
+     cover is slide 1. When the `optimize-images` skill is installed, invoke it
+     first on the PNG ones with `--profile social --widths full --light off
+     --no-width --out <piece>/export`: it finds the lightest JPEG that keeps
+     the text sharp, and `plan` uses the ones already in `export/`.
    - With slides and a video, Instagram gets the video only when `- File:`
      names it or it is called `<slug>-instagram.mp4` or `<slug>.mp4`. Beside
      a video with any other name (one named for another channel does not

@@ -2,6 +2,12 @@
 
 All notable changes to the video-assistant plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.29.1] - 2026-12-29
+
+### Changed
+
+- `schedule-social-piece`, `design-reel-cover` and `edit-short-video` name the `optimize-images` skill of the design-assistant plugin, when it is installed, where they prepare images. Without it they work as before.
+
 ## [1.29.0] - 2026-12-29
 
 ### Added
