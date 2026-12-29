@@ -62,7 +62,7 @@ A value that has to be real is `"required": true` and its `help` says where it c
 
 ## The trial clips
 
-Takes of 4 to 6 seconds, vertical, 1080x1920 at 30 fps, each with its cutout in `.webm` with the same name (`cutout.py` of `edit-short-video`). Together they force what breaks an effect:
+Takes of about 6 seconds, vertical, 1080x1920 at 30 fps, each with its cutout in `.webm` with the same name (`cutout.py` of `edit-short-video`). Together they force what breaks an effect:
 
 | Clip | What it forces |
 |---|---|

@@ -15,9 +15,9 @@ Usage: uv run -q try-effect.py <cases.json> --out <folder> [--clip <name>]... [-
 "seconds" can also go in one case. "refused" says that the effect has to turn it down on every clip: placing it is the
 failure. An "assets" folder next to the file (logos, covers, clips) is copied into the project.
 
-The clips are the .mp4 files of the workspace's paths.effectClips (media/effect-clips/ by default), vertical and as long as
-the longest case, each with its cutout, the same name in .webm, when it has one. An effect that takes the whole frame, or
-whose cases say "place": "full", needs none. The brand is the workspace's tokens and fonts; --tokens tries another one.
+The clips are the .mp4 files of the workspace's paths.effectClips (media/effect-clips/ by default), vertical, each with its
+cutout, the same name in .webm, when it has one. One shorter than a case goes around again: the jump is the clip's, not the
+effect's. An effect that takes the whole frame, or whose cases say "place": "full", needs none. The brand is the workspace's tokens and fonts; --tokens tries another one.
 
 It builds one project per clip in <folder>, places the effect with effects.py, checks it with check-effect.py and writes
 results.md and sheet.jpg. --build stops before opening a browser. Exit code 0 when every case went as expected.
@@ -27,6 +27,7 @@ import contextlib
 import importlib.util
 import io
 import json
+import math
 import re
 import shutil
 import subprocess
@@ -75,6 +76,19 @@ def slots(spec, record):
     return out
 
 
+def looped(source, target, seconds):
+    """A copy of a clip that lasts at least some seconds, without encoding it again."""
+    lasts = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(source)], capture_output=True, text=True).stdout.strip()
+    try:
+        times = math.ceil(seconds / float(lasts) - 0.001)
+    except (ValueError, ZeroDivisionError):
+        raise Problem(f"{source} is not a video that can be read") from None
+    if times < 2:
+        shutil.copyfile(source, target)
+    else:
+        subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-stream_loop", str(times - 1), "-i", str(source), "-c", "copy", str(target)], check=True)
+
+
 def build(folder, spec, record, clip, tokens, assets):
     """A project with one take of the clip per case and its effects.json."""
     kept = folder / "assets"
@@ -90,7 +104,7 @@ def build(folder, spec, record, clip, tokens, assets):
     cases, videos, entries = slots(spec, record), "", []
     layers = [("cam", clip, "clip.mp4")] + ([("cut", clip.with_suffix(".webm"), "cutout.webm")] if clip.with_suffix(".webm").is_file() else []) if clip else []
     for _, source, name in layers:
-        shutil.copyfile(source, kept / name)
+        looped(source, kept / name, max(b - a for _, a, b, _, _ in cases))
     for i, (name, a, b, values, _) in enumerate(cases):
         for n, (kind, _, file) in enumerate(layers):
             videos += f'<video id="{kind}-{i}" class="clip" src="assets/{file}" muted playsinline data-start="{a:g}" data-duration="{b - a:.4g}" data-media-start="0" data-track-index="{n + 1}"></video>\n'

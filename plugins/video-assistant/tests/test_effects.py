@@ -164,7 +164,7 @@ print(effect_scene.homes()["stamp"], effect_scene.own_code("stamp"), effect_scen
             self.assertEqual((project / "assets/effects/side-note.js").read_text(), (root / "kit/effects/side-note/component.js").read_text())
             self.assertFalse(list((root / "kit").rglob("__pycache__")))
 
-    @unittest.skipIf(effects is None, "needs numpy, pillow, uharfbuzz and fonttools")
+    @unittest.skipIf(effects is None or not shutil.which("ffmpeg"), "needs ffmpeg, numpy, pillow, uharfbuzz and fonttools")
     def test_the_cases_of_an_effect_go_one_after_another_on_each_clip(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp).resolve()
@@ -175,8 +175,8 @@ print(effect_scene.homes()["stamp"], effect_scene.own_code("stamp"), effect_scen
             (root / "video-assistant.json").write_text(json.dumps({"paths": {"tokens": "brand-guide/assets/brand.css"}}))
             clips = root / "media/effect-clips"
             clips.mkdir(parents=True)
-            for name in ("close.mp4", "close.webm", "dark.mp4"):
-                (clips / name).write_bytes(b"clip")
+            for name, codec in (("close.mp4", "libx264"), ("close.webm", "libvpx-vp9"), ("dark.mp4", "libx264")):
+                subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=s=64x64:d=1.5:r=30", "-c:v", codec, str(clips / name)], check=True)
             cases = {"effect": "live-checklist", "seconds": 4, "cases": {
                 "two": {"values": {"items": [{"text": "Weigh", "at": 1}, {"text": "Fold", "at": 2.5}]}},
                 "too-long": {"values": {"items": [{"text": "Weigh", "at": 1}]}, "seconds": 2, "refused": True}}}
@@ -192,6 +192,8 @@ print(effect_scene.homes()["stamp"], effect_scene.own_code("stamp"), effect_scen
             page = (root / "out/close/index.html").read_text()
             self.assertEqual((page.count('src="assets/clip.mp4"'), page.count('src="assets/cutout.webm"')), (2, 2))
             self.assertNotIn("cutout.webm", (root / "out/dark/index.html").read_text())
+            lasts = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(root / "out/close/assets/clip.mp4")], capture_output=True, text=True)
+            self.assertGreaterEqual(float(lasts.stdout), 4, "a clip shorter than its case goes around again")
             self.assertNotIn("@import", (root / "out/close/assets/brand.css").read_text())
             shutil.rmtree(clips)
             self.assertIn("there are no clips in", run().stderr)
