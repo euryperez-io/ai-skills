@@ -680,7 +680,8 @@ exit 0""")
                 self.assertIn('write "- IA: sí"', out)
         # A tool with its version, or a list of networks, may come between the name and the yes: it blocks, also beside a no.
         for line in ("- IA (Veo 3): sí", "- Voz hecha con IA (ElevenLabs v3): sí", "- Imágenes con IA (Nano Banana 2): sí",
-                     "- IA en Instagram, TikTok y YouTube: sí", "| Voz hecha con IA (ElevenLabs v3) | sí |"):
+                     "- IA en Instagram, TikTok y YouTube: sí", "| Voz hecha con IA (ElevenLabs v3) | sí |",
+                     "- Voz con IA (ElevenLabs v3): si hace falta. IA: sí"):
             for beside, says in (("", 'not as the label that is read: write "- IA: sí"'), ("- IA: no\n", 'there is also a "- IA: no"')):
                 got, out = label(beside + line)
                 self.assertIsNone(got, beside + line)

@@ -123,9 +123,11 @@ const AI = [...new Set([label('AI'), 'AI', 'IA'])].map(literal).join('|');
 const AI_LINE = new RegExp(`^[ \\t]*(?:[-*+][ \\t]+)?(?:\\[[ x]\\][ \\t]+)?[*_\`]*(?:${AI})[*_\`]*[ \\t]*[:=](.*)$`, 'iu');
 // "AI label: yes", "AI — yes", "| AI | yes |": AI, up to three words, and a yes. "AI on Instagram, TikTok and YouTube: yes", "AI (Veo 3): yes":
 // up to twelve words or figures when a colon, a dash, a cell or a question mark comes before the yes, since a sentence can also end in one.
-const AI_LOOSE = new RegExp(`(?<![\\p{L}\\p{N}])(?:${AI})(?![\\p{L}\\p{N}])(?:(?:[^\\p{L}\\p{N}]+\\p{L}+){0,3}?|(?:[^\\p{L}\\p{N}]+[\\p{L}\\p{N}]+){1,12}?(?=[^\\p{L}\\p{N}]*(?:[:=|?—–]|\\s-+\\s)))([^\\p{L}\\p{N}]+)(${[...new Set([label('yes'), fold(label('yes')), 'yes', 'true'])].map(literal).join('|')})(?![\\p{L}\\p{N}])(.*)$`, 'iu');
+// Each is looked for on its own: in a line that names AI twice, what one finds first may not be the yes the other finds.
+const AI_LOOSE = ['(?:[^\\p{L}\\p{N}]+\\p{L}+){0,3}?', '(?:[^\\p{L}\\p{N}]+[\\p{L}\\p{N}]+){1,12}?(?=[^\\p{L}\\p{N}]*(?:[:=|?—–]|\\s-+\\s))'].map(between =>
+  new RegExp(`(?<![\\p{L}\\p{N}])(?:${AI})(?![\\p{L}\\p{N}])${between}([^\\p{L}\\p{N}]+)(${[...new Set([label('yes'), fold(label('yes')), 'yes', 'true'])].map(literal).join('|')})(?![\\p{L}\\p{N}])(.*)$`, 'iu'));
 // With more words after it, it is a yes only behind a colon ("AI sí puede…" is a sentence), and never without its accent ("si" is "if").
-const looseYes = (line) => { const m = AI_LOOSE.exec(line); return !!m && (!/^\s+[\p{L}\p{N}]/u.test(m[3]) || (/[:=]/.test(m[1]) && (m[2].toLowerCase() === label('yes').toLowerCase() || m[2].toLowerCase() !== fold(label('yes')).toLowerCase()))); };
+const looseYes = (line) => AI_LOOSE.some(re => { const m = re.exec(line); return !!m && (!/^\s+[\p{L}\p{N}]/u.test(m[3]) || (/[:=]/.test(m[1]) && (m[2].toLowerCase() === label('yes').toLowerCase() || m[2].toLowerCase() !== fold(label('yes')).toLowerCase()))); });
 const AI_NAMED = new RegExp(`^[^:=]*(?<![\\p{L}\\p{N}])(?:${AI})(?![\\p{L}\\p{N}])`, 'iu');
 const AI_FIRST = new RegExp(`^\\s*(?:(?:\\d+[.)]|[-*+])\\s+)?[^\\p{L}\\p{N}]*(?:${AI})(?![\\p{L}\\p{N}])`, 'iu');
 const FENCED = /^[ \t]*(`{3,}|~{3,})(?![`~])[^\n]*\n[\s\S]*?^[ \t]*\1[`~]*[ \t]*$/gm;
