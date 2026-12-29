@@ -1,6 +1,6 @@
 # Pacing: words, speech and visual cadence
 
-Sources are linked where each figure is used; links checked on 2026-11-20. A source named without a link is given as reported.
+Sources are linked where each figure is used; links checked on 2026-11-20, and Rodero's on 2026-12-29. A source named without a link is given as reported.
 
 ## Words per minute depend on the language and on the creator
 

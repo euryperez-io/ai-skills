@@ -42,7 +42,7 @@
 // Environment: same as buffer.mjs (BUFFER_API_KEY, the media store variables, BUFFER_TIMEZONE,
 // BUFFER_SECONDARY_TIMEZONE, BUFFER_QUEUE_LIMIT, BUFFER_YOUTUBE_CATEGORY, BUFFER_STATE_DIR, WORKSPACE_ROOT,
 // BUFFER_API_URL, BUFFER_ORGANIZATION). "- AI: yes" in the piece record header flags every channel as AI-generated;
-// in a channel's section, only that channel. A value that is neither yes nor no blocks it.
+// in a channel's section, only that channel. A line that is neither a yes nor a plain no, or that nothing reads, blocks it.
 // Pieces live in <workspace>/social/.
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -113,17 +113,45 @@ function section(text, heading) {
   return { start: i + 1, body: j < 0 ? rest : rest.slice(0, j) };
 }
 const yes = (v) => statusIs(v || '', 'yes') || /^(yes|true)(?=$|[\s.,;:()])/i.test(v || '');
-// Alone or closed by its punctuation: "no idea yet" and "no, only the voice" are not a no.
-const no = (v) => new RegExp(`^(${literal(fold(label('no')))}|no|false)\\s*(?=$|[.;:(])`, 'i').test(fold(v || ''));
+// Alone, or closed by a full stop with its reason after it: "no, only the voice" and "no (the voice is cloned)" are not a no.
+const no = (v) => new RegExp(`^(${literal(fold(label('no')))}|no|false)\\s*(?=$|\\.)`, 'i').test(fold(v || ''));
 const field = (body, name) => (new RegExp(`^- ${literal(label(name))}:[ \\t]*(.*)$`, 'mi').exec(body) || [])[1]?.trim() ?? null;
-// The "- AI:" lines of the header or of a channel's section, with the word of the plugin or the one of the workspace. A piece
-// never goes out without its label because of how the line is written: a value that is neither yes nor no is a problem.
-function aiMark(text, { start: from, body }) {
-  const outside = body.replace(/^(```|~~~)[^\n]*\n[\s\S]*?^\1/gm, block => block.replace(/[^\n]/g, ' ')); // a caption may talk about AI
-  const lines = [...outside.matchAll(new RegExp(`^- (?:${literal(label('AI'))}|AI):[ \\t]*(.*)$`, 'gmi'))];
-  const [y, n] = ['yes', 'no'].map(key => `"- ${label('AI')}: ${label(key)}"`);
-  return { ai: lines.some(m => yes(m[1])), aiProblems: lines.filter(m => !yes(m[1]) && !no(m[1])).map(m =>
-    `line ${text.slice(0, from + m.index).split('\n').length} of ${RECORD}, "${m[0].trim()}", says neither yes nor no, so nothing tells whether the platforms have to label it as made with AI: write ${y} or ${n}`) };
+// The AI label, read whatever the bullet, the indent or the marks around it, in the plugin's words and in the workspace's ("IA" is
+// also how a workspace that has not translated it may write it). A line that names AI and says yes in any other shape is not
+// guessed: it blocks. So does a yes where nothing reads it, because a piece never goes out without its label in silence.
+const AI = [...new Set([label('AI'), 'AI', 'IA'])].map(literal).join('|');
+const AI_LINE = new RegExp(`^[ \\t]*(?:[-*+][ \\t]+)?(?:\\[[ x]\\][ \\t]+)?[*_\`]*(?:${AI})[*_\`]*[ \\t]*[:=](.*)$`, 'iu');
+const AI_LOOSE = [new RegExp(`(?<![\\p{L}\\p{N}])(?:${AI})(?![\\p{L}\\p{N}])[^:=]*[:=](.*)$`, 'iu'), new RegExp(`^[ \\t]*(?:[-*+][ \\t]+)?[*_\`]*(?:${AI})[*_\`]*[ \\t]+(.*)$`, 'iu')];
+const FENCED = /^[ \t]*(`{3,}|~{3,})(?![`~])[^\n]*\n[\s\S]*?^[ \t]*\1[`~]*[ \t]*$/gm;
+// "si", without its accent and with more words after it, may be the Spanish "if": outside the label's own line it is not a yes.
+const plainYes = (v) => yes(v) && !(/^si\s+[^\s(]/i.test(v) && fold(label('yes')) !== label('yes'));
+function aiLines(text) {
+  const outside = text.replace(FENCED, block => block.replace(/[^\n]/g, ' ')).split('\n'); // a caption may talk about AI, or hold a "## " line
+  let heading = null; const found = [];
+  text.split('\n').forEach((raw, i) => {
+    if (/^## /.test(outside[i])) heading = outside[i];
+    const line = raw.trimEnd(); const quoted = !outside[i].trim();
+    const value = (shape) => shape.exec(line)?.[1].replace(/^[\s*_`]+|[\s*_`]+$/g, '');
+    const said = value(AI_LINE); const loose = said === undefined && !quoted && AI_LOOSE.some(shape => plainYes(value(shape)));
+    if (said !== undefined || loose) found.push({ at: `line ${i + 1} of ${RECORD}, "${line.trim()}",`, heading, quoted, loose, yes: !loose && yes(said), no: !loose && no(said) });
+  });
+  return found;
+}
+const [AI_YES, AI_NO] = ['yes', 'no'].map(key => `"- ${label('AI')}: ${label(key)}"`);
+const OWN_SECTION = [...Object.values(CHANNELS).map(c => c.heading), new RegExp(`^## (${OTHER_NETWORKS.join('|')})\\b`)];
+// The label of the header (without heading) or of a channel's section, and what keeps the piece from going out until it is clear.
+function aiMark(text, heading) {
+  const lines = aiLines(text); const inHeader = (l) => !l.heading; const inPlace = heading ? (l) => !!l.heading && heading.test(l.heading) : inHeader;
+  const here = lines.filter(l => !l.quoted && inPlace(l)); const ai = here.some(l => l.yes);
+  const marked = ai || lines.some(l => l.yes && !l.quoted && inHeader(l));
+  const problems = here.filter(l => !l.yes && !l.no && !l.loose).map(l =>
+    `${l.at} is neither a yes nor a plain no, so nothing tells whether the platforms have to label it as made with AI: write ${AI_YES} or ${AI_NO}, with any reason after a full stop`);
+  if (!marked) problems.push(...here.filter(l => l.loose).map(l => `${l.at} says yes about AI, but not as the label that is read: write ${AI_YES}`));
+  // In a code block, or in a section that is not a network's.
+  const unread = (l) => (l.yes || l.loose) && (inPlace(l) || inHeader(l) ? l.quoted : !OWN_SECTION.some(re => re.test(l.heading)));
+  if (heading && !marked) problems.push(...lines.filter(unread).map(l =>
+    `${l.at} says yes about AI where nothing reads it: write ${AI_YES} in the header, before the first "## ", or in the channel's section`));
+  return { ai, aiProblems: problems };
 }
 // An alternative text still to be written, as the whole text: only marks, a placeholder in <> or [] or a word that says so.
 const UNWRITTEN = [
@@ -175,7 +203,7 @@ function readChannel(text, key, pieceTz, heading = CHANNELS[key].heading) {
   if (sched) { const m = /^(\d{4}-\d{2}-\d{2}[ T]\d{1,2}:\d{2})(?!\d)\s*(.*)$/.exec(sched); if (m) { when = m[1]; tz = m[2].replace(/^\((.*)\)$/, '$1').trim() || pieceTz; } }
   // "- Cover: none", "- Caption: none" and "- Alt text: none": the user said this channel goes without them.
   const without = (name) => statusIs(field(s.body, name) || '', 'none'); const alt = altTexts(text, s);
-  return { key, noCover: without('Cover'), noCaption: without('Caption'), noAlt: statusIs(alt.behind || '', 'none'), alt, altTexts: alt.texts, body: s.body, status: field(s.body, 'Status') || '', schedule: sched, when, tz, title: field(s.body, 'Title'), privacy: field(s.body, 'Privacy'), category: field(s.body, 'Category'), file: field(s.body, 'File'), cover: field(s.body, 'Cover'), bufferId: (field(s.body, 'Buffer') || '').split(/\s/)[0] || null, link: field(s.body, 'Link'), ...aiMark(text, s), caption: cap ? cap[1] : '' };
+  return { key, noCover: without('Cover'), noCaption: without('Caption'), noAlt: statusIs(alt.behind || '', 'none'), alt, altTexts: alt.texts, body: s.body, status: field(s.body, 'Status') || '', schedule: sched, when, tz, title: field(s.body, 'Title'), privacy: field(s.body, 'Privacy'), category: field(s.body, 'Category'), file: field(s.body, 'File'), cover: field(s.body, 'Cover'), bufferId: (field(s.body, 'Buffer') || '').split(/\s/)[0] || null, link: field(s.body, 'Link'), ...aiMark(text, heading), caption: cap ? cap[1] : '' };
 }
 function readPiece(dir) {
   const file = path.join(dir, RECORD); const text = fs.readFileSync(file, 'utf8');
@@ -187,7 +215,7 @@ function readPiece(dir) {
   // A step the progress marks as not applying ("- [-] 13 Cover: …") counts for the whole piece. A line that names a
   // channel does not: which channels go without it is said in their sections.
   const skips = (step) => { const line = new RegExp(`^\\s*- \\[-\\] ${step}\\b.*$`, 'm').exec(text); return !!line && !/\b(instagram|tiktok|youtube|shorts)\b/i.test(line[0]); };
-  return { file, text, noCover: skips(13), noCaption: skips(14), slides: Number(/^\d+/.exec(field(text, 'Slides') || '')?.[0] || 0), title: (/^# (.+)$/m.exec(text) || [])[1] || slug, slug, tz: pieceTz, channels, ...aiMark(text, { start: 0, body: header }) };
+  return { file, text, noCover: skips(13), noCaption: skips(14), slides: Number(/^\d+/.exec(field(text, 'Slides') || '')?.[0] || 0), title: (/^# (.+)$/m.exec(text) || [])[1] || slug, slug, tz: pieceTz, channels, ...aiMark(text, null) };
 }
 // Rewrites fields in a channel's section (adds the missing ones under "Status").
 function writeFields(file, key, fields) {

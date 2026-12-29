@@ -21,7 +21,9 @@ All notable changes to the video-assistant plugin. The format follows [Keep a Ch
 
 ### Fixed
 
-- `schedule` reads the AI label of the record in the plugin's words and in the workspace's (`- AI: yes` where the workspace writes `- IA: sí`), and blocks the channel, naming the line, when its value is neither yes nor no. Before, the piece went out without the label.
+- `schedule` reads the AI label of the record in the plugin's words and in the workspace's (`- AI: yes` where the workspace writes `- IA: sí`), whatever its bullet, indent or bold. It blocks the channel, naming the line, when the value is neither a yes nor a plain no, and when a line says yes under another name or in a section nobody reads. Before, the piece went out without the label.
+- `check-script.py` asks for the reading by someone new in every script, not only in those with an offer or a list.
+- The educational structure no longer carries one example through the whole video: each screen is understood without remembering another.
 
 ## [1.28.0] - 2026-12-28
 

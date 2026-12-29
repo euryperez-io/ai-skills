@@ -579,30 +579,59 @@ exit 0""")
             return out["results"][0]["plan"]["ai_generated"] if "results" in out else None, done.stdout.replace('\\"', '"')
 
         plugin = (("yes", True), ("Yes, a synthetic voice", True), ("true", True), ("no", False), ("No. It is an illustration.", False),
-                  ("no (a drawing)", False), ("false", False), ("maybe", None), ("", None), ("yesterday", None), ("no idea yet", None),
+                  ("no (the voice is cloned)", None), ("no; only the voice", None), ("false", False), ("maybe", None), ("", None), ("yesterday", None), ("no idea yet", None),
                   ("no, only the voice", None), ("sí", None))
         for value, marked in plugin:
             for where in ("header", "section"):
                 got, out = label(f"- AI: {value}", where)
                 self.assertIs(got, marked, (value, where))
                 if marked is None:
-                    self.assertIn(f'"{f"- AI: {value}".strip()}", says neither yes nor no', out)
+                    self.assertIn(f'"{f"- AI: {value}".strip()}", is neither a yes nor a plain no', out)
                     self.assertIn('write "- AI: yes" or "- AI: no"', out)
         self.assertIn("line 3 of piece.md", label("- AI: maybe")[1])
         self.assertIs(label("- Source: `script.md`")[0], False)
-        # A yes in either place wins, and a caption may talk about AI.
+        # A yes in either place wins.
         self.assertIs(label("- AI: no\n- AI: yes")[0], True)
-        record.write_text(text.replace("```\nHi\n```", "```\nHi\n- AI: what it can do\n```"))
-        self.assertEqual(self.schedule("plan", "item").returncode, 0)
+
+        # However the line is written, it is read or it blocks.
+        for line in ("- **AI:** yes", "- **AI**: yes", "- **AI: yes**", "* AI: yes", "+ AI: yes", "  - AI: yes", "-  AI: yes", "- AI : yes", "AI: yes",
+                     "- `AI`: yes", "- [x] AI: yes", "- AI = yes", "- ai: YES", "- AI: yes\r"):
+            for where in ("header", "section"):
+                self.assertIs(label(line, where)[0], True, (line, where))
+        for line in ("- AI yes", "- AI label: yes", "- Made with AI: yes, the voice"):
+            for where in ("header", "section"):
+                got, out = label(line, where)
+                self.assertIsNone(got, (line, where))
+                self.assertIn('not as the label that is read: write "- AI: yes"', out)
+        self.assertIs(label("- AI: yes\n- Voice made with AI: yes")[0], True)
+        self.assertIs(label("- Title: Three ways to use AI: are you in the right one?")[0], False)
+
+        # A caption may talk about AI. A block closed with an indent, or a "## " line inside one, hides nothing.
+        def plan(record_text):
+            record.write_text(record_text)
+            done = self.schedule("plan", "item")
+            out = json.loads(done.stdout)
+            return out["results"][0]["plan"]["ai_generated"] if "results" in out else done.stdout
+
+        self.assertIs(plan(text.replace("```\nHi\n```", "```\nHi\n- AI: what it can do\n```")), False)
+        for note in ("```\nnote\n  ```\n- AI: yes\n", "````\n```\n````\n- AI: yes\n"):
+            self.assertIs(plan(text.replace("- Status: approved\n", f"- Status: approved\n{note}", 1)), True, note)
+        self.assertIs(plan(text.rstrip("\n") + "\n\n```\n## Not a section\n```\n- AI: yes\n"), True)
+        # A yes where nothing reads it blocks, unless the piece already has its label.
+        for lost in ("\n## Publishing\n- AI: yes\n", "\n## Decisions\n- AI label: yes\n", "\n## Notes\n```\n- AI: yes\n```\n"):
+            self.assertIn("where nothing reads it", plan(text.rstrip("\n") + "\n" + lost), lost)
+            self.assertIs(plan(text.replace("# Item\n", "# Item\n\n- AI: yes\n").rstrip("\n") + "\n" + lost), True, lost)
+        self.assertIs(plan(text.rstrip("\n") + "\n\n## LinkedIn\n- AI: yes\n"), False)
 
         # In the words of the workspace, and still in the plugin's.
         (self.root / "video-assistant.json").write_text(json.dumps({"fields": {"AI": "IA", "yes": "sí"}}))
         for line, marked in (("- IA: sí", True), ("- IA: si", True), ("- IA: yes", True), ("- AI: yes", True), ("- AI: sí", True),
-                             ("- IA: no", False), ("- AI: no", False), ("- IA: quizá", None), ("- AI: quizá", None)):
+                             ("- IA: no", False), ("- AI: no", False), ("- IA: no. Si la voz es clonada, pasa a sí", False), ("- IA: quizá", None),
+                             ("- AI: quizá", None), ("- Etiqueta de IA: sí", None), ("- IA sí", None), ("- Nota de IA: si la voz es clonada, cambia", False)):
             got, out = label(line)
             self.assertIs(got, marked, line)
             if marked is None:
-                self.assertIn('write "- IA: sí" or "- IA: no"', out)
+                self.assertIn('write "- IA: sí"', out)
         self.assertEqual(self.buffer.created, [])
 
     def test_an_edit_keeps_the_alternative_texts(self):
