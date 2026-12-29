@@ -15,7 +15,7 @@
     "place": {"type": "choice", "options": ["auto", "below", "above", "full"], "default": "auto", "help": "below the chin, above the head, or the whole frame with the speaker off screen"},
     "box": {"type": "box", "help": "[x, y, width, height] of a free place of the frame, for a video with nobody on camera"}
   },
-  "limits": {"seconds": [2.5, 12], "lines": 2, "size": [48, 76], "perVideo": 1},
+  "limits": {"seconds": [2.5, 12], "lines": 2, "size": [48, 92], "perVideo": 1},
   "sound": "a soft slide while the light runs and a short click at each stop, a little higher on the last one",
   "alternatives": ["fewer words in each stop", "fewer stops, or two lines one after the other", "place full, with the speaker off screen", "live-checklist, when the order does not matter"]
 }

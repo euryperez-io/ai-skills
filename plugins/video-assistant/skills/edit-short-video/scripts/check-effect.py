@@ -147,7 +147,9 @@ def find(coded, letter):
     if not n:
         return None
     sizes, found = np.bincount(label.ravel())[1:], ndimage.find_objects(label)
-    body = found[int(sizes.argmax())]
+    # The soft edge of another letter can fall on this color, a pixel wide and longer than a dot is large.
+    full = np.bincount(label[ndimage.binary_opening(zone, np.ones((3, 3)))], minlength=n + 1)[1:]
+    body = found[int((full if full.any() else sizes).argmax())]
     near = lambda part: all(max(p.start - b.stop, b.start - p.stop) < 0.3 * letter["size"] for p, b in zip(part, body))      # a tilde, a dot
     keep = [i for i, (n, part) in enumerate(zip(sizes, found), 1) if n >= max(6, sizes.max() * 0.04) and near(part)]
     parts = [found[i - 1] for i in keep]

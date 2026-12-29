@@ -68,7 +68,7 @@
   tl.fromTo(slab, {z: 420, rotationZ: -7, rotationX: 26}, {z: 14, rotationZ: 0, rotationX: 0, duration: 0.18, ease: "power2.in"}, t - 0.16);
   tl.fromTo(shade, {opacity: 0.1}, {opacity: 0.62, duration: 0.18, ease: "power2.in"}, t - 0.16);
   tl.fromTo(sheen, {left: "-30%"}, {left: "130%", duration: 0.7, ease: "power1.inOut"}, t + 0.04);
-  tl.fromTo(hang, {z: 0, rotationX: 0}, {z: -40, rotationX: -4, duration: 0.07, ease: "power2.out", immediateRender: false}, t + 0.02);
-  tl.fromTo(hang, {z: -40, rotationX: -4}, {z: 0, rotationX: 0, duration: 0.36, ease: "back.out(2)", immediateRender: false}, t + 0.09);
+  tl.fromTo(hang, {z: 0, rotationX: 0}, {z: -26, rotationX: -2.2, duration: 0.07, ease: "power2.out", immediateRender: false}, t + 0.02);
+  tl.fromTo(hang, {z: -26, rotationX: -2.2}, {z: 0, rotationX: 0, duration: 0.36, ease: "back.out(2)", immediateRender: false}, t + 0.09);
   if (b > leave) tl.fromTo(root, {opacity: 1, y: 0}, {opacity: 0, y: 60 * p.side, duration: b - leave, ease: "power2.in", immediateRender: false}, leave);
 };

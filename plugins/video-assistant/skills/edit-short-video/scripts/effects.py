@@ -1509,8 +1509,8 @@ def receipt(project, entry, record, v, shot):
         texts += [{"group": f"item-{i}", **{k: t[k] for k in ("text", "size", "font")}, "baseline": round(y + bar / 2 + t["baseline"])} for t in (one, two)]
         at += row
         rolls.append({"h": round(at + roll / 2 + 4, 1), "at": round(times[i] - 0.15, 3), "run": run})
-        # The total flies over the last two lines on its way: those are read once it has landed.
-        read[f"item-{i}"] = {"from": max(times[i] + 0.2, drop + 0.05 if i >= len(items) - 2 else 0), "until": leave, "visible": 0.97}
+        # The total flies over the last two lines on its way: those are read once it has landed and the paper is still.
+        read[f"item-{i}"] = {"from": max(times[i] + 0.2, drop + 0.47 if i >= len(items) - 2 else 0), "until": leave, "visible": 0.97}
     rolls.append({"h": round(inside, 1), "at": round(drop - 0.46, 3), "run": 0.28})
     band = {"x": -12, "y": round(bar / 2 + at + size * 0.3, 1), "w": round(w + 24, 1), "h": round(big * 1.55, 1)}
     band["lines"] = [row_line(font, v["total"], big, pad + 12, 0, band["h"], font="display"), row_line(font, written(total), big, pad + 12 - band["w"], 0, band["h"], font="display")]

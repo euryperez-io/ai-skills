@@ -647,6 +647,15 @@ class Placing(unittest.TestCase):
         self.assertEqual(splits("one two three", 2), [["one two three"], ["one", "two three"], ["one two", "three"]])
         self.assertEqual(len(Tree(PAGE).nodes), 10)
 
+    def test_the_soft_edge_of_a_letter_is_not_taken_for_a_dot(self):
+        check = self.check()
+        coded, letter = np.full((H, W), -1, np.int16), {"baseline": 600, "size": 56, "code": 5}
+        coded[560, 200:260] = 5                                 # an edge, one pixel high and longer than the dot is large
+        coded[592:599, 500:507] = 5
+        self.assertEqual(check.find(coded, letter)[:4], (592, 599, 500, 507))
+        coded[592:599, 500:507] = -1
+        self.assertEqual(check.find(coded, letter)[:4], (560, 561, 200, 260))
+
     def test_a_shadow_on_the_face_is_not_covering_it(self):
         check = self.check()
 

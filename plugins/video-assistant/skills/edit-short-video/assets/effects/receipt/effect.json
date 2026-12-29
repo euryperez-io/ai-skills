@@ -19,7 +19,7 @@
     "place": {"type": "choice", "options": ["auto", "below", "above", "full"], "default": "auto", "help": "below the chin, above the head, or the whole frame with the speaker off screen"},
     "box": {"type": "box", "help": "[x, y, width, height] of a free place of the frame, for a video with nobody on camera"}
   },
-  "limits": {"seconds": [3, 10], "size": [48, 68], "perVideo": 1},
+  "limits": {"seconds": [3, 10], "size": [48, 84], "perVideo": 1},
   "sound": "a short paper slide with each line and a dry thud with the total",
   "alternatives": ["fewer lines, or shorter names", "place full, with the speaker off screen", "tag, when there is a single price", "share-out, when what matters is how the total is divided"]
 }
