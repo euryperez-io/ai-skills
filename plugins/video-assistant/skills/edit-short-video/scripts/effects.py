@@ -1505,7 +1505,8 @@ def receipt(project, entry, record, v, shot):
     at, rows, rolls = first + size * 0.3, [], [{"h": round(first + size * 0.15 + roll / 2, 1)}]
     for i, (item, amount) in enumerate(zip(items, amounts)):
         one, two = row_line(font, item["text"], size, pad, at, row, font="display"), row_line(font, amount, size, pad - w, at, row, font="display")
-        left, right = pad + broad(font, item["text"], size) + 16, w - pad - broad(font, amount, size) - 16
+        # whole dots only, on one grid of 16 px, so none is cut and they line up from row to row
+        left, right = 16 * math.ceil((pad + broad(font, item["text"], size) + 12) / 16), 16 * math.floor((w - pad - broad(font, amount, size) - 12) / 16)
         rows.append({"name": one, "amount": two, "dots": {"x": round(left, 1), "y": round(one["baseline"] - 11, 1), "w": round(max(0, right - left), 1), "h": 10}})
         texts += [{"group": f"item-{i}", **{k: t[k] for k in ("text", "size", "font")}, "baseline": round(y + bar / 2 + t["baseline"])} for t in (one, two)]
         at += row

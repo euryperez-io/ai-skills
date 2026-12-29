@@ -456,6 +456,8 @@ class Placing(unittest.TestCase):
         self.assertEqual([t["text"] for t in p["texts"] if t["group"] == "total"], ["Total", "$1.10"])
         self.assertEqual([i["amount"]["text"] for i in p["items"]], ["$0.90", "$0.35", "\u2212$0.15"])
         self.assertIn("add up to $1.10", said)
+        for dots in (i["dots"] for i in p["items"]):
+            self.assertEqual((dots["x"] % 16, dots["w"] % 16), (0, 0), "no dot is cut, and they line up")
         self.assertEqual([r["h"] for r in p["rolls"]], sorted(r["h"] for r in p["rolls"]), "the paper only opens")
         self.assertEqual({t["group"] for t in p["texts"]}, {"title", "source", "item-0", "item-1", "item-2", "total"})
 
