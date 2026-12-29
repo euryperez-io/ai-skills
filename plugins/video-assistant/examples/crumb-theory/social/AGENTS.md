@@ -66,6 +66,7 @@ The field names below are fixed: `schedule-social-piece` and the other skills re
 # <Working title>
 
 - Time zone: America/Chicago
+- AI: no
 - Type:
 - Pillar:
 - Central idea: the takeaway, in a sentence.
@@ -148,7 +149,7 @@ Field rules:
 - **Title** (YouTube only) is required to schedule: up to 100 characters, without `<` or `>`. **Privacy** is `public`, `unlisted` or `private`, public when absent.
 - **Buffer:** the post id, written by `schedule-social-piece`; a section with an id is not scheduled twice.
 - **Link:** the post URL, written when it is published.
-- **AI: yes** goes in the header only when the piece contains generated images or voice that the platforms ask to disclose; it flags the piece as AI-generated on every channel. Leave the line out otherwise.
+- **AI** goes in the header of every record: `- AI: yes` when the piece contains generated images or voice that the platforms ask to disclose, which flags it as AI-generated on every channel, and `- AI: no` otherwise.
 - **Metrics** are the ones at 7 days, with the date they were taken: views, reach, saves, shares and profile visits on Instagram; the equivalents the other platforms report. **Decision** goes once per piece, with them.
 - A record shows where the piece stands now. Drafts, rejected hooks and the story of how the design evolved belong elsewhere or nowhere.
 

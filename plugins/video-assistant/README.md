@@ -173,7 +173,7 @@ Both default to the key itself. Use exact English keys.
 | Area | Default field keys |
 |---|---|
 | Piece | Status, Date, Time zone, Schedule, File, Cover, Caption, Slides, Title, Privacy, Category, Buffer, Link, AI, Source, Brands, Metrics, Decision |
-| States | approved, scheduled, published, error in Buffer, yes, none |
+| States | approved, scheduled, published, error in Buffer, yes, no, none |
 | Script | Agreed plan, Concept, Offer, List, Hook, Effectiveness review, New reader, CTA, Spoken script, For recording, Unified script, Proposed caption, YouTube title, Publication date, Changes, Presenter, Speaker, Who, Say, Voice-over, Voice over, On screen, Sound, Words, Total words |
 | Hooks and cues | Template, Type, Hook type, Spoken line, Line, Second line, Second sentence, First frame, Frame 0, On-screen text, On screen text, Delivery, Why, Why this one, Why not, Stops the scroll, Points, What they get, The question it leaves, Score, Chosen hook, Round, chosen, open, closes, closed, none |
 

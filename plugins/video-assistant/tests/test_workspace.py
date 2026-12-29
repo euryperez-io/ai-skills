@@ -1208,6 +1208,10 @@ print(json.dumps([(c["how"], c["open"]) for c in parse_script("script.md")["clip
                  "no `- List:` line, or nothing on it")):
             self.assertEqual(good.count(old), 1, old)
             self.assertIn(expected, failures(good.replace(old, new)))
+        # With neither, someone new still hears it once.
+        plain = "# T\n## Concept\n- Offer: none\n- List: none\n## Effectiveness review\n- New reader: an agent, \"chill it first\"\n## Unified script\n**Hook**\n- Say: Hi.\n"
+        self.assertEqual(failures(plain), "")
+        self.assertIn("New reader", failures(plain.replace('- New reader: an agent, "chill it first"\n', "")))
         # The review page refuses what the script does not keep, and only warns when the lines are missing.
         page = [sys.executable, SKILLS / "write-short-video-script/scripts/review-script.py", "."]
         (self.root / "script.md").write_text(good.replace(" The Bread Card has the times.", ""))

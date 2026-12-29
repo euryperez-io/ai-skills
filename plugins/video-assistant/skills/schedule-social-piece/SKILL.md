@@ -148,15 +148,27 @@ Caption:
   many it has.
 - `- AI: yes` in the record's header (before the first `##` section) flags
   the content as AI-generated on every channel; written in a channel's
-  section, only on that channel. The line counts nowhere else in the
-  record. It goes on realistic image, video or audio made or altered with
-  AI that could pass as real (a photo of the creator edited with AI, a
-  synthetic voice, a generated clip); clearly stylized illustrations,
-  graphics or animations and minor touch-ups do not need it. Instagram
-  keeps realistic AI content without the label out of recommendations to
-  new audiences and stops recommending profiles that repeat it; the label
-  itself is informational and does not reduce reach (Instagram
-  announcement of 2026-12-02, reported by TechCrunch).
+  section, only on that channel. The label and its value are read in the
+  plugin's words and in the workspace's (`fields` in
+  `video-assistant.json`), and `- AI: no` is valid too, with any reason
+  after a full stop. The channel is blocked, naming the line, by any other
+  value, by a "no" with something else in the same sentence, and by a yes
+  that is not read, also beside a `- AI: no`: under another name
+  (`- AI label: yes`), in a numbered list, a quote or a table, or in a
+  section that is not a channel's. Text that only talks about AI (a caption,
+  a title or an alternative text that says "AI: yes…") blocks too until the
+  record has its `- AI: no`, and then the plan names the title or the
+  alternative text in a warning; an alternative text that starts with "AI"
+  has to be reworded. With no line at all, the plan warns that the piece
+  goes out without the label, unless `--ai` puts it. The label goes on
+  realistic image, video or audio made or altered with AI that could pass as
+  real (a photo of the creator edited with AI, a synthetic voice, a
+  generated clip); clearly stylized illustrations, graphics or animations
+  and minor touch-ups do not need it.
+  Instagram keeps realistic AI content without the label out of
+  recommendations to new audiences and stops recommending profiles that
+  repeat it; the label itself is informational and does not reduce reach
+  (Instagram announcement of 2026-12-02, reported by TechCrunch).
 
 ## What it does
 

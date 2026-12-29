@@ -1,6 +1,7 @@
 # Baking soda vs baking powder: the pancake test
 
 - Time zone: America/Chicago
+- AI: no
 - Type: experiment
 - Pillar: Ingredient roles and swaps
 - Central idea: Baking soda needs an acid in the batter and baking powder brings its own, so swapping one for the other without checking for an acid changes the rise, the color and the taste.

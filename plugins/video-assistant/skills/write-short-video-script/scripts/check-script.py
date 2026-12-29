@@ -11,7 +11,8 @@ It fails (exit 1) when
 - no beat before the close names the offer;
 - a point is not said with its number, does not open its sentence, comes after its example or is not on the screen of its
   beat with its number and its name. In a video without voice, only the on-screen text counts;
-- the "Effectiveness review" has no `- New reader:` line with one answer in quotes for each point and one for the offer.
+- the "Effectiveness review" has no `- New reader:` line with one answer in quotes for each point and one for the offer, or
+  with the idea when there is neither.
 
 --reader prepares that reading: only what is heard (or read, without voice), with the questions. With
 commands.localReader in video-assistant.json, the command answers here; without it, the text goes to prompt.txt in an
@@ -28,7 +29,8 @@ from script_pages import check_promises, is_none, parse_script, workspace, write
 QUESTIONS = """You are watching a short video for the first time. Below is everything that is {how} in it, in order.
 Read it once, at the pace of a video, and answer in the language of the text, in your own words:
 
-1. Each thing the video teaches or lists, in order: what it is, as you would tell a friend. Do not copy its sentences.
+1. Each thing the video teaches or lists, in order: what it is and what to do about it, as you would tell a friend. Do not
+   copy its sentences.
 2. What it offers or asks for at the end, what that is for, and where in the video you first heard of it.
 3. Which sentence you had to read twice, or "none".
 
@@ -76,7 +78,7 @@ def main():
                 f"\"{workspace.field('none')}\" when there is none)" for key in missing] + failures
     if failures:
         sys.exit("Not ready to be shown:\n- " + "\n- ".join(failures))
-    print("The script keeps its offer and its list")
+    print("The script keeps its offer and its list, and has the answers of its new reader")
 
 
 if __name__ == "__main__":

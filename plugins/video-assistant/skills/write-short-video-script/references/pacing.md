@@ -1,6 +1,6 @@
 # Pacing: words, speech and visual cadence
 
-Sources are linked where each figure is used; links checked on 2026-11-20. A source named without a link is given as reported.
+Sources are linked where each figure is used; links checked on 2026-11-20, and Rodero's on 2026-12-29. A source named without a link is given as reported.
 
 ## Words per minute depend on the language and on the creator
 
@@ -9,8 +9,8 @@ Languages carry a similar amount of information per second but pack it different
 | | Example: English | Example: Spanish |
 |---|---|---|
 | Syllables per second | 6.19, with more information per syllable | 7.82, with less information per syllable |
-| Reference pace | Mean of 156 words per minute in educational videos; 160 is a common recommendation for presentations ([Guo, Kim and Rubin 2014](https://up.csail.mit.edu/other-pubs/las2014-pguo-engagement.pdf)) | 126 to 179 words per minute perceived as "normal", mean 152 (Wainschenker et al. 2002, cited in [Schwab 2015](https://www.redalyc.org/pdf/332/33267121002.pdf)) |
-| News presenters | About 168 words per minute (BBC bulletins, Rodero 2012 as reported) | 207 words per minute (Rodero 2012, cited in Schwab 2015) |
+| Reference pace | Mean of 156 words per minute in educational videos; 160 is a common recommendation for presentations ([Guo, Kim and Rubin 2014](https://up.csail.mit.edu/other-pubs/las2014-pguo-engagement.pdf)) | 170 words per minute when the text is dense and 190 when it is light: the best recognized in one-minute radio news. 150 was heard as slow and 210 as fast, and both were recognized worse ([Rodero](https://repositori.upf.edu/server/api/core/bitstreams/4a43adcc-3dc9-4cfd-8c17-7c78f42e30c8/content), 200 students) |
+| News presenters | About 168 words per minute (BBC bulletins, Rodero 2012 as reported) | 207 words per minute (Rodero 2012, cited in [Schwab 2015](https://www.redalyc.org/pdf/332/33267121002.pdf)) |
 
 For any other language, look for a published reference for that language. In every case the figure that rules is the creator's measured pace: if there is a timed transcript of an earlier video (`social/<piece>/source/recording/transcript.srt` or `edit/analysis/final-video/transcript.srt`), divide its words by the spoken minutes and budget with that value.
 
@@ -18,19 +18,19 @@ In educational video, speaking faster correlates with more engagement, but becau
 
 ## Word budget by length
 
-Words are seconds times words per minute divided by 60. The middle column is the band where both example languages sit; replace it with the creator's measured pace when it is known.
+Words are seconds times words per minute divided by 60. The middle column fits English; in Spanish, start from 170 to 190, less the denser the text. Replace either with the creator's measured pace when it is known.
 
 | Length | Slow (130 wpm) | Middle (150 to 170 wpm) | Fast (190 wpm) | What fits |
 |---|---|---|---|---|
 | 15 s | ~32 | 38 to 42 | ~48 | One idea, hook and payoff |
 | 30 s | ~65 | 75 to 85 | ~95 | Hook with its promise, two beats, payoff, CTA of a few words |
 | 45 s | ~98 | 112 to 128 | ~143 | Hook, three beats, payoff, short CTA |
-| 60 s | ~130 | 150 to 170 | ~190 | Up to three points with an example |
+| 60 s | ~130 | 150 to 170 | ~190 | Up to three ideas with an example, or a list of four or five points |
 | 90 s | ~195 | 225 to 255 | ~285 | Explanation with a demo |
 | 120 s | ~260 | 300 to 340 | ~380 | Explanation with a demo and a second example |
 | 180 s | ~390 | 450 to 510 | ~570 | Mini explainer; only with a demo that sustains it |
 
-These figures are arithmetic, not measurements of real scripts. Without the creator's pace, aim for the center of the middle band and deliver an ordered list of cuts, because what gets cut when time runs over is the ending, which is where the payoff and the CTA are. The CTA may be in that list; the payoff never is. Count the words of the spoken script when delivering. The re-hooks each length needs follow the rule in `structures.md`. With several people on camera, split the budget between them in the plan and count each one's words at their own pace.
+These figures are arithmetic, not measurements of real scripts. Without the creator's pace, aim for the center of the band of the language and deliver an ordered list of cuts, because what gets cut when time runs over is the ending, which is where the payoff and the CTA are. The CTA may be in that list; the payoff never is. Count the words of the spoken script when delivering. The re-hooks each length needs follow the rule in `structures.md`. With several people on camera, split the budget between them in the plan and count each one's words at their own pace.
 
 On-screen text: TikTok's ad guide says "We recommend displaying 5-10 words per second when using text" ([TikTok for Business](https://ads.tiktok.com/help/article/creative-best-practices?lang=en)), which as a reading speed equals 300 to 600 words per minute. Netflix's subtitle guides are the readability reference: 42 characters per line, two lines at most and, for adult programs, a ceiling of characters per second set per language: for example, [20 in one guide](https://partnerhelp.netflixstudios.com/hc/en-us/articles/217350977-English-Timed-Text-Style-Guide) and [17 in another](https://partnerhelp.netflixstudios.com/hc/en-us/articles/217349997-Castilian-Latin-American-Spanish-Timed-Text-Style-Guide), roughly 3 to 4 words per second. Read the TikTok figure as "short blocks", not as a pace: subtitles of 3 to 5 words and headlines of 2 to 6.
 

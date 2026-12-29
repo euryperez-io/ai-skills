@@ -494,9 +494,9 @@ def check_promises(script):
     missing = [key for key in ("offer", "list") if not script[key]]
     failures, beats = [], script["beats"]
     declared = {key: script[key] for key in ("offer", "list") if script[key] and not is_none(script[key])}
-    if not declared:
+    if missing and not declared:
         return missing, failures
-    if not beats:
+    if declared and not beats:
         return missing, ["the unified script has no beats, so nothing says where each thing is presented"]
     voice = any(b["say"] and not is_none(b["say"]) for b in beats)
     heard = [b["say"] if voice else b["on_screen_text"] for b in beats]
@@ -538,9 +538,10 @@ def check_promises(script):
         if norm(shown) not in norm(seen[at]):
             failures.append(f'point {n}: "{shown}" is not in the on-screen text of "{beats[at]["name"]}"')
 
-    if len(QUOTED.findall(script["reader"])) < answers:
-        failures.append(f"the effectiveness review has no `- New reader:` line with {answers} answers in quotes, one for "
-                        "each point and one for the offer: have someone new read it (check-script.py --reader)")
+    if len(QUOTED.findall(script["reader"])) < max(answers, 1):
+        wanted = f"{answers} answers in quotes, one for each point and one for the offer" if answers else "the idea in quotes, in their words"
+        failures.append(f"the effectiveness review has no `- New reader:` line with {wanted}: have someone new read it "
+                        "(check-script.py --reader)")
     return missing, failures
 
 
