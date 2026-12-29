@@ -42,7 +42,7 @@
 // Environment: same as buffer.mjs (BUFFER_API_KEY, the media store variables, BUFFER_TIMEZONE,
 // BUFFER_SECONDARY_TIMEZONE, BUFFER_QUEUE_LIMIT, BUFFER_YOUTUBE_CATEGORY, BUFFER_STATE_DIR, WORKSPACE_ROOT,
 // BUFFER_API_URL, BUFFER_ORGANIZATION). "- AI: yes" in the piece record header flags every channel as AI-generated;
-// in a channel's section, only that channel.
+// in a channel's section, only that channel. A line that is neither a yes nor a plain no, or that nothing reads, blocks it.
 // Pieces live in <workspace>/social/.
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -112,8 +112,64 @@ function section(text, heading) {
   const rest = text.slice(i + 1); const j = rest.search(/^## /m);
   return { start: i + 1, body: j < 0 ? rest : rest.slice(0, j) };
 }
-const yes = (v) => statusIs(v || '', 'yes') || /^true\b/i.test(v || '');
+const yes = (v) => statusIs(v || '', 'yes') || /^(yes|true)(?=$|[\s.,;:()])/i.test(v || '');
+// Alone, or closed by a full stop with its reason after it: "no, only the voice" and "no (the voice is cloned)" are not a no.
+const no = (v) => new RegExp(`^(${literal(fold(label('no')))}|no|false)\\s*(?=$|\\.)`, 'i').test(fold(v || ''));
 const field = (body, name) => (new RegExp(`^- ${literal(label(name))}:[ \\t]*(.*)$`, 'mi').exec(body) || [])[1]?.trim() ?? null;
+// The AI label, read whatever the bullet, the indent or the marks around it, in the plugin's words and in the workspace's ("IA" is
+// also how a workspace that has not translated it may write it). A line that names AI and says yes in any other shape is not
+// guessed: it blocks. So does a yes where nothing reads it. A piece without any line goes out with a warning.
+const AI = [...new Set([label('AI'), 'AI', 'IA'])].map(literal).join('|');
+const AI_LINE = new RegExp(`^[ \\t]*(?:[-*+][ \\t]+)?(?:\\[[ x]\\][ \\t]+)?[*_\`]*(?:${AI})[*_\`]*[ \\t]*[:=](.*)$`, 'iu');
+// "AI label: yes", "AI — yes", "| AI | yes |": AI, up to three words, and a yes. "AI on Instagram, TikTok and YouTube: yes", "AI (Veo 3): yes":
+// up to twelve words or figures when a colon, a dash, a cell or a question mark comes before the yes, since a sentence can also end in one.
+// Each is looked for on its own: in a line that names AI twice, what one finds first may not be the yes the other finds.
+const AI_LOOSE = ['(?:[^\\p{L}\\p{N}]+\\p{L}+){0,3}?', '(?:[^\\p{L}\\p{N}]+[\\p{L}\\p{N}]+){1,12}?(?=[^\\p{L}\\p{N}]*(?:[:=|?—–]|\\s-+\\s))'].map(between =>
+  new RegExp(`(?<![\\p{L}\\p{N}])(?:${AI})(?![\\p{L}\\p{N}])${between}([^\\p{L}\\p{N}]+)(${[...new Set([label('yes'), fold(label('yes')), 'yes', 'true'])].map(literal).join('|')})(?![\\p{L}\\p{N}])(.*)$`, 'iu'));
+// With more words after it, it is a yes only behind a colon ("AI sí puede…" is a sentence), and never without its accent ("si" is "if").
+const looseYes = (line) => AI_LOOSE.some(re => { const m = re.exec(line); return !!m && (!/^\s+[\p{L}\p{N}]/u.test(m[3]) || (/[:=]/.test(m[1]) && (m[2].toLowerCase() === label('yes').toLowerCase() || m[2].toLowerCase() !== fold(label('yes')).toLowerCase()))); });
+const AI_NAMED = new RegExp(`^[^:=]*(?<![\\p{L}\\p{N}])(?:${AI})(?![\\p{L}\\p{N}])`, 'iu');
+const AI_FIRST = new RegExp(`^\\s*(?:(?:\\d+[.)]|[-*+])\\s+)?[^\\p{L}\\p{N}]*(?:${AI})(?![\\p{L}\\p{N}])`, 'iu');
+const FENCED = /^[ \t]*(`{3,}|~{3,})(?![`~])[^\n]*\n[\s\S]*?^[ \t]*\1[`~]*[ \t]*$/gm;
+function aiLines(text) {
+  const outside = text.replace(FENCED, block => block.replace(/[^\n]/g, ' ')).split('\n'); // a caption may talk about AI, or hold a "## " line
+  const title = outside.findIndex(l => /^# /.test(l));
+  const described = new Set(Object.values(CHANNELS).flatMap(c => { const s = section(text, c.heading); return s ? altTexts(text, s).lines : []; }));
+  let heading = null; const found = [];
+  text.split('\n').forEach((raw, i) => {
+    if (/^## /.test(outside[i])) heading = outside[i];
+    const line = raw.trimEnd(); const quoted = !outside[i].trim();
+    const said = AI_LINE.exec(line)?.[1].replace(/^[\s*_`]+|[\s*_`]+$/g, ''); const loose = said === undefined && !quoted && looseYes(line);
+    if (said === undefined && !loose) return;
+    // What talks about AI without being its label, told by its place and never by its shape: a caption, the title of the record, an
+    // alternative text of a channel's list (unless it starts with AI, as a label would) or a field that names AI after its own name.
+    const talk = quoted || (loose && ((i === title && !heading) || (described.has(i + 1) && !AI_FIRST.test(line)) || !AI_NAMED.test(line)));
+    found.push({ at: `line ${i + 1} of ${RECORD}, "${line.trim()}",`, heading, quoted, talk, loose, yes: !loose && yes(said), no: !loose && no(said) });
+  });
+  return found;
+}
+const [AI_YES, AI_NO] = ['yes', 'no'].map(key => `"- ${label('AI')}: ${label(key)}"`);
+const OWN_SECTION = [...Object.values(CHANNELS).map(c => c.heading), new RegExp(`^## (${OTHER_NETWORKS.join('|')})\\b`)];
+// The label of the header (without heading) or of a channel's section, and what keeps the piece from going out until it is clear.
+function aiMark(text, heading) {
+  const lines = aiLines(text); const inHeader = (l) => !l.heading; const inPlace = heading ? (l) => !!l.heading && heading.test(l.heading) : inHeader;
+  const here = lines.filter(l => !l.quoted && inPlace(l)); const read = lines.filter(l => !l.quoted && (inPlace(l) || inHeader(l)));
+  const marked = read.some(l => l.yes); const refused = read.some(l => l.no);
+  const problems = here.filter(l => !l.yes && !l.no && !l.loose).map(l =>
+    `${l.at} is neither a yes nor a plain no, so nothing tells whether the platforms have to label it as made with AI: write ${AI_YES} or ${AI_NO}, with any reason after a full stop`);
+  // A plain no settles what only talks about AI, never a line that names the label and says yes.
+  const open = (l) => !marked && !(refused && l.talk);
+  problems.push(...here.filter(l => l.loose && open(l)).map(l => refused
+    ? `${l.at} says yes about AI and there is also a ${AI_NO}: leave only what is true, as ${AI_YES} or ${AI_NO}`
+    : `${l.at} says yes about AI, but not as the label that is read: write ${AI_YES} or ${AI_NO}${heading ? '' : ' in the header, before the first "## "'}`));
+  // In a code block, or in a section that is not a network's.
+  const unread = (l) => (l.yes || l.loose) && (inPlace(l) || inHeader(l) ? l.quoted : !OWN_SECTION.some(re => re.test(l.heading)));
+  if (heading) problems.push(...lines.filter(l => unread(l) && open(l)).map(l =>
+    `${l.at} says yes about AI where nothing reads it: write ${AI_YES} or ${AI_NO} in the header, before the first "## ", or in the channel's section`));
+  // What the no settles is still named in the plan: a label written inside a title or an alternative text would be one of these.
+  const settled = marked ? [] : here.filter(l => l.loose && !open(l)).map(l => `${l.at} says yes about AI and goes out without the label, because of ${AI_NO}: check that it only talks about it`);
+  return { ai: here.some(l => l.yes), aiSaid: marked || refused, aiProblems: problems, aiWarnings: settled };
+}
 // An alternative text still to be written, as the whole text: only marks, a placeholder in <> or [] or a word that says so.
 const UNWRITTEN = [
   /^(<[^<>]*>|\[[^\]]*\]|none|ningun[oa]?|no|n\/?a|no aplica|not applicable|no lleva|(no|sin|without) (alt text|alternative text|texto alternativo)|missing|falta|dato pendiente|to ?do|tbd|pending|pendiente|(to be|por) (defined|written|definir|escribir)|pendiente de (definir|escribir|redactar|hacer|aprobar|revisar))?[^\p{L}\p{N}]*$/iu,
@@ -131,19 +187,19 @@ const isField = (line) => [...['Status', 'Schedule', 'File', 'Cover', 'Buffer', 
   .some(name => line.toLowerCase().startsWith(`- ${String(name).toLowerCase()}:`));
 // The alternative texts of the images, one per image and in their order: the list under "- Alt text:", numbered or not, or,
 // without a list, what follows it on its line. Both can go on, indented, on the next lines. `line` is the one of the record,
-// and `blank` has the texts of the list that are not written.
+// `lines` those the list takes, and `blank` has the texts of the list that are not written.
 function altTexts(text, { start: from, body }) {
-  const m = new RegExp(`^(- )?${literal(label('Alt text'))}:[ \\t]*(.*)$`, 'mi').exec(body); if (!m) return { listed: false, texts: [] };
-  const at = text.slice(0, from + m.index).split('\n').length; const list = []; let behind = m[2].trim(), apart = !behind;
+  const m = new RegExp(`^(- )?${literal(label('Alt text'))}:[ \\t]*(.*)$`, 'mi').exec(body); if (!m) return { listed: false, texts: [], lines: [] };
+  const at = text.slice(0, from + m.index).split('\n').length; const list = [], lines = []; let behind = m[2].trim(), apart = !behind;
   for (const [i, line] of body.slice(m.index + m[0].length + 1).split('\n').entries()) {
     const item = isField(line) ? null : /^(\s*)(\d+[.)]|[-*])(?:\s+(.*))?$/.exec(line);
-    if (item && (item[1] || !m[1] || /\d/.test(item[2]))) list.push({ line: at + i + 1, text: (item[3] || '').trim() });
-    else if (!item && /^\s+\S/.test(line) && list.length) list.at(-1).text = `${list.at(-1).text} ${line.trim()}`.trim();
+    if (item && (item[1] || !m[1] || /\d/.test(item[2]))) { list.push({ line: at + i + 1, text: (item[3] || '').trim() }); lines.push(at + i + 1); }
+    else if (!item && /^\s+\S/.test(line) && list.length) { list.at(-1).text = `${list.at(-1).text} ${line.trim()}`.trim(); lines.push(at + i + 1); }
     else if (!item && /^\s+\S/.test(line) && !apart) behind += ` ${line.trim()}`;
     else if (list.length || line.trim()) break;
     else apart = true;
   }
-  return { listed: !!list.length, texts: list.length ? list.map(x => x.text) : behind ? [behind] : [], blank: list.filter(x => looksLike(UNWRITTEN, x.text)), behind, line: at, says: m[0].trim() };
+  return { listed: !!list.length, texts: list.length ? list.map(x => x.text) : behind ? [behind] : [], blank: list.filter(x => looksLike(UNWRITTEN, x.text)), behind, line: at, lines, says: m[0].trim() };
 }
 // What keeps the alternative texts of a channel from being sent with these many images.
 function altProblems({ key, alt, noAlt }, images) {
@@ -164,7 +220,7 @@ function readChannel(text, key, pieceTz, heading = CHANNELS[key].heading) {
   if (sched) { const m = /^(\d{4}-\d{2}-\d{2}[ T]\d{1,2}:\d{2})(?!\d)\s*(.*)$/.exec(sched); if (m) { when = m[1]; tz = m[2].replace(/^\((.*)\)$/, '$1').trim() || pieceTz; } }
   // "- Cover: none", "- Caption: none" and "- Alt text: none": the user said this channel goes without them.
   const without = (name) => statusIs(field(s.body, name) || '', 'none'); const alt = altTexts(text, s);
-  return { key, noCover: without('Cover'), noCaption: without('Caption'), noAlt: statusIs(alt.behind || '', 'none'), alt, altTexts: alt.texts, body: s.body, status: field(s.body, 'Status') || '', schedule: sched, when, tz, title: field(s.body, 'Title'), privacy: field(s.body, 'Privacy'), category: field(s.body, 'Category'), file: field(s.body, 'File'), cover: field(s.body, 'Cover'), bufferId: (field(s.body, 'Buffer') || '').split(/\s/)[0] || null, link: field(s.body, 'Link'), ai: yes(field(s.body, 'AI')), caption: cap ? cap[1] : '' };
+  return { key, noCover: without('Cover'), noCaption: without('Caption'), noAlt: statusIs(alt.behind || '', 'none'), alt, altTexts: alt.texts, body: s.body, status: field(s.body, 'Status') || '', schedule: sched, when, tz, title: field(s.body, 'Title'), privacy: field(s.body, 'Privacy'), category: field(s.body, 'Category'), file: field(s.body, 'File'), cover: field(s.body, 'Cover'), bufferId: (field(s.body, 'Buffer') || '').split(/\s/)[0] || null, link: field(s.body, 'Link'), ...aiMark(text, heading), caption: cap ? cap[1] : '' };
 }
 function readPiece(dir) {
   const file = path.join(dir, RECORD); const text = fs.readFileSync(file, 'utf8');
@@ -176,7 +232,7 @@ function readPiece(dir) {
   // A step the progress marks as not applying ("- [-] 13 Cover: …") counts for the whole piece. A line that names a
   // channel does not: which channels go without it is said in their sections.
   const skips = (step) => { const line = new RegExp(`^\\s*- \\[-\\] ${step}\\b.*$`, 'm').exec(text); return !!line && !/\b(instagram|tiktok|youtube|shorts)\b/i.test(line[0]); };
-  return { file, text, noCover: skips(13), noCaption: skips(14), slides: Number(/^\d+/.exec(field(text, 'Slides') || '')?.[0] || 0), title: (/^# (.+)$/m.exec(text) || [])[1] || slug, slug, tz: pieceTz, channels, ai: yes(field(header, 'AI')) };
+  return { file, text, noCover: skips(13), noCaption: skips(14), slides: Number(/^\d+/.exec(field(text, 'Slides') || '')?.[0] || 0), title: (/^# (.+)$/m.exec(text) || [])[1] || slug, slug, tz: pieceTz, channels, ...aiMark(text, null) };
 }
 // Rewrites fields in a channel's section (adds the missing ones under "Status").
 function writeFields(file, key, fields) {
@@ -396,12 +452,15 @@ function prepare(dir, flags) {
     }
     if (ch.tz && !validTz(ch.tz)) problems.push(`unknown time zone: ${ch.tz} (write Area/City, such as Europe/London, or UTC)`);
     else if (!flags.now && ch.when && ch.tz) { try { wallToUtc(ch.when, ch.tz); } catch (e) { problems.push(e.message); } }
+    problems.push(...f.aiProblems, ...ch.aiProblems);
     if (key === 'youtube' && !ch.title) problems.push('missing "- Title:" in the YouTube section');
     if (key === 'youtube' && !ch.category && !String(process.env.BUFFER_YOUTUBE_CATEGORY || config.schedule?.youtubeCategory || '').trim()) problems.push('missing "- Category: <YouTube category id>" in the YouTube section (or set schedule.youtubeCategory in video-assistant.json)');
     // On Instagram the approved slides are the piece unless a video carries its name. Beside any other video nothing
     // says which of the two is approved, so the plan stops instead of choosing.
     const carousel = key === 'instagram' && slides.length && !ch.file && !namedVideo(dir, f.slug, key);
     const found = carousel ? null : findVideo(dir, f.slug, key, ch.file); const v = found?.file ? found : null; const warnings = [];
+    if (!flags.ai && !f.ai && !ch.ai) warnings.push(...f.aiWarnings, ...ch.aiWarnings);
+    if (!ch.aiSaid && !flags.ai) warnings.push(`no "- ${label('AI')}:" line: it goes out without the AI label (write ${AI_YES} or ${AI_NO})`);
     if (found?.problem) problems.push(found.problem);
     const goesWithout = (step, name) => `(if the user said the piece goes without one, mark step ${step} as [-] in the progress of ${RECORD}; if only this channel does, write "- ${label(name)}: ${label('none')}" in its section)`;
     if (ch.caption.trim()) { if (ch.noCaption) problems.push(`the section says "- ${label('Caption')}: ${label('none')}" and has a caption: leave only one`); }

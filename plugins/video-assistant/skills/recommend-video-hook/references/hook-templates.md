@@ -17,7 +17,7 @@ By default a hook is [the plain promise](../../../PROCESS.md#the-plain-promise) 
 - **On request.** It rests on a problem, a mistake, a contrast, a question, curiosity or a figure that surprises (A1, A2, A3, A6, C1, any other C2, C3, C4, D2, B4 without news). It enters only when the workspace instructions or the user ask for it, its row says so, and it goes after every plain one, whatever each one scores.
 - **Narrative.** It opens a scene, follows someone or makes the person wait. It enters when the approach of the piece is story (`script.approach`, or the user asked for one), and there it competes with the rest in the same ranking.
 
-**General length rule.** A spoken line of 3 to 10 words, said in under 3 seconds; at a normal 150 to 170 words per minute, 3 seconds hold about 8 (arithmetic, not a measurement). The length of the on-screen text is in step 3 of "Choose the hook" in `SKILL.md`. The first frame and the first words are designed for the first second; the whole proposition, for second 3.
+**General length rule.** A spoken line of 3 to 10 words, said in under 3 seconds; at 150 to 170 words per minute in English and 170 to 190 in Spanish, 3 seconds hold 8 or 9 (arithmetic, not a measurement). The length of the on-screen text is in step 3 of "Choose the hook" in `SKILL.md`. The first frame and the first words are designed for the first second; the whole proposition, for second 3.
 
 ## Templates by format
 

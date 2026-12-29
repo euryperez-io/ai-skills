@@ -56,7 +56,7 @@ Subtitles that transcribe the voice are not a second thing to look at when they 
 
 System
 1. No font outside the brand's display and text fonts (plus the monospace, in pieces with windows of code or data). The fonts loaded in the render (check a frame with text at full size).
-2. Text sizes only from the scale in `references/visual-system/typography.md`, one value per role and at most four in the piece. Animated key phrases: at most one every 20 to 25 seconds (two or three in a one-minute Reel), never with their subtitle at the same time and never a headline per beat.
+2. Text sizes only from the scale in `references/visual-system/typography.md`, one value per role and at most four in the piece. Animated key phrases: at most one every 20 to 25 seconds (two or three in a one-minute Reel), never with their subtitle at the same time and never a headline per beat, other than the number and the name of each point in a list.
 3. No color outside the brand palette.
 4. Same margins and alignments throughout the piece.
 

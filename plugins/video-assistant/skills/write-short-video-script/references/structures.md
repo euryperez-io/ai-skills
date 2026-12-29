@@ -1,6 +1,6 @@
 # Short script structures
 
-Sources: [MrBeast's production memo](https://www.alexanderjarvis.com/memo-how-to-succeed-in-mrbeast-production/) (2024, transcription), for the story approach, Parker and Stone's "but / therefore" rule (reported by [The Hustle](https://thehustle.co/the-storytelling-secrets-that-netted-matt-stone-and-trey-parker-600-million-dollars)), [Dan Harmon's story circle](https://industrialscripts.com/dan-harmons-story-circle/amp/), [TikTok for Business](https://ads.tiktok.com/help/article/creative-best-practices?lang=en) and, as reported and without links, Jenny Hoyos's method, the PAS copywriting formula and improv teaching (UCB, Second City). Links checked on 2026-11-20.
+Sources: [MrBeast's production memo](https://www.alexanderjarvis.com/memo-how-to-succeed-in-mrbeast-production/) (2024, transcription), for the story approach, Parker and Stone's "but / therefore" rule (reported by [The Hustle](https://thehustle.co/the-storytelling-secrets-that-netted-matt-stone-and-trey-parker-600-million-dollars)), [Dan Harmon's story circle](https://industrialscripts.com/dan-harmons-story-circle/amp/), [TikTok for Business](https://ads.tiktok.com/help/article/creative-best-practices?lang=en) and, as reported and without links, Jenny Hoyos's method, the PAS copywriting formula and improv teaching (UCB, Second City). Links checked on 2026-11-20, and the one to the 58 studies on 2026-12-29.
 
 ## Common anatomy
 
@@ -18,9 +18,7 @@ With the direct approach, the default ("The approach of the script" in the plugi
 
 The beats follow one thread: each one answers what the previous one leaves the viewer asking (what it costs, why it happens, what to do, how they know it works, when it does not). The thread is the reasoning, not a plot.
 
-**Lists.** When the piece promises a number of things, the viewer can count them. Each point opens its beat with its number and its name, said and on screen ("Number two: the dough springs back" / "2. It springs back"), and its example comes after. The name says the thing itself, never a metaphor or a play on words. The order is free, so the most useful item goes first.
-
-**What the close offers.** A guide, a skill or a product the CTA mentions was presented before, in the beat where it solves something, with its name and what it is for in one sentence. The CTA then only says what to do to get it.
+**What the close offers.** A guide, a skill or a product the CTA mentions was presented before the payoff, in the beat where it solves something and after advice that already works without it: its name and what it is for in one sentence, with the real thing working on screen for about 5 to 7 seconds. It claims only what it does, and no line of the body denies it ("nothing does this for you"). The CTA then only says what to do to get it, with the same name and no false urgency. This comes from what published Reels do, not from a study.
 
 **Re-hook cadence.** MrBeast's memo plans a "re-engagement" around minute 3 and another around minute 6 of a long video. Scaled to a 60 second piece, that gives a re-hook about every 15 to 20 seconds: two or three in a minute. It is an inference used as a starting recommendation, not data. Place the re-hooks where the account's retention curves show people leaving, and never add one that brings no new information.
 
@@ -28,17 +26,28 @@ The beats follow one thread: each one answers what the previous one leaves the v
 
 ### Educational talking head
 
-To explain an idea, a mental model or a decision: one lesson, one idea per screen and a single example that goes from the problem to the solution. What this audience already knows is not explained.
+To explain an idea, a mental model or a decision: one lesson and one useful idea per screen, each understood without remembering another. An example fits whole inside its beat. What this audience already knows is not explained.
 
 1. Hook: the plain promise, with the result on screen when there is one.
 2. Promise: what the viewer loses or gains, before how anything works inside, and what to do about it.
 3. Beat 1: the cause, in one sentence, with the example on screen. How it works inside comes in only as far as it changes what the viewer does, unless that is the topic: then the mechanism goes before the advice, simplified and never left out.
-4. Beat 2: what to do, shown on the same example, with the contrast said plainly ("every Monday" against "once").
+4. Beat 2: what to do, seen being done, with the contrast said plainly ("every Monday" against "once").
 5. Beat 3: the proof that it works ("Proof" in the plugin's `PROCESS.md`).
 6. Nuance: the limit or the case where it does not apply, in one sentence.
 7. Payoff: the reusable rule or the experiment the person can do today.
 
 Under 45 s, what stays is the hook with its promise, the cause in one sentence, what to do and the payoff. The proof is seen instead of told, and the nuance stays only when leaving it out would mislead.
+
+### List
+
+Signs, mistakes, tools or steps, each one on its own. The piece promises a number, so the viewer can count them.
+
+1. Hook: what they are, how many and what they do for the viewer.
+2. Each point opens its beat with its number and its name, said and on screen ("Number two: the dough springs back" / "2. It springs back"), and the name stays until the next point. The example comes after: before the name, the viewer cannot tell what it is an example of. The name says the thing itself, never a metaphor or a play on words.
+3. All the points have the same form and order: name, where it shows, what to do.
+4. How many: about 8 seconds for a point with its name, its example and what to do, so four or five in 60 s; about 5 seconds with its name and when to use it. When they do not fit, points come out, never their names. These times come from published Reels, not from a measurement.
+5. The most useful one goes first, except in steps, which keep their order.
+6. Close: the payoff. A sentence that joins the points goes before it only when it gives something none of them gave.
 
 ### News
 
@@ -103,7 +112,7 @@ Each line is a joke or a step; cut all the exposition. Everyday, recognizable pr
 
 Nobody is on camera: motion graphics scenes, b-roll and generated images carry the piece in 15 to 45 seconds, with a voice-over or in **visual only**, with text and music. A version of a video that had someone on camera takes its angle and its facts, with images of its own. The backbone is the common anatomy; what changes is who carries each part.
 
-- When the creator narrates, the narration carries the message and each scene shows the thing being named. On-screen text is the subtitles plus what the voice does not say (a figure, a date, a label).
+- When the creator narrates, the narration carries the message and each scene shows the thing being named. On-screen text is the subtitles plus what the voice does not say (a figure, a date, a label) and, in a list, the number and the name of each point.
 - With no narration, the script is what gets written on screen: one idea per screen, a headline of up to 5 words and at most one supporting line of up to 7, written to be read once (budget in `pacing.md`). The hook follows the plain promise instead, and its support goes to the next screen when both pass 12 words. The music marks the rhythm.
 - In visual only, the visual idea is the piece: it has to be understood without voice, and it is better chosen before the building (step 5 of the process). A screenshot of the product appears only where it proves something.
 - Every beat is a scene with one lead visual that does something: a figure that counts, a document with its key line marked, a label that gets struck out, steps that get their check. A beat with nothing to show is cut or merged.
@@ -144,7 +153,7 @@ Only when `script.approach` is `"story"`, the user asks for one or picks it as a
 - An observation with humor after a dense stretch.
 - Restating the idea halfway through.
 
-Go straight to the new information. A line that only announces it ("here's the important part", "let me explain why", "the part almost nobody checks") delays it. Some retention guides ask for a change every 3 to 5 seconds (for example [Socialync](https://www.socialync.io/blog/retention-techniques-keep-viewers-watching-2026), a tool vendor's blog), which in a talking head sounds like a salesperson.
+Go straight to the new information. A line that only announces it ("here's the important part", "let me explain why", "the part almost nobody checks") delays it. Words that say where we are inside a sentence that already gives it ("the second one is…", "the reason is…") may stay. Some retention guides ask for a change every 3 to 5 seconds (for example [Socialync](https://www.socialync.io/blog/retention-techniques-keep-viewers-watching-2026), a tool vendor's blog), which in a talking head sounds like a salesperson.
 
 What does not re-hook: a cut without new content, a zoom, a sound effect, another joke right after the previous one.
 
@@ -169,6 +178,7 @@ What does not re-hook: a cut without new content, a zoom, a sound effect, anothe
 | Not keeping the hook's promise | Sinks the second half and erodes trust |
 | Signaling the end ("and that's it", logo, goodbye) | People leave as soon as the ending is announced; go from the payoff to the one-sentence CTA and cut |
 | Having no stance, except in a news piece | Shares come from identifiable opinions |
-| Long lists or several jokes in a row | Stacking non-progressive content tires; one playful moment at a time |
+| A joke, an anecdote or a curious fact that does not explain the point | It lowers what people learn, most of all next to a diagram or kept on screen ([58 studies](https://www.sciencedaily.com/releases/2020/03/200319103223.htm), in classes); one that explains the point does not |
+| Several jokes in a row | They stop the piece; one playful moment at a time |
 | Over-editing to cover a weak script | Cuts and graphics do not fix weak content (`pacing.md`) |
 | Bad audio | Immediate cause of drop-off and loss of credibility, especially on LinkedIn |

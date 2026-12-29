@@ -565,6 +565,129 @@ exit 0""")
             code, out = run(status, "sync", "item")
             self.assertEqual((code, len(json.loads(out))), (0, rows), status)
 
+    def test_the_ai_label_is_never_lost_in_how_it_is_written(self):
+        record = self.piece("instagram", slides=["01.jpg"]) / "piece.md"
+        text = record.read_text()
+
+        def label(line, where="header"):
+            """(marked as AI, or None when it is blocked; what the plan says) with this line in the record."""
+            at = ("# Item\n", f"# Item\n\n{line}\n") if where == "header" else ("- Status: approved\n", f"- Status: approved\n{line}\n")
+            record.write_text(text.replace(*at))
+            done = self.schedule("plan", "item")
+            out = json.loads(done.stdout)
+            self.assertEqual(done.returncode, 2 if "problems" in out else 0, line)
+            return out["results"][0]["plan"]["ai_generated"] if "results" in out else None, done.stdout.replace('\\"', '"')
+
+        def plan(record_text):
+            """Marked as AI or not, or what the plan says when this record is blocked."""
+            record.write_text(record_text)
+            done = self.schedule("plan", "item")
+            out = json.loads(done.stdout)
+            return out["results"][0]["plan"]["ai_generated"] if "results" in out else done.stdout.replace('\\"', '"')
+
+        plugin = (("yes", True), ("Yes, a synthetic voice", True), ("true", True), ("no", False), ("No. It is an illustration.", False),
+                  ("no (the voice is cloned)", None), ("no; only the voice", None), ("false", False), ("maybe", None), ("", None), ("yesterday", None), ("no idea yet", None),
+                  ("no, only the voice", None), ("sí", None))
+        for value, marked in plugin:
+            for where in ("header", "section"):
+                got, out = label(f"- AI: {value}", where)
+                self.assertIs(got, marked, (value, where))
+                if marked is None:
+                    self.assertIn(f'"{f"- AI: {value}".strip()}", is neither a yes nor a plain no', out)
+                    self.assertIn('write "- AI: yes" or "- AI: no"', out)
+        self.assertIn("line 3 of piece.md", label("- AI: maybe")[1])
+        self.assertIs(label("- Source: `script.md`")[0], False)
+        # A yes in either place wins.
+        self.assertIs(label("- AI: no\n- AI: yes")[0], True)
+
+        # However the line is written, it is read or it blocks.
+        for line in ("- **AI:** yes", "- **AI**: yes", "- **AI: yes**", "* AI: yes", "+ AI: yes", "  - AI: yes", "-  AI: yes", "- AI : yes", "AI: yes",
+                     "- `AI`: yes", "- [x] AI: yes", "- AI = yes", "- ai: YES", "- AI: yes\r"):
+            for where in ("header", "section"):
+                self.assertIs(label(line, where)[0], True, (line, where))
+        for line in ("- AI yes", "- AI label: yes", "- Made with AI: yes, the voice", "- AI — yes", "- AI, yes", "- AI label yes", '- AI label: "yes"',
+                     "- AI label: \u2705 yes", "| AI | yes |"):
+            for where in ("header", "section"):
+                got, out = label(line, where)
+                self.assertIsNone(got, (line, where))
+                self.assertIn('not as the label that is read: write "- AI: yes"', out)
+        self.assertIs(label("- AI: yes\n- Voice made with AI: yes")[0], True)
+        for line in ("- Title: Three ways to use AI: are you in the right one?", "- Title: With AI yes means yes"):
+            got, out = label(line)
+            self.assertIs(got, False, line)
+            self.assertIn('no "- AI:" line', out)
+        self.assertNotIn('no "- AI:" line', label("- AI: no")[1])
+        # A plain no settles a title that talks about AI, not a line that names the label.
+        self.assertIsNone(label("- Title: Using AI: yes or no")[0])
+        self.assertIs(label("- AI: no\n- Title: Using AI: yes or no")[0], False)
+        self.assertIsNone(label("- AI: no\n- AI label: yes")[0])
+        # What a line looks like settles nothing: a yes in a list, a quote, a table or a heading is not lost behind the no.
+        for line in ("1. AI: yes", "1) **AI**: yes", "1. AI label: yes, the voice is cloned", "> AI: yes", "> - AI: yes", "> Made with AI: yes, the voice",
+                     "| AI | yes |", "| Voice, made with AI | yes |", "| Instagram | AI: yes |", "# AI: yes", "### AI: yes"):
+            for where in ("header", "section"):
+                got, out = label(f"- AI: no\n{line}", where)
+                self.assertIsNone(got, (line, where))
+                self.assertIn('there is also a "- AI: no"', out)
+            self.assertIn("where nothing reads it", plan(text.replace("# Item\n", "# Item\n\n- AI: no\n").rstrip("\n") + f"\n\n## Decisions\n{line}\n"), line)
+        # Its place does: the title of the record and the alternative texts of a channel only talk about AI.
+        titled = text.replace("# Item\n", "# Using AI: yes or no\n")
+        self.assertIn('in the header, before the first "## "', plan(titled))
+        self.assertIs(plan(titled.replace("or no\n", "or no\n\n- AI: no\n")), False)
+        self.assertIn("check that it only talks about it", self.schedule("plan", "item").stdout)
+        self.assertIs(plan(titled.replace("or no\n", "or no\n\n- AI: no\n").replace("- Status: approved\n", "- Status: approved\n- AI: yes\n")), True)
+        self.assertNotIn("check that it only talks about it", self.schedule("plan", "item").stdout)
+        for shown in ('1. Cover with the title "AI: yes, but with judgment"', '- Cover with the title "AI: yes, but with judgment"',
+                      '1. Two robots under a title\n     that says "Made with AI? Yes"'):
+            described = text.replace("  1. Slide 1", f"  {shown}")
+            self.assertIn("not as the label that is read", plan(described), shown)
+            self.assertIs(plan(described.replace("- Status: approved\n", "- Status: approved\n- AI: no\n")), False, shown)
+            self.assertIn("check that it only talks about it", self.schedule("plan", "item").stdout, shown)
+        for lost in ("  1. AI: yes", "  1. One\n- AI label: yes", "  1. One\n     AI label: yes", "  1. One\n\n1. Made with AI: yes"):
+            self.assertIn('there is also a "- AI: no"', plan(text.replace("- Alt text:\n  1. Slide 1", f"- AI: no\n- Alt text:\n{lost}")), lost)
+        self.assertIs(plan(text.replace("# Item\n", "# Item\n\n- AI: no\n")), False)
+        self.assertNotIn("about AI", self.schedule("plan", "item").stdout)
+        # With --ai the piece goes out marked, so nothing is missing.
+        record.write_text(text)
+        self.assertIn("goes out without the AI label", self.schedule("plan", "item").stdout)
+        marked = self.schedule("plan", "item", "--ai").stdout
+        self.assertNotIn("goes out without the AI label", marked)
+        self.assertIs(json.loads(marked)["results"][0]["plan"]["ai_generated"], True)
+
+        # A caption may talk about AI. A block closed with an indent, or a "## " line inside one, hides nothing.
+        self.assertIs(plan(text.replace("```\nHi\n```", "```\nHi\n- AI: what it can do\n```")), False)
+        debate = text.replace("```\nHi\n```", "```\nHi\nAI: yes, with care\n```")
+        self.assertIn("where nothing reads it", plan(debate))
+        self.assertIs(plan(debate.replace("# Item\n", "# Item\n\n- AI: no\n")), False)
+        for note in ("```\nnote\n  ```\n- AI: yes\n", "````\n```\n````\n- AI: yes\n"):
+            self.assertIs(plan(text.replace("- Status: approved\n", f"- Status: approved\n{note}", 1)), True, note)
+        self.assertIs(plan(text.rstrip("\n") + "\n\n```\n## Not a section\n```\n- AI: yes\n"), True)
+        # A yes where nothing reads it blocks, unless the piece already has its label.
+        for lost in ("\n## Publishing\n- AI: yes\n", "\n## Decisions\n- AI label: yes\n", "\n## Notes\n```\n- AI: yes\n```\n"):
+            self.assertIn("where nothing reads it", plan(text.rstrip("\n") + "\n" + lost), lost)
+            self.assertIs(plan(text.replace("# Item\n", "# Item\n\n- AI: yes\n").rstrip("\n") + "\n" + lost), True, lost)
+        self.assertIs(plan(text.rstrip("\n") + "\n\n## LinkedIn\n- AI: yes\n"), False)
+
+        # In the words of the workspace, and still in the plugin's.
+        (self.root / "video-assistant.json").write_text(json.dumps({"fields": {"AI": "IA", "yes": "sí"}}))
+        for line, marked in (("- IA: sí", True), ("- IA: si", True), ("- IA: yes", True), ("- AI: yes", True), ("- AI: sí", True),
+                             ("- IA: no", False), ("- AI: no", False), ("- IA: no. Si la voz es clonada, pasa a sí", False), ("- IA: quizá", None),
+                             ("- AI: quizá", None), ("- Etiqueta de IA: sí", None), ("- IA sí", None), ("- Etiqueta de IA: sí con la voz clonada", None),
+                             ("- Nota de IA: si la voz es clonada, cambia", False), ("- Título: La IA sí puede hacerlo", False),
+                             ("- Título: La IA que te enseña a decir que sí", False), ("- La IA ayuda a escribir mucho más rápido, eso sí.", False)):
+            got, out = label(line)
+            self.assertIs(got, marked, line)
+            if marked is None:
+                self.assertIn('write "- IA: sí"', out)
+        # A tool with its version, or a list of networks, may come between the name and the yes: it blocks, also beside a no.
+        for line in ("- IA (Veo 3): sí", "- Voz hecha con IA (ElevenLabs v3): sí", "- Imágenes con IA (Nano Banana 2): sí",
+                     "- IA en Instagram, TikTok y YouTube: sí", "| Voz hecha con IA (ElevenLabs v3) | sí |",
+                     "- Voz con IA (ElevenLabs v3): si hace falta. IA: sí"):
+            for beside, says in (("", 'not as the label that is read: write "- IA: sí"'), ("- IA: no\n", 'there is also a "- IA: no"')):
+                got, out = label(beside + line)
+                self.assertIsNone(got, beside + line)
+                self.assertIn(says, out)
+        self.assertEqual(self.buffer.created, [])
+
     def test_an_edit_keeps_the_alternative_texts(self):
         tags = [{"handle": "someone", "x": 0.5, "y": 0.5}]
         self.buffer.attached = [{"__typename": "ImageAsset", "id": "a1", "source": "https://media.example/1.jpg", "image": {"altText": "One", "userTags": tags}},
