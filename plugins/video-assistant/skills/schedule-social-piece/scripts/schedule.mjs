@@ -126,18 +126,21 @@ const AI_LOOSE = new RegExp(`(?<![\\p{L}\\p{N}])(?:${AI})(?![\\p{L}\\p{N}])(?:[^
 // With more words after it, it is a yes only behind a colon ("AI sí puede…" is a sentence), and never without its accent ("si" is "if").
 const looseYes = (line) => { const m = AI_LOOSE.exec(line); return !!m && (!/^\s+[\p{L}\p{N}]/u.test(m[3]) || (/[:=]/.test(m[1]) && (m[2].toLowerCase() === label('yes').toLowerCase() || m[2].toLowerCase() !== fold(label('yes')).toLowerCase()))); };
 const AI_NAMED = new RegExp(`^[^:=]*(?<![\\p{L}\\p{N}])(?:${AI})(?![\\p{L}\\p{N}])`, 'iu');
+const AI_FIRST = new RegExp(`^\\s*(?:(?:\\d+[.)]|[-*+])\\s+)?[^\\p{L}\\p{N}]*(?:${AI})(?![\\p{L}\\p{N}])`, 'iu');
 const FENCED = /^[ \t]*(`{3,}|~{3,})(?![`~])[^\n]*\n[\s\S]*?^[ \t]*\1[`~]*[ \t]*$/gm;
 function aiLines(text) {
   const outside = text.replace(FENCED, block => block.replace(/[^\n]/g, ' ')).split('\n'); // a caption may talk about AI, or hold a "## " line
+  const title = outside.findIndex(l => /^# /.test(l));
+  const described = new Set(Object.values(CHANNELS).flatMap(c => { const s = section(text, c.heading); return s ? altTexts(text, s).lines : []; }));
   let heading = null; const found = [];
   text.split('\n').forEach((raw, i) => {
     if (/^## /.test(outside[i])) heading = outside[i];
     const line = raw.trimEnd(); const quoted = !outside[i].trim();
     const said = AI_LINE.exec(line)?.[1].replace(/^[\s*_`]+|[\s*_`]+$/g, ''); const loose = said === undefined && !quoted && looseYes(line);
     if (said === undefined && !loose) return;
-    // What talks about AI without being its label: a caption, a title, an alternative text of the list, a quote or a table, or a
-    // field that names it after its own name.
-    const talk = quoted || (loose && (/^\s*(#|\d+[.)]|\||>)/.test(line) || !AI_NAMED.test(line)));
+    // What talks about AI without being its label, told by its place and never by its shape: a caption, the title of the record, an
+    // alternative text of a channel's list (unless it starts with AI, as a label would) or a field that names AI after its own name.
+    const talk = quoted || (loose && ((i === title && !heading) || (described.has(i + 1) && !AI_FIRST.test(line)) || !AI_NAMED.test(line)));
     found.push({ at: `line ${i + 1} of ${RECORD}, "${line.trim()}",`, heading, quoted, talk, loose, yes: !loose && yes(said), no: !loose && no(said) });
   });
   return found;
@@ -153,7 +156,9 @@ function aiMark(text, heading) {
     `${l.at} is neither a yes nor a plain no, so nothing tells whether the platforms have to label it as made with AI: write ${AI_YES} or ${AI_NO}, with any reason after a full stop`);
   // A plain no settles what only talks about AI, never a line that names the label and says yes.
   const open = (l) => !marked && !(refused && l.talk);
-  problems.push(...here.filter(l => l.loose && open(l)).map(l => `${l.at} says yes about AI, but not as the label that is read: write ${AI_YES} or ${AI_NO}`));
+  problems.push(...here.filter(l => l.loose && open(l)).map(l => refused
+    ? `${l.at} says yes about AI and there is also a ${AI_NO}: leave only what is true, as ${AI_YES} or ${AI_NO}`
+    : `${l.at} says yes about AI, but not as the label that is read: write ${AI_YES} or ${AI_NO}${heading ? '' : ' in the header, before the first "## "'}`));
   // In a code block, or in a section that is not a network's.
   const unread = (l) => (l.yes || l.loose) && (inPlace(l) || inHeader(l) ? l.quoted : !OWN_SECTION.some(re => re.test(l.heading)));
   if (heading) problems.push(...lines.filter(l => unread(l) && open(l)).map(l =>
@@ -177,19 +182,19 @@ const isField = (line) => [...['Status', 'Schedule', 'File', 'Cover', 'Buffer', 
   .some(name => line.toLowerCase().startsWith(`- ${String(name).toLowerCase()}:`));
 // The alternative texts of the images, one per image and in their order: the list under "- Alt text:", numbered or not, or,
 // without a list, what follows it on its line. Both can go on, indented, on the next lines. `line` is the one of the record,
-// and `blank` has the texts of the list that are not written.
+// `lines` those the list takes, and `blank` has the texts of the list that are not written.
 function altTexts(text, { start: from, body }) {
-  const m = new RegExp(`^(- )?${literal(label('Alt text'))}:[ \\t]*(.*)$`, 'mi').exec(body); if (!m) return { listed: false, texts: [] };
-  const at = text.slice(0, from + m.index).split('\n').length; const list = []; let behind = m[2].trim(), apart = !behind;
+  const m = new RegExp(`^(- )?${literal(label('Alt text'))}:[ \\t]*(.*)$`, 'mi').exec(body); if (!m) return { listed: false, texts: [], lines: [] };
+  const at = text.slice(0, from + m.index).split('\n').length; const list = [], lines = []; let behind = m[2].trim(), apart = !behind;
   for (const [i, line] of body.slice(m.index + m[0].length + 1).split('\n').entries()) {
     const item = isField(line) ? null : /^(\s*)(\d+[.)]|[-*])(?:\s+(.*))?$/.exec(line);
-    if (item && (item[1] || !m[1] || /\d/.test(item[2]))) list.push({ line: at + i + 1, text: (item[3] || '').trim() });
-    else if (!item && /^\s+\S/.test(line) && list.length) list.at(-1).text = `${list.at(-1).text} ${line.trim()}`.trim();
+    if (item && (item[1] || !m[1] || /\d/.test(item[2]))) { list.push({ line: at + i + 1, text: (item[3] || '').trim() }); lines.push(at + i + 1); }
+    else if (!item && /^\s+\S/.test(line) && list.length) { list.at(-1).text = `${list.at(-1).text} ${line.trim()}`.trim(); lines.push(at + i + 1); }
     else if (!item && /^\s+\S/.test(line) && !apart) behind += ` ${line.trim()}`;
     else if (list.length || line.trim()) break;
     else apart = true;
   }
-  return { listed: !!list.length, texts: list.length ? list.map(x => x.text) : behind ? [behind] : [], blank: list.filter(x => looksLike(UNWRITTEN, x.text)), behind, line: at, says: m[0].trim() };
+  return { listed: !!list.length, texts: list.length ? list.map(x => x.text) : behind ? [behind] : [], blank: list.filter(x => looksLike(UNWRITTEN, x.text)), behind, line: at, lines, says: m[0].trim() };
 }
 // What keeps the alternative texts of a channel from being sent with these many images.
 function altProblems({ key, alt, noAlt }, images) {

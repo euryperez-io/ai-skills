@@ -578,6 +578,13 @@ exit 0""")
             self.assertEqual(done.returncode, 2 if "problems" in out else 0, line)
             return out["results"][0]["plan"]["ai_generated"] if "results" in out else None, done.stdout.replace('\\"', '"')
 
+        def plan(record_text):
+            """Marked as AI or not, or what the plan says when this record is blocked."""
+            record.write_text(record_text)
+            done = self.schedule("plan", "item")
+            out = json.loads(done.stdout)
+            return out["results"][0]["plan"]["ai_generated"] if "results" in out else done.stdout.replace('\\"', '"')
+
         plugin = (("yes", True), ("Yes, a synthetic voice", True), ("true", True), ("no", False), ("No. It is an illustration.", False),
                   ("no (the voice is cloned)", None), ("no; only the voice", None), ("false", False), ("maybe", None), ("", None), ("yesterday", None), ("no idea yet", None),
                   ("no, only the voice", None), ("sí", None))
@@ -614,18 +621,33 @@ exit 0""")
         self.assertIsNone(label("- Title: Using AI: yes or no")[0])
         self.assertIs(label("- AI: no\n- Title: Using AI: yes or no")[0], False)
         self.assertIsNone(label("- AI: no\n- AI label: yes")[0])
-        for talk in ("# Using AI: yes or no", '1. Cover with the title "AI: yes, but with judgment"', "1. Two robots under the title Made with AI? Yes"):
-            self.assertIsNone(label(talk)[0], talk)
-            self.assertIs(label(f"- AI: no\n{talk}")[0], False, talk)
-        self.assertNotIn('no "- AI:" line', self.schedule("plan", "item", "--ai").stdout)
+        # What a line looks like settles nothing: a yes in a list, a quote, a table or a heading is not lost behind the no.
+        for line in ("1. AI: yes", "1) **AI**: yes", "1. AI label: yes, the voice is cloned", "> AI: yes", "> - AI: yes", "> Made with AI: yes, the voice",
+                     "| AI | yes |", "| Voice, made with AI | yes |", "| Instagram | AI: yes |", "# AI: yes", "### AI: yes"):
+            for where in ("header", "section"):
+                got, out = label(f"- AI: no\n{line}", where)
+                self.assertIsNone(got, (line, where))
+                self.assertIn('there is also a "- AI: no"', out)
+            self.assertIn("where nothing reads it", plan(text.replace("# Item\n", "# Item\n\n- AI: no\n").rstrip("\n") + f"\n\n## Decisions\n{line}\n"), line)
+        # Its place does: the title of the record and the alternative texts of a channel only talk about AI.
+        titled = text.replace("# Item\n", "# Using AI: yes or no\n")
+        self.assertIn('in the header, before the first "## "', plan(titled))
+        self.assertIs(plan(titled.replace("or no\n", "or no\n\n- AI: no\n")), False)
+        for shown in ('1. Cover with the title "AI: yes, but with judgment"', '- Cover with the title "AI: yes, but with judgment"',
+                      '1. Two robots under a title\n     that says "Made with AI? Yes"'):
+            described = text.replace("  1. Slide 1", f"  {shown}")
+            self.assertIn("not as the label that is read", plan(described), shown)
+            self.assertIs(plan(described.replace("- Status: approved\n", "- Status: approved\n- AI: no\n")), False, shown)
+        for lost in ("  1. AI: yes", "  1. One\n- AI label: yes", "  1. One\n     AI label: yes", "  1. One\n\n1. Made with AI: yes"):
+            self.assertIn('there is also a "- AI: no"', plan(text.replace("- Alt text:\n  1. Slide 1", f"- AI: no\n- Alt text:\n{lost}")), lost)
+        # With --ai the piece goes out marked, so nothing is missing.
+        record.write_text(text)
+        self.assertIn("goes out without the AI label", self.schedule("plan", "item").stdout)
+        marked = self.schedule("plan", "item", "--ai").stdout
+        self.assertNotIn("goes out without the AI label", marked)
+        self.assertIs(json.loads(marked)["results"][0]["plan"]["ai_generated"], True)
 
         # A caption may talk about AI. A block closed with an indent, or a "## " line inside one, hides nothing.
-        def plan(record_text):
-            record.write_text(record_text)
-            done = self.schedule("plan", "item")
-            out = json.loads(done.stdout)
-            return out["results"][0]["plan"]["ai_generated"] if "results" in out else done.stdout
-
         self.assertIs(plan(text.replace("```\nHi\n```", "```\nHi\n- AI: what it can do\n```")), False)
         debate = text.replace("```\nHi\n```", "```\nHi\nAI: yes, with care\n```")
         self.assertIn("where nothing reads it", plan(debate))
