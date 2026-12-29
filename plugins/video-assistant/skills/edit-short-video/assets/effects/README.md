@@ -18,6 +18,9 @@ Over the shot, most of them with the speaker on camera:
 | `before-after` | two states of the same thing with a real clip of each: a lit curtain sweeps from the first to the second and stops halfway | in front, clear of the face |
 | `tier-list` | things the script sorts into levels by the speaker's own opinion, and only then: each flies to its level of a lit board that says it is an opinion | in front, the whole frame by default |
 | `same-word` | something that was in the news: real headlines pile up, each with its outlet and date, and the word they share stays still. Never proposed: only when the user asks for it | in front, clear of the face |
+| `progress-line` | real steps in order or real dates, said one by one: a light runs along a groove and lights each stop when it is said | in front, clear of the face, or the whole frame |
+| `receipt` | what something costs or saves when it comes from adding up two to five real amounts: a paper unrolls line by line and the total, which the script adds up, drops on it | in front, clear of the face, or the whole frame |
+| `profile-grid` | the close of a series or a call to follow: the covers already published on a wall, the last one dropping into its place | in front, the whole frame by default |
 | `tag` | a term, a name or a price to keep in mind: it arrives on a strip of tape, a taped note or a price tag | in front, next to the head or on what it names |
 
 On the whole frame, with nobody on camera. Each one goes once in a video at most, on the moment that matters:
@@ -34,6 +37,8 @@ On the whole frame, with nobody on camera. Each one goes once in a video at most
 | `cursor-walk` | what to press on a real page, one click after another, with what changes after each one | invented screens; a tour with no action |
 
 The `use`, `avoid` and `perVideo` of each record say it in full, and `place` refuses the one that goes over its times. **The brand guide wins over this catalog:** an effect it rules out (neon, glow, a dark scene, a kind of motion) is not offered nor placed, even if its record allows it.
+
+A workspace can have effects of its own, in `paths.effects` of `video-assistant.json` (`effects/` in its brand guide by default). `list`, `show`, `place` and `check-effect.py` read both catalogs, and with the same `id` the workspace's wins. The `add-video-effect` skill makes them, from an effect the user saw.
 
 ## Using one
 
@@ -60,7 +65,7 @@ uv run -q <skill-dir>/scripts/check-effect.py . --sheet effects.jpg
 2. `check-effect.py` looks at the frames the video will have and fails with a reason: letters covered or cut, face or hair covered, low contrast, a bad cutout, text where the app puts its own, a chart, a disc or a part out of scale, a screenshot that is not the one of its click, an effect edited by hand.
 3. Look at the frames of `--sheet`. The script measures; it does not know whether the word is the right one or the shot looks good. It does not read what the camera recorded either: a plate over a projected slide or a sign can leave half a word at its side.
 
-An effect leaves in its last third of a second, unless its `end` is the end of the piece: then it stays to the last frame, as a call to action has to. When the shot is cut right at its `end`, add `"cut": true` to the entry and it stays whole until the cut. A chart, and a `tier-list` on the whole frame, always go with a cut.
+An effect leaves in its last third of a second, unless its `end` is the end of the piece: then it stays to the last frame, as a call to action has to. When the shot is cut right at its `end`, add `"cut": true` to the entry and it stays whole until the cut. A chart, and a `tier-list`, a `progress-line`, a `receipt` or a `profile-grid` on the whole frame, always go with a cut.
 
 The effects on the whole frame fill it from their first frame to their last: they come and go with a cut, need no `"cut"`, and hide whatever is under them. The subtitles come off while one lasts, because its text takes their place, and what has to stay on top, such as the small logo a brand guide asks for, needs a higher `z-index`. The clip of a `word-window` goes on in the next shot when that shot starts at the second of the clip where the effect ends.
 
@@ -68,13 +73,13 @@ Two of them hand their object to the one that starts exactly at their `end`, wit
 
 In a project that orders its layers with `z-index`, `"z"` gives the effect its own. An effect on both sides of the speaker takes two, `[behind, in front]`: the first between the camera and the cutout, the second over the cutout and under the subtitles.
 
-What the voice says at a given second goes with its second: `at` in each step of `live-checklist`, each thing of `tier-list`, each logo and line and each click of `cursor-walk`, in `stamp`, `lights-out` and `marker`, and in the turn of `ink-burst`, `neon-sign`, `eclipse` (which also has `then`) and `share-out`. Take them from the words of the cut, not by eye.
+What the voice says at a given second goes with its second: `at` in each step of `live-checklist`, each stop of `progress-line`, each line of `receipt` (which also has `totalAt`), each thing of `tier-list`, the call of `profile-grid`, each logo and line and each click of `cursor-walk`, in `stamp`, `lights-out` and `marker`, and in the turn of `ink-burst`, `neon-sign`, `eclipse` (which also has `then`) and `share-out`. Take them from the words of the cut, not by eye.
 
 After any change to the cut, the camera or `effects.json`, place and check again: the sizes are frozen for the shot that was measured. `effects.py clear .` leaves `index.html` as it was before the first effect.
 
 When an effect writes what a subtitle or a label also says at that moment, take that subtitle or label off: the same words twice compete with each other.
 
-Every figure comes from the piece's sources, and its source is on screen: `real-chart` and `full-figure` have no way to be placed without one. The script checks the scale, not the truth of the figures. The total of `share-out` is the sum of its parts, never written apart.
+Every figure comes from the piece's sources, and its source is on screen: `real-chart` and `full-figure` have no way to be placed without one. The script checks the scale, not the truth of the figures. The total of `share-out` and of `receipt` is the sum of its parts, never written apart, and the source of a `receipt` stays on its paper; when its amounts are worked out for an example, the source says so.
 
 A logo is the brand's own file, in the project's `assets/`: nothing tints it, redraws it or shines over it. `logo-link` puts it on a light or a dark card (`"base"`), whichever its brand allows, and the check fails when it cannot be seen on it. That two logos appear joined says that the brands go together: it has to be true and in the piece's sources.
 
@@ -84,6 +89,8 @@ What an effect shows as real has to be real:
 - The clips of `before-after` are files of the project, of the same thing, and `source` says whose they are and whether they were sped up. They illustrate the change and do not prove it: a figure goes apart, with its source.
 - The screenshots of `cursor-walk` are the real page before each click and after the last one: all of them in the same window, as narrow as a phone's and at two or three pixels per point, with fictional data on the page and never retouched.
 - The clip of `word-window` is of what the word names, and `eclipse` never makes a risk larger than the piece proves.
+- The covers of `profile-grid` are the ones published on that profile, from the last one back, each once, copied into the project; it never shows followers, likes or how many pieces there are. The script checks that they are different pictures and that each one is seen in its place, not that they are published.
+- `receipt` is a drawing: no shop, date, number or bar code that makes it look like a real one.
 - `tier-list` always carries its label of opinion. What was measured goes in a chart.
 - The box of `marker` is measured on a frame of the video, around the whole word or button: the pen goes where it is told, also when that is the wrong word.
 
@@ -91,12 +98,12 @@ What the project needs: the brand tokens of `references/visual-system/brand-toke
 
 ## How an effect is made
 
-A folder with three files, and a function that places it:
+The `add-video-effect` skill takes one from what the user saw to their yes: what to screen, what to try it on and in which catalog it goes. What it makes is a folder with three files, and a function that places it:
 
 - `effect.json`, its record: `what` it does, `moments` and `use`, `offer` when it is not offered like the others (only when the user asks for it, or only in one case), what to `avoid`, the `layer` (`behind` the speaker, in `front`, or `around`, with one layer on each side), what it `needs` (`camera`, `cutout`, `webgl`), `covers` with `frame` when it takes the whole frame, the `layouts` it suits, its `values` with type and range, its `limits` (seconds, sizes, times per video), the `sound` it asks for and the `alternatives` to propose when it does not fit.
 - `component.js`: `effects["<id>"](id, parameters, timeline)` builds the elements and adds its tweens to the composition's timeline, in seconds of the video. It decides nothing: every size, position and time comes in the parameters. With `layer: around`, the element `<id>` is behind the speaker and `<id>-front` in front. A file it needs comes already in the page, a logo as an `<img>` in `<id>-front` and a clip as a `<video>` in the effect's layer, because HyperFrames only serves the files it finds in the page.
 - `component.css`: rules under `.fx-<id>`.
-- In `scripts/effects.py`, a function in `PLAN` that receives the measured shot and returns the parameters, or raises `Problem` with what is wrong and what to do. When it `covers` the frame there is no shot: the function goes in `FRAMES` of `scripts/effect_frames.py` and receives, instead, what it hands to the effect that starts at its `end` (`join`), or nothing.
+- In `scripts/effects.py`, a function in `PLAN` that receives the measured shot and returns the parameters, or raises `Problem` with what is wrong and what to do. When it `covers` the frame there is no shot: the function goes in `FRAMES` of `scripts/effect_frames.py` and receives, instead, what it hands to the effect that starts at its `end` (`join`), or nothing. An effect of the workspace brings that function in its folder, as `place` in `place.py`.
 
 An effect drawn with WebGL `needs` `webgl` and starts from `window.effectsGL(layer, canvas)` of `gl.js`, which `place` copies next to it: it gives the brand's colors to the shaders, a series of numbers that is always the same and a clock that draws each second of the timeline. Text to read stays in elements over the canvas whenever it can. When the letters are part of the drawing, `Font.outline` gives them as a path, the canvas carries `data-drawn`, the parameters say in `drawn` from when until when they are read, their size and what they cover, and with `data-alone` on its layer the effect draws only those letters, in white on black.
 

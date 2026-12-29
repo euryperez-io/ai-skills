@@ -1,0 +1,25 @@
+{
+  "id": "receipt",
+  "version": 1,
+  "name": "Receipt",
+  "what": "A strip of paper hangs from a bar and unrolls line by line as each amount is said, and the total, which the script adds up, drops on it on a solid band.",
+  "moments": ["cost", "saving", "breakdown"],
+  "use": "What something costs or saves, when it comes from adding up two to five real amounts and the total is the surprise.",
+  "avoid": "A single price, which is a tag; amounts without a source; parts of a total to compare by size, which are a share-out; a copy of a real receipt: it is a drawing, with no shop, date, number or bar code. Amounts worked out for an example say so in the source.",
+  "layer": "front",
+  "needs": [],
+  "layouts": ["full-camera", "around", "split", "graphic-only"],
+  "values": {
+    "title": {"type": "text", "min": 3, "max": 32, "required": true, "help": "what is added up: \"A loaf at home\""},
+    "source": {"type": "text", "min": 4, "max": 60, "required": true, "help": "where the amounts come from, on screen all the time: \"Example with the shop's prices, May 2026\""},
+    "items": {"type": "costs", "min": 2, "max": 5, "chars": 20, "required": true, "help": "[{\"text\": \"Flour\", \"amount\": 0.9, \"at\": 12.4}, ...]: each thing, its amount (below zero, a discount) and, if the voice says it, the second of the video"},
+    "total": {"type": "text", "min": 2, "max": 16, "default": "Total", "help": "the word next to the sum, which is never written by hand"},
+    "totalAt": {"type": "seconds", "help": "the second when the total is said; by default, right after the last line"},
+    "format": {"type": "format", "required": true, "help": "how the amounts are written: {\"prefix\": \"$\", \"decimals\": 2, \"thousands\": \",\", \"decimal\": \".\"}; the unit goes in the prefix or the suffix"},
+    "place": {"type": "choice", "options": ["auto", "below", "above", "full"], "default": "auto", "help": "below the chin, above the head, or the whole frame with the speaker off screen"},
+    "box": {"type": "box", "help": "[x, y, width, height] of a free place of the frame, for a video with nobody on camera"}
+  },
+  "limits": {"seconds": [3, 10], "size": [48, 68], "perVideo": 1},
+  "sound": "a short paper slide with each line and a dry thud with the total",
+  "alternatives": ["fewer lines, or shorter names", "place full, with the speaker off screen", "tag, when there is a single price", "share-out, when what matters is how the total is divided"]
+}

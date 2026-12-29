@@ -1,0 +1,21 @@
+{
+  "id": "progress-line",
+  "version": 1,
+  "name": "Line that moves forward",
+  "what": "A groove with an empty socket for each stop: a light runs along it and, when a stop is said, reaches its socket, lights it and brings its name up.",
+  "moments": ["steps", "process", "dates", "route"],
+  "use": "Real steps in order or real dates, said one by one, when what matters is where we are and how much is left.",
+  "avoid": "Things with no order, which are a live-checklist or a list; steps or dates that are not real; a stop the voice does not say; a scene that already shows the steps. The stops are at the same distance: it tells the order, not how much time there is between two dates.",
+  "layer": "front",
+  "needs": [],
+  "layouts": ["full-camera", "around", "split", "graphic-only"],
+  "values": {
+    "stops": {"type": "steps", "min": 2, "max": 6, "chars": 30, "note": 12, "timed": true, "required": true, "help": "[{\"text\": \"First rise\", \"at\": 12.4, \"note\": \"9:00\"}, ...]: each stop, the second of the video when it is said and, if it has one, its date or time"},
+    "title": {"type": "text", "min": 3, "max": 36, "help": "what the stops are, when the voice does not say it: \"A loaf in one day\""},
+    "place": {"type": "choice", "options": ["auto", "below", "above", "full"], "default": "auto", "help": "below the chin, above the head, or the whole frame with the speaker off screen"},
+    "box": {"type": "box", "help": "[x, y, width, height] of a free place of the frame, for a video with nobody on camera"}
+  },
+  "limits": {"seconds": [2.5, 12], "lines": 2, "size": [48, 76], "perVideo": 1},
+  "sound": "a soft slide while the light runs and a short click at each stop, a little higher on the last one",
+  "alternatives": ["fewer words in each stop", "fewer stops, or two lines one after the other", "place full, with the speaker off screen", "live-checklist, when the order does not matter"]
+}

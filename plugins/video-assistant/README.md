@@ -10,6 +10,7 @@ Make short vertical videos from an idea or a recording. Review the script, takes
 | [write-short-video-script](skills/write-short-video-script) | Drafts a script and builds review and recording pages for one or more speakers. |
 | [analyze-video](skills/analyze-video) | Transcribes footage, previews frames and lets you choose takes. |
 | [edit-short-video](skills/edit-short-video) | Edits footage or builds a visual video in HyperFrames, renders and checks the MP4. |
+| [add-video-effect](skills/add-video-effect) | Turns an effect you saw into one of your catalog, tried on takes that differ. |
 | [generate-ai-images](skills/generate-ai-images) | Creates or edits supporting images with Codex. |
 | [find-video-audio](skills/find-video-audio) | Finds music and effects, records licenses and builds a listening page. |
 | [design-reel-cover](skills/design-reel-cover) | Designs a cover and checks the profile crop. |
@@ -82,7 +83,7 @@ Activation affects every repo for this user. Confirm that scope first:
 Back in this repo, inspect its guides, brand kit, sample pieces and tools.
 Create or update video-assistant.json at the root with only verified overrides
 (use {} if none). Keep existing names and files. Never store secrets.
-Reload or start a fresh session, verify all 12 skills and run check-setup.
+Reload or start a fresh session, verify all 13 skills and run check-setup.
 Report missing tools and any steps you could not verify.
 ```
 
@@ -97,7 +98,7 @@ agy plugin install ./ai-skills/plugins/video-assistant
 
 `agy plugin list` shows it. To update, run `git -C ai-skills pull` and the second command again. For a single project, copy `plugins/video-assistant` to `.agents/plugins/video-assistant` in it.
 
-**Gemini CLI** is what Google keeps for organizations with Gemini Code Assist Standard or Enterprise and for paid API keys; personal accounts use Antigravity. It installs the 12 skills, not the plugin:
+**Gemini CLI** is what Google keeps for organizations with Gemini Code Assist Standard or Enterprise and for paid API keys; personal accounts use Antigravity. It installs the 13 skills, not the plugin:
 
 ```
 gemini skills install https://github.com/euryperez-io/ai-skills.git --path plugins/video-assistant/skills
@@ -156,6 +157,8 @@ Paths start at the workspace root unless noted. Explicit files override folder d
 | `pieceResearch` | `research.md` relative to each piece |
 | `reports` | `reports/`, created when it is missing: research that belongs to no piece |
 | `icons`, `textures` | Under `brand` at `assets/icons/`, `assets/textures/` |
+| `effects` | Under `brand` at `effects/`: the effects of your own that `add-video-effect` makes, which `edit-short-video` lists with the plugin's |
+| `effectClips` | `media/effect-clips/` (keep out of Git): the takes a new effect is tried on |
 | `bufferRegistry` | `.buffer-state/media.json` (keep out of Git) |
 | `scriptLabels` | Unset: the script's review and recording pages are in English. A JSON file with their texts in your language, for every piece |
 | `integration`, `workMedia` | Unset. Optional tool guide, and scratch directory with one folder per piece, which `schedule cleanup` empties when the piece is finished. |
@@ -260,7 +263,7 @@ macOS or Linux. `check-setup` checks all of this for you.
 
 | Tool | Used by |
 |---|---|
-| ffmpeg and ffprobe | analyze-video, edit-short-video (with `libvpx-vp9`), find-video-audio, design-reel-cover, schedule-social-piece |
+| ffmpeg and ffprobe | analyze-video, edit-short-video (with `libvpx-vp9`), add-video-effect, find-video-audio, design-reel-cover, schedule-social-piece |
 | An HE-AAC encoder: ffmpeg's `aac_at` on macOS, `libfdk_aac` or the `fdkaac` command | edit-short-video (compressed-audio test) |
 | curl and Python 3 with numpy | find-video-audio |
 | Python 3 with Pillow | generate-ai-images |
@@ -268,7 +271,7 @@ macOS or Linux. `check-setup` checks all of this for you.
 | Google Chrome or Chromium (found at the macOS path or in the `PATH`, or `CHROME_BIN`) | analyze-video, design-reel-cover (rendering pages to images) |
 | Python 3.11+ and [uv](https://docs.astral.sh/uv/) | video scripts with dependencies: transcription (mlx-whisper on Apple Silicon, faster-whisper elsewhere), Silero VAD, OpenCV, rembg, MediaPipe, Pillow, librosa and soundfile (find-video-audio, optional); schedule-social-piece (carousel slides to JPEG outside macOS) |
 | Node.js 18+ (22+ for HyperFrames) | buffer-api, schedule-social-piece, HyperFrames |
-| [HyperFrames](https://github.com/heygen-com/hyperframes) | edit-short-video (composition and rendering, through `npx` at the version in `skills/edit-short-video/assets/hyperframes-verified.txt`) |
+| [HyperFrames](https://github.com/heygen-com/hyperframes) | add-video-effect and edit-short-video (composition and rendering, through `npx` at the version in `skills/edit-short-video/assets/hyperframes-verified.txt`) |
 | [Codex CLI](https://github.com/openai/codex) | generate-ai-images |
 | curl 7.84+ plus Cloudflare credentials (`CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`), a Wrangler login or the [Vercel CLI](https://vercel.com/docs/cli) | buffer-api, schedule-social-piece (optional: uploading local media to a store of your own, Cloudflare R2 or Vercel Blob, instead of to Buffer) |
 

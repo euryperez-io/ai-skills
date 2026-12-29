@@ -1,0 +1,4 @@
+interface:
+  display_name: "Add Video Effect"
+  short_description: "Turn an effect you saw into one that always comes out right"
+  default_prompt: "Use $add-video-effect to add the effect of this video to my catalog."

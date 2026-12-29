@@ -18,7 +18,8 @@ Read `video-assistant.json` in the workspace root before using any skill. Script
     "research": "operations/sources.md", "integration": "operations/video.md",
     "workMedia": "/mnt/media", "bufferRegistry": "operations/buffer-media.json",
     "pieceResearch": "notes/research.md", "reports": "dossiers",
-    "icons": "brand/kit/icons", "textures": "brand/kit/textures"
+    "icons": "brand/kit/icons", "textures": "brand/kit/textures",
+    "effects": "brand/kit/effects", "effectClips": "media/takes-to-try"
   },
   "names": {
     "piece.md": "record.md", "script.md": "draft.md", "source": "originals",
@@ -53,7 +54,7 @@ Read `video-assistant.json` in the workspace root before using any skill. Script
 }
 ```
 
-- **paths** locates resources from the root. Read the relevant guides, including integration instructions, before planning. A specific file wins over its parent folder. `hooks` replaces `editorial/hook-references.md`. Optional `concepts` and `integration` point to reference material and operating instructions. `workMedia` is an optional scratch folder. `tokens` replaces the template’s example CSS. `pieceResearch` is relative to each piece (default `research.md`); research that belongs to no piece goes in `reports` (default `reports/`, created when it is missing). `scriptLabels` is a JSON file with the texts of the script pages in the user's language, for every piece; the `labels.json` of a piece wins over it. `icons` and `textures` default to `assets/icons/` and `assets/textures/` under the brand. Keep `bufferRegistry` (default `.buffer-state/media.json`) out of git. `BUFFER_STATE_DIR` overrides it with that directory’s `media.json`.
+- **paths** locates resources from the root. Read the relevant guides, including integration instructions, before planning. A specific file wins over its parent folder. `hooks` replaces `editorial/hook-references.md`. Optional `concepts` and `integration` point to reference material and operating instructions. `workMedia` is an optional scratch folder. `tokens` replaces the template’s example CSS. `pieceResearch` is relative to each piece (default `research.md`); research that belongs to no piece goes in `reports` (default `reports/`, created when it is missing). `scriptLabels` is a JSON file with the texts of the script pages in the user's language, for every piece; the `labels.json` of a piece wins over it. `icons` and `textures` default to `assets/icons/` and `assets/textures/` under the brand. `effects` is the workspace's own catalog of effects, one folder each (default `effects/` under the brand): `effects.py` of `edit-short-video` joins it to the plugin's, and with the same `id` the workspace's wins. `effectClips` holds the takes `add-video-effect` tries a new one on (default `media/effect-clips/`): they show faces, so keep them out of git. Keep `bufferRegistry` (default `.buffer-state/media.json`) out of git. `BUFFER_STATE_DIR` overrides it with that directory’s `media.json`.
 - **names** replaces individual workspace folder or file names everywhere in the layout, including examples in references. Use `cover-` for the cover prefix and `-archive.mp4`, `-light.mp4` or `-buffer.mp4` for export suffixes. Keep plugin files, URLs, HyperFrames internals and JSON data keys unchanged. For existing projects compare schemas before writing. Convert a copy of incompatible data and verify choices, cuts and approvals against the originals.
 - **fields** replaces record labels, section names and status words literally, including `Caption`, `Buffer`, `Source` and `Hook`. Use English keys from the script template (including `For recording` and its columns `Clip`, `Part`, `Presenter`, `Sentence` and `How to say it` in any order) for script pages. Map `open`, `closes`, `none`, `Round`, `chosen` and `Chosen hook` for spoken cues and hook choices, and `Offer`, `List`, `New reader` and `CTA` for the check of the script. `fillerPhrases` extends the transcription filter with literal phrases. **tokens** maps CSS roles to local custom properties or RGB triples for `--bg-rgb` and `--accent-rgb`. Link the kit stylesheets and alias the roles in compositions.
 - **cover** controls expression ranking and cropping. Defaults are `{"interval":0.5,"count":10,"minEye":0.018,"mouth":0,"smile":0.25,"size":[1080,1920],"faceHeight":0.32,"centerY":0.38}`. Sample interval is in seconds. Minimum eye opening and target lip gap are fractions of face width. Smile weights mouth width. Face height and vertical center are fractions of the output height.
@@ -81,6 +82,7 @@ brand-guide/
   assets/
     fonts/fonts.css       stylesheet that loads the brand fonts: @font-face rules for local files or an @import of a web font service
     icons/  logo/  textures/
+  effects/<id>/           effects of the brand's own, each with effect.json, component.js, component.css and place.py (add-video-effect)
 editorial/
   pillars.md              content pillars
   <channel>.md            one guide per channel (instagram.md, linkedin.md, ...)
@@ -100,6 +102,7 @@ media/
   inbox/                  material that has not been sorted yet
   broll/<topic>/          reusable b-roll
   references/             visual references
+  effect-clips/           takes a new effect is tried on, out of git (add-video-effect)
   audio/
     sfx/<type>/           sound effects by type (see find-video-audio)
     music/<mood>/         music by mood

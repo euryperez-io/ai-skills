@@ -2,6 +2,15 @@
 
 All notable changes to the video-assistant plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.30.0] - 2026-12-29
+
+### Added
+
+- Three effects over the shot or on the whole frame. `progress-line`: a light runs along a groove and lights each step or date when it is said. `receipt`: a paper unrolls with two to five real amounts and their source, and the total, which the script adds up, drops on it. `profile-grid`: the covers already published on a wall, the last one dropping into its place, with the call on a plate.
+- The skill `add-video-effect`: from an effect the user saw to one of the catalog. It takes the idea and never the look or unlicensed code, screens it, remakes it with the brand's tokens, tries it on takes that differ and waits for the user's yes on the frames. `check-effect-files.py` says what in its files would break it, and `try-effect.py` places and checks every case on every clip and puts them on one sheet.
+- A workspace can have effects of its own in `paths.effects` (`effects/` in its brand guide by default). `effects.py` and `check-effect.py` read both catalogs, and with the same `id` the workspace's wins. `paths.effectClips` holds the takes a new effect is tried on.
+- `check-effect.py` checks that the light of a `progress-line` is at each stop when it is said, and that each cover of a `profile-grid` is the picture that was given.
+
 ## [1.28.0] - 2026-12-28
 
 ### Added

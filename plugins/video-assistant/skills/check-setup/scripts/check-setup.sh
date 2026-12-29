@@ -189,7 +189,8 @@ else
 fi
 
 # What each skill requires and what it can do without. The Prerequisites section of each SKILL.md is the full list.
-rules="analyze-video|ffmpeg x264 python uv chrome|
+rules="add-video-effect|ffmpeg python uv node22 hyperframes|
+analyze-video|ffmpeg x264 python uv chrome|
 buffer-api|node18 buffer|ffmpeg tz media
 design-reel-cover|ffmpeg python chrome|uv cwebp
 edit-short-video|ffmpeg x264 vp9 heaac python uv node22 hyperframes|cwebp pages

@@ -6,6 +6,7 @@ import io
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -25,6 +26,9 @@ try:
     from effect_scene import H, W, Problem, Project, Tree, head, silhouette, splits
 except ImportError:
     effects = None
+_spec = spec_from_file_location("check_effect_files", SKILL.parent / "add-video-effect/scripts/check-effect-files.py")
+files = module_from_spec(_spec)
+_spec.loader.exec_module(files)
 
 PAGE = """<!doctype html><html><head><style>:root{--accent:#E07A1F;--text:var(--light);--light:#FFF8EC}</style></head><body>
 <div id="root" data-composition-id="main" data-start="0" data-duration="20" data-width="1080" data-height="1920" data-fps="30">
@@ -36,7 +40,34 @@ PAGE = """<!doctype html><html><head><style>:root{--accent:#E07A1F;--text:var(--
 </body></html>"""
 
 
-BANNED = r"Math\.random|\bDate\b|performance\.now|requestAnimationFrame|setTimeout|setInterval|\bfetch\(|getBoundingClientRect"
+def own_effect(library):
+    """A small effect of a workspace, with the function that places it."""
+    folder = library / "side-note"
+    folder.mkdir(parents=True)
+    (folder / "effect.json").write_text('''{"id": "side-note", "version": 1, "name": "Side note", "what": "A word on a plate", "moments": ["term"], "use": "A term",
+"avoid": "A sentence", "layer": "front", "needs": [], "layouts": ["full-camera"], "values": {"text": {"type": "text", "min": 2, "max": 20, "required": true}},
+"limits": {"seconds": [1, 6], "size": [48, 80], "perVideo": 2}, "sound": "none", "alternatives": ["tag"], "origin": {"seen": "a talk", "code": "own"}}''')
+    (folder / "component.js").write_text('''(window.effects = window.effects || {})["side-note"] = function (id, p, tl) {
+  const el = document.createElement("div");
+  el.style.fontSize = `${p.size}px`;
+  el.dataset.read = "text";
+  document.getElementById(id).append(el);
+};
+''')
+    (folder / "component.css").write_text('''.fx-side-note{font-variant-ligatures:none;font-variation-settings:"opsz" 72;font-family:var(--font-display)}
+.fx-side-note .plate{background:var(--accent);color:var(--on-accent)}
+''')
+    (folder / "place.py").write_text('''import effects
+from effect_scene import Problem
+
+
+def place(project, entry, record, v, shot):
+    if len(v["text"].split()) > 1:
+        raise Problem("two words are a sentence")
+    size = effects.steps(record["limits"]["size"][1], record["limits"]["size"][0], 4)[0]
+    return {"size": size, "leave": entry["end"], "texts": [], "read": {}}, f\'{v["text"]} in letters of {size} px\'
+''')
+    return folder
 
 
 class Letters:
@@ -49,6 +80,9 @@ class Letters:
     def top(self, base, size):
         return base - size
 
+    def missing(self, text):
+        return []
+
     def letters(self, text, size, left, baseline, scale=1):
         return [(c, np.ones((4, 4), bool)) for c in text]
 
@@ -56,41 +90,111 @@ class Letters:
 class Library(unittest.TestCase):
     def test_every_effect_is_complete_and_generic(self):
         folders = [p for p in LIBRARY.iterdir() if p.is_dir() and p.name[0] != "."]
-        self.assertGreaterEqual(len(folders), 21)
+        self.assertGreaterEqual(len(folders), 24)
         table = lambda script, name: (SKILL / "scripts" / script).read_text().split(f"\n{name} = ")[1].split("}")[0]
         plan, frames = table("effects.py", "PLAN"), table("effect_frames.py", "FRAMES")
-        shared = (LIBRARY / "gl.js").read_text()
-        self.assertNotRegex(shared, BANNED)
+        self.assertNotRegex((LIBRARY / "gl.js").read_text(), files.BANNED)
         for folder in folders:
             with self.subTest(folder.name):
-                record = json.loads((folder / "effect.json").read_text())
-                self.assertEqual(record["id"], folder.name)
-                for key in ("what", "moments", "use", "avoid", "layouts", "values", "limits", "sound", "alternatives"):
-                    self.assertTrue(record[key], key)
-                self.assertIn(record["layer"], ("behind", "front", "around"))
-                self.assertGreaterEqual(record["limits"]["perVideo"], 1)
-                self.assertIn(f'"{folder.name}"', frames if "covers" in record else plan)
-                if "covers" in record:                          # it takes the whole frame: it needs no speaker, and one is enough in a video
-                    self.assertEqual((record["covers"], record["layer"], record["limits"]["perVideo"]), ("frame", "front", 1))
-                    self.assertFalse({"camera", "cutout"} & set(record["needs"]))
-                    self.assertFalse({"split", "full-camera", "around", "cutout"} & set(record["layouts"]))
-                code, style = (folder / "component.js").read_text(), (folder / "component.css").read_text()
-                self.assertIn(f'["{folder.name}"] = function', code)
-                if folder.name != "marker":                     # it writes no text: check-effect.py looks for its stroke
-                    self.assertRegex(code, r"dataset\.(read|drawn)\b")
-                self.assertEqual("webgl" in record["needs"], "effectsGL(" in code)
-                moves = lambda first, last: set(re.findall(rf"fromTo\(([\w.]+), \{{[^{{}}]*autoAlpha: {first}[^{{}}]*\}}, \{{[^{{}}]*autoAlpha: {last}\b", code))
-                self.assertLessEqual(moves(1, 0), moves(0, 1), "what only leaves with autoAlpha is lost when the render rehearses the timeline: use opacity")
-                self.assertNotRegex(code, BANNED)
-                self.assertNotRegex(style, r"animation|transition|@import")
-                self.assertIn(f".fx-{folder.name}{{font-variant-ligatures:none;", style, "a joined fi has no i of its own")
-                self.assertIn('font-variation-settings:"opsz" 72;', style, "the script measures the letters at that optical size")
-                for color in re.findall(r"#[0-9a-fA-F]{3,8}\b", code + style):
-                    self.assertIn(color, ("#fff", "#000"), "colors come from the brand tokens")
-                self.assertNotRegex(code + style, r"font-family\s*:\s*[^v;]|fontFamily")
-                for rule in re.findall(r"(?m)^([^{}/]+)\{", style):
-                    self.assertTrue(rule.startswith(f".fx-{folder.name}"), rule)
+                self.assertEqual(files.flaws(folder), [])
+                self.assertIn(f'"{folder.name}"', frames if "covers" in json.loads((folder / "effect.json").read_text()) else plan)
 
+    def test_the_files_of_a_new_effect_say_what_would_break_it(self):
+        with tempfile.TemporaryDirectory() as temp:
+            folder = own_effect(Path(temp) / "brand-guide/effects")
+            self.assertEqual(files.flaws(folder), [])
+            good = {name: (folder / name).read_text() for name in ("effect.json", "component.js", "component.css", "place.py")}
+            origin = '"origin": {"seen": "a talk", "code": "own"}'
+            for name, old, new, reason in (
+                    ("effect.json", '"id": "side-note"', '"id": "other"', "name of the folder"),
+                    ("effect.json", '"avoid": "A sentence"', '"avoid": ""', '"avoid" is missing'),
+                    ("effect.json", '"perVideo": 2', '"perVideo": 0', "how many times"),
+                    ("effect.json", '"needs": []', '"needs": [], "covers": "frame"', "once per video"),
+                    ("effect.json", ", " + origin, "", '"origin" is missing'),
+                    ("effect.json", origin, '"origin": {"seen": "a repository", "code": "GPL-3.0"}', "is not taken"),
+                    ("effect.json", origin, '"origin": {"seen": "a repository", "code": "MIT"}', "no file carries its notice"),
+                    ("component.js", "p.size", "p.size * Math.random()", "would not give the same frame"),
+                    ("component.js", "dataset.read", "dataset.what", "nobody would know"),
+                    ("component.css", "var(--accent)", "#ff0044", "a color or a font of its own (#ff0044)"),
+                    ("component.css", "font-family:var(--font-display)", "font-family:Arial", "a font of its own"),
+                    ("component.css", ".fx-side-note .plate", ".plate", "is not under .fx-side-note"),
+                    ("component.css", "color:var(--on-accent)", "transition:all 1s", "has an animation"),
+                    ("place.py", "def place(", "def put(", "does not define place"),
+                    ("place.py", "import effects", "import effects, subprocess\nimport socket", "takes nothing from")):
+                self.assertIn(old, good[name])
+                (folder / name).write_text(good[name].replace(old, new, 1))
+                self.assertTrue(any(reason in flaw for flaw in files.flaws(folder)), (reason, files.flaws(folder)))
+                (folder / name).write_text(good[name])
+            (folder / "place.py").unlink()
+            self.assertIn("place.py is missing", files.flaws(folder)[0])
+
+    @unittest.skipIf(effects is None, "needs numpy, pillow, uharfbuzz and fonttools")
+    def test_the_workspace_has_effects_of_its_own_and_its_own_win(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "video-assistant.json").write_text(json.dumps({"paths": {"effects": "kit/effects"}}))
+            own_effect(root / "kit/effects")
+            mine = root / "kit/effects/stamp"
+            shutil.copytree(LIBRARY / "stamp", mine)
+            (mine / "component.css").write_text((mine / "component.css").read_text() + "\n")
+            project = root / "project"
+            (project / "assets").mkdir(parents=True)
+            (project / "index.html").write_text(PAGE)
+            entry = {"id": "note", "effect": "side-note", "start": 1.0, "end": 3.0, "values": {"text": "Biga"}}
+            (project / "effects.json").write_text(json.dumps({"effects": [entry, {**entry, "id": "long", "values": {"text": "Biga overnight"}}]}))
+            code = """
+import sys
+from unittest import mock
+import effects, effect_scene
+font = type("Letters", (), {"missing": lambda self, texts: []})()
+measured = type("Shot", (), {"camera": None, "cutout": None})()
+with mock.patch.object(effect_scene.Project, "font", lambda *_: font), mock.patch.object(effect_scene.Project, "shoot", lambda *_: {}), \\
+        mock.patch.object(effects, "Shot", lambda *_: measured), mock.patch.object(effects, "Faces", lambda: None), \\
+        mock.patch.object(effect_scene.Project, "layers", lambda *_: (None, None)):
+    print(effects.place(sys.argv[1], 1))
+print(effect_scene.homes()["stamp"], effect_scene.own_code("stamp"), effect_scene.own_code("tag"))
+"""
+            done = subprocess.run([sys.executable, "-c", code, project], cwd=SKILL / "scripts", env={**os.environ, "WORKSPACE_ROOT": temp}, capture_output=True, text=True)
+            self.assertEqual(done.returncode, 0, done.stderr)
+            self.assertIn("ok   note (side-note): Biga in letters of 80 px", done.stdout)
+            self.assertIn("FAIL long (side-note): two words are a sentence", done.stdout)
+            self.assertIn(f"{mine.resolve()} None None", done.stdout.replace(str(mine), str(mine.resolve())))
+            page = (project / "index.html").read_text()
+            self.assertIn('effects["side-note"]("note"', page)
+            self.assertEqual((project / "assets/effects/side-note.js").read_text(), (root / "kit/effects/side-note/component.js").read_text())
+            self.assertFalse(list((root / "kit").rglob("__pycache__")))
+
+    @unittest.skipIf(effects is None, "needs numpy, pillow, uharfbuzz and fonttools")
+    def test_the_cases_of_an_effect_go_one_after_another_on_each_clip(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp).resolve()
+            fonts = root / "brand-guide/assets/fonts"
+            fonts.mkdir(parents=True)
+            (fonts / "fonts.css").write_text("@font-face{}")
+            (root / "brand-guide/assets/brand.css").write_text('@import "fonts/fonts.css";\n:root{--bg:#102030}')
+            (root / "video-assistant.json").write_text(json.dumps({"paths": {"tokens": "brand-guide/assets/brand.css"}}))
+            clips = root / "media/effect-clips"
+            clips.mkdir(parents=True)
+            for name in ("close.mp4", "close.webm", "dark.mp4"):
+                (clips / name).write_bytes(b"clip")
+            cases = {"effect": "live-checklist", "seconds": 4, "cases": {
+                "two": {"values": {"items": [{"text": "Weigh", "at": 1}, {"text": "Fold", "at": 2.5}]}},
+                "too-long": {"values": {"items": [{"text": "Weigh", "at": 1}]}, "seconds": 2, "refused": True}}}
+            (root / "cases.json").write_text(json.dumps(cases))
+            tool = SKILL.parent / "add-video-effect/scripts/try-effect.py"
+            run = lambda *args: subprocess.run([sys.executable, tool, "cases.json", "--out", "out", "--build", *args], cwd=root, env={**os.environ, "WORKSPACE_ROOT": temp}, capture_output=True, text=True)
+            done = run()
+            self.assertEqual(done.returncode, 0, done.stderr)
+            self.assertEqual(sorted(p.name for p in (root / "out").iterdir()), ["close", "dark"])
+            entries = json.loads((root / "out/close/effects.json").read_text())["effects"]
+            self.assertEqual([(e["id"], e["start"], e["end"]) for e in entries], [("two", 0.1, 3.9), ("too-long", 4.1, 5.9)])
+            self.assertEqual([[i["at"] for i in e["values"]["items"]] for e in entries], [[1, 2.5], [5]])
+            page = (root / "out/close/index.html").read_text()
+            self.assertEqual((page.count('src="assets/clip.mp4"'), page.count('src="assets/cutout.webm"')), (2, 2))
+            self.assertNotIn("cutout.webm", (root / "out/dark/index.html").read_text())
+            self.assertNotIn("@import", (root / "out/close/assets/brand.css").read_text())
+            shutil.rmtree(clips)
+            self.assertIn("there are no clips in", run().stderr)
 
     @unittest.skipIf(effects is None, "needs numpy, pillow, uharfbuzz and fonttools")
     def test_the_list_says_which_ones_are_not_offered_like_the_others(self):
@@ -290,6 +394,104 @@ class Placing(unittest.TestCase):
         project.font = lambda *_: Letters()
         read = run(("Rye", "S", 4), ("Spelt", "C", 5), ("Corn", "B", 6))[0]["read"]
         self.assertEqual([round(read[f"item-{n}"]["from"], 2) for n in range(3)], [4.45, 6.45, 6.45], "Corn flies over Spelt, not over Rye")
+
+    def test_the_light_reaches_each_stop_when_it_is_said(self):
+        project, record, entry = Project(self.dir), self.library["progress-line"], {"start": 3.0, "end": 9.0}
+        def run(*stops, **given):
+            stops = [dict(zip(("text", "at", "note"), s)) for s in stops]
+            return effects.progress_line(project, entry, record, self.values("progress-line", stops=stops, **{"place": "full", **given}), type("Shot", (), {"head": None}))[0]
+        self.refuses("go in order", run, ("Bake", 6), ("Weigh", 5))
+        self.refuses("before the line can be seen", run, ("Weigh", 3.2), ("Bake", 6))
+        self.refuses("the light needs", run, ("Weigh", 4), ("Bake", 4.2))
+        self.refuses("the finished line has to be seen", run, ("Weigh", 4), ("Bake", 8.5))
+        project.font = lambda *_: Letters()
+        self.refuses("there is no speaker", run, ("Weigh", 4), ("Bake", 6), place="auto")
+        beside = run(("Weigh", 4, "8:00"), ("Fold", 5, "9:30"), ("Bake", 6))
+        self.assertEqual((beside["axis"], beside["covers"], [s["at"] for s in beside["stops"]]), ("x", "frame", [4, 5, 6]))
+        self.assertEqual([t["text"] for t in beside["texts"]], ["8:00", "Weigh", "9:30", "Fold", "Bake"], "in the order they are in the page")
+        long = run(("Weigh the flour and water", 4), ("Fold it four times over", 5), ("Bake it with some steam", 6), box=[60, 300, 960, 1000], place="auto")
+        self.assertEqual((long["axis"], long["covers"]), ("y", "part"))
+        for p in (beside, long):
+            first, last = (p["stops"][n]["c"] + p["box"]["x" if p["axis"] == "x" else "y"] for n in (0, -1))
+            self.assertLess(first, last)
+            self.assertLess(p["box"]["x"] + p["box"]["w"], 1021)
+        # The check looks at where the light ends when each stop is said.
+        check, frames = self.check(), {"bars": {}}
+        x, y = beside["box"]["x"], beside["box"]["y"] + beside["rail"]["cross"]
+        for stop, reach in zip(beside["stops"], (0, 0, 1)):
+            shot = np.zeros((H, W, 3), np.uint8)
+            shot[int(y) - 8:int(y) + 8, int(x) + 40:int(x + stop["c"])] = (0, 255, 0)
+            frames["bars"][project.frame(stop["at"] + 0.04)] = shot
+        problems = []
+        check.check_line(project, beside, frames, problems)
+        self.assertEqual(problems, [])
+        shot[:, int(x + beside["stops"][1]["c"]):] = 0
+        check.check_line(project, beside, frames, problems)
+        self.assertIn("when stop 3 is said, the light is", problems[0])
+
+    def test_the_total_of_a_receipt_is_the_sum_of_its_lines(self):
+        project, record, entry = Project(self.dir), self.library["receipt"], {"start": 3.0, "end": 10.0}
+        money = {"prefix": "$", "decimals": 2, "thousands": ",", "decimal": "."}
+        def run(*items, **given):
+            items = [dict(zip(("text", "amount", "at"), i)) for i in items]
+            values = {"title": "A loaf at home", "source": "Prices of May 2026", "format": money, "place": "full", **given}
+            return effects.receipt(project, entry, record, self.values("receipt", items=items, **values), None)
+        self.refuses("from 2 to 5 amounts", run, ("Flour", 0.9))
+        self.refuses("each one of", run, ("Flour", 0.9), ("Salt", 0))
+        self.refuses("have no unit", run, ("Flour", 0.9), ("Oven", 0.35), format={"decimals": 2})
+        self.refuses("before the paper can be seen", run, ("Flour", 0.9, 3.2), ("Oven", 0.35))
+        self.refuses("each line needs", run, ("Flour", 0.9, 4), ("Oven", 0.35, 4.2))
+        self.refuses("the last line needs", run, ("Flour", 0.9, 4), ("Oven", 0.35, 5), totalAt=5.2)
+        self.refuses("has to be seen", run, ("Flour", 0.9, 4), ("Oven", 0.35, 5), totalAt=9.5)
+        project.font = lambda *_: Letters()
+        self.refuses("does not fit in 2 decimals", run, ("Flour", 0.905), ("Oven", 0.35))
+        self.refuses("above zero", run, ("Flour", 0.9), ("Discount", -0.9))
+        p, said = run(("Flour", 0.9, 4), ("Oven", 0.35, 5), ("Discount", -0.15, 6))
+        self.assertEqual([t["text"] for t in p["texts"] if t["group"] == "total"], ["Total", "$1.10"])
+        self.assertEqual([i["amount"]["text"] for i in p["items"]], ["$0.90", "$0.35", "\u2212$0.15"])
+        self.assertIn("add up to $1.10", said)
+        self.assertEqual([r["h"] for r in p["rolls"]], sorted(r["h"] for r in p["rolls"]), "the paper only opens")
+        self.assertEqual({t["group"] for t in p["texts"]}, {"title", "source", "item-0", "item-1", "item-2", "total"})
+
+    def test_a_profile_shows_each_published_cover_once(self):
+        from PIL import Image
+        project, record, entry = Project(self.dir), self.library["profile-grid"], {"start": 3.0, "end": 6.0}
+        noise = np.random.default_rng(4)
+        names = [f"cover-{n}.png" for n in range(8)]
+        for name in names:
+            Image.fromarray(noise.integers(0, 255, (12, 9, 3), np.uint8)).resize((720, 960), Image.NEAREST).save(self.dir / name)
+        Image.new("RGB", (1280, 720)).save(self.dir / "wide.png")
+        Image.new("RGB", (240, 320)).save(self.dir / "small.png")
+        (self.dir / "copy.png").write_bytes((self.dir / names[0]).read_bytes())
+        def run(covers, room=None, **given):
+            with mock.patch.object(effects, "free_zones", lambda *_: room):
+                return effects.profile_grid(project, entry, record, self.values("profile-grid", covers=covers, text="Follow", **given), None)[0]
+        self.refuses("needs 6 or more", run, names[:5])
+        self.refuses("is not in the project", run, [*names[:6], "../secret.png"])
+        self.refuses("shows them upright", run, [*names[:6], "wide.png"])
+        self.refuses("would be enlarged", run, [*names[:6], "small.png"])
+        self.refuses("the same picture", run, [*names[:6], "copy.png"])
+        self.refuses("before the covers can be seen", run, names, at=3.4)
+        self.refuses("has to be read", run, names, at=5.5)
+        project.font = lambda *_: Letters()
+        full = run(names)
+        self.assertEqual((len(full["wall"]), full["whole"], full["covers"], full["files"]), (8, 6, "frame", names))
+        row = run(names, {"below 60": (60, 760, 1020, 1390)}, place="below")
+        self.assertEqual((len(row["wall"]), row["whole"], row["covers"], row["files"]), (3, 3, "part", names[:3]))
+        self.refuses("clear of the face", run, names, {"below 60": (60, 1200, 1020, 1390)}, place="below")
+        # The check compares what is in each place with the picture that was given for it.
+        shot = np.zeros((H, W, 3), np.uint8)
+        for r, name in zip(full["wall"], names[:6]):
+            x, y, w, h = (round(r[k]) for k in "xywh")
+            shot[y:y + h, x:x + w] = np.asarray(Image.open(self.dir / name).resize((w, h)))
+        def found(real):
+            problems = []
+            self.check().check_covers(project, full, names, {"read": [5.0]}, {"real": {5.0: real}}, problems)
+            return problems
+        self.assertEqual(found(shot), [])
+        lost = shot.copy()
+        lost[236:644, 387:693] = 30
+        self.assertEqual(found(lost), ["cover: cover-1.png is not what is seen in its place: it did not load, or something is over it"])
 
     def test_a_tilt_to_either_side_gives_the_same_room(self):
         font = Letters()
