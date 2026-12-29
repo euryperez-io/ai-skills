@@ -78,7 +78,10 @@ def open_upright(path: Path) -> tuple[Image.Image, dict]:
     if source.format != "MPO" and getattr(source, "n_frames", 1) > 1:
         raise ImageError("it is animated; this tool only handles still images")
     info = {"format": source.format, "bytes": path.stat().st_size, "icc": bool(source.info.get("icc_profile"))}
-    info["turned"] = source.getexif().get(0x0112, 1) not in (0, 1)
+    exif = source.getexif()
+    info["turned"] = exif.get(0x0112, 1) not in (0, 1)
+    credit = [str(exif.get(tag) or "").strip(" \0") for tag in (0x013B, 0x8298)]  # artist and copyright
+    info["credit"] = ", ".join(dict.fromkeys(c for c in credit if c))
     profile = source.info.get("icc_profile")
     image = ImageOps.exif_transpose(source)
     if image.mode.startswith("I;16") or image.mode == "I":
@@ -653,6 +656,8 @@ def run(args) -> int:
     for item in ready:
         if item["graphic"]:
             print(f"- {item['name']}: treated as a graphic (--profile web if it is a photo).")
+        if item["info"]["credit"]:
+            print(f"- {item['name']}: the original credits {item['info']['credit']}. The credit goes with the metadata, so give it in the text.")
         if item["light"]:
             would = item["mode"] == "measure" or args.command == "measure"
             text = light.sentence(item["light"], applied=not would)

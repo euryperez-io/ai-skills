@@ -33,7 +33,7 @@ In the commands, `optimize` is `uv run --script <this skill>/scripts/optimize_im
 3. **Judge the proposal by looking.** Numbers do not know the intention: a silhouette, a stage in blue light or a night scene are right as they are. Turn a step off with `--set STEP=0`, give it a value with `--set STEP=VALUE`, or leave the light alone with `--light off`.
 4. **Export** with `optimize optimize FILE... --out DIR`, a profile and, for photos, `--compare DIR`.
 5. **Look at each photo beside its original**, in the pictures `--compare` leaves. If skin looks painted, a lamp or screen lost its detail, or the place no longer looks like itself, lower that step or turn it off, and export again.
-6. **Deliver** the table of weights the script prints, what was corrected in each photo and what was left alone and why.
+6. **Deliver** the table of weights the script prints, what was corrected in each photo and what was left alone and why. When the script says that an original credits its author, put that credit in the caption: it leaves with the metadata.
 
 ## Profiles
 

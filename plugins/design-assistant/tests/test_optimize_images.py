@@ -304,6 +304,13 @@ class Files(unittest.TestCase):
         self.assertEqual(run("verify", sources[0])[0], 1)
         self.assertEqual(hashes, [hashlib.sha256(p.read_bytes()).hexdigest() for p in sources])
 
+    def test_the_author_is_named_before_the_credit_is_lost(self):
+        exif = self.exif(1)
+        exif[0x013B], exif[0x8298] = "Ana Ruiz", "Studio"
+        path = self.original(exif=exif)
+        _, text, _ = run("measure", path)
+        self.assertIn("the original credits Ana Ruiz, Studio", text)
+
     def test_leftovers_sees_metadata_in_each_format(self):
         for form in ("JPEG", "WEBP", "PNG", "AVIF"):
             out = io.BytesIO()
