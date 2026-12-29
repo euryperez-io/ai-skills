@@ -1,7 +1,7 @@
 {
   "name": "design-assistant",
-  "version": "1.0.1",
-  "description": "Design skills for images, videos and web pages. Before designing, a direction that comes from the subject; on a finished piece, what looks AI-made or templated, with evidence, severity and a fix. It only warns: you decide what changes.",
+  "version": "1.1.0",
+  "description": "Design skills for images, videos and web pages. A direction that comes from the subject before designing, and what looks AI-made or templated afterwards, with evidence and a fix. And lighter images: light corrected only when it needs it, no visible loss and no metadata.",
   "author": {
     "name": "euryperez-io",
     "url": "https://github.com/euryperez-io"
@@ -15,23 +15,25 @@
     "design-review",
     "ui",
     "visual-design",
-    "social-media"
+    "social-media",
+    "image-optimization"
   ],
   "skills": "./skills/",
   "interface": {
     "displayName": "Design Assistant",
-    "shortDescription": "Keep images, videos and pages from looking AI-made",
-    "longDescription": "Design skills for images, videos and web pages. Before designing, a direction that comes from the subject; on a finished piece, what looks AI-made or templated, with evidence, severity and a fix. It only warns: you decide what changes.",
+    "shortDescription": "Designs that do not look AI-made, and light, sharp images",
+    "longDescription": "Design skills for images, videos and web pages. A direction that comes from the subject before designing, and what looks AI-made or templated afterwards, with evidence and a fix. And lighter images: light corrected only when it needs it, no visible loss and no metadata.",
     "category": "Creativity",
     "defaultPrompt": [
       "I need a landing page for my project. Before designing, tell me what direction to take.",
       "Review this page and tell me what looks AI-made and how to fix it.",
-      "Does this image look generic? Show me the evidence."
+      "Check the light of these photos, correct only what needs it and export them for my website."
     ],
     "developerName": "euryperez-io",
     "capabilities": [
       "Interactive",
-      "Read"
+      "Read",
+      "Write"
     ],
     "websiteURL": "https://github.com/euryperez-io/ai-skills/tree/main/plugins/design-assistant"
   }

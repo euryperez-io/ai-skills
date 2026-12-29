@@ -21,7 +21,7 @@ ffmpeg -y -ss <start> -t <d - 0.1> -i recap.mp4 \
   -an -r 30 -frames:v <n> -c:v libx264 -crf 10 -g 15 -pix_fmt yuv420p assets/broll/<name>.mp4
 ```
 
-Photos and images (b-roll photos, straightened or cleaned objects, screenshots) enter the composition as lossless WebP (`cwebp -lossless -z 9 -metadata none`, checking that the pixels match the original) or PNG, at the resolution of the original; the size on screen is set in the composition. A photo that is shown larger than its pixels allow is replaced by a better source (a dedicated photo or a sharper frame), never upscaled.
+Photos and images (b-roll photos, straightened or cleaned objects, screenshots) enter the composition as lossless WebP (`cwebp -lossless -z 9 -metadata none`, checking that the pixels match the original) or PNG, at the resolution of the original; the size on screen is set in the composition. A HEIC photo, or one with poor light, goes first through the `optimize-images` skill when it is installed (`--profile web --formats png --widths full`), which straightens it and corrects its light only if it needs it. A photo that is shown larger than its pixels allow is replaced by a better source (a dedicated photo or a sharper frame), never upscaled.
 
 - `-ss` and `-t` go before `-i`: with `-t` after it, ffmpeg cuts the output to the source duration and the slowed-down clip stays frozen for the rest of its time on screen.
 - The final duration is set with `-frames:v`, not with `-t` (which loses frames); `setpts=N/30/TB` regularizes the timestamps and `tpad` ensures there are enough frames.

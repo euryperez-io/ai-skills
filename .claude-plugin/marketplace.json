@@ -1,7 +1,7 @@
 {
   "$schema": "https://code.claude.com/schemas/marketplace.json",
   "name": "euryperez-io",
-  "description": "Assistants for Claude Code and Codex: short vertical videos from research to schedule, and designs that do not look AI-made.",
+  "description": "Assistants for Claude Code and Codex: short vertical videos from research to schedule, designs that do not look AI-made and optimized images.",
   "owner": {
     "name": "euryperez-io",
     "url": "https://github.com/euryperez-io"
@@ -18,7 +18,7 @@
     {
       "name": "design-assistant",
       "source": "./plugins/design-assistant",
-      "description": "Design skills for images, videos and web pages. Before designing, a direction that comes from the subject; on a finished piece, what looks AI-made or templated, with evidence, severity and a fix. It only warns: you decide what changes.",
+      "description": "Design skills for images, videos and web pages. A direction that comes from the subject before designing, and what looks AI-made or templated afterwards, with evidence and a fix. And lighter images: light corrected only when it needs it, no visible loss and no metadata.",
       "category": "design",
       "homepage": "https://github.com/euryperez-io/ai-skills/tree/main/plugins/design-assistant",
       "license": "Apache-2.0"

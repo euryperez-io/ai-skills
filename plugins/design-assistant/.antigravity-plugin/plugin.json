@@ -2,8 +2,8 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "design-assistant",
   "displayName": "Design Assistant",
-  "version": "1.0.1",
-  "description": "Design skills for images, videos and web pages. Before designing, a direction that comes from the subject; on a finished piece, what looks AI-made or templated, with evidence, severity and a fix. It only warns: you decide what changes.",
+  "version": "1.1.0",
+  "description": "Design skills for images, videos and web pages. A direction that comes from the subject before designing, and what looks AI-made or templated afterwards, with evidence and a fix. And lighter images: light corrected only when it needs it, no visible loss and no metadata.",
   "author": {
     "name": "euryperez-io",
     "url": "https://github.com/euryperez-io"
@@ -17,11 +17,12 @@
     "design-review",
     "ui",
     "visual-design",
-    "social-media"
+    "social-media",
+    "image-optimization"
   ],
   "suggestedPrompts": [
     "I need a landing page for my project. Before designing, tell me what direction to take.",
     "Review this page and tell me what looks AI-made and how to fix it.",
-    "Does this image look generic? Show me the evidence."
+    "Check the light of these photos, correct only what needs it and export them for my website."
   ]
 }
