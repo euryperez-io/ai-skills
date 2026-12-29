@@ -1,10 +1,11 @@
 """Offline tests of optimize-images. The photos come inside scikit-image's package. Run from the plugin:
 uv run -q --python 3.11 --with-requirements tests/optimize-images.txt python -m unittest tests/test_optimize_images.py
-Add -k Light, -k Compress or -k Files to run one group; the three run well at the same time."""
+Add -k Light., -k Compress., -k Files. or -k Originals. to run one group; the four run well at the same time."""
 import contextlib
 import hashlib
 import io
 import json
+import os
 import re
 import sys
 import tempfile
@@ -255,7 +256,7 @@ class Compress(unittest.TestCase):
         self.assertEqual(whole, (0, 0, 1600, 1000))
 
 
-class Files(unittest.TestCase):
+class Workspace(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
@@ -275,6 +276,8 @@ class Files(unittest.TestCase):
         image.save(path, **options)
         return path
 
+
+class Files(Workspace):
     def test_every_format_comes_out_clean_and_upright(self):
         profile = ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes()
         text = PngImagePlugin.PngInfo()
@@ -368,6 +371,67 @@ class Files(unittest.TestCase):
         with self.assertRaises(SystemExit):
             run(*options)
 
+    def test_a_file_cut_short_fails_alone(self):
+        good, cut = self.original("good.jpg"), self.original("cut.jpg")
+        cut.write_bytes(cut.read_bytes()[: cut.stat().st_size // 2])
+        missing, broken = self.dir / "missing.jpg", self.dir / "broken.png"
+        broken.write_bytes(b"\x89PNG\r\n\x1a\nnot really")
+        options = ("--widths", 200, "--formats", "jpeg", "--floor", 50)
+        code, text, err = run("optimize", cut, good, missing, broken, "--out", self.out, *options)
+        self.assertEqual((code, [p.name for p in self.out.iterdir()]), (1, ["good-200.jpg"]))
+        self.assertIn("| good |", text)
+        self.assertEqual([line.split(":")[0] for line in err.splitlines()], [f"ERROR {p}" for p in (cut, missing, broken)])
+        self.assertIn("truncated", err)
+        code, text, _ = run("verify", missing, self.out / "good-200.jpg")
+        self.assertEqual((code, text.count("cannot read it"), text.count("clean")), (1, 1, 1))
+
+    def test_a_failure_of_any_kind_stays_in_its_image(self):
+        self.assertEqual(tool._guarded(lambda _: 1 / 0, None), (None, "ZeroDivisionError: division by zero"))
+
+    def test_a_color_profile_that_cannot_be_used_is_said(self):
+        bad, good = self.original("bad.jpg", icc_profile=b"not a profile" * 20), self.original("good.jpg")
+        for command in (("measure",), ("optimize", "--out", self.out, "--widths", 200, "--formats", "jpeg", "--floor", 50)):
+            code, text, _ = run(command[0], bad, good, *command[1:])
+            warned = [line for line in text.splitlines() if "WARNING" in line]
+            self.assertEqual((code, len(warned)), (0, 1))
+            self.assertTrue(warned[0].startswith("- bad: ") and "color profile" in warned[0])
+
+    def test_the_report_comes_out_when_the_largest_width_is_over_the_limit(self):
+        path = self.original(size=(900, 600), exif=self.exif(1))
+        base = ("optimize", path, "--widths", "100,800", "--formats", "jpeg", "--floor", 50, "--light", "off")
+        run(*base, "--out", self.dir / "free")
+        small, large = ((self.dir / f"free/photo-{w}.jpg").stat().st_size for w in (100, 800))
+        compare, report = self.dir / "compare", self.dir / "report.json"
+        code, text, err = run(*base, "--out", self.out, "--max-bytes", (small + large) // 2, "--compare", compare, "--json", report)
+        self.assertEqual((code, [p.name for p in self.out.iterdir()]), (1, ["photo-100.jpg"]))
+        self.assertIn("jpeg at 800 px weighs", err)
+        self.assertIn("| 100×67 |", text)
+        self.assertEqual(len(json.loads(report.read_text())[0]["files"]), 1)
+        with Image.open(compare / "photo-before-after.jpg") as image:
+            self.assertEqual(image.size, (224, 67))
+        code, text, _ = run(*base, "--out", self.dir / "none", "--max-bytes", 10, "--compare", self.dir / "nothing")
+        self.assertEqual((code, (self.dir / "nothing").exists()), (1, False))
+        self.assertIn("0 files", text)
+
+    def test_an_original_with_another_name_is_not_overwritten(self):
+        # On a disk that ignores case, IMG.JPG and img.jpg are one file, as these two links are.
+        path = self.original("IMG.JPG", exif=self.exif(1))
+        self.out.mkdir()
+        os.link(path, self.out / "img.jpg")
+        before = path.read_bytes()
+        options = ("--widths", 200, "--formats", "jpeg", "--no-width", "--force", "--floor", 50)
+        with self.assertRaises(SystemExit) as stop:
+            run("optimize", path, "--out", self.out, *options)
+        self.assertIn("one of the originals", str(stop.exception))
+        os.link(path, self.dir / "other-before-after.jpg")
+        with self.assertRaises(SystemExit):
+            run("optimize", path, "--out", self.dir / "x", "--name", "other", "--compare", self.dir, *options)
+        self.assertEqual(path.read_bytes(), before)
+        self.original("img.png")
+        with self.assertRaises(SystemExit) as stop:  # and two results may not be called the same there
+            run("optimize", path, self.dir / "img.png", "--out", self.dir / "x", *options)
+        self.assertIn("would be called img", str(stop.exception))
+
     def test_measure_writes_nothing_and_the_modes_differ(self):
         path = self.dir / "dark.png"
         Image.fromarray(stops(photo("coffee.png"), -1.5)).resize((300, 200)).save(path)
@@ -403,6 +467,67 @@ class Files(unittest.TestCase):
         image.save(path)
         code, _, _ = run("optimize", path, "--out", self.out, "--profile", "web", "--floor", 50)
         self.assertEqual((code, {p.suffix for p in self.out.iterdir()}), (0, {".avif", ".webp", ".png"}))
+
+
+class Originals(Workspace):
+    def test_an_image_already_light_is_kept_without_its_metadata(self):
+        light_photo = Image.fromarray(photo("coffee.png")).resize((600, 400), Image.LANCZOS)
+        for name, options in (("a.jpg", {"quality": 12}), ("b.webp", {"quality": 5, "xmp": b"<x:xmpmeta/>"})):
+            path = self.dir / name
+            light_photo.save(path, exif=self.exif(1), **options)
+            with self.subTest(name):
+                out, form = self.out / name, path.suffix[1:]
+                code, text, _ = run("optimize", path, "--out", out, "--widths", "300,600", "--light", "off", "--profile", "web")
+                self.assertEqual(code, 0)
+                kept = out / f"{path.stem}-600.{form}"
+                self.assertLess(kept.stat().st_size, path.stat().st_size)
+                self.assertEqual(tool.leftovers(kept.read_bytes()), [])
+                self.assertTrue(np.array_equal(*(np.asarray(Image.open(p).convert("RGB")) for p in (kept, path))))
+                self.assertIn(f"the original {'JPEG' if form == 'jpg' else 'WEBP'} was already lighter", text)
+                self.assertFalse((out / f"{path.stem}-600.avif").exists())  # heavier, and it opens in fewer places
+        code, text, _ = run("optimize", self.dir / "a.jpg", "--out", self.out / "crop", "--aspect", "1:1", "--light", "off",
+                            "--profile", "web", "--formats", "jpeg")
+        self.assertNotIn("was already lighter", text)  # another picture: the original cannot stand for it
+
+    def test_a_light_original_wider_than_the_page_is_kept_whole(self):
+        path = self.dir / "wide.jpg"
+        Image.fromarray(photo("coffee.png")).resize((1800, 1200), Image.LANCZOS).save(path, quality=8)
+        options = ("--profile", "web", "--light", "off", "--formats", "jpeg", "--floor", 90)
+        run("optimize", path, "--out", self.out, *options)
+        self.assertEqual(sorted(p.name for p in self.out.iterdir()), ["wide-1800.jpg", "wide-480.jpg", "wide-960.jpg"])
+        run("optimize", path, "--out", self.dir / "asked", "--widths", 1600, *options)  # chosen by hand, so it is respected
+        self.assertEqual([p.name for p in (self.dir / "asked").iterdir()], ["wide-1600.jpg"])
+
+    def test_a_png_lighter_than_its_jpeg_is_kept(self):
+        path, text = self.dir / "flat.png", PngImagePlugin.PngInfo()
+        text.add_text("Comment", "home")
+        screenshot((400, 260)).quantize(16).save(path, pnginfo=text)
+        run("optimize", path, "--out", self.out, "--profile", "web", "--light", "off")
+        self.assertFalse(list(self.out.glob("*.jpg")))
+        self.assertEqual(tool.leftovers((self.out / "flat-400.png").read_bytes()), [])
+
+    def test_a_format_heavier_than_the_original_is_not_served(self):
+        def files(**weights):
+            return [{"asked": f, "width": w, "data": bytes(n)} for f, sizes in weights.items() for w, n in sizes.items()]
+
+        self.assertEqual(tool.not_worth_serving(files(avif={480: 9, 1600: 53}, webp={480: 12, 1600: 80}, jpeg={480: 20, 1600: 66}), 69), {"webp"})
+        self.assertEqual(tool.not_worth_serving(files(avif={480: 9, 1600: 53}, webp={480: 12, 1600: 80}, jpeg={480: 20, 1600: 101}), 69), set())
+        self.assertEqual(tool.not_worth_serving(files(avif={480: 9, 1600: 53}, jpeg={480: 3}), 900), set())  # one width is missing
+
+    def test_a_crop_of_a_jpeg_follows_its_blocks(self):
+        self.assertEqual(tool.on_the_grid((339, 67, 1919, 1055), (1919, 1080)), (336, 64, 1916, 1052))
+        self.assertEqual(tool.on_the_grid((331, 90, 1919, 1080), (1919, 1080)), (320, 80, 1908, 1070))
+        self.assertEqual(tool.on_the_grid((0, 0, 100, 80), (100, 80)), (0, 0, 100, 80))
+        path = self.dir / "blocks.jpg"
+        Image.fromarray(photo("coffee.png")).save(path, quality=40)
+        image, report = tool.open_upright(path)[0], self.dir / "report.json"
+        options = ("--aspect", "1:1", "--zoom", 1.3, "--focus", "0.52,0.5", "--profile", "web", "--formats", "jpeg", "--light", "off")
+        run("optimize", path, "--out", self.out, "--json", report, *options)
+        item = json.loads(report.read_text())[0]
+        self.assertEqual([v % 16 for v in item["box"][:2]], [0, 0])
+        x0, y0, x1, y1 = item["box"]
+        beside = image.crop((x0 + 5, y0 + 5, x1 + 5, y1 + 5))
+        self.assertLess(item["files"][0]["bytes"], len(tool.smallest(beside, "jpeg", 80)["data"]))
 
 
 if __name__ == "__main__":

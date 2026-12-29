@@ -71,8 +71,9 @@ def open_upright(path: Path) -> tuple[Image.Image, dict]:
     """8-bit sRGB pixels, straightened and with nothing else attached."""
     try:
         source = Image.open(path)
+        source.load()  # a file cut short opens well and only fails here
     except Exception as error:
-        raise ImageError(f"cannot open it ({error})") from None
+        raise ImageError(f"cannot read it ({error})") from None
     if source.format not in READS:
         raise ImageError(f"{source.format} is not supported")
     if source.format != "MPO" and getattr(source, "n_frames", 1) > 1:
@@ -80,6 +81,7 @@ def open_upright(path: Path) -> tuple[Image.Image, dict]:
     info = {"format": source.format, "bytes": path.stat().st_size, "icc": bool(source.info.get("icc_profile"))}
     exif = source.getexif()
     info["turned"] = exif.get(0x0112, 1) not in (0, 1)
+    info["mode"] = source.mode
     credit = [str(exif.get(tag) or "").strip(" \0") for tag in (0x013B, 0x8298)]  # artist and copyright
     info["credit"] = ", ".join(dict.fromkeys(c for c in credit if c))
     profile = source.info.get("icc_profile")
@@ -102,6 +104,26 @@ def open_upright(path: Path) -> tuple[Image.Image, dict]:
         image.putalpha(alpha)
     info["size"] = image.size
     return Image.fromarray(np.asarray(image)), info  # a fresh image: no EXIF, XMP or profile travels with it
+
+
+def same_file_clean(path: Path, info: dict, image: Image.Image) -> dict | None:
+    """The original without its metadata, when it can be delivered as it is.
+
+    Only if it still shows the same pixels once its orientation, profile and notes are gone.
+    """
+    form = {"JPEG": "jpeg", "WEBP": "webp", "PNG": "png", "AVIF": "avif"}.get(info["format"])
+    if not form or info["mode"] not in ("RGB", "RGBA", "L", "LA", "P", "1"):
+        return None
+    try:
+        data = without_metadata(path.read_bytes())
+        shown = Image.open(io.BytesIO(data)).convert(image.mode)
+    except Exception:
+        return None
+    if leftovers(data) or shown.size != image.size:
+        return None
+    if np.abs(np.asarray(shown).astype(np.int16) - np.asarray(image)).max() > 2:
+        return None
+    return {"form": form, "data": data, "width": image.width, "height": image.height}
 
 
 def is_graphic(image: Image.Image) -> bool:
@@ -130,6 +152,18 @@ def crop_box(size, aspect=None, focus=(0.5, 0.5), place=(0.5, 0.4), zoom=1.0, ce
     if box[2] - box[0] < 16 or box[3] - box[1] < 16:
         raise ImageError("the crop is empty: the focus is on the very edge")
     return box
+
+
+def on_the_grid(box, size):
+    """The same crop moved to the blocks of the JPEG it comes from, at most 8 pixels away.
+
+    Compressing again over the same blocks adds almost no new loss, so the file comes out much lighter.
+    """
+    x, y = (
+        min(round(start / 16) * 16, (whole - (end - start)) // 16 * 16)
+        for start, end, whole in ((box[0], box[2], size[0]), (box[1], box[3], size[1]))
+    )
+    return (x, y, x + box[2] - box[0], y + box[3] - box[1])
 
 
 def to_box(subject, size, box):
@@ -277,6 +311,34 @@ def smallest(image: Image.Image, form: str, floor: float, strict=False) -> dict:
 # ---------------------------------------------------------------- metadata
 
 
+def without_metadata(data: bytes) -> bytes:
+    """The same compressed pixels without EXIF, GPS, XMP, comments or profile."""
+    if data[:2] == b"\xff\xd8":
+        import mozjpeg_lossless_optimization as mozjpeg
+
+        return mozjpeg.optimize(data)
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        kept, at = b"", 12
+        while at + 8 <= len(data):
+            name, size = data[at : at + 4], struct.unpack("<I", data[at + 4 : at + 8])[0]
+            chunk = data[at : at + 8 + size + size % 2]
+            if name == b"VP8X":
+                chunk = chunk[:8] + bytes([chunk[8] & ~0b00101100]) + chunk[9:]  # no profile, EXIF or XMP
+            if name in (b"VP8 ", b"VP8L", b"VP8X", b"ALPH"):
+                kept += chunk
+            at += len(chunk)
+        return b"RIFF" + struct.pack("<I", len(kept) + 4) + b"WEBP" + kept
+    if data[:8] == b"\x89PNG\r\n\x1a\n":
+        kept, at = data[:8], 8
+        while at + 8 <= len(data):
+            size, name = struct.unpack(">I", data[at : at + 4])[0], data[at + 4 : at + 8]
+            if name in (b"IHDR", b"PLTE", b"tRNS", b"IDAT", b"IEND"):
+                kept += data[at : at + 12 + size]
+            at += 12 + size
+        return kept
+    return data  # an AVIF is only kept when it carried nothing
+
+
 def leftovers(data: bytes) -> list[str]:
     """Metadata blocks found by walking the file itself, not by asking the library that wrote it."""
     found = []
@@ -353,11 +415,13 @@ def prepare(job: dict) -> dict:
             x, y, w, h = job["subject"]
             focus = (x + w / 2, y + h / 2)
         box = crop_box(image.size, aspect, focus or (0.5, 0.5), job["place"], job["zoom"], job["center"])
+    asked = (size[0],) if size else job["widths"] or base["widths"] or (box[2] - box[0],)
+    if info["format"] in ("JPEG", "MPO") and not info["turned"] and box[2] - box[0] <= max(asked):
+        box = on_the_grid(box, image.size)
     subject = to_box(job["subject"], image.size, box) if job["subject"] else None
     cut = image.crop(box)
     if job["min_width"] and cut.width < job["min_width"]:
         raise ImageError(f"the crop is {cut.width} px wide, under the {job['min_width']} asked for")
-    asked = (size[0],) if size else job["widths"] or base["widths"] or (cut.width,)
     widths = sorted({w for w in asked if w <= cut.width} | ({cut.width} if max(asked) > cut.width else set()))
     if job["no_width"] and len(widths) > 1:
         raise ImageError("--no-width needs a single width")
@@ -377,8 +441,14 @@ def prepare(job: dict) -> dict:
             master = Image.fromarray(fixed)
             if plain.mode == "RGBA":
                 master.putalpha(plain.getchannel("A"))
-    # With nothing to change, a JPEG is only repacked: encoding it again could just lose detail or grow.
-    whole = info["format"] == "JPEG" and master is plain and master.size == info["size"] and not info["icc"]
+    # An image nobody changed may already be lighter than anything made from it.
+    original = None
+    if master is plain and cut.size == image.size:
+        # At its own size, or larger than the widths of the page when those were not chosen by hand.
+        if master.size == image.size or (profile == "web" and not job["widths"]):
+            original = same_file_clean(path, info, image)
+    if original:
+        original["free"] = not job["formats"] and profile != "social"
     out = {
         "name": job["name"] or path.stem.replace(" ", "-").lower(),
         "src": str(path),
@@ -394,27 +464,34 @@ def prepare(job: dict) -> dict:
         "no_width": job["no_width"],
         "versions": {w: fit(master, w, height(w)) for w in widths},
         "plain": plain,
-        "repack": whole and not info["turned"],
+        "original": original,
     }
     return out
 
 
+def takes_the_place(original, form):
+    """The original stands for its own format or, with no formats chosen by hand, for the one that opens everywhere."""
+    if not original:
+        return False
+    return original["form"] == form or (original["free"] and SUPPORT[original["form"]] == SUPPORT[form] == 2)
+
+
 def compress(task: dict) -> dict:
     image, form = task["image"], task["form"]
-    result = smallest(image, form, task["floor"], task["strict"])
-    if task["repack"] and form == "jpeg":
-        import mozjpeg_lossless_optimization as mozjpeg
-
-        whole = mozjpeg.optimize(Path(task["repack"]).read_bytes())
-        if len(whole) <= len(result["data"]) and not leftovers(whole):
-            result = {"data": whole, "quality": "original", "score": 100.0}
+    result = smallest(image, form, task["floor"], task["strict"]) | {"form": form, "width": image.width, "height": image.height}
+    result["asked"] = form
+    original = task["original"]
+    if takes_the_place(original, form) and len(original["data"]) <= len(result["data"]):
+        kept = {k: original[k] for k in ("data", "form", "width", "height")}
+        result = kept | {"asked": form, "quality": "original", "score": 100.0}
+        form = result["form"]
     limit = task["max_bytes"]
     if limit and len(result["data"]) > limit:
         raise ImageError(f"{form} at {image.width} px weighs {len(result['data'])} bytes, over the {limit} allowed")
     left = leftovers(result["data"])
     if left:
         raise ImageError(f"{form} still carries metadata: {', '.join(left)}")
-    return result | {"form": form, "width": image.width, "height": image.height}
+    return result
 
 
 # ---------------------------------------------------------------- command line
@@ -534,6 +611,8 @@ def _guarded(call, item):
         return call(item), None
     except ImageError as error:
         return None, str(error)
+    except Exception as error:  # one bad image never stops the others
+        return None, f"{type(error).__name__}: {error}"
 
 
 def light_table(items):
@@ -585,6 +664,61 @@ def _umask():
     return value
 
 
+def file_ids(paths) -> set:
+    """What the disk calls each file: IMG.JPG and img.jpg are one where case does not count."""
+    found = set()
+    for path in paths:
+        try:
+            status = os.stat(path)
+        except OSError:
+            continue  # it could not be read either, and that is already reported
+        found.add((status.st_dev, status.st_ino))
+    return found
+
+
+def check_free(path: Path, originals: set, force: bool):
+    if file_ids([path]) & originals:
+        raise SystemExit(f"{path} is one of the originals; choose another --out")
+    if path.exists() and not force:
+        raise SystemExit(f"{path} already exists; use --force to replace it")
+
+
+def not_worth_serving(files: list[dict], original_bytes: int) -> set:
+    """Formats that a more widely opened one makes useless.
+
+    Because that one weighs the same or less, or because it stays under the original and this one does not.
+    """
+    weights = {}
+    for f in files:
+        weights.setdefault(f["asked"], {})[f["width"]] = len(f["data"])
+    out = set()
+    for form, mine in weights.items():
+        for other, theirs in weights.items():
+            covers = len(theirs) >= len(mine) and max(theirs) >= max(mine)
+            if SUPPORT[other] <= SUPPORT[form] or not covers:
+                continue
+            largest_first = zip(sorted(mine, reverse=True), sorted(theirs, reverse=True))
+            extra = sum(mine[a] - theirs[b] for a, b in largest_first)
+            if extra >= 0 or max(mine.values()) > original_bytes >= max(theirs.values()):
+                out.add(form)
+    return out
+
+
+def side_by_side(item, path: Path):
+    """The crop before correcting beside the lightest file of the largest width that came out."""
+    width = max(f["width"] for f in item["files"])
+    best = min((f for f in item["files"] if f["width"] == width), key=lambda f: f["bytes"])
+    before, after = _flat(item["plain"], 255), _flat(Image.open(best["path"]), 255)
+    width = min(before.width, after.width)
+    before, after = fit(before, width), fit(after, width)
+    pair = Image.new("RGB", (width * 2 + 24, max(before.height, after.height)), "white")
+    pair.paste(before, (0, 0))
+    pair.paste(after, (width + 24, 0))
+    out = io.BytesIO()
+    pair.save(out, "JPEG", quality=92, subsampling=0)
+    save(path, out.getvalue())
+
+
 def run(args) -> int:
     jobs = read_jobs(args)
     failed = []
@@ -592,70 +726,68 @@ def run(args) -> int:
         ready = []
         for job, (item, error) in zip(jobs, pool.map(_guarded, [prepare] * len(jobs), jobs)):
             failed.append(f"{job['src']}: {error}") if error else ready.append(item)
-        names = [i["name"] for i in ready]
-        for name in {n for n in names if names.count(n) > 1}:
-            raise SystemExit(f"two images would be called {name}: give each a name in --jobs")
+        names = [i["name"].casefold() for i in ready]
+        for item in ready:
+            if names.count(item["name"].casefold()) > 1:
+                raise SystemExit(f"two images would be called {item['name']}: give each a name in --jobs")
         if args.command == "optimize":
-            inputs = {os.path.realpath(j["src"]) for j in jobs}
+            originals = file_ids(j["src"] for j in jobs)
+            place = lambda item, width, form: (
+                args.out / f"{item['name']}{'' if item['no_width'] else f'-{width}'}.{EXTENSION[form]}"
+            )
+            compared = lambda item: args.compare / f"{item['name']}-before-after.jpg"
             tasks = []
             for index, item in enumerate(ready):
                 for width, image in item["versions"].items():
                     for form in item["formats"]:
-                        path = args.out / f"{item['name']}{'' if item['no_width'] else f'-{width}'}.{EXTENSION[form]}"
-                        if os.path.realpath(path) in inputs:
-                            raise SystemExit(f"{path} is one of the originals; choose another --out")
-                        if path.exists() and not args.force:
-                            raise SystemExit(f"{path} already exists; use --force to replace it")
+                        check_free(place(item, width, form), originals, args.force)
+                        original = item["original"] if width == max(item["versions"]) else None
+                        if takes_the_place(original, form):
+                            check_free(place(item, original["width"], original["form"]), originals, args.force)
                         tasks.append(
                             {
                                 "index": index,
-                                "path": path,
                                 "image": image,
                                 "form": form,
                                 "floor": item["floor"],
                                 "strict": item["graphic"],
                                 "max_bytes": item["max_bytes"],
-                                "repack": item["src"] if item["repack"] and width == item["info"]["size"][0] else None,
+                                "original": original,
                             }
                         )
+                if args.compare:
+                    check_free(compared(item), originals, True)
             order = sorted(range(len(tasks)), key=lambda i: -tasks[i]["image"].width)  # long ones first
             done = {}
             for i, (result, error) in zip(order, pool.map(_guarded, [compress] * len(tasks), [tasks[i] for i in order])):
                 failed.append(f"{ready[tasks[i]['index']]['src']}: {error}") if error else done.__setitem__(i, result)
             for index, item in enumerate(ready):
-                mine = [(tasks[i], r) for i, r in sorted(done.items()) if tasks[i]["index"] == index]
-                weight = {f: sum(len(r["data"]) for t, r in mine if t["form"] == f) for f in item["formats"]}
-                # A format is worth serving only if it weighs less than one that opens in more places.
-                item["left_out"] = [
-                    f for f in weight if any(SUPPORT[g] > SUPPORT[f] and weight[g] and weight[g] <= weight[f] for g in weight)
-                ]
+                mine = [r for i, r in sorted(done.items()) if tasks[i]["index"] == index]
+                left_out = not_worth_serving(mine, item["info"]["bytes"])
+                item["left_out"] = [f for f in SUPPORT if f in left_out]
                 item["files"] = []
-                for task, result in mine:
-                    if result["form"] in item["left_out"]:
+                for result in mine:
+                    if result.pop("asked") in left_out:
                         continue
-                    save(task["path"], result["data"])
-                    left = leftovers(task["path"].read_bytes())
-                    if left:
-                        task["path"].unlink()
-                        failed.append(f"{task['path']}: still carries metadata ({', '.join(left)}); deleted")
-                        continue
+                    path = place(item, result["width"], result["form"])
                     data = result.pop("data")
-                    item["files"].append(result | {"path": str(task["path"]), "bytes": len(data)})
-                if args.compare and mine:
-                    largest = max(item["versions"])
-                    best = min((f for f in item["files"] if f["width"] == largest), key=lambda f: f["bytes"])
-                    pair = Image.new("RGB", (largest * 2 + 24, item["plain"].height), "white")
-                    pair.paste(_flat(item["plain"], 255), (0, 0))
-                    pair.paste(_flat(Image.open(best["path"]), 255), (largest + 24, 0))
-                    out = io.BytesIO()
-                    pair.save(out, "JPEG", quality=92, subsampling=0)
-                    save(args.compare / f"{item['name']}-before-after.jpg", out.getvalue())
+                    save(path, data)
+                    left = leftovers(path.read_bytes())
+                    if left:
+                        path.unlink()
+                        failed.append(f"{path}: still carries metadata ({', '.join(left)}); deleted")
+                        continue
+                    item["files"].append(result | {"path": str(path), "bytes": len(data)})
+                if args.compare and item["files"]:
+                    side_by_side(item, compared(item))
     table = light_table(ready)
     if table:
         print(table + "\n")
     for item in ready:
         if item["graphic"]:
             print(f"- {item['name']}: treated as a graphic (--profile web if it is a photo).")
+        if item["info"].get("icc_error"):
+            print(f"- {item['name']}: WARNING, its color profile cannot be used, so its colors were read as sRGB. Compare them with the original.")
         if item["info"]["credit"]:
             print(f"- {item['name']}: the original credits {item['info']['credit']}. The credit goes with the metadata, so give it in the text.")
         if item["light"]:
@@ -663,13 +795,20 @@ def run(args) -> int:
             text = light.sentence(item["light"], applied=not would)
             print(f"- {item['name']}: {'would correct. ' if would and item['light']['proposed'] else ''}{text}")
         for form in item.get("left_out", []):
-            print(f"- {item['name']}: {form.upper()} left out, a format that opens in more places weighs the same or less.")
+            print(f"- {item['name']}: {form.upper()} left out: a format that opens in more places weighs less, or this one weighed more than the original.")
+        kept = [f for f in item.get("files", []) if f["quality"] == "original"]
+        for f in kept:
+            print(f"- {item['name']}: the original {f['form'].upper()} was already lighter, so it is kept as it was, at {f['width']} px and without its metadata.")
+        heavy = [f for f in item.get("files", []) if f["bytes"] > item["info"]["bytes"]]
+        if heavy:
+            sizes = ", ".join(f"{f['form'].upper()} at {f['width']} px" for f in heavy)
+            print(f"- {item['name']}: {sizes} weighs more than the original, which was already compressed hard. It stays because nothing lighter opens everywhere.")
     if args.command == "optimize":
         print("\n" + weight_table(ready))
         count = sum(len(i["files"]) for i in ready)
         print(f"\n{count} files in {args.out}, checked: no EXIF, GPS, XMP or profile in any of them.")
     if args.json:
-        rest = [{k: v for k, v in i.items() if k not in ("versions", "plain")} for i in ready]
+        rest = [{k: v for k, v in i.items() if k not in ("versions", "plain", "original")} for i in ready]
         save(args.json, json.dumps(rest, indent=1, default=float).encode())
     for line in failed:
         print(f"ERROR {line}", file=sys.stderr)
@@ -684,7 +823,10 @@ def main(argv=None) -> int:
     if args.command == "verify":
         bad = 0
         for path in args.files:
-            left = leftovers(path.read_bytes())
+            try:
+                left = leftovers(path.read_bytes())
+            except OSError as error:
+                left = [f"cannot read it ({error})"]
             bad += bool(left)
             print(f"{'METADATA ' + ', '.join(left) if left else 'clean'}  {path}")
         return 1 if bad else 0

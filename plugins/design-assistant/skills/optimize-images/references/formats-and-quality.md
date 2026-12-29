@@ -28,7 +28,11 @@ Compare weights only at the same score: the same quality number means something 
 | JPEG | Opens everywhere, networks included. It has no transparency: with `social`, transparent areas come out white |
 | PNG | Replaces JPEG for graphics and transparency |
 
-A JPEG that needs neither crop, turn nor correction is repacked without loss when that weighs less than encoding it again.
+An image that is already light can come out heavier than it went in, because encoding it again also spends bytes on the marks its first compression left. The script avoids it in three ways:
+
+- **It keeps the original** when it needs neither crop, turn nor correction and weighs the same or less than the new file: same pixels, without its metadata, at its own width. The table gives its quality as `original`.
+- **It leaves out a format** when one that opens in more places weighs the same or less, or when it weighs more than the original and the other does not. The most widely opened format always comes out, and the script says when that one weighs more than the original.
+- **It crops a JPEG over the same 16-pixel blocks** it was compressed with, moving the crop 8 pixels at most, when the crop is exported at its real size.
 
 ## On a page
 

@@ -33,7 +33,10 @@ In the commands, `optimize` is `uv run --script <this skill>/scripts/optimize_im
 3. **Judge the proposal by looking.** Numbers do not know the intention: a silhouette, a stage in blue light or a night scene are right as they are. Turn a step off with `--set STEP=0`, give it a value with `--set STEP=VALUE`, or leave the light alone with `--light off`.
 4. **Export** with `optimize optimize FILE... --out DIR`, a profile and, for photos, `--compare DIR`.
 5. **Look at each photo beside its original**, in the pictures `--compare` leaves. If skin looks painted, a lamp or screen lost its detail, or the place no longer looks like itself, lower that step or turn it off, and export again.
-6. **Deliver** the table of weights the script prints, what was corrected in each photo and what was left alone and why. When the script says that an original credits its author, put that credit in the caption: it leaves with the metadata.
+6. **Deliver** the table of weights the script prints, what was corrected in each photo and what was left alone and why. Act on what it says of an image:
+   - It credits its author: put that credit in the caption, because it leaves with the metadata.
+   - Its color profile cannot be used: its colors were read as sRGB, so compare them with the original before delivering.
+   - It failed: the others came out and the command ends with an error. Fix or replace that one and export it alone.
 
 ## Profiles
 
@@ -43,7 +46,7 @@ In the commands, `optimize` is `uv run --script <this skill>/scripts/optimize_im
 | `screenshot` | Screenshots, diagrams, text, flat graphics | AVIF, WebP and PNG; lossless when it weighs less | Its own | 90, also in its most detailed areas |
 | `social` | Instagram, LinkedIn and other networks | JPEG, 8 MB at most | 1080, or `--size` | 90 |
 
-With no `--profile`, the script tells photos from graphics and says when it treats one as a graphic. A format that weighs the same as one that opens in more places, or more, is left out, so read which files came out before writing the HTML. What the scores mean, the sizes of each network and the HTML are in [formats-and-quality.md](references/formats-and-quality.md).
+With no `--profile`, the script tells photos from graphics and says when it treats one as a graphic. A format that saves nothing is left out, and an original that was already lighter is kept at its own width, so read which files came out before writing the HTML. What the scores mean, when the original wins, the sizes of each network and the HTML are in [formats-and-quality.md](references/formats-and-quality.md).
 
 ## Light
 
