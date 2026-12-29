@@ -373,8 +373,9 @@ def seat(name, zone, w, h):
 
 
 def favor(name, zone):
-    """What a zone adds to the size of the letters when two are compared: one in the middle of the frame, one under the chin."""
-    return (8 if zone[0] == W - zone[2] else 0) + (4 if name.startswith("below") else 0)
+    """What a zone adds to the size of the letters when two are compared: one in the middle of the frame, one under the chin,
+    and on the whole frame the one that leaves the block at its center and not in its top half."""
+    return (8 if zone[0] == W - zone[2] else 0) + (4 if name.startswith("below") else 0) + (16 if name == "full tall" else 0)
 
 
 def row_line(face, text, size, left, top, tall, **more):
