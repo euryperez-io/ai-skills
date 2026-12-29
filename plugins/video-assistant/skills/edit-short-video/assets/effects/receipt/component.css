@@ -1,7 +1,7 @@
 .fx-receipt{font-variant-ligatures:none;font-variation-settings:"opsz" 72;position:absolute;inset:0;perspective:1500px;font-family:var(--font-display);font-weight:var(--fx-weight)}
 .fx-receipt div{position:absolute}
 .fx-receipt.full{overflow:hidden;background:linear-gradient(180deg,var(--bg),color-mix(in srgb,var(--mid) 55%,var(--bg)) 60%,var(--bg))}
-.fx-receipt .lamp{width:140%;height:1800px;background:radial-gradient(closest-side,color-mix(in srgb,var(--mid) 72%,#fff),var(--mid) 42%,transparent)}
+.fx-receipt .lamp{width:140%;height:1800px;background:radial-gradient(closest-side,color-mix(in srgb,var(--mid) 90%,#fff),var(--mid) 42%,transparent)}
 .fx-receipt .rig{inset:0}
 .fx-receipt .rig,.fx-receipt .hang,.fx-receipt .roll,.fx-receipt .bar,.fx-receipt .slab{transform-style:preserve-3d}
 .fx-receipt .cast{background:#000;filter:blur(26px);opacity:.55}

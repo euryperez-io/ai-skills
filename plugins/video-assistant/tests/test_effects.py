@@ -463,7 +463,7 @@ class Placing(unittest.TestCase):
         from PIL import Image
         project, record, entry = Project(self.dir), self.library["profile-grid"], {"start": 3.0, "end": 6.0}
         noise = np.random.default_rng(4)
-        names = [f"cover-{n}.png" for n in range(8)]
+        names = [f"cover-{n}.png" for n in range(11)]
         for name in names:
             Image.fromarray(noise.integers(0, 255, (12, 9, 3), np.uint8)).resize((720, 960), Image.NEAREST).save(self.dir / name)
         Image.new("RGB", (1280, 720)).save(self.dir / "wide.png")
@@ -481,7 +481,7 @@ class Placing(unittest.TestCase):
         self.refuses("has to be read", run, names, at=5.5)
         project.font = lambda *_: Letters()
         full = run(names)
-        self.assertEqual((len(full["wall"]), full["whole"], full["covers"], full["files"]), (8, 6, "frame", names))
+        self.assertEqual((len(full["wall"]), full["whole"], full["covers"], full["files"]), (9, 6, "frame", names[:9]), "complete rows of three")
         row = run(names, {"below 60": (60, 760, 1020, 1390)}, place="below")
         self.assertEqual((len(row["wall"]), row["whole"], row["covers"], row["files"]), (3, 3, "part", names[:3]))
         self.refuses("clear of the face", run, names, {"below 60": (60, 1200, 1020, 1390)}, place="below")

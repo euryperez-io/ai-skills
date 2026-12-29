@@ -52,11 +52,15 @@
   tl.fromTo(last.card, {z: 520, rotationZ: -9, rotationX: 24, y: -60}, {z: 16, rotationZ: 0, rotationX: 0, y: 0, duration: 0.24, ease: "power2.in"}, land - 0.24);
   tl.fromTo(last.under, {opacity: 0.1}, {opacity: 0.6, duration: 0.24, ease: "power2.in"}, land - 0.24);
   tl.fromTo(sheen, {left: "-50%"}, {left: "140%", duration: 0.8, ease: "power1.inOut"}, land + 0.02);
-  tl.fromTo(ring, {opacity: 0}, {opacity: 1, duration: 0.12}, land);
+  tl.fromTo(ring, {opacity: 0}, {opacity: 1, duration: 0.12}, land - 0.12);
   tl.fromTo(wall, {z: 0}, {z: -34, duration: 0.07, ease: "power2.out", immediateRender: false}, land);
   tl.fromTo(wall, {z: -34}, {z: 0, duration: 0.34, ease: "back.out(2)", immediateRender: false}, land + 0.07);
 
-  if (full) add(root, "fade", {top: `${plate.y - 190}px`});
+  if (full) {
+    // The row under the call goes dark when the call comes up, so that nothing is half read around it.
+    add(root, "fade", {top: `${plate.y - 190}px`});
+    tl.fromTo(add(root, "hush", {top: `${plate.y - 100}px`}), {opacity: 0}, {opacity: 1, duration: 0.3, ease: "power1.out"}, p.at);
+  }
   const base = add(root, "rig", {transformOrigin: `540px ${plate.y + plate.h / 2}px`});
   const slab = add(base, "slab", at(plate));
   add(slab, "under", {transform: "translate3d(8px,26px,-24px)"});

@@ -10,7 +10,7 @@
   "needs": [],
   "layouts": ["graphic-only", "full-camera", "around", "split"],
   "values": {
-    "covers": {"type": "pictures", "min": 3, "max": 12, "required": true, "help": "[\"assets/covers/01.png\", ...]: the real covers, from the last one published back; six at least on the whole frame"},
+    "covers": {"type": "pictures", "min": 3, "max": 12, "required": true, "help": "[\"assets/covers/01.png\", ...]: the real covers, from the last one published back; six at least on the whole frame, which shows complete rows of three"},
     "text": {"type": "text", "min": 3, "max": 34, "required": true, "help": "the call, as the voice says it: \"Follow for the next loaf\""},
     "at": {"type": "seconds", "help": "the second when the call is said; by default, when the last cover has landed"},
     "place": {"type": "choice", "options": ["full", "auto", "below", "above"], "default": "full", "help": "the whole frame, with the speaker off screen, or a row in a free space of the shot: below the chin or above the head"}

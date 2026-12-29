@@ -1549,6 +1549,8 @@ def profile_grid(project, entry, record, v, shot):
         if same in known:
             raise Problem(f'"{src}" and "{known[same]}" are the same picture: each published piece goes once')
         known[same] = src
+    given = len(covers)
+    covers = covers[:given // 3 * 3] if full else covers         # a gap at the end of the wall takes the eye from the place of the last one
     land = a + (0.95 if full else 0.75)
     at = v["at"] if v["at"] is not None else land + 0.15
     if at < a + 0.75:
@@ -1591,7 +1593,7 @@ def profile_grid(project, entry, record, v, shot):
               "texts": [{"group": "call", "text": t, "size": size, "baseline": round(y + base), "font": "display", "on": "accent"} for t, base in zip(lines, baselines)],
               "read": {"call": {"from": at + 0.42, "until": leave, "visible": 0.97}}}
     said = "on the whole frame" if full else f"{where.split()[0]} the head"
-    return params, f"{len(wall)} of {len(covers)} covers {said}, the call in letters of {size} px"
+    return params, f"{len(wall)} of {given} covers {said}, the call in letters of {size} px"
 
 
 PLAN = {"word-behind": word_behind, "strike-replace": strike_replace, "real-chart": real_chart, "live-checklist": live_checklist, "stamp": ink_stamp,

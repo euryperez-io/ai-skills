@@ -1,7 +1,7 @@
 .fx-progress-line{font-variant-ligatures:none;font-variation-settings:"opsz" 72;position:absolute;inset:0;perspective:1500px;font-family:var(--font-display);font-weight:var(--fx-weight)}
 .fx-progress-line div{position:absolute}
 .fx-progress-line.full{overflow:hidden;background:linear-gradient(180deg,var(--bg),color-mix(in srgb,var(--mid) 55%,var(--bg)) 60%,var(--bg))}
-.fx-progress-line .lamp{width:140%;height:1800px;background:radial-gradient(closest-side,color-mix(in srgb,var(--mid) 72%,#fff),var(--mid) 42%,transparent)}
+.fx-progress-line .lamp{width:140%;height:1800px;background:radial-gradient(closest-side,color-mix(in srgb,var(--mid) 90%,#fff),var(--mid) 42%,transparent)}
 .fx-progress-line .rig,.fx-progress-line .board,.fx-progress-line .name,.fx-progress-line .stud{transform-style:preserve-3d}
 .fx-progress-line .rig,.fx-progress-line .name{inset:0}
 .fx-progress-line .cast{inset:6px;background:#000;border-radius:30px;filter:blur(28px);opacity:.6}
@@ -15,6 +15,6 @@
 .fx-progress-line .stud div{inset:0;border-radius:50%}
 .fx-progress-line .coin{background:radial-gradient(circle at 34% 24%,color-mix(in srgb,var(--accent) 60%,#fff),var(--accent) 46%,color-mix(in srgb,var(--accent) 80%,#000));box-shadow:inset 0 3px 2px rgba(255,255,255,.55),inset 0 -5px 7px rgba(0,0,0,.3)}
 .fx-progress-line .stud .last{box-shadow:inset 0 3px 2px rgba(255,255,255,.55),inset 0 -5px 7px rgba(0,0,0,.3),0 0 0 7px var(--light),0 0 34px 8px color-mix(in srgb,var(--accent) 70%,transparent)}
-.fx-progress-line .ring{border-radius:50%;border:7px solid var(--accent)}
+.fx-progress-line .ring{box-sizing:border-box;border-radius:50%;border:7px solid var(--accent)}
 .fx-progress-line .line{line-height:1;white-space:pre;letter-spacing:0;color:var(--light);text-shadow:0 3px 5px rgba(0,0,0,.4)}
 .fx-progress-line .note{font-family:var(--font-text);font-weight:var(--fx-weight-text);color:color-mix(in srgb,var(--light) 88%,var(--mid))}
