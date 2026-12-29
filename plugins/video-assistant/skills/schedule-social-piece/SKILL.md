@@ -153,13 +153,14 @@ Caption:
   and `- AI: no` is valid too, with any reason after a full stop. The channel
   is blocked, naming the line, by any other value, by a "no" with something
   else in the same sentence, and by a yes that is not read: under another
-  name (`- AI label: yes`) or in a section that is not a channel's. A caption
-  or a title that says "AI: yes…" also blocks until the record has its
-  `- AI: no`. With no line at all, the plan warns that the piece goes out
-  without the label. The label goes on realistic image, video or audio made
-  or altered with AI that could pass as real (a photo of the creator edited
-  with AI, a synthetic voice, a generated clip); clearly stylized
-  illustrations, graphics or animations and minor touch-ups do not need it.
+  name (`- AI label: yes`) or in a section that is not a channel's. A caption,
+  a title or an alternative text that says "AI: yes…" also blocks until the
+  record has its `- AI: no`. With no line at all, the plan warns that the
+  piece goes out without the label. The label goes on realistic image, video
+  or audio made or altered with AI that could pass as real (a photo of the
+  creator edited with AI, a synthetic voice, a generated clip); clearly
+  stylized illustrations, graphics or animations and minor touch-ups do not
+  need it.
   Instagram keeps realistic AI content without the label out of
   recommendations to new audiences and stops recommending profiles that
   repeat it; the label itself is informational and does not reduce reach

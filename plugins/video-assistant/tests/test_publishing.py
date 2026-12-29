@@ -614,6 +614,10 @@ exit 0""")
         self.assertIsNone(label("- Title: Using AI: yes or no")[0])
         self.assertIs(label("- AI: no\n- Title: Using AI: yes or no")[0], False)
         self.assertIsNone(label("- AI: no\n- AI label: yes")[0])
+        for talk in ("# Using AI: yes or no", '1. Cover with the title "AI: yes, but with judgment"', "1. Two robots under the title Made with AI? Yes"):
+            self.assertIsNone(label(talk)[0], talk)
+            self.assertIs(label(f"- AI: no\n{talk}")[0], False, talk)
+        self.assertNotIn('no "- AI:" line', self.schedule("plan", "item", "--ai").stdout)
 
         # A caption may talk about AI. A block closed with an indent, or a "## " line inside one, hides nothing.
         def plan(record_text):

@@ -135,8 +135,9 @@ function aiLines(text) {
     const line = raw.trimEnd(); const quoted = !outside[i].trim();
     const said = AI_LINE.exec(line)?.[1].replace(/^[\s*_`]+|[\s*_`]+$/g, ''); const loose = said === undefined && !quoted && looseYes(line);
     if (said === undefined && !loose) return;
-    // What talks about AI without being its label: a caption, or a title or a hook that names it after the field's own name.
-    const talk = quoted || (loose && !AI_NAMED.test(line));
+    // What talks about AI without being its label: a caption, a title, an alternative text of the list, a quote or a table, or a
+    // field that names it after its own name.
+    const talk = quoted || (loose && (/^\s*(#|\d+[.)]|\||>)/.test(line) || !AI_NAMED.test(line)));
     found.push({ at: `line ${i + 1} of ${RECORD}, "${line.trim()}",`, heading, quoted, talk, loose, yes: !loose && yes(said), no: !loose && no(said) });
   });
   return found;
@@ -448,7 +449,7 @@ function prepare(dir, flags) {
     // says which of the two is approved, so the plan stops instead of choosing.
     const carousel = key === 'instagram' && slides.length && !ch.file && !namedVideo(dir, f.slug, key);
     const found = carousel ? null : findVideo(dir, f.slug, key, ch.file); const v = found?.file ? found : null; const warnings = [];
-    if (!ch.aiSaid) warnings.push(`no "- ${label('AI')}:" line: it goes out without the AI label (write ${AI_YES} or ${AI_NO})`);
+    if (!ch.aiSaid && !flags.ai) warnings.push(`no "- ${label('AI')}:" line: it goes out without the AI label (write ${AI_YES} or ${AI_NO})`);
     if (found?.problem) problems.push(found.problem);
     const goesWithout = (step, name) => `(if the user said the piece goes without one, mark step ${step} as [-] in the progress of ${RECORD}; if only this channel does, write "- ${label(name)}: ${label('none')}" in its section)`;
     if (ch.caption.trim()) { if (ch.noCaption) problems.push(`the section says "- ${label('Caption')}: ${label('none')}" and has a caption: leave only one`); }
