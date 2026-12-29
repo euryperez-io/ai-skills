@@ -1,0 +1,4 @@
+interface:
+  display_name: "Optimize Images"
+  short_description: "Lighter images with no visible loss and no metadata"
+  default_prompt: "Use $optimize-images to check the light of these photos, correct only what needs it and export them for the web."

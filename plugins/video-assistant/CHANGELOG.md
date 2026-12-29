@@ -15,6 +15,12 @@ All notable changes to the video-assistant plugin. The format follows [Keep a Ch
 
 - `check-effect.py` no longer says that a dot or a comma is covered when the soft edge of another letter has its color.
 
+## [1.29.1] - 2026-12-29
+
+### Changed
+
+- `schedule-social-piece`, `design-reel-cover` and `edit-short-video` name the `optimize-images` skill of the design-assistant plugin, when it is installed, where they prepare images. Without it they work as before.
+
 ## [1.29.0] - 2026-12-29
 
 ### Added

@@ -5,7 +5,7 @@ Reusable [Agent Skills](https://agentskills.io) for building with AI beyond code
 There are two plugins and a set of plain skills:
 
 - **[Video Assistant](plugins/video-assistant)** takes short vertical videos from research to scheduling. [Follow the four-part guide](plugins/video-assistant/README.md#guides). [Install with your agent](plugins/video-assistant/README.md#install-with-your-agent) and [configure your workspace](plugins/video-assistant/README.md#workspace-configuration-video-assistantjson).
-- **[Design Assistant](plugins/design-assistant)** keeps images, videos and web pages from looking AI-made or templated, in any project. [Install it](#install-the-design-assistant) and ask for it before designing or to review what you have.
+- **[Design Assistant](plugins/design-assistant)** keeps images, videos and web pages from looking AI-made or templated, and exports images light, sharp and with their light corrected when they need it, in any project. [Install it](#install-the-design-assistant) and ask for it before designing, to review what you have or to publish your photos.
 - **[Orchestrator pattern](#orchestrator-pattern):** keeps a project's knowledge on disk so every new session starts knowing how the work is done, and keeps those documents true with two rules. Its five skills are plain skill folders in [`skills/`](skills), not a plugin.
 
 ## Install the video assistant
@@ -78,7 +78,7 @@ git clone --depth 1 https://github.com/euryperez-io/ai-skills
 agy plugin install ./ai-skills/plugins/design-assistant
 ```
 
-[Its README](plugins/design-assistant#install) also covers Gemini CLI, updates and how to call the skill in each agent. It needs no account and no other plugin.
+[Its README](plugins/design-assistant#install) also covers Gemini CLI, updates and how to call its skills in each agent. It needs no account and no other plugin.
 
 ## Any agent, with `npx skills`
 
