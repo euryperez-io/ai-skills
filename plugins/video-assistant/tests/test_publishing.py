@@ -633,13 +633,19 @@ exit 0""")
         titled = text.replace("# Item\n", "# Using AI: yes or no\n")
         self.assertIn('in the header, before the first "## "', plan(titled))
         self.assertIs(plan(titled.replace("or no\n", "or no\n\n- AI: no\n")), False)
+        self.assertIn("check that it only talks about it", self.schedule("plan", "item").stdout)
+        self.assertIs(plan(titled.replace("or no\n", "or no\n\n- AI: no\n").replace("- Status: approved\n", "- Status: approved\n- AI: yes\n")), True)
+        self.assertNotIn("check that it only talks about it", self.schedule("plan", "item").stdout)
         for shown in ('1. Cover with the title "AI: yes, but with judgment"', '- Cover with the title "AI: yes, but with judgment"',
                       '1. Two robots under a title\n     that says "Made with AI? Yes"'):
             described = text.replace("  1. Slide 1", f"  {shown}")
             self.assertIn("not as the label that is read", plan(described), shown)
             self.assertIs(plan(described.replace("- Status: approved\n", "- Status: approved\n- AI: no\n")), False, shown)
+            self.assertIn("check that it only talks about it", self.schedule("plan", "item").stdout, shown)
         for lost in ("  1. AI: yes", "  1. One\n- AI label: yes", "  1. One\n     AI label: yes", "  1. One\n\n1. Made with AI: yes"):
             self.assertIn('there is also a "- AI: no"', plan(text.replace("- Alt text:\n  1. Slide 1", f"- AI: no\n- Alt text:\n{lost}")), lost)
+        self.assertIs(plan(text.replace("# Item\n", "# Item\n\n- AI: no\n")), False)
+        self.assertNotIn("about AI", self.schedule("plan", "item").stdout)
         # With --ai the piece goes out marked, so nothing is missing.
         record.write_text(text)
         self.assertIn("goes out without the AI label", self.schedule("plan", "item").stdout)

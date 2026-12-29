@@ -157,8 +157,10 @@ Caption:
   (`- AI label: yes`), in a numbered list, a quote or a table, or in a
   section that is not a channel's. Text that only talks about AI (a caption,
   a title or an alternative text that says "AI: yes…") blocks too until the
-  record has its `- AI: no`. With no line at all, the plan warns that the
-  piece goes out without the label, unless `--ai` puts it. The label goes on
+  record has its `- AI: no`, and then the plan names the title or the
+  alternative text in a warning; an alternative text that starts with "AI"
+  has to be reworded. With no line at all, the plan warns that the piece
+  goes out without the label, unless `--ai` puts it. The label goes on
   realistic image, video or audio made or altered with AI that could pass as
   real (a photo of the creator edited with AI, a synthetic voice, a
   generated clip); clearly stylized illustrations, graphics or animations

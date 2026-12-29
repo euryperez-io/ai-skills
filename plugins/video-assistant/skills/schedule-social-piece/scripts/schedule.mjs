@@ -163,7 +163,9 @@ function aiMark(text, heading) {
   const unread = (l) => (l.yes || l.loose) && (inPlace(l) || inHeader(l) ? l.quoted : !OWN_SECTION.some(re => re.test(l.heading)));
   if (heading) problems.push(...lines.filter(l => unread(l) && open(l)).map(l =>
     `${l.at} says yes about AI where nothing reads it: write ${AI_YES} or ${AI_NO} in the header, before the first "## ", or in the channel's section`));
-  return { ai: here.some(l => l.yes), aiSaid: marked || refused, aiProblems: problems };
+  // What the no settles is still named in the plan: a label written inside a title or an alternative text would be one of these.
+  const settled = marked ? [] : here.filter(l => l.loose && !open(l)).map(l => `${l.at} says yes about AI and goes out without the label, because of ${AI_NO}: check that it only talks about it`);
+  return { ai: here.some(l => l.yes), aiSaid: marked || refused, aiProblems: problems, aiWarnings: settled };
 }
 // An alternative text still to be written, as the whole text: only marks, a placeholder in <> or [] or a word that says so.
 const UNWRITTEN = [
@@ -454,6 +456,7 @@ function prepare(dir, flags) {
     // says which of the two is approved, so the plan stops instead of choosing.
     const carousel = key === 'instagram' && slides.length && !ch.file && !namedVideo(dir, f.slug, key);
     const found = carousel ? null : findVideo(dir, f.slug, key, ch.file); const v = found?.file ? found : null; const warnings = [];
+    if (!flags.ai && !f.ai && !ch.ai) warnings.push(...f.aiWarnings, ...ch.aiWarnings);
     if (!ch.aiSaid && !flags.ai) warnings.push(`no "- ${label('AI')}:" line: it goes out without the AI label (write ${AI_YES} or ${AI_NO})`);
     if (found?.problem) problems.push(found.problem);
     const goesWithout = (step, name) => `(if the user said the piece goes without one, mark step ${step} as [-] in the progress of ${RECORD}; if only this channel does, write "- ${label(name)}: ${label('none')}" in its section)`;
