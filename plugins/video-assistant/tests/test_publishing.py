@@ -672,11 +672,19 @@ exit 0""")
         for line, marked in (("- IA: sí", True), ("- IA: si", True), ("- IA: yes", True), ("- AI: yes", True), ("- AI: sí", True),
                              ("- IA: no", False), ("- AI: no", False), ("- IA: no. Si la voz es clonada, pasa a sí", False), ("- IA: quizá", None),
                              ("- AI: quizá", None), ("- Etiqueta de IA: sí", None), ("- IA sí", None), ("- Etiqueta de IA: sí con la voz clonada", None),
-                             ("- Nota de IA: si la voz es clonada, cambia", False), ("- Título: La IA sí puede hacerlo", False)):
+                             ("- Nota de IA: si la voz es clonada, cambia", False), ("- Título: La IA sí puede hacerlo", False),
+                             ("- Título: La IA que te enseña a decir que sí", False), ("- La IA ayuda a escribir mucho más rápido, eso sí.", False)):
             got, out = label(line)
             self.assertIs(got, marked, line)
             if marked is None:
                 self.assertIn('write "- IA: sí"', out)
+        # A tool with its version, or a list of networks, may come between the name and the yes: it blocks, also beside a no.
+        for line in ("- IA (Veo 3): sí", "- Voz hecha con IA (ElevenLabs v3): sí", "- Imágenes con IA (Nano Banana 2): sí",
+                     "- IA en Instagram, TikTok y YouTube: sí", "| Voz hecha con IA (ElevenLabs v3) | sí |"):
+            for beside, says in (("", 'not as the label that is read: write "- IA: sí"'), ("- IA: no\n", 'there is also a "- IA: no"')):
+                got, out = label(beside + line)
+                self.assertIsNone(got, beside + line)
+                self.assertIn(says, out)
         self.assertEqual(self.buffer.created, [])
 
     def test_an_edit_keeps_the_alternative_texts(self):
