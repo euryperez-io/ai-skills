@@ -11,6 +11,10 @@ All notable changes to the video-assistant plugin. The format follows [Keep a Ch
 - A workspace can have effects of its own in `paths.effects` (`effects/` in its brand guide by default). `effects.py` and `check-effect.py` read both catalogs, and with the same `id` the workspace's wins. `paths.effectClips` holds the takes a new effect is tried on.
 - `check-effect.py` checks that the light of a `progress-line` is at each stop when it is said, and that each cover of a `profile-grid` is the picture that was given.
 
+### Fixed
+
+- `check-effect.py` no longer says that a dot or a comma is covered when the soft edge of another letter has its color.
+
 ## [1.29.0] - 2026-12-29
 
 ### Added
