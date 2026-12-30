@@ -780,21 +780,23 @@ function restOf(text, name) {
 }
 // A page may name a folder and take nothing from it in a comment or in its text, and a stylesheet in a comment. Everything else
 // counts: the tags, the scripts, the styles, the text of a field, a comment that is not closed, and the whole of a page that is
-// a template or that cannot be read.
-const PART = /<!--(?:-?>|[\s\S]*?(?:--!?>|$))|<title(?=[\s/>])[^>]*>[\s\S]*?<\/title\s*>|<(script|style|option|textarea)(?=[\s/>])[\s\S]*?(?:<\/\1\s*>|$)|<[a-z/](?:"[^"]*"|'[^']*'|[^'">])*>|<[a-z/][^>]*/gi;
+// a template or that cannot be read. So does a name written as code writes it, wherever it is: in quotes, after "=" or in a call.
+const PART = /<!--(?:-?>|[\s\S]*?(?:--!?>|$))|<title(?=[\s>])(?:[^>]*[^>/])?>[\s\S]*?<\/title\s*>|<(script|style|option|textarea)(?=[\s/>])[\s\S]*?(?:<\/\1\s*>|$)|<[a-z/](?:"[^"]*"|'[^']*'|[^'">])*>|<[a-z/][^>]*/gi;
 const TEMPLATE = /^\s*(?:---|\+\+\+|\{)|\{\{|\{%|<%|<\?(?!xml)|<!--#|<!entity|@let\b/i;
 const IN_STYLES = /"(?:\\[\s\S]|[^"\\\n])*"|'(?:\\[\s\S]|[^'\\\n])*'|url\([^"')]*\)|\/\*[\s\S]*?\*\//gi; // a "/*" in a text or an address opens no comment
+const AS_CODE = /["'`=]|[\w$][([{]/;
 function takesFrom(page, name) {
   let text; try { text = fs.readFileSync(page, 'utf8'); } catch { return true; }
+  const named = () => [...text.matchAll(new RegExp(`${literal(name)}/?[^\\][\\s"'\`()<>,;|*{}]*`, 'g'))].filter(([x]) => restOf(x, name) === '.');
+  if (TEMPLATE.test(text) || named().some(m => AS_CODE.test(text.slice(Math.max(0, m.index - 300), m.index).split(/[\s>]/).pop()) || /["'`]/.test(text[m.index + m[0].length]))) return true;
   const styles = (css) => css.replace(IN_STYLES, x => (x.startsWith('/*') ? ' ' : x));
   if (/\.css$/i.test(page)) text = styles(text);
-  else if (TEMPLATE.test(text)) return true;
   else text = (text.match(PART) || []).filter(x => !/^<!--(-?>|[\s\S]*--!?>$)|^<title[\s/>][\s\S]*<\/title\s*>$/i.test(x)).map(x => (/^<style/i.test(x) ? styles(x) : x)).join('\n');
-  return [...text.matchAll(new RegExp(`${literal(name)}/?[^\\][\\s"'\`()<>,;|*{}]*`, 'g'))].some(([x]) => restOf(x, name) === '.');
+  return named().length > 0;
 }
 // The files of these pieces that the site, another piece still open or anything else in the workspace names or links to:
 // what names each one, when it is of another piece, which one, and `loose` when only that loose folder is held. `over` has the
-// pieces that need nothing any more.
+// pieces that need nothing any more, by Buffer or by their record.
 function usedElsewhere(pieces, dirs, places, finished, over) {
   const used = new Map(pieces.map(p => [p, new Map()])); if (!pieces.length) return used;
   const index = path.join(fileName('social'), fileName('index.md')); const registry = config.paths?.bufferRegistry;
@@ -808,7 +810,7 @@ function usedElsewhere(pieces, dirs, places, finished, over) {
       const cut = line.indexOf(':'); const by = line.slice(0, cut).replace(/^\.\//, ''); const text = line.slice(cut + 1);
       const owner = ownerOf(path.resolve(dir, by)); if (finished.has(owner) || by === index || by === registry) continue;
       // A loose folder is also of the piece still open that names it or one of its files, in a text too: all of it stays.
-      const loose = called.find(([n]) => text.startsWith(n) && /^(?:_*$|[^\p{L}\p{N}_-])/u.test(text.slice(n.length)));
+      const loose = called.find(([n]) => text.startsWith(n) && /^[_-]*(?:$|[^\p{L}\p{N}_-])/u.test(text.slice(n.length)));
       if (loose && owner && owner !== loose[1] && !over.has(owner)) note(loose[1], '.', by, owner, loose[0]);
       const name = [...names.keys()].find(n => restOf(text, n) !== null); if (!name || names.get(name) === owner) continue;
       // The bare folder says nothing in a text; in code it may take any file from it.
@@ -895,13 +897,14 @@ async function cmdCleanup(arg, flags) {
   for (const dir of dirs) for (const d of ls(path.join(dir, social))) if (fs.existsSync(path.join(d, RECORD))) kept.set(path.basename(d), [...(kept.get(path.basename(d)) || []), d]);
   const only = arg && path.basename(path.resolve(arg)); if (arg && !kept.has(only)) die(`cannot find ${RECORD} of ${only} in the ${fileName('social')}/ of any checkout`, 2);
   const pieces = [];
-  const past = new Set(); // finished before the first day: they need nothing
+  const over = new Set(); // out or discarded in every copy of their record, or finished before the first day: they need nothing
   for (const piece of [...kept.keys()].sort()) {
     const one = pieceIn(piece, kept.get(piece), ignored); const { records, networks } = one;
     const days = [...networks].filter(([name]) => CHANNELS[name]).map(([, [ch]]) => statusIs(ch.status, 'published') && dayIn(ch.status));
-    if (since && days.length && days.every(d => d && d < since)) past.add(piece);
-    if (arg ? piece !== only : past.has(piece)) { if (!arg) before.push(piece); continue; }
+    const old = since && days.length && days.every(d => d && d < since); const said = [...networks.values()].flat();
     const keep = records.find(r => yes(field(r.text.split(/^## /m)[0], 'Keep')));
+    if (!keep && (old || (said.length && !one.unread.size && said.every(ch => isDropped(ch) || (statusIs(ch.status, 'published') && dayIn(ch.status)))))) over.add(piece);
+    if (arg ? piece !== only : old) { if (!arg) before.push(piece); continue; }
     if (keep) row(piece, 'kept', { note: `${path.join(keep.dir, RECORD)} says "- ${label('Keep')}: ${label('yes')}"` }); else pieces.push(one);
   }
   // A folder without a record is never finished: it is said, so that its files are not forgotten.
@@ -919,11 +922,11 @@ async function cmdCleanup(arg, flags) {
     else if (!last && states.some(s => !s.discarded)) row(piece, 'waiting', { note: `write the day in "${label('discarded')} (YYYY-MM-DD)"` });
     else {
       const day = last ? last.day : states.map(s => s.discarded).sort().pop();
-      if (!arg && since && day < since) before.push(piece); else done.push({ ...one, day, last: last ? last.out : null });
+      if (!arg && since && day < since) { before.push(piece); over.add(piece); } else done.push({ ...one, day, last: last ? last.out : null });
     }
   }
   const finished = new Set(done.map(d => d.piece)); const { places, shared, others } = placesOf(all, dirs, work, folders);
-  const used = usedElsewhere([...finished], dirs, places, finished, new Set([...finished, ...before, ...past]));
+  const used = usedElsewhere([...finished], dirs, places, finished, new Set([...finished, ...over]));
   const tracked = new Map(places.filter(p => finished.has(p.piece)).map(p => [p.dir, inGit(p.dir)]));
   let freed = 0, failed = 0;
   for (const { piece, records, networks, zone, day, last } of done) {

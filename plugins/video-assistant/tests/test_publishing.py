@@ -1463,7 +1463,7 @@ exit 0""")
         # What the next piece has, with {} for the folder of a finished one, and whether it takes files from it.
         uses = {
             "page.html": ("""<!doctype html><title>After {}</title>
-<!-- The same background as {}). <img src="{}"> --><!-- {} --!>
+<!-- The same background as social/{}). --><!-- {} --!>
 <style>/* from {} */ p { color: red }</style>
 <p title="a > b">Like {}, with more air.</p>""", False),
             "system.css": ('/* The "palette" of {} */ p { background: url(../a/*.png) } /* {} */', False),
@@ -1485,7 +1485,14 @@ exit 0""")
             "entity.svg": ('<!DOCTYPE svg [<!ENTITY base "../{}">]><svg><image href="&base;/cover-instagram.png"/></svg>', True),
             "title.html": ("<title>The <!-- sign</title><img data-from='{}'><!-- the end -->", True),
             "quoted.css": ('@source "../img/*"; :root { --from: "{}" } /* the end */', True),
-            "values.css": (":root { --from: '{}' }", True)}
+            "values.css": (":root { --from: '{}' }", True),
+            "hidden.html": ('<!-- <img src="{}"> -->', True),
+            "knockout.html": ("<!-- ko foreach: photos('{}') --><img><!-- /ko -->", True),
+            "empty.svg": ('<svg><title/><g data-from="../{}"><title>a</title></g></svg>', True),
+            "blocks.html": ("@for (p of photos('../{}'); track p) { <img [src]=\"p\"> }", True),
+            "call.html": ("<ul>#foreach($f in $files.list({}))<img src='$f'>#end</ul>", True),
+            "broken.html": ("<a title='The map's page'>Map</a><script>el.innerHTML = '<b>' + list(\"{}\")</script>", True),
+            "loop.css": ("/* {% for f in {} %} */ .a { background: url({{ f }}) } /* {% endfor %} */", True)}
         pieces = {}
         social = self.root / "social/2026-02-09-next"
         for n, (name, (text, _)) in enumerate(uses.items(), 1):
@@ -1514,7 +1521,7 @@ exit 0""")
             "rack": (("01.png", "02.png"), "They are `deliveries/rack/0*.png`."),
             "plate": (("01.png",), "<p>The slides are in deliveries/plate</p>"),
             "jar": (("01.png",), "The slides, in «deliveries/jar»."),
-            "bowl": (("01.png",), "Are they in _deliveries/bowl_ or not?"),
+            "bowl": (("01.png",), "Are they in _deliveries/bowl_?"),
             "salt-pan": (("salt-pan-crust.png", "01.png"), None),
             "2026-01-10-dated": (("crust.png",), None),
             "alone": (("01.png",), None)}
@@ -1569,6 +1576,24 @@ exit 0""")
         self.assertNotIn("source/recording/take.mp4", self.left(piece))
         self.assertEqual(self.left(self.root / "store"), {"linked/01.png"})
         self.assertEqual(rows[linked]["waits_for"], ["2026-02-01-open"])
+
+    def test_only_a_piece_still_open_holds_a_loose_folder(self):
+        # Cleaned by name too: another one that is out in its record lets it go, and one that is kept never does.
+        for name in ("2026-01-01-bread", "2026-01-02-roll"):
+            self.finished(name, "instagram", folders=["deliveries"], since="2026-01-05")
+            file = self.root / "deliveries" / name[11:] / "01.png"
+            file.parent.mkdir(parents=True)
+            file.write_text(name)
+            os.utime(file, (0, 0))
+        for name, text in (("2026-02-01-out", "In deliveries/bread.\n\n## Instagram\n\n- Status: published (2026-02-02).\n\n## LinkedIn\n\n- Status: discarded (2026-02-02)\n"),
+                           ("2025-01-01-kept", "- Keep: yes\n\nIn deliveries/roll.\n\n## Instagram\n\n- Status: published (2025-01-02).\n")):
+            (self.root / "social" / name).mkdir()
+            (self.root / "social" / name / "piece.md").write_text(text)
+        self.committed()
+        self.assertEqual(self.cleanup("2026-01-01-bread", "--yes")[0]["2026-01-01-bread"]["state"], "cleaned")
+        for order in (("2026-01-02-roll", "--yes"), ("--yes",)):
+            self.assertEqual(self.cleanup(*order)[0]["2026-01-02-roll"]["waits_for"], ["2025-01-01-kept"])
+        self.assertEqual(self.left(self.root / "deliveries"), {"roll/01.png"})
 
     def test_a_shared_loose_folder_still_counts_for_its_piece(self):
         # Its files are held, and they say as always what the piece uses, how recent its work is and whether it has a video.

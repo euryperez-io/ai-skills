@@ -302,7 +302,8 @@ The deletion is for good, so it stops at any doubt and says why in `note` or
 - A file that the site, a piece still open or any other file of the workspace
   names or links to stays, under `in_use`. Text naming only the folder does not
   count, nor does a comment or the text of a web page; code does, such as its
-  tags, its scripts and its styles, and keeps everything in it. When what uses it
+  tags, its scripts and its styles, and keeps everything in it. A name in quotes,
+  after `=` or in a call counts as code anywhere in the page. When what uses it
   is another piece, `waits_for` names it: its files go once that piece is
   finished too. A piece that only has files in use is `waiting`, never `nothing
   left`.
@@ -317,7 +318,8 @@ The deletion is for good, so it stops at any doubt and says why in `note` or
   in it is called like another piece.
 - A loose folder that a piece still open names, or one of its files, waits for
   that piece whole, also when only a text names it. A piece finished before
-  `cleanup.since` does not hold it; one with `- Keep: yes` always does.
+  `cleanup.since`, or whose record has every network published or discarded, does
+  not hold it; one with `- Keep: yes` always does.
 - To let a loose folder go, once the user says whose it is, name it with the date
   of its piece (`2026-11-02-example-piece`). When no name and no text says that a
   folder is shared, nothing can tell.
