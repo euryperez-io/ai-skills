@@ -1,0 +1,27 @@
+.fx-receipt{font-variant-ligatures:none;font-variation-settings:"opsz" 72;position:absolute;inset:0;perspective:1500px;font-family:var(--font-display);font-weight:var(--fx-weight)}
+.fx-receipt div{position:absolute}
+.fx-receipt.full{overflow:hidden;background:linear-gradient(180deg,var(--bg),color-mix(in srgb,var(--mid) 55%,var(--bg)) 60%,var(--bg))}
+.fx-receipt .lamp{width:140%;height:1800px;background:radial-gradient(closest-side,color-mix(in srgb,var(--mid) 90%,#fff),var(--mid) 42%,transparent)}
+.fx-receipt .rig{inset:0}
+.fx-receipt .rig,.fx-receipt .hang,.fx-receipt .roll,.fx-receipt .bar,.fx-receipt .slab{transform-style:preserve-3d}
+.fx-receipt .cast{background:#000;filter:blur(26px);opacity:.55}
+.fx-receipt .strip{overflow:hidden}
+.fx-receipt .sheet{left:0;top:0;width:100%;background:linear-gradient(90deg,rgba(0,0,0,.1),transparent 7%,transparent 92%,rgba(0,0,0,.13)),linear-gradient(180deg,color-mix(in srgb,var(--light) 74%,#000),color-mix(in srgb,var(--light) 60%,#fff) 60px,var(--light) 60%)}
+.fx-receipt .rule{height:5px;border-radius:3px;background:color-mix(in srgb,var(--bg) 82%,var(--light))}
+.fx-receipt .dots{background:radial-gradient(circle,color-mix(in srgb,var(--bg) 55%,var(--light)) 3px,transparent 3.6px) 0 50%/16px 100%}
+.fx-receipt .line{line-height:1;white-space:pre;letter-spacing:0;color:var(--bg)}
+.fx-receipt .plain{font-family:var(--font-text);font-weight:var(--fx-weight-text)}
+.fx-receipt .tube,.fx-receipt .wrap{inset:0;border-radius:12px/50%}
+.fx-receipt .tube{background:linear-gradient(180deg,color-mix(in srgb,var(--light) 62%,#000),color-mix(in srgb,var(--light) 40%,#fff) 34%,var(--light) 56%,color-mix(in srgb,var(--light) 48%,#000))}
+.fx-receipt .wrap{overflow:hidden}
+.fx-receipt .turn{left:0;right:0;top:0;height:260px;background:repeating-linear-gradient(180deg,transparent 0 45px,rgba(0,0,0,.2) 45px 48px)}
+.fx-receipt .under{inset:0;border-radius:20px;background:#000;filter:blur(12px);opacity:.5}
+.fx-receipt .face,.fx-receipt .side{inset:0;border-radius:14px}
+.fx-receipt .side{background:color-mix(in srgb,var(--mid) 46%,#000)}
+.fx-receipt .face{background:linear-gradient(180deg,color-mix(in srgb,var(--mid) 62%,#fff),var(--mid) 42%,color-mix(in srgb,var(--mid) 62%,#000));box-shadow:inset 0 3px 1px rgba(255,255,255,.4),inset 0 -4px 6px rgba(0,0,0,.4)}
+.fx-receipt .shade{inset:2px;border-radius:18px;background:#000;filter:blur(13px)}
+.fx-receipt .edge,.fx-receipt .front{inset:0;border-radius:18px}
+.fx-receipt .edge{background:color-mix(in srgb,var(--accent) 48%,#000)}
+.fx-receipt .front{overflow:hidden;background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 88%,#fff),var(--accent) 26%,var(--accent) 78%,color-mix(in srgb,var(--accent) 86%,#000));box-shadow:inset 0 3px 1px rgba(255,255,255,.45),inset 0 -5px 7px rgba(0,0,0,.24)}
+.fx-receipt .sheen{top:-60%;height:220%;width:16%;left:-30%;transform:rotate(18deg);background:linear-gradient(90deg,transparent,rgba(255,255,255,.3),transparent)}
+.fx-receipt .slab .line{color:var(--on-accent)}

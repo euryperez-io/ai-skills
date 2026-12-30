@@ -31,9 +31,35 @@ class Problem(Exception):
     """A reason the person can act on: what is wrong and what to do instead."""
 
 
+def homes():
+    """{id: folder} of every effect: the plugin's catalog and the workspace's own (paths.effects; by default, effects/ in its
+    brand guide), which wins when both have the same id."""
+    root = Path(workspace.ROOT)
+    brand = Path(os.getenv("BRAND_DIR") or root / workspace.resource("brand", "brand-guide")).resolve()
+    return {p.parent.name: p.parent for library in (LIBRARY, root / workspace.resource("effects", brand / "effects"))
+            for p in sorted(library.glob("*/effect.json"))}
+
+
+def own_code(name):
+    """The place.py of an effect of the workspace, or None: the plugin's are placed by effects.py."""
+    path = homes()[name] / "place.py"
+    if not path.is_file() or path.is_relative_to(LIBRARY):
+        return None
+    from importlib.util import module_from_spec, spec_from_file_location
+    spec = spec_from_file_location("effect_" + re.sub(r"\W", "_", name), path)
+    module, sys.dont_write_bytecode = module_from_spec(spec), True          # nothing is left in the brand's folder
+    spec.loader.exec_module(module)
+    return module
+
+
 def records():
-    """The catalog, with no text of an effect under the least size of the workspace."""
-    found = {p.parent.name: json.loads(p.read_text()) for p in sorted(LIBRARY.glob("*/effect.json"))}
+    """The two catalogs, with no text of an effect under the least size of the workspace."""
+    found = {}
+    for name, folder in homes().items():
+        try:
+            found[name] = json.loads((folder / "effect.json").read_text())
+        except ValueError as e:
+            raise Problem(f"{folder / 'effect.json'} is not valid JSON: {e}") from None
     try:
         for record in found.values():
             limits = record["limits"]

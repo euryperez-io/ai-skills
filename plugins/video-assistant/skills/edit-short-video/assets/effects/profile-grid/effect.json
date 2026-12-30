@@ -1,0 +1,21 @@
+{
+  "id": "profile-grid",
+  "version": 1,
+  "name": "Profile grid",
+  "what": "The covers of the pieces already published, on a wall that goes back up to the last one, which drops into the lit place it had waiting; the call comes up on a solid plate.",
+  "moments": ["close", "call to action", "series"],
+  "use": "The close of a series or a call to follow, when the voice says that there is more like this and the covers prove it.",
+  "avoid": "Covers that are not published or are not from this profile; counters of followers, likes or pieces; a call that has nothing to do with the profile, such as commenting a word; fewer than six covers on the whole frame, which look like an empty profile.",
+  "layer": "front",
+  "needs": [],
+  "layouts": ["graphic-only", "full-camera", "around", "split"],
+  "values": {
+    "covers": {"type": "pictures", "min": 3, "max": 12, "required": true, "help": "[\"assets/covers/01.png\", ...]: the real covers, from the last one published back; six at least on the whole frame, which shows complete rows of three"},
+    "text": {"type": "text", "min": 3, "max": 34, "required": true, "help": "the call, as the voice says it: \"Follow for the next loaf\""},
+    "at": {"type": "seconds", "help": "the second when the call is said; by default, when the last cover has landed"},
+    "place": {"type": "choice", "options": ["full", "auto", "below", "above"], "default": "full", "help": "the whole frame, with the speaker off screen, or a row in a free space of the shot: below the chin or above the head"}
+  },
+  "limits": {"seconds": [2, 5], "cover": [180, 306], "size": [56, 104], "perVideo": 1},
+  "sound": "a soft slide while the wall goes up and a knock when the last cover lands",
+  "alternatives": ["fewer words in the call", "place full, with the speaker off screen", "word-behind with the word of the call", "no effect until there are six published covers"]
+}

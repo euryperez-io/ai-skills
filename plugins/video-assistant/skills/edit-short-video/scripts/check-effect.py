@@ -18,10 +18,13 @@ It takes frames of the whole composition and of versions of it that isolate one 
 - logo: a logo did not load or has the color of its card;
 - stroke: the pen's mark is not drawn or cannot be seen over what it crosses;
 - clip: one of the two clips of a comparison did not load, or a word with a clip inside cannot be told from its plate;
-- scale: the columns of a chart, the disc of a percentage or the parts of a total do not measure what their figures say;
+- scale: the columns of a chart, the disc of a percentage or the parts of a total do not measure what their figures say, or
+  the light of a line is not at the stop that has just been said;
+- cover: a cover of a profile did not load or is not the picture that was given;
 - page: a screenshot is not the one that was given after its click;
 - cutout: the speaker's cutout jumps, leaves out part of the head or does not match the camera;
-- edited: the effect was changed by hand, or effects.json was changed and not placed again.
+- edited: the effect was changed by hand, or effects.json was changed and not placed again;
+- whatever the place.py of an effect of the workspace checks by itself.
 --sheet writes the frames of every effect with its result, to be looked at: passing does not make an effect good.
 Exit code 0 when all pass, 1 when one fails, 2 when something could not be read.
 """
@@ -36,8 +39,8 @@ from PIL import Image, ImageDraw
 from scipy import ndimage
 
 import effects
-from effect_scene import (BUTTONS, H, HIDE, LIBRARY, SAFE, W, Faces, Problem, Project, contrast, inject, luminance,
-                          records, silhouette, GREEN, only)
+from effect_scene import (BUTTONS, H, HIDE, LIBRARY, SAFE, W, Faces, Problem, Project, contrast, homes, inject, luminance,
+                          own_code, records, silhouette, GREEN, only)
 
 LEVELS = (0, 64, 128, 192, 255)
 COLORS = [(r, g, b) for r in LEVELS for g in LEVELS for b in LEVELS if max(r, g, b) >= 128 and max(r, g, b) - min(r, g, b) >= 128]
@@ -144,7 +147,9 @@ def find(coded, letter):
     if not n:
         return None
     sizes, found = np.bincount(label.ravel())[1:], ndimage.find_objects(label)
-    body = found[int(sizes.argmax())]
+    # The soft edge of another letter can fall on this color, a pixel wide and longer than a dot is large.
+    full = np.bincount(label[ndimage.binary_opening(zone, np.ones((3, 3)))], minlength=n + 1)[1:]
+    body = found[int((full if full.any() else sizes).argmax())]
     near = lambda part: all(max(p.start - b.stop, b.start - p.stop) < 0.3 * letter["size"] for p, b in zip(part, body))      # a tilde, a dot
     keep = [i for i, (n, part) in enumerate(zip(sizes, found), 1) if n >= max(6, sizes.max() * 0.04) and near(part)]
     parts = [found[i - 1] for i in keep]
@@ -401,6 +406,35 @@ def check_clips(p, times, frames, problems):
             problems.append(f"clip: the {name} one cannot be seen at {t:.2f} s: its half is a flat color")
 
 
+def check_line(project, p, frames, problems):
+    """When a stop is said the light is at it: not before, not past it."""
+    flat, corner = p["axis"] == "x", p["box"]["x" if p["axis"] == "x" else "y"]
+    for i, stop in enumerate(p["stops"]):
+        t = project.frame(stop["at"] + 0.04)
+        lit = np.nonzero((frames["bars"][t][..., 1] > 200).any(axis=0 if flat else 1))[0]
+        near = min(abs(stop["c"] - other["c"]) for other in p["stops"] if other is not stop)
+        if not len(lit) or abs(lit[-1] - corner - stop["c"]) > 0.2 * near:
+            problems.append(f"scale: at {t:.2f} s, when stop {i + 1} is said, the light is " + (f"{abs(lit[-1] - corner - stop['c']):.0f} px away from it" if len(lit) else "off"))
+            return
+
+
+def check_covers(project, p, sources, times, frames, problems):
+    """Each cover that is seen whole has to be the picture that was given, as the profile crops it."""
+    from PIL import ImageOps
+    real = Image.fromarray(frames["real"][times["read"][-1]]).convert("L")
+    for r, src in list(zip(p["wall"], sources))[:p["whole"]]:
+        box = [round(n) for n in (r["x"] + 14, r["y"] + 14, r["x"] + r["w"] - 14, r["y"] + r["h"] - 14)]
+        seen = np.asarray(real.crop(box).resize((18, 24), Image.BOX), dtype=float)
+        with Image.open(project.dir / src) as picture:
+            given = ImageOps.fit(picture.convert("RGBA"), (round(r["w"]), round(r["h"])))
+        flat = Image.new("RGBA", given.size, (0, 0, 0, 255))
+        flat.alpha_composite(given)
+        right = np.asarray(flat.convert("L").crop((14, 14, given.width - 14, given.height - 14)).resize((18, 24), Image.BOX), dtype=float)
+        alike = np.corrcoef(seen.ravel(), right.ravel())[0, 1] if min(seen.std(), right.std()) > 2 else float(abs(seen.mean() - right.mean()) < 25)
+        if not alike > 0.6:
+            problems.append(f"cover: {src} is not what is seen in its place: it did not load, or something is over it")
+
+
 def sheet(path, rows):
     cells = []
     for name, shots, problems in rows:
@@ -450,6 +484,8 @@ def main():
                 want["body"] |= read | every
         if effect in ("real-chart", "full-figure", "share-out"):
             want["bars"].add(max(read))
+        if effect == "progress-line":
+            want["bars"] |= {project.frame(s["at"] + 0.04) for s in p["stops"]}
         if effect == "cursor-walk":
             want["real"] |= {project.frame(c["at"] + 0.1) for c in p["clicks"]}
     cutouts = sorted({c.attrs["id"] for _, p in here.values() if (c := project.layers(p)[1]) and c.attrs.get("id")})
@@ -467,10 +503,10 @@ def main():
         if entry is None or entry.get("effect") != effect or [project.frame(entry[k]) for k in ("start", "end")] != [p["start"], p["end"]] \
                 or effects.stamp(p) != p.get("stamp") or effects.asked(entry) != p.get("asked"):
             problems.append("edited: what is in index.html is not what effects.py wrote for this effects.json: place it again")
-        for copy, own in [(f"{effect}.{ext}", LIBRARY / effect / f"component.{ext}") for ext in ("js", "css")] + ([("gl.js", LIBRARY / "gl.js")] if "webgl" in library[effect]["needs"] else []):
+        for copy, own in [(f"{effect}.{ext}", homes()[effect] / f"component.{ext}") for ext in ("js", "css")] + ([("gl.js", LIBRARY / "gl.js")] if "webgl" in library[effect]["needs"] else []):
             copy = project.dir / "assets/effects" / copy
             if not copy.is_file() or copy.read_bytes() != own.read_bytes():
-                problems.append(f"edited: {copy.relative_to(project.dir)} is not the plugin's component: place the effects again")
+                problems.append(f"edited: {copy.relative_to(project.dir)} is not the component of the catalog: place the effects again")
         least = check_text(effect, p, times[name], frames, brand, fonts, problems, notes)
         if "drawn" in p:
             painted = check_drawn(p, times[name], frames, problems)
@@ -490,8 +526,15 @@ def main():
             check_stroke(p, times[name], frames, problems)
         if effect == "before-after":
             check_clips(p, times[name], frames, problems)
+        if effect == "progress-line":
+            check_line(project, p, frames, problems)
+        if effect == "profile-grid" and entry:
+            check_covers(project, p, entry["values"]["covers"], times[name], frames, problems)
         if effect == "logo-link":
             check_marks(p, times[name], frames, problems)
+        own = own_code(effect)
+        if hasattr(own, "check"):
+            own.check(project, p, entry, times[name], frames, problems)
         if library[effect]["layer"] != "front":
             problems += [f"cutout: {x}" for x in effects.cutout_of(project, p, frames, faces, times[name]["read"] or times[name]["all"])]
         shown = times[name]["all"]

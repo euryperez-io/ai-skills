@@ -24,6 +24,7 @@ front takes both: [behind, front].
 It copies the component to assets/effects/ of the project and writes, between comments with the id, a layer and its
 parameters. Never edit those by hand: change effects.json and place them again. Then check them with check-effect.py.
 
+The effects are the plugin's (assets/effects/) and the workspace's own (paths.effects), which win with the same id.
 An effect that does not fit is not written, and neither is another one in its place: the script says what fails and what
 the effect's record proposes instead. Exit code 0 when all are placed, 1 when one does not fit, 2 when something could
 not be read.
@@ -40,13 +41,16 @@ from html import escape
 from pathlib import Path
 
 import numpy as np
+from PIL import Image
 
 from effect_frames import FRAMES, join
 from effect_scene import (BUTTONS, GREEN, H, HIDE, LIBRARY, READ, SAFE, SCRIPTS, W, Faces, Problem, Project, clip_info,
-                          contrast, figure, head, inject, luminance, only, records, silhouette, splits, window)
+                          contrast, figure, head, homes, inject, luminance, only, own_code, records, silhouette, splits, window)
 from text_sizes import least_size, least_sizes, steps
 
 GRID = 4                       # masks are compared at a quarter of the size
+FULL = (60, 236, 1020, BUTTONS[1] - 10)         # where a block goes when its effect takes the whole frame
+TALL = (W - BUTTONS[0] + 12, 236, BUTTONS[0] - 12, SAFE[3] - 10)        # or beside the app's buttons, if it is narrow
 
 
 # ---------------------------------------------------------------- values
@@ -91,16 +95,28 @@ def values_of(record, given):
                     raise Problem(f'each column is {{"label": text, "value": number from zero up}}, not {json.dumps(bar, ensure_ascii=False)}')
             out[name] = [{"label": text_value("label", {"min": 1, "max": 22}, str(b["label"])), "value": b["value"]} for b in value]
         elif rule["type"] == "steps":
-            takes = {"text", "at"} if rule.get("timed") else {"text"}
+            takes, extra = {"text", "at"} if rule.get("timed") else {"text"}, {"note"} if "note" in rule else set()
             if not isinstance(value, list) or not rule["min"] <= len(value) <= rule["max"]:
                 raise Problem(f'"{name}" takes from {rule["min"]} to {rule["max"]} texts')
             for step in value:
-                if not isinstance(step, dict) or not takes <= set(step) <= {"text", "at"} or not number(step.get("at", 0)):
-                    raise Problem(f'each one of "{name}" is {{"text": text, "at": second of the video}}, not {json.dumps(step, ensure_ascii=False)}')
-            out[name] = [{"text": text_value("text", {"min": 2, "max": rule["chars"]}, s["text"]), "at": s.get("at")} for s in value]
+                if not isinstance(step, dict) or not takes <= set(step) <= {"text", "at"} | extra or not number(step.get("at", 0)):
+                    raise Problem(f'each one of "{name}" is {{"text": text, "at": second of the video{", " + chr(34) + "note" + chr(34) + ": its date or time" if extra else ""}}}, not {json.dumps(step, ensure_ascii=False)}')
+            out[name] = [{"text": text_value("text", {"min": 2, "max": rule["chars"]}, s["text"]), "at": s.get("at"),
+                          **({"note": text_value("note", {"min": 1, "max": rule["note"]}, s["note"]) if "note" in s else None} if extra else {})} for s in value]
             said = [s["at"] for s in out[name] if s["at"] is not None]
             if said != sorted(said):
                 raise Problem(f'the seconds of "{name}" go in order')
+        elif rule["type"] == "costs":
+            if not isinstance(value, list) or not rule["min"] <= len(value) <= rule["max"]:
+                raise Problem(f'"{name}" takes from {rule["min"]} to {rule["max"]} amounts')
+            for item in value:
+                if not isinstance(item, dict) or not {"text", "amount"} <= set(item) <= {"text", "amount", "at"} or not number(item["amount"]) or not item["amount"] or not number(item.get("at", 0)):
+                    raise Problem(f'each one of "{name}" is {{"text": text, "amount": number, "at": second of the video}}, not {json.dumps(item, ensure_ascii=False)}')
+            out[name] = [{"text": text_value("text", {"min": 2, "max": rule["chars"]}, x["text"]), "amount": x["amount"], "at": x.get("at")} for x in value]
+        elif rule["type"] == "pictures":
+            if not isinstance(value, list) or not rule["min"] <= len(value) <= rule["max"] or not all(isinstance(x, str) and x for x in value):
+                raise Problem(f'"{name}" takes from {rule["min"]} to {rule["max"]} files of the project')
+            out[name] = value
         elif rule["type"] == "logos":
             if not isinstance(value, list) or not rule["min"] <= len(value) <= rule["max"]:
                 raise Problem(f'"{name}" takes from {rule["min"]} to {rule["max"]} logos')
@@ -177,8 +193,8 @@ def texts_of(record, values):
             out.append(value)
         elif rule["type"] == "names" and value:
             out += value
-        elif rule["type"] in ("bars", "steps", "logos", "ranked") and value:
-            out += [x.get("text") or x.get("label") or x.get("name") for x in value]
+        elif rule["type"] in ("bars", "steps", "costs", "logos", "ranked") and value:
+            out += [(x.get("text") or x.get("label") or x.get("name")) + (x.get("note") or "") for x in value]
         elif rule["type"] == "clip" and value:
             out.append(value.get("label", ""))
         elif rule["type"] == "headlines" and value:
@@ -330,6 +346,48 @@ def free_zones(shot, place):
             for left, right in ([(150, 930), (60, 930)] if y1 > BUTTONS[1] - 10 else [(60, 1020)]):
                 zones[f"{name} {left}"] = (left, y0 + 4, right, y1 - 4)
     return zones
+
+
+def places(shot, v):
+    """{name: (left, top, right, bottom)} where a block can go: the whole frame, the box it is given or what the shot leaves free."""
+    if v["place"] == "full":
+        return {"full": FULL, "full tall": TALL}
+    if v.get("box") is None:
+        if shot.head is None:
+            raise Problem('there is no speaker to place it around: say in "box" which part of the frame is free, or use "place": "full"')
+        return free_zones(shot, v["place"])
+    x, y, w, h = v["box"]
+    x0, y0, x1, y1 = max(x, SAFE[0]), max(y, SAFE[1]), min(x + w, SAFE[2]), min(y + h, SAFE[3])
+    if y1 > BUTTONS[1]:
+        x1 = min(x1, BUTTONS[0] - 12)
+    if shot.head and x0 < shot.head[2] and x1 > shot.head[0] and y0 < shot.head[3] and y1 > shot.head[1]:
+        raise Problem('"box" is over the speaker\'s head: choose a place clear of it')
+    return {"box": (x0, y0, x1, y1)}
+
+
+def seat(name, zone, w, h):
+    """The corner of a block in its zone: next to the face over the shot, in the middle of a box or of the frame."""
+    left, y0, right, y1 = TALL if name.startswith("full") and w <= TALL[2] - TALL[0] else zone
+    near = {"below": y0 + 8, "above": y1 - 12 - h}
+    return (left + right - w) / 2, near.get(name.split()[0], (y0 + y1 - h) / 2)
+
+
+def favor(name, zone):
+    """What a zone adds to the size of the letters when two are compared: one in the middle of the frame, one under the chin,
+    and on the whole frame the one that leaves the block at its center and not in its top half."""
+    return (8 if zone[0] == W - zone[2] else 0) + (4 if name.startswith("below") else 0) + (16 if name == "full tall" else 0)
+
+
+def row_line(face, text, size, left, top, tall, **more):
+    """A line whose capitals fall in the middle of a row of its element, from its left or, below zero, to its right."""
+    ink, base = face.ink(text), top + (tall + face.cap * size) / 2
+    return {"text": text, "size": size, "left": round(left - ink[0] * size if left >= 0 else -left - ink[2] * size, 1), "top": face.top(base, size), "baseline": round(base, 1), **more}
+
+
+def shortest(font, text, size, wide, most):
+    """The text in as few lines as fit in a width, or None."""
+    return next((ls for ls in sorted(splits(text, most), key=lambda ls: (len(ls), max(font.ink(t)[2] for t in ls)))
+                 if all((i[2] - i[0]) * size <= wide for i in map(font.ink, ls))), None)
 
 
 def heights(zones):
@@ -1305,9 +1363,243 @@ def tier_list(project, entry, record, v, shot):
     return params, f"{len(items)} things in {len(names)} levels {where}, letters of {size} px"
 
 
+# ---------------------------------------------------------------- progress-line
+
+def progress_line(project, entry, record, v, shot):
+    limits, a, b, stops, full, run = record["limits"], entry["start"], entry["end"], v["stops"], v["place"] == "full", 0.4
+    leave, ready = b if full else leaving(project, entry, 0.25), a + 0.45
+    if stops[0]["at"] < ready + 0.15:
+        raise Problem(f'the light would reach "{stops[0]["text"]}" at {stops[0]["at"]:.2f} s, before the line can be seen: from {ready + 0.15:.2f} s on')
+    for one, two in zip(stops, stops[1:]):
+        if two["at"] - one["at"] < run - 0.001:
+            raise Problem(f'"{two["text"]}" is said {two["at"] - one["at"]:.2f} s after the stop before it, and the light needs {run:.1f} s to reach it')
+    count = lambda *texts: sum(len(t.split()) for t in texts if t)
+    seen = stops[-1]["at"] + 0.3 + max(0.7, READ * count(stops[-1]["text"], stops[-1]["note"]))
+    if seen > leave + 0.001:
+        raise Problem(f'the last stop is lit at {stops[-1]["at"]:.2f} s and the finished line has to be seen: it has to end at {seen + b - leave:.2f} s or later')
+    words = count(v["title"], *(x for s in stops for x in (s["text"], s["note"])))
+    if leave - ready < READ * words:
+        raise Problem(f"it lasts {b - a:.1f} s and its {words} words need {READ * words + ready - a + b - leave:.1f} s to be read")
+    font, small, best = project.font("--font-display", 700), project.font("--font-text", 600), None
+    zones, noted = places(shot, v), any(s["note"] for s in stops)
+    low, head = max([limits["size"][0]] + [least_size(s["text"]) for s in stops]), least_size(v["title"]) if v["title"] else 0
+    for name, zone in zones.items():
+        wide, tall = zone[2] - zone[0], zone[3] - zone[1] - 28
+        for axis in ("x", "y"):
+            for size in steps(limits["size"][1], low, 2):
+                pad, hole, line, note = size * 0.62, max(58, size * 1.05), size * 1.2, max(limits["size"][0], round(size * 0.8))
+                title = shortest(font, v["title"], head, wide - 2 * pad, 2) if head else []
+                pitch, beside = (wide - 2 * pad) / len(stops), pad + hole + size * 0.5
+                room = pitch - size * 0.32 if axis == "x" else wide - beside - pad
+                names = [shortest(font, s["text"], size, room, limits["lines"]) for s in stops]
+                if title is None or None in names or any((i[2] - i[0]) * note > room for i in (small.ink(s["note"]) for s in stops if s["note"])):
+                    continue
+                first = pad * 0.8 + len(title) * head * 1.2 + (size * 0.3 if title else 0)
+                each = [(note * 1.2 if s["note"] else 0) + len(ls) * line for s, ls in zip(stops, names)]
+                if axis == "x":
+                    w, h = wide, first + (note * 1.25 if noted else 0) + hole * 1.1 + size * 0.2 + max(map(len, names)) * line + pad * 0.6
+                else:
+                    span = max((f.ink(t)[2] - f.ink(t)[0]) * k for s, ls in zip(stops, names) for f, t, k in [(font, t, size) for t in ls] + ([(small, s["note"], note)] if s["note"] else []))
+                    w = max(beside + span + pad, 2 * pad + max([0] + [(font.ink(t)[2] - font.ink(t)[0]) * head for t in title]))
+                    each = [max(e, hole) + size * 0.42 for e in each]
+                    h = first + sum(each) + pad * 0.5
+                if h <= tall:
+                    score = size + favor(name, zone) + (6 if axis == "x" else 0)
+                    if best is None or score > best[0]:
+                        best = (score, name, zone, axis, size, w, h, pad, hole, line, note, title, names, first, each, pitch, beside)
+                    break
+    if best is None:
+        raise Problem(f"the {len(stops)} stops do not fit in letters of {low} px" + ("" if full or v["box"] else f" without covering the face ({heights(zones)})"))
+    _, where, zone, axis, size, w, h, pad, hole, line, note, title, names, first, each, pitch, beside = best
+    x, y = seat(where, zone, w, h)
+    heading = [row_line(font, t, head, pad, pad * 0.8 + i * head * 1.2, head * 1.2, font="display") for i, t in enumerate(title)]
+    texts, read, drawn = [{"group": "title", **{k: t[k] for k in ("text", "size", "font")}, "baseline": round(y + t["baseline"])} for t in heading], {}, []
+    if heading:
+        read["title"] = {"from": ready + 0.05, "until": leave, "visible": 0.97}
+    cross = first + (note * 1.25 if noted else 0) + hole * 0.55 if axis == "x" else pad + hole / 2
+    top = first
+    for i, (s, ls) in enumerate(zip(stops, names)):
+        c = pad + pitch * (i + 0.5) if axis == "x" else top + each[i] / 2
+        middle = lambda f, t, k: c - (f.ink(t)[2] - f.ink(t)[0]) * k / 2 if axis == "x" else beside
+        start = cross + hole * 0.55 + size * 0.2 if axis == "x" else c - ((note * 1.2 if s["note"] else 0) + len(ls) * line) / 2
+        lines = []
+        if s["note"]:
+            lines.append(row_line(small, s["note"], note, middle(small, s["note"], note), first if axis == "x" else start, note * 1.2, font="text"))
+            start += 0 if axis == "x" else note * 1.2
+        lines += [row_line(font, t, size, middle(font, t, size), start + n * line, line, font="display") for n, t in enumerate(ls)]
+        gap = s["at"] - (stops[i - 1]["at"] if i else ready - 0.15)
+        drawn.append({"c": round(c, 1), "at": s["at"], "run": round(min(run, gap), 3), "lines": lines})
+        texts += [{"group": f"stop-{i}", **{k: t[k] for k in ("text", "size", "font")}, "baseline": round(y + t["baseline"])} for t in lines]
+        read[f"stop-{i}"] = {"from": s["at"] + 0.3, "until": leave, "visible": 0.97}
+        top += each[i]
+    thick = hole * 0.44
+    rail = {"from": round(pad * 0.7 if axis == "x" else first, 1), "to": round(drawn[-1]["c"] + thick / 2, 1), "cross": round(cross, 1), "thick": round(thick, 1), "hole": round(hole, 1)}
+    params = {"weight": font.weight, "weightText": small.weight, "covers": "frame" if full else "part", "axis": axis, "depth": 22, "side": -1 if where.startswith("above") else 1, "ready": ready, "leave": leave,
+              "box": {"x": round(x, 1), "y": round(y, 1), "w": round(w, 1), "h": round(h, 1)}, "eye": {"x": 540, "y": round(y + h / 2)}, "rail": rail, "title": heading, "stops": drawn, "texts": texts, "read": read}
+    said = {"full": "on the whole frame", "box": "in its box"}.get(where.split()[0], f"{where.split()[0]} the head")
+    return params, f'{len(stops)} stops {"side by side" if axis == "x" else "one under another"}, {said}, letters of {size} px'
+
+
+# ---------------------------------------------------------------- receipt
+
+def receipt(project, entry, record, v, shot):
+    limits, a, b, items, form, full, run = record["limits"], entry["start"], entry["end"], v["items"], v["format"], v["place"] == "full", 0.3
+    leave, ready, times = b if full else leaving(project, entry, 0.25), a + 0.5, []
+    if not (form["prefix"] + form["suffix"]).strip():
+        raise Problem('the amounts have no unit: put it in "format", in its prefix ("$") or its suffix (" €")')
+    for i, x in enumerate(items):
+        at = x["at"] if x["at"] is not None else times[-1] + 0.55 if i else ready + 0.3
+        if at < ready + 0.1:
+            raise Problem(f'"{x["text"]}" would come out at {at:.2f} s, before the paper can be seen: from {ready + 0.1:.2f} s on')
+        if i and at - times[-1] < run + 0.05:
+            raise Problem(f'"{x["text"]}" would come out {at - times[-1]:.2f} s after the line before it, and each line needs {run + 0.05:.2f} s')
+        times.append(at)
+    drop = v["totalAt"] if v["totalAt"] is not None else times[-1] + 0.75
+    if drop - times[-1] < 0.62:
+        raise Problem(f"the total would drop at {drop:.2f} s and the last line needs 0.62 s before it: from {times[-1] + 0.62:.2f} s on")
+    seen = drop + 0.45 + max(0.9, READ * (len(v["total"].split()) + 1))
+    if seen > leave + 0.001:
+        raise Problem(f"the total drops at {drop:.2f} s and has to be seen: it has to end at {seen + b - leave:.2f} s or later")
+    words = sum(len(t.split()) for t in (v["title"], v["source"], v["total"], *(x["text"] for x in items))) + len(items) + 1
+    if leave - ready < READ * words:
+        raise Problem(f"it lasts {b - a:.1f} s and its {words} words and amounts need {READ * words + ready - a + b - leave:.1f} s to be read")
+    font, small, best = project.font("--font-display", 700), project.font("--font-text", 600), None
+    minus = "-" if font.missing("\u2212") else "\u2212"
+    written = lambda n: (minus if n < 0 else "") + figure(abs(n), form)
+    amounts = [written(x["amount"]) for x in items]
+    total = round(sum(x["amount"] for x in items), form["decimals"])
+    if total <= 0:
+        raise Problem(f"the lines add up to {written(total) if total else 0}: a total has to be above zero")
+    lost = font.missing("".join(amounts) + written(total))
+    if lost:
+        raise Problem(f"the display font of the brand does not have {' '.join(lost)}")
+    broad = lambda f, text, size: (f.ink(text)[2] - f.ink(text)[0]) * size
+    zones, note, bar, roll = places(shot, v), least_size(v["source"]), 44, 44
+    for name, zone in zones.items():
+        wide, tall = zone[2] - zone[0] - 44, zone[3] - zone[1] - 34
+        for size in steps(limits["size"][1], limits["size"][0], 2):
+            pad, row, big, head = size * 0.66, size * 1.42, round(size * 1.3), max(least_size(v["title"]), round(size * 1.05))
+            title, source = shortest(font, v["title"], head, wide - 2 * pad, 2), shortest(small, v["source"], note, wide - 2 * pad, 3)
+            need = max([broad(font, x["text"], size) + broad(font, n, size) + size * 1.3 for x, n in zip(items, amounts)] + [broad(font, v["total"], big) + broad(font, written(total), big) + big * 0.8]) + 2 * pad
+            if not title or not source or need > wide:
+                continue
+            w = max(need, min(wide, 640), *(broad(font, t, head) + 2 * pad for t in title), *(broad(small, t, note) + 2 * pad for t in source))
+            first = bar / 2 + pad * 0.6 + len(title) * head * 1.2 + len(source) * note * 1.2 + size * 0.3
+            inside = first + size * 0.3 + len(items) * row + size * 0.3 + big * 1.55 + pad * 0.9
+            h = bar / 2 + inside + roll / 2
+            if h <= tall:
+                score = size + favor(name, zone)
+                if best is None or score > best[0]:
+                    best = (score, name, zone, size, w, h, pad, row, big, head, title, source, first, inside)
+                break
+    if best is None:
+        raise Problem(f"the {len(items)} lines and their total do not fit in letters of {limits['size'][0]} px" + ("" if full or v["box"] else f" without covering the face ({heights(zones)})"))
+    _, where, zone, size, w, h, pad, row, big, head, title, source, first, inside = best
+    x, y = seat(where, zone, w, h)
+    at = bar / 2 + pad * 0.6
+    lines = [row_line(font, t, head, pad, at + i * head * 1.2, head * 1.2, font="display", group="title") for i, t in enumerate(title)]
+    at += len(title) * head * 1.2
+    lines += [row_line(small, t, note, pad, at + i * note * 1.2, note * 1.2, font="text", group="source") for i, t in enumerate(source)]
+    texts = [{**{k: t[k] for k in ("group", "text", "size", "font")}, "baseline": round(y + bar / 2 + t["baseline"])} for t in lines]
+    read = {g: {"from": ready + 0.05, "until": leave, "visible": 0.97} for g in ("title", "source")}
+    at, rows, rolls = first + size * 0.3, [], [{"h": round(first + size * 0.15 + roll / 2, 1)}]
+    for i, (item, amount) in enumerate(zip(items, amounts)):
+        one, two = row_line(font, item["text"], size, pad, at, row, font="display"), row_line(font, amount, size, pad - w, at, row, font="display")
+        # whole dots only, on one grid of 16 px, so none is cut and they line up from row to row
+        left, right = 16 * math.ceil((pad + broad(font, item["text"], size) + 12) / 16), 16 * math.floor((w - pad - broad(font, amount, size) - 12) / 16)
+        rows.append({"name": one, "amount": two, "dots": {"x": round(left, 1), "y": round(one["baseline"] - 11, 1), "w": round(max(0, right - left), 1), "h": 10}})
+        texts += [{"group": f"item-{i}", **{k: t[k] for k in ("text", "size", "font")}, "baseline": round(y + bar / 2 + t["baseline"])} for t in (one, two)]
+        at += row
+        rolls.append({"h": round(at + roll / 2 + 4, 1), "at": round(times[i] - 0.15, 3), "run": run})
+        # The total flies over the last two lines on its way: those are read once it has landed and the paper is still.
+        read[f"item-{i}"] = {"from": max(times[i] + 0.2, drop + 0.47 if i >= len(items) - 2 else 0), "until": leave, "visible": 0.97}
+    rolls.append({"h": round(inside, 1), "at": round(drop - 0.46, 3), "run": 0.28})
+    band = {"x": -12, "y": round(bar / 2 + at + size * 0.3, 1), "w": round(w + 24, 1), "h": round(big * 1.55, 1)}
+    band["lines"] = [row_line(font, v["total"], big, pad + 12, 0, band["h"], font="display"), row_line(font, written(total), big, pad + 12 - band["w"], 0, band["h"], font="display")]
+    texts += [{"group": "total", **{k: t[k] for k in ("text", "size", "font")}, "baseline": round(y + band["y"] + t["baseline"]), "on": "accent"} for t in band["lines"]]
+    read["total"] = {"from": drop + 0.47, "until": leave, "visible": 0.97}
+    params = {"weight": font.weight, "weightText": small.weight, "covers": "frame" if full else "part", "side": -1 if where.startswith("above") else 1, "leave": leave,
+              "box": {"x": round(x, 1), "y": round(y, 1), "w": round(w, 1), "h": round(h, 1)}, "eye": {"x": 540, "y": round(y + h / 2)}, "pad": round(pad, 1), "bar": bar, "roll": roll, "head": lines,
+              "rules": [round(first, 1)], "items": rows, "rolls": rolls, "band": band, "totalAt": drop, "texts": texts, "read": read}
+    said = {"full": "on the whole frame", "box": "in its box"}.get(where.split()[0], f"{where.split()[0]} the head")
+    return params, f"{len(items)} lines that add up to {written(total)}, {said}, letters of {size} px"
+
+
+# ---------------------------------------------------------------- profile-grid
+
+def profile_grid(project, entry, record, v, shot):
+    import hashlib
+    limits, a, b, covers, full, gap = record["limits"], entry["start"], entry["end"], v["covers"], v["place"] == "full", 20
+    leave, known = b if full else leaving(project, entry, 0.25), {}
+    if full and len(covers) < 6:
+        raise Problem(f"there are {len(covers)} covers and the whole frame needs 6 or more: with fewer it looks like an empty profile")
+    for src in covers:
+        path = (project.dir / src).resolve()
+        if not path.is_relative_to(project.dir) or path.suffix.lower() not in (".png", ".jpg", ".jpeg", ".webp") or not path.is_file():
+            raise Problem(f'the cover "{src}" is not in the project: copy the published one there, as png, jpg or webp')
+        try:
+            with Image.open(path) as image:
+                w, h = image.size
+        except OSError:
+            raise Problem(f'the cover "{src}" is not a picture that can be read') from None
+        if h < 1.2 * w:
+            raise Problem(f'the cover "{src}" is {w}x{h}: a profile shows them upright, so it needs the vertical one')
+        if min(w, h * 0.75) < limits["cover"][1]:
+            raise Problem(f'the cover "{src}" is {w}x{h} and would be enlarged: use a copy at least {limits["cover"][1]} px wide')
+        same = hashlib.sha256(path.read_bytes()).hexdigest()
+        if same in known:
+            raise Problem(f'"{src}" and "{known[same]}" are the same picture: each published piece goes once')
+        known[same] = src
+    given = len(covers)
+    covers = covers[:given // 3 * 3] if full else covers         # a gap at the end of the wall takes the eye from the place of the last one
+    land = a + (0.95 if full else 0.75)
+    at = v["at"] if v["at"] is not None else land + 0.15
+    if at < a + 0.75:
+        raise Problem(f"the call would come up at {at:.2f} s, before the covers can be seen: from {a + 0.75:.2f} s on")
+    land = min(land, at - 0.15)
+    seen = at + 0.4 + max(0.9, READ * len(v["text"].split()))
+    if seen > leave + 0.001:
+        raise Problem(f"the call comes up at {at:.2f} s and has to be read: it has to end at {seen + b - leave:.2f} s or later")
+    font, best = project.font("--font-display", 700), None
+    if full:
+        zones, cw, ch, x0, y0 = {}, 306, 408, 61, 236
+        found = largest_plate(font, v["text"], 2, 2 * (BUTTONS[0] - 12 - W // 2), 230, steps(limits["size"][1], limits["size"][0], 2))
+        if found:
+            best = (0, "full", FULL, found, [(x0 + (cw + gap) * (i % 3), y0 + (ch + gap) * (i // 3)) for i in range(len(covers))], cw, 1165 + (225 - found[4]) / 2)
+    else:
+        zones = free_zones(shot, v["place"])
+        for name, zone in zones.items():
+            wide = zone[2] - zone[0]
+            for size in steps(limits["size"][1], limits["size"][0], 4):
+                found = largest_plate(font, v["text"], 2, wide - 20, zone[3] - zone[1], [size])
+                cw = found and min((wide - 2 * gap) / 3, (zone[3] - zone[1] - found[4] - 66) * 0.75, limits["cover"][1])
+                if not cw or cw < limits["cover"][0]:
+                    continue
+                score = cw + size + favor(name, zone)
+                if best is None or score > best[0]:
+                    n = min(len(covers), int((wide + gap) // (cw + gap)))
+                    across, down = n * (cw + gap) - gap, cw / 0.75 + 28 + found[4]
+                    x, y = seat(name, zone, across, down + 14)
+                    best = (score, name, zone, found, [(x + (cw + gap) * i, y) for i in range(n)], cw, y + cw / 0.75 + 28)
+    if best is None:
+        raise Problem(f'the call does not fit in letters of {limits["size"][0]} px' + ("" if full else f' with a row of covers of {limits["cover"][0]} px clear of the face ({heights(zones)})'))
+    _, where, zone, (lines, inks, size, w, h, baselines), corners, cw, y = best
+    middle = W / 2 if full else (zone[0] + zone[2]) / 2
+    x, y = middle - w / 2, round(y, 1)
+    wall = [{"x": round(cx, 1), "y": round(cy, 1), "w": round(cw, 1), "h": round(cw / 0.75, 1)} for cx, cy in corners]
+    rows = math.ceil(len(wall) / 3)
+    params = {"weight": font.weight, "covers": "frame" if full else "part", "side": -1 if where.startswith("above") else 1, "leave": leave, "land": land, "at": at, "eye": {"x": 540, "y": round((wall[0]["y"] + y + h) / 2)},
+              "wall": wall, "whole": sum(r["y"] + r["h"] < y for r in wall), "scroll": round((408 + gap) * min(1.2, 0.4 * (rows - 1))) if full else 0, "files": covers[:len(wall)],
+              "plate": {"x": round(x, 1), "y": y, "w": round(w, 1), "h": round(h, 1), "size": size, "lines": centered(font, lines, inks, size, w / 2, baselines, x, y)},
+              "texts": [{"group": "call", "text": t, "size": size, "baseline": round(y + base), "font": "display", "on": "accent"} for t, base in zip(lines, baselines)],
+              "read": {"call": {"from": at + 0.42, "until": leave, "visible": 0.97}}}
+    said = "on the whole frame" if full else f"{where.split()[0]} the head"
+    return params, f"{len(wall)} of {given} covers {said}, the call in letters of {size} px"
+
+
 PLAN = {"word-behind": word_behind, "strike-replace": strike_replace, "real-chart": real_chart, "live-checklist": live_checklist, "stamp": ink_stamp,
         "lights-out": lights_out, "color-punch": color_punch, "logo-link": logo_link, "marker": marker, "tag": tag, "same-word": same_word,
-        "before-after": before_after, "tier-list": tier_list, **FRAMES}
+        "before-after": before_after, "tier-list": tier_list, "progress-line": progress_line, "receipt": receipt, "profile-grid": profile_grid, **FRAMES}
 
 
 # ---------------------------------------------------------------- commands
@@ -1361,6 +1653,14 @@ def check_entry(project, entry, library, seen):
     return record, values
 
 
+def plan_of(name):
+    """The function that places an effect: the one of the workspace's own place.py, or the plugin's."""
+    own = own_code(name)
+    if own or name in PLAN:
+        return own.place if own else PLAN[name]
+    raise Problem(f"{homes()[name]} has no place.py, the function that places it")
+
+
 def place(folder, jobs):
     project, library, faces = Project(folder), records(), None
     ready, failed, seen, used = [], [], [], {}
@@ -1409,7 +1709,7 @@ def place(folder, jobs):
                 lost = project.font(token, 700).missing(texts_of(record, values))
                 if lost:
                     raise Problem(f"the {name} font of the brand does not have {' '.join(lost)}")
-            params, said = PLAN[record["id"]](project, entry, record, values, entry.get("joined") if "covers" in record else shot)
+            params, said = plan_of(record["id"])(project, entry, record, values, entry.get("joined") if "covers" in record else shot)
             if "covers" in record:
                 params["covers"] = record["covers"]
             blocks.append((entry, record, {"start": entry["start"], "end": entry["end"], **params}, shot))
@@ -1435,11 +1735,10 @@ def write(project, blocks):
             else [tidy(x) for x in value] if isinstance(value, list) else value
     used = {record["id"] for _, record, _, _ in blocks}
     folder = project.dir / "assets/effects"
-    for name in LIBRARY.iterdir():
+    for name in used:
+        folder.mkdir(parents=True, exist_ok=True)
         for ext in ("css", "js"):
-            if name.is_dir() and name.name in used:
-                folder.mkdir(parents=True, exist_ok=True)
-                shutil.copyfile(name / f"component.{ext}", folder / f"{name.name}.{ext}")
+            shutil.copyfile(homes()[name] / f"component.{ext}", folder / f"{name}.{ext}")
     drawn = any("webgl" in record["needs"] for _, record, _, _ in blocks)
     if drawn:
         shutil.copyfile(LIBRARY / "gl.js", folder / "gl.js")
