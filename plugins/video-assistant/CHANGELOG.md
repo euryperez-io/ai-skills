@@ -11,7 +11,7 @@ All notable changes to the video-assistant plugin. The format follows [Keep a Ch
 ### Fixed
 
 - `schedule run --now` writes the publishing time in `- Schedule:` always with its zone, also when the record already has one.
-- `schedule cleanup` no longer leaves a finished piece waiting because a web page or an SVG of another one names its folder in a comment or in its text, or a stylesheet in a comment. Tags, scripts, styles and templates still count, and so does a name in quotes, after `=` or in a call.
+- `schedule cleanup` no longer leaves a finished piece waiting because a web page or an SVG of another one names its folder in a comment or in its text, or a stylesheet in a comment. Tags, scripts, styles and templates still count, and so does a name with a quote, a `=` or the bracket of a call right before it.
 - `schedule cleanup` no longer takes a loose folder without a date that may be of several pieces, because another piece has that name in its own or something in the folder is called like another piece. The list says of which pieces it may be; with the date of its piece in its name, it is that piece's.
 - `schedule cleanup` keeps a whole loose folder while a piece still open names it or one of its files, also in a text and when the folder is reached through a link.
 - An AI line inside a comment that starts its line in the record is not read.

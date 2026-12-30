@@ -302,9 +302,9 @@ The deletion is for good, so it stops at any doubt and says why in `note` or
 - A file that the site, a piece still open or any other file of the workspace
   names or links to stays, under `in_use`. Text naming only the folder does not
   count, nor does a comment or the text of a web page; code does, such as its
-  tags, its scripts and its styles, and keeps everything in it. A name in quotes,
-  after `=` or in a call counts as code anywhere in the page. When what uses it
-  is another piece, `waits_for` names it: its files go once that piece is
+  tags, its scripts and its styles, and keeps everything in it. A name with a quote,
+  a `=` or the bracket of a call right before it, with no space, counts as code
+  anywhere in the page. When what uses it is another piece, `waits_for` names it: its files go once that piece is
   finished too. A piece that only has files in use is `waiting`, never `nothing
   left`.
 - The recordings and the project also wait when one of their files changed in
