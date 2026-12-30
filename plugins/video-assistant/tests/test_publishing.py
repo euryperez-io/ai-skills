@@ -568,7 +568,7 @@ exit 0""")
     def test_the_ai_label_is_never_lost_in_how_it_is_written(self):
         record = self.piece("instagram", slides=["01.jpg"]) / "piece.md"
         text = record.read_text().replace("# Item\n\n- AI: no\n", "# Item\n")
-        missing = 'no "- AI:" line: write "- AI: yes" or "- AI: no"'
+        missing = 'no "- AI:" line in the header, before the first "## ", or in this section: write "- AI: yes" or "- AI: no"'
 
         def label(line, where="header"):
             """(marked as AI, or None when it is blocked; what the plan says) with this line in the record."""
@@ -680,7 +680,7 @@ exit 0""")
                 self.assertIn('write "- IA: sí"', out)
         # A sentence that only talks about AI is no line, and beside a no it changes nothing.
         for line in ("- Nota de IA: si la voz es clonada, cambia", "- Título: La IA sí puede hacerlo", "- La IA ayuda a escribir mucho más rápido, eso sí."):
-            self.assertIn('no "- IA:" line: write "- IA: sí" or "- IA: no"', label(line)[1], line)
+            self.assertIn('in this section: write "- IA: sí" or "- IA: no"', label(line)[1], line)
             self.assertIs(label(f"- IA: no\n{line}")[0], False, line)
         # A tool with its version, or a list of networks, may come between the name and the yes: it blocks, also beside a no.
         for line in ("- IA (Veo 3): sí", "- Voz hecha con IA (ElevenLabs v3): sí", "- Imágenes con IA (Nano Banana 2): sí",
@@ -704,7 +704,7 @@ exit 0""")
             self.assertEqual(done.returncode, 2 if found else 0, done.stderr)
             return {row["channel"]: row["problems"] for row in found}
 
-        missing = ['no "- AI:" line: write "- AI: yes" or "- AI: no"']
+        missing = ['no "- AI:" line in the header, before the first "## ", or in this section: write "- AI: yes" or "- AI: no"']
         for args in (("plan", "item"), ("run", "item", "--yes"), ("run", "item", "--now", "--yes")):
             self.assertEqual(blocked(unsaid, *args), dict.fromkeys(("instagram", "tiktok", "youtube"), missing), args)
         self.assertEqual((self.buffer.created, record.read_text()), ([], unsaid))
@@ -712,6 +712,10 @@ exit 0""")
         self.assertEqual(blocked(unsaid.replace("## TikTok\n\n", "## TikTok\n\n- AI: no\n"), "plan", "item"), dict.fromkeys(("instagram", "youtube"), missing))
         self.assertEqual(blocked(said, "plan", "item"), {})
         self.assertEqual(blocked(unsaid, "plan", "item", "--ai"), {})
+        # Commented out, or where nothing reads it, it is not said.
+        for lost in (said.replace("- AI: no\n", "<!--\n- AI: no\n-->\n"), said.replace("- AI: no\n\n## Progress\n", "## Progress\n\n- AI: no\n")):
+            self.assertEqual(blocked(lost, "plan", "item"), dict.fromkeys(("instagram", "tiktok", "youtube"), missing), lost)
+        self.assertIn("where nothing reads it", blocked(said.replace("- AI: no\n", "<!--\n- AI: yes\n-->\n"), "plan", "item")["tiktok"][0])
 
     def test_publishing_now_records_the_time_with_its_zone(self):
         self.env["TZ"] = "UTC"
@@ -1456,54 +1460,109 @@ exit 0""")
         self.assertEqual((done.returncode, self.left(self.root / "social")), (1, whole))
 
     def test_a_page_that_only_names_a_folder_does_not_use_it(self):
-        named, linked, scripted, open_script = (self.finished(f"2026-01-0{n}-{name}", "instagram") for n, name in
-                                                enumerate(("named", "linked", "scripted", "open-script"), 1))
-        page = self.root / "social/2026-01-09-next/slides/src/piece.html"
-        page.parent.mkdir(parents=True)
-        (self.root / "social/2026-01-09-next/piece.md").write_text("## Instagram\n\n- Status: draft\n")
-        page.write_text("""<!doctype html><title>After social/2026-01-01-named</title>
-<!-- The same background as social/2026-01-01-named). <img src="social/2026-01-01-named"> -->
-<style>/* from social/2026-01-01-named */ p { color: red }</style>
-<p title="a > b">Like social/2026-01-01-named, with more air.</p>
-<a href="../../../2026-01-02-linked/">The other one</a>
-<script>const FROM = '../../../2026-01-03-scripted'; document.images[0].src = `${FROM}/cover-instagram.png`</script>
-<script>const FROM = '../../../2026-01-04-open-script'""")
-        page.with_name("system.css").write_text("/* The palette of social/2026-01-01-named */")
-        page.with_name("icon.svg").write_text("<svg><!-- social/2026-01-01-named --><text>2026-01-01-named</text></svg>")
+        # What the next piece has, with {} for the folder of a finished one, and whether it takes files from it.
+        uses = {
+            "page.html": ("""<!doctype html><title>After {}</title>
+<!-- The same background as {}). <img src="{}"> --><!-- {} --!>
+<style>/* from {} */ p { color: red }</style>
+<p title="a > b">Like {}, with more air.</p>""", False),
+            "system.css": ("/* The palette of {} */ p { color: red }", False),
+            "icon.svg": ('<?xml version="1.0"?><svg><!-- {} --><text>{}</text></svg>', False),
+            "link.html": ('<a href="../../../{}/">The other one</a>', True),
+            "case.html": ("<IMG DATA-FROM={}>", True),
+            "dot.html": ('<img data-from="../../../{}/./">', True),
+            "script.html": ("<script>const FROM = '../../../{}'; document.images[0].src = `${FROM}/cover-instagram.png`</script>", True),
+            "open.html": ("<script>const FROM = '../../../{}'", True),
+            "option.html": ("<select><option>{}</option></select>", True),
+            "style.html": ("<style>:root { --from: '{}' }</style>", True),
+            "element.html": ("<style-card data-from='{}'></style-card><style>p { color: red }</style>", True),
+            "comment.html": ("<!--><img data-from='{}'><!-- the end -->", True),
+            "unclosed.html": ("<p>The end</p><!-- {}", True),
+            "loop.html": ("{% for file in files('{}') %}<img src='{{ file }}'>{% endfor %}", True),
+            "matter.html": ("---\nphotos: {}\n---\n<p>Photos</p>", True),
+            "server.html": ("<?php foreach (glob('{}/*') as $file) echo $file ?>", True),
+            "values.css": (":root { --from: '{}' }", True)}
+        pieces = {}
+        social = self.root / "social/2026-02-09-next"
+        for n, (name, (text, _)) in enumerate(uses.items(), 1):
+            folder = f"2026-01-{n:02d}-{name.replace('.', '-')}"
+            pieces[name] = self.finished(folder, "instagram")
+            (social / "slides/src").mkdir(parents=True, exist_ok=True)
+            (social / "slides/src" / name).write_text(text.replace("{}", folder))
+        (social / "piece.md").write_text("## Instagram\n\n- Status: draft\n")
         self.committed()
         rows, _ = self.cleanup("--yes")
-        self.assertEqual(rows["2026-01-01-named"]["state"], "cleaned")
-        self.assertNotIn("in_use", rows["2026-01-01-named"])
-        self.assertNotIn("source/recording/take.mp4", self.left(named))
-        for folder in (linked, scripted, open_script):
-            self.assertEqual((rows[folder.name]["state"], rows[folder.name]["waits_for"]), ("waiting", ["2026-01-09-next"]))
-            self.assertIn("source/recording/take.mp4", self.left(folder))
+        for name, (_, taken) in uses.items():
+            row = rows[pieces[name].name]
+            self.assertEqual((row["state"], row.get("waits_for")), ("waiting", ["2026-02-09-next"]) if taken else ("cleaned", None), name)
+            self.assertEqual("source/recording/take.mp4" in self.left(pieces[name]), taken, name)
 
     def test_a_loose_folder_of_several_pieces_stays(self):
-        names = ("2026-01-01-lost-client", "2026-01-02-bread", "2026-01-03-oven", "2026-01-04-dated", "2026-01-05-crust-rye")
-        done = [self.finished(name, "instagram", folders=["deliveries"]) for name in names]
-        for name, text in (("2026-01-08-lost-client-again", ""), ("2026-01-09-crust", "The slides are in `deliveries/oven`.\n"), ("2026-01-10-dated-too", "")):
-            (self.root / "social" / name).mkdir()
-            (self.root / "social" / name / "piece.md").write_text(f"{text}\n## Instagram\n\n- Status: draft\n")
-        self.committed()
+        # The files of each loose folder, and the reason it stays: another piece named like it or like one of its files, or one that names it.
         loose = self.root / "deliveries"
-        stay = {"lost-client/one/01.png", "lost-client/two/01.png", "bread/01.png", "bread/crust/01.png", "oven/01.png"}
-        for name in (*stay, "2026-01-04-dated/01.png", "crust-rye/crust-rye-01.png"):
-            (loose / name).parent.mkdir(parents=True, exist_ok=True)
-            (loose / name).write_text(name)
-            os.utime(loose / name, (0, 0))
+        cases = {
+            "lost-client": (("one/01.png", "two/01.png"), "lost-client-again"),
+            "bread": (("01.png", "crust/01.png"), "crust"),
+            "bun": (("reel-crust.mp4",), "crust"),
+            "roll": (("Crust-Rye_01.png",), "crust-rye"),
+            "oven": (("01.png",), "The slides are in `deliveries/oven`."),
+            "tray": (("01.png", "02.png"), "The first one is `deliveries/tray/01.png`."),
+            "rack": (("01.png", "02.png"), "They are `deliveries/rack/0*.png`."),
+            "plate": (("01.png",), "<p>The slides are in deliveries/plate</p>"),
+            "salt-pan": (("salt-pan-crust.png", "01.png"), None),
+            "2026-01-10-dated": (("crust.png",), None),
+            "alone": (("01.png",), None)}
+        pieces = {}
+        for n, (name, (files, _)) in enumerate(cases.items(), 1):
+            pieces[name] = name if name[0] == "2" else f"2026-01-{n:02d}-{name}"
+            self.finished(pieces[name], "instagram", folders=["deliveries"])
+            for file in files:
+                (loose / name / file).parent.mkdir(parents=True, exist_ok=True)
+                (loose / name / file).write_text(file)
+                os.utime(loose / name / file, (0, 0))
+        said = [why for _, why in cases.values() if why and " " in why]
+        for name, text in (("lost-client-again", ""), ("crust", "\n".join(x for x in said if x[0] != "<")), ("crust-rye", ""), ("dated-too", "")):
+            (self.root / f"social/2026-02-01-{name}").mkdir()
+            (self.root / f"social/2026-02-01-{name}/piece.md").write_text(f"{text}\n\n## Instagram\n\n- Status: draft\n")
+        (self.root / "social/2026-02-01-crust/plan.html").write_text("\n".join(x for x in said if x[0] == "<"))
+        self.committed()
         rows, _ = self.cleanup("--yes")
-        self.assertEqual(self.left(loose), stay)
-        said = {name[11:]: rows[name].get("in_use") for name in names}
-        at = loose.resolve()
-        self.assertEqual(said, {
-            "lost-client": {f"{at / 'lost-client'} may be of 2026-01-01-lost-client or 2026-01-08-lost-client-again": 2},
-            "bread": {f"{at / 'bread'} may be of 2026-01-02-bread or 2026-01-09-crust": 2},
-            "oven": {str(self.root.resolve() / "social/2026-01-09-crust/piece.md"): 1}, "dated": None, "crust-rye": None})
-        self.assertEqual(rows["2026-01-03-oven"]["waits_for"], ["2026-01-09-crust"])
-        # Only the loose folder waits: what each piece has of its own goes.
-        for folder in done:
-            self.assertNotIn("source/recording/take.mp4", self.left(folder))
+        for name, (files, why) in cases.items():
+            row, folder = rows[pieces[name]], loose / name
+            self.assertEqual(self.left(folder) if folder.exists() else set(), set(files) if why else set(), name)
+            if why and " " in why:
+                self.assertEqual(row["waits_for"], ["2026-02-01-crust"], name)
+            else:
+                self.assertEqual(row.get("in_use"), {f"{folder.resolve()} may be of {pieces[name]} or 2026-02-01-{why}": len(files)} if why else None, name)
+            # Only the loose folder waits: what the piece has of its own goes.
+            self.assertNotIn("source/recording/take.mp4", self.left(self.root / "social" / pieces[name]), name)
+
+    def test_a_loose_folder_is_told_from_the_piece(self):
+        # Its folder may be a link, or be called like the one of the pieces, and a piece finished long ago needs nothing.
+        used, linked, old = "2026-01-01-used", "2026-01-02-linked", "2026-01-03-old"
+        piece = self.finished(used, "instagram", folders=["scratch/social", "deliveries"], since="2026-01-05")
+        for name in (linked, old):
+            self.finished(name, "instagram", folders=["scratch/social", "deliveries"], since="2026-01-05")
+        (self.root / "store/linked").mkdir(parents=True)
+        (self.root / f"scratch/social/{used}").mkdir(parents=True)
+        os.symlink("store", self.root / "deliveries")
+        for file in ("store/linked/01.png", "store/old/01.png", f"scratch/social/{used}/01.png"):
+            (self.root / file).parent.mkdir(exist_ok=True)
+            (self.root / file).write_text(file)
+            os.utime(self.root / file, (0, 0))
+        for name, text in (("2026-02-01-open", f'<img src="/social/{used}/source/broll/map.png"><p>deliveries/linked</p>'),
+                           ("2025-01-01-before", "<p>deliveries/old</p>")):
+            (self.root / "social" / name).mkdir()
+            (self.root / "social" / name / "page.html").write_text(text)
+        (self.root / "social/2026-02-01-open/piece.md").write_text("## Instagram\n\n- Status: draft\n")
+        (self.root / "social/2025-01-01-before/piece.md").write_text("## Instagram\n\n- Status: published (2025-01-02).\n- Link: https://example.com/p\n")
+        self.committed()
+        rows, _ = self.cleanup("--yes")
+        self.assertEqual(self.aside[0]["pieces"], ["2025-01-01-before"])
+        self.assertIn("source/broll/map.png", self.left(piece))
+        self.assertNotIn("source/recording/take.mp4", self.left(piece))
+        self.assertEqual(self.left(self.root / "store"), {"linked/01.png"})
+        self.assertEqual(rows[linked]["waits_for"], ["2026-02-01-open"])
 
     def test_what_git_ignores_also_uses_the_files(self):
         folder = "2026-01-01-used"
