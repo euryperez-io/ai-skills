@@ -150,8 +150,10 @@ Caption:
   the content as AI-generated on every channel; written in a channel's
   section, only on that channel. The label and its value are read in the
   plugin's words and in the workspace's (`fields` in
-  `video-assistant.json`), and `- AI: no` is valid too, with any reason
-  after a full stop. The channel is blocked, naming the line, by any other
+  `video-assistant.json`). A channel that carries no label says so with
+  `- AI: no`, with any reason after a full stop: with no line at all, in the
+  header or in its section, it is blocked, unless `--ai` puts the label. It
+  is also blocked, naming the line, by any other
   value, by a "no" with something else in the same sentence, and by a yes
   that is not read, also beside a `- AI: no`: under another name
   (`- AI label: yes`), in a numbered list, a quote or a table, or in a
@@ -159,8 +161,7 @@ Caption:
   a title or an alternative text that says "AI: yes…") blocks too until the
   record has its `- AI: no`, and then the plan names the title or the
   alternative text in a warning; an alternative text that starts with "AI"
-  has to be reworded. With no line at all, the plan warns that the piece
-  goes out without the label, unless `--ai` puts it. The label goes on
+  has to be reworded. The label goes on
   realistic image, video or audio made or altered with AI that could pass as
   real (a photo of the creator edited with AI, a synthetic voice, a
   generated clip); clearly stylized illustrations, graphics or animations
@@ -176,8 +177,8 @@ Caption:
    approval after it: `approved only the text` is not an approval of the
    channel. Skips the channels with no section, those that are not approved
    or that already have `- Buffer: <id>`, and blocks if the schedule time or its time zone
-   (unless `--now`), the caption, the YouTube title or category, or the
-   media (video or slides) is missing. With the compressed-audio test of
+   (unless `--now`), the caption, the AI line, the YouTube title or category,
+   or the media (video or slides) is missing. With the compressed-audio test of
    `edit-short-video` installed, it also blocks a video whose export has
    neither a recorded listening nor an acceptance by measurements with its
    figures, or whose export changed after it.
@@ -227,7 +228,8 @@ Caption:
    uploaded is reused, and channels that share video and cover share it),
    schedules, and writes in the section
    `- Status: scheduled (YYYY-MM-DD HH:MM, <zone>).` and `- Buffer: <id>`
-   (with `--now`, also the publishing time in `- Schedule:`). If a channel
+   (with `--now`, also the publishing time, with its zone, in
+   `- Schedule:`). If a channel
    fails, it stops; the previous ones are already scheduled and recorded.
 6. `sync --write` checks the records' scheduled posts: the sent ones move
    to `- Status: published (YYYY-MM-DD).` with their `- Link:`; the ones
@@ -266,7 +268,9 @@ not in this checkout yet, and lists what goes, in two parts:
 of deliveries or a scratch one: `["deliveries", "~/scratch"]`. A relative one is
 looked for in every checkout. In each, only the folder named like the piece,
 with or without its date, is its own. Name them so, because the others are never
-touched.
+touched. A name without the date is a subject that several pieces may share:
+give each piece its own folder, with the date when another piece has that name
+in its own.
 
 What stays: every file git has, the texts of the piece's folder, the license
 receipts, the cover and the approved images, PDFs included. An image is approved
@@ -297,7 +301,8 @@ The deletion is for good, so it stops at any doubt and says why in `note` or
   its link. If Buffer does not answer, nothing is deleted.
 - A file that the site, a piece still open or any other file of the workspace
   names or links to stays, under `in_use`. Text naming only the folder does not
-  count; code does, and keeps everything in it. When what uses it is another
+  count, nor does a comment, the text or the styles of a web page; its tags, its
+  scripts and any other code do, and keep everything in it. When what uses it is another
   piece, `waits_for` names it: its files go once that piece is finished too. A
   piece that only has files in use is `waiting`, never `nothing left`.
 - The recordings and the project also wait when one of their files changed in
@@ -305,8 +310,12 @@ The deletion is for good, so it stops at any doubt and says why in `note` or
   carousel are enough when `export/` has no video.
 - A folder of a piece without a `piece.md` in any worktree waits. A worktree that
   cannot be read stops the whole cleanup.
-- A git repository inside the folders of a piece stays, and so does a loose
-  folder whose name several pieces share.
+- A git repository inside the folders of a piece stays.
+- A loose folder that may be of several pieces stays, and `in_use` names them:
+  its name has no date and is in the name of another piece, or something in it is
+  called like another piece. One that the texts of a piece still open name waits
+  for that piece. When neither the names nor the texts say that it is shared,
+  nothing can tell.
 
 The list also names what the cleanup leaves aside: `not touched`, finished before
 `cleanup.since`, and `not seen`, a worktree whose folder is gone or a folder of

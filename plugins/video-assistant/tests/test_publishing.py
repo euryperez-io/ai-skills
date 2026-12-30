@@ -160,7 +160,7 @@ exit 0""")
             (folder / "slides" / name).write_text(name)
         if not slides:
             self.video(folder, "item.mp4")
-        record = "# Item\n\n## Progress\n\n- [-] 13 Cover: none\n"
+        record = "# Item\n\n- AI: no\n\n## Progress\n\n- [-] 13 Cover: none\n"
         for name, heading in zip(CHANNELS, ("Instagram", "TikTok", "YouTube")):
             if name in channels:
                 record += (f"\n## {heading}\n\n- Status: approved\n- Schedule: {when}\n- Title: Item\n- Category: 22\n"
@@ -567,7 +567,8 @@ exit 0""")
 
     def test_the_ai_label_is_never_lost_in_how_it_is_written(self):
         record = self.piece("instagram", slides=["01.jpg"]) / "piece.md"
-        text = record.read_text()
+        text = record.read_text().replace("# Item\n\n- AI: no\n", "# Item\n")
+        missing = 'no "- AI:" line: write "- AI: yes" or "- AI: no"'
 
         def label(line, where="header"):
             """(marked as AI, or None when it is blocked; what the plan says) with this line in the record."""
@@ -596,7 +597,9 @@ exit 0""")
                     self.assertIn(f'"{f"- AI: {value}".strip()}", is neither a yes nor a plain no', out)
                     self.assertIn('write "- AI: yes" or "- AI: no"', out)
         self.assertIn("line 3 of piece.md", label("- AI: maybe")[1])
-        self.assertIs(label("- Source: `script.md`")[0], False)
+        self.assertNotIn(missing, label("- AI: maybe")[1])
+        self.assertIsNone(label("- Source: `script.md`")[0])
+        self.assertIn(missing, label("- Source: `script.md`")[1])
         # A yes in either place wins.
         self.assertIs(label("- AI: no\n- AI: yes")[0], True)
 
@@ -614,9 +617,9 @@ exit 0""")
         self.assertIs(label("- AI: yes\n- Voice made with AI: yes")[0], True)
         for line in ("- Title: Three ways to use AI: are you in the right one?", "- Title: With AI yes means yes"):
             got, out = label(line)
-            self.assertIs(got, False, line)
-            self.assertIn('no "- AI:" line', out)
-        self.assertNotIn('no "- AI:" line', label("- AI: no")[1])
+            self.assertIsNone(got, line)
+            self.assertIn(missing, out)
+            self.assertIs(label(f"- AI: no\n{line}")[0], False, line)
         # A plain no settles a title that talks about AI, not a line that names the label.
         self.assertIsNone(label("- Title: Using AI: yes or no")[0])
         self.assertIs(label("- AI: no\n- Title: Using AI: yes or no")[0], False)
@@ -647,14 +650,11 @@ exit 0""")
         self.assertIs(plan(text.replace("# Item\n", "# Item\n\n- AI: no\n")), False)
         self.assertNotIn("about AI", self.schedule("plan", "item").stdout)
         # With --ai the piece goes out marked, so nothing is missing.
-        record.write_text(text)
-        self.assertIn("goes out without the AI label", self.schedule("plan", "item").stdout)
-        marked = self.schedule("plan", "item", "--ai").stdout
-        self.assertNotIn("goes out without the AI label", marked)
-        self.assertIs(json.loads(marked)["results"][0]["plan"]["ai_generated"], True)
+        self.assertIn(missing, plan(text))
+        self.assertIs(json.loads(self.schedule("plan", "item", "--ai").stdout)["results"][0]["plan"]["ai_generated"], True)
 
         # A caption may talk about AI. A block closed with an indent, or a "## " line inside one, hides nothing.
-        self.assertIs(plan(text.replace("```\nHi\n```", "```\nHi\n- AI: what it can do\n```")), False)
+        self.assertIn(missing, plan(text.replace("```\nHi\n```", "```\nHi\n- AI: what it can do\n```")))
         debate = text.replace("```\nHi\n```", "```\nHi\nAI: yes, with care\n```")
         self.assertIn("where nothing reads it", plan(debate))
         self.assertIs(plan(debate.replace("# Item\n", "# Item\n\n- AI: no\n")), False)
@@ -665,19 +665,23 @@ exit 0""")
         for lost in ("\n## Publishing\n- AI: yes\n", "\n## Decisions\n- AI label: yes\n", "\n## Notes\n```\n- AI: yes\n```\n"):
             self.assertIn("where nothing reads it", plan(text.rstrip("\n") + "\n" + lost), lost)
             self.assertIs(plan(text.replace("# Item\n", "# Item\n\n- AI: yes\n").rstrip("\n") + "\n" + lost), True, lost)
-        self.assertIs(plan(text.rstrip("\n") + "\n\n## LinkedIn\n- AI: yes\n"), False)
+        self.assertIn(missing, plan(text.rstrip("\n") + "\n\n## LinkedIn\n- AI: yes\n"))
 
         # In the words of the workspace, and still in the plugin's.
         (self.root / "video-assistant.json").write_text(json.dumps({"fields": {"AI": "IA", "yes": "sí"}}))
         for line, marked in (("- IA: sí", True), ("- IA: si", True), ("- IA: yes", True), ("- AI: yes", True), ("- AI: sí", True),
                              ("- IA: no", False), ("- AI: no", False), ("- IA: no. Si la voz es clonada, pasa a sí", False), ("- IA: quizá", None),
                              ("- AI: quizá", None), ("- Etiqueta de IA: sí", None), ("- IA sí", None), ("- Etiqueta de IA: sí con la voz clonada", None),
-                             ("- Nota de IA: si la voz es clonada, cambia", False), ("- Título: La IA sí puede hacerlo", False),
-                             ("- Título: La IA que te enseña a decir que sí", False), ("- La IA ayuda a escribir mucho más rápido, eso sí.", False)):
+                             ("- Nota de IA: si la voz es clonada, cambia", None), ("- Título: La IA sí puede hacerlo", None),
+                             ("- Título: La IA que te enseña a decir que sí", None), ("- La IA ayuda a escribir mucho más rápido, eso sí.", None)):
             got, out = label(line)
             self.assertIs(got, marked, line)
             if marked is None:
                 self.assertIn('write "- IA: sí"', out)
+        # A sentence that only talks about AI is no line, and beside a no it changes nothing.
+        for line in ("- Nota de IA: si la voz es clonada, cambia", "- Título: La IA sí puede hacerlo", "- La IA ayuda a escribir mucho más rápido, eso sí."):
+            self.assertIn('no "- IA:" line: write "- IA: sí" or "- IA: no"', label(line)[1], line)
+            self.assertIs(label(f"- IA: no\n{line}")[0], False, line)
         # A tool with its version, or a list of networks, may come between the name and the yes: it blocks, also beside a no.
         for line in ("- IA (Veo 3): sí", "- Voz hecha con IA (ElevenLabs v3): sí", "- Imágenes con IA (Nano Banana 2): sí",
                      "- IA en Instagram, TikTok y YouTube: sí", "| Voz hecha con IA (ElevenLabs v3) | sí |",
@@ -687,6 +691,40 @@ exit 0""")
                 self.assertIsNone(got, beside + line)
                 self.assertIn(says, out)
         self.assertEqual(self.buffer.created, [])
+
+    def test_no_channel_goes_out_without_saying_whether_it_is_ai(self):
+        record = self.piece("instagram", "tiktok", "youtube") / "piece.md"
+        said = record.read_text()
+        unsaid = said.replace("# Item\n\n- AI: no\n", "# Item\n")
+
+        def blocked(text, *args):
+            record.write_text(text)
+            done = self.schedule(*args)
+            found = json.loads(done.stdout).get("problems", [])
+            self.assertEqual(done.returncode, 2 if found else 0, done.stderr)
+            return {row["channel"]: row["problems"] for row in found}
+
+        missing = ['no "- AI:" line: write "- AI: yes" or "- AI: no"']
+        for args in (("plan", "item"), ("run", "item", "--yes"), ("run", "item", "--now", "--yes")):
+            self.assertEqual(blocked(unsaid, *args), dict.fromkeys(("instagram", "tiktok", "youtube"), missing), args)
+        self.assertEqual((self.buffer.created, record.read_text()), ([], unsaid))
+        # Said in the section of a channel, it is said for that channel.
+        self.assertEqual(blocked(unsaid.replace("## TikTok\n\n", "## TikTok\n\n- AI: no\n"), "plan", "item"), dict.fromkeys(("instagram", "youtube"), missing))
+        self.assertEqual(blocked(said, "plan", "item"), {})
+        self.assertEqual(blocked(unsaid, "plan", "item", "--ai"), {})
+
+    def test_publishing_now_records_the_time_with_its_zone(self):
+        self.env["TZ"] = "UTC"
+        record = self.piece("instagram", slides=["01.jpg"]) / "piece.md"
+        text = record.read_text()
+        for when, header, zone in (("2030-01-02 12:00 (Asia/Tokyo)", "", "Asia/Tokyo"), ("2030-01-02 12:00", "- Time zone: Asia/Tokyo\n", "Asia/Tokyo"),
+                                   ("2030-01-02 12:00", "", "UTC")):
+            record.write_text(text.replace("2030-01-02 12:00 (UTC)", when).replace("- AI: no\n", f"- AI: no\n{header}"))
+            done = self.schedule("run", "item", "--now", "--yes")
+            self.assertEqual(done.returncode, 0, done.stderr)
+            written = re.search(r"^- Schedule: (.*)$", record.read_text(), re.MULTILINE)[1]
+            self.assertRegex(written, rf"^\d{{4}}-\d\d-\d\d \d\d:\d\d \({zone}\)$")
+            self.assertIn(f"- Status: scheduled ({written[:16]}, {zone}).", record.read_text())
 
     def test_an_edit_keeps_the_alternative_texts(self):
         tags = [{"handle": "someone", "x": 0.5, "y": 0.5}]
@@ -1416,6 +1454,56 @@ exit 0""")
         done = self.schedule("cleanup", "--yes")
         self.assertIn("folders outside social/", done.stderr)
         self.assertEqual((done.returncode, self.left(self.root / "social")), (1, whole))
+
+    def test_a_page_that_only_names_a_folder_does_not_use_it(self):
+        named, linked, scripted, open_script = (self.finished(f"2026-01-0{n}-{name}", "instagram") for n, name in
+                                                enumerate(("named", "linked", "scripted", "open-script"), 1))
+        page = self.root / "social/2026-01-09-next/slides/src/piece.html"
+        page.parent.mkdir(parents=True)
+        (self.root / "social/2026-01-09-next/piece.md").write_text("## Instagram\n\n- Status: draft\n")
+        page.write_text("""<!doctype html><title>After social/2026-01-01-named</title>
+<!-- The same background as social/2026-01-01-named). <img src="social/2026-01-01-named"> -->
+<style>/* from social/2026-01-01-named */ p { color: red }</style>
+<p title="a > b">Like social/2026-01-01-named, with more air.</p>
+<a href="../../../2026-01-02-linked/">The other one</a>
+<script>const FROM = '../../../2026-01-03-scripted'; document.images[0].src = `${FROM}/cover-instagram.png`</script>
+<script>const FROM = '../../../2026-01-04-open-script'""")
+        page.with_name("system.css").write_text("/* The palette of social/2026-01-01-named */")
+        page.with_name("icon.svg").write_text("<svg><!-- social/2026-01-01-named --><text>2026-01-01-named</text></svg>")
+        self.committed()
+        rows, _ = self.cleanup("--yes")
+        self.assertEqual(rows["2026-01-01-named"]["state"], "cleaned")
+        self.assertNotIn("in_use", rows["2026-01-01-named"])
+        self.assertNotIn("source/recording/take.mp4", self.left(named))
+        for folder in (linked, scripted, open_script):
+            self.assertEqual((rows[folder.name]["state"], rows[folder.name]["waits_for"]), ("waiting", ["2026-01-09-next"]))
+            self.assertIn("source/recording/take.mp4", self.left(folder))
+
+    def test_a_loose_folder_of_several_pieces_stays(self):
+        names = ("2026-01-01-lost-client", "2026-01-02-bread", "2026-01-03-oven", "2026-01-04-dated", "2026-01-05-crust-rye")
+        done = [self.finished(name, "instagram", folders=["deliveries"]) for name in names]
+        for name, text in (("2026-01-08-lost-client-again", ""), ("2026-01-09-crust", "The slides are in `deliveries/oven`.\n"), ("2026-01-10-dated-too", "")):
+            (self.root / "social" / name).mkdir()
+            (self.root / "social" / name / "piece.md").write_text(f"{text}\n## Instagram\n\n- Status: draft\n")
+        self.committed()
+        loose = self.root / "deliveries"
+        stay = {"lost-client/one/01.png", "lost-client/two/01.png", "bread/01.png", "bread/crust/01.png", "oven/01.png"}
+        for name in (*stay, "2026-01-04-dated/01.png", "crust-rye/crust-rye-01.png"):
+            (loose / name).parent.mkdir(parents=True, exist_ok=True)
+            (loose / name).write_text(name)
+            os.utime(loose / name, (0, 0))
+        rows, _ = self.cleanup("--yes")
+        self.assertEqual(self.left(loose), stay)
+        said = {name[11:]: rows[name].get("in_use") for name in names}
+        at = loose.resolve()
+        self.assertEqual(said, {
+            "lost-client": {f"{at / 'lost-client'} may be of 2026-01-01-lost-client or 2026-01-08-lost-client-again": 2},
+            "bread": {f"{at / 'bread'} may be of 2026-01-02-bread or 2026-01-09-crust": 2},
+            "oven": {str(self.root.resolve() / "social/2026-01-09-crust/piece.md"): 1}, "dated": None, "crust-rye": None})
+        self.assertEqual(rows["2026-01-03-oven"]["waits_for"], ["2026-01-09-crust"])
+        # Only the loose folder waits: what each piece has of its own goes.
+        for folder in done:
+            self.assertNotIn("source/recording/take.mp4", self.left(folder))
 
     def test_what_git_ignores_also_uses_the_files(self):
         folder = "2026-01-01-used"

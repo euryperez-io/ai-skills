@@ -2,6 +2,19 @@
 
 All notable changes to the video-assistant plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.31.0] - 2026-12-30
+
+### Changed
+
+- `schedule` blocks a channel whose record has no `- AI:` line, on Instagram, TikTok and YouTube, instead of only warning. Write `- AI: yes` or `- AI: no` in the header of the pieces still to be scheduled, or in the section of the channel. With `--ai` the line is not needed.
+
+### Fixed
+
+- `schedule run --now` writes the publishing time in `- Schedule:` always with its zone, also when the record already has one.
+- `schedule cleanup` no longer leaves a finished piece waiting because a web page, an SVG or a stylesheet of another one names its folder in a comment or in its text. The tags and the scripts of a page still count.
+- `schedule cleanup` no longer takes a loose folder without a date that may be of several pieces: when another piece has that name in its own, when something in the folder is called like another piece, or when the texts of a piece still open name it. The folder stays and the list says of which pieces it may be.
+- What uses a loose folder no longer keeps the other folders of its piece.
+
 ## [1.30.0] - 2026-12-29
 
 ### Added
