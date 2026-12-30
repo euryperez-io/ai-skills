@@ -1466,7 +1466,7 @@ exit 0""")
 <!-- The same background as {}). <img src="{}"> --><!-- {} --!>
 <style>/* from {} */ p { color: red }</style>
 <p title="a > b">Like {}, with more air.</p>""", False),
-            "system.css": ("/* The palette of {} */ p { color: red }", False),
+            "system.css": ('/* The "palette" of {} */ p { background: url(../a/*.png) } /* {} */', False),
             "icon.svg": ('<?xml version="1.0"?><svg><!-- {} --><text>{}</text></svg>', False),
             "link.html": ('<a href="../../../{}/">The other one</a>', True),
             "case.html": ("<IMG DATA-FROM={}>", True),
@@ -1481,6 +1481,10 @@ exit 0""")
             "loop.html": ("{% for file in files('{}') %}<img src='{{ file }}'>{% endfor %}", True),
             "matter.html": ("---\nphotos: {}\n---\n<p>Photos</p>", True),
             "server.html": ("<?php foreach (glob('{}/*') as $file) echo $file ?>", True),
+            "toml.html": ("+++\nphotos = {}\n+++\n<p>Photos</p>", True),
+            "entity.svg": ('<!DOCTYPE svg [<!ENTITY base "../{}">]><svg><image href="&base;/cover-instagram.png"/></svg>', True),
+            "title.html": ("<title>The <!-- sign</title><img data-from='{}'><!-- the end -->", True),
+            "quoted.css": ('@source "../img/*"; :root { --from: "{}" } /* the end */', True),
             "values.css": (":root { --from: '{}' }", True)}
         pieces = {}
         social = self.root / "social/2026-02-09-next"
@@ -1509,6 +1513,8 @@ exit 0""")
             "tray": (("01.png", "02.png"), "The first one is `deliveries/tray/01.png`."),
             "rack": (("01.png", "02.png"), "They are `deliveries/rack/0*.png`."),
             "plate": (("01.png",), "<p>The slides are in deliveries/plate</p>"),
+            "jar": (("01.png",), "The slides, in «deliveries/jar»."),
+            "bowl": (("01.png",), "Are they in _deliveries/bowl_ or not?"),
             "salt-pan": (("salt-pan-crust.png", "01.png"), None),
             "2026-01-10-dated": (("crust.png",), None),
             "alone": (("01.png",), None)}
@@ -1563,6 +1569,40 @@ exit 0""")
         self.assertNotIn("source/recording/take.mp4", self.left(piece))
         self.assertEqual(self.left(self.root / "store"), {"linked/01.png"})
         self.assertEqual(rows[linked]["waits_for"], ["2026-02-01-open"])
+
+    def test_a_shared_loose_folder_still_counts_for_its_piece(self):
+        # Its files are held, and they say as always what the piece uses, how recent its work is and whether it has a video.
+        names = ("used", "linked", "touched", "film")
+        pieces = {name: self.finished(f"2026-01-0{n}-{name}", "instagram", folders=["scratch"]) for n, name in enumerate(names, 1)}
+        for name in (*(f"{name}-again" for name in names), "open", "open-again"):
+            (self.root / f"social/2026-02-01-{name}").mkdir()
+            (self.root / f"social/2026-02-01-{name}/piece.md").write_text("## Instagram\n\n- Status: draft\n")
+        (self.root / ".gitignore").write_text("scratch/\n")
+        scratch = self.root / "scratch"
+        for file in ("open/plan.html", "touched/cut.mp4", "film/export/final.mp4", "linked/note.txt"):
+            (scratch / file).parent.mkdir(parents=True, exist_ok=True)
+            (scratch / file).write_text(f'<img src="/social/{pieces["used"].name}/source/broll/map.png">')
+            if not file.startswith("touched"):
+                os.utime(scratch / file, (0, 0))
+        os.symlink(pieces["used"] / "source/recording/take.mp4", scratch / "open/take.mp4")
+        os.symlink(pieces["linked"] / "source/broll/map.png", scratch / "linked/cover-final.png")
+        # Without its cover and with slides, only the video of the loose folder asks for one.
+        (pieces["film"] / "cover-instagram.png").unlink()
+        (pieces["film"] / "piece.md").write_text((pieces["film"] / "piece.md").read_text().replace("- File: `cover-instagram.png`\n", ""))
+        for file in ("export/final.mp4", "export/final-instagram-buffer.mp4"):
+            (pieces["film"] / file).unlink()
+        (pieces["film"] / "slides/01.png").write_text("1")
+        self.committed()
+        (self.root / ".gitignore").write_text((self.root / ".gitignore").read_text() + "scratch/\n")
+        before = self.left(scratch)
+        rows, _ = self.cleanup("--yes")
+        self.assertEqual(self.left(scratch), before)
+        self.assertLessEqual({"source/broll/map.png", "source/recording/take.mp4"}, self.left(pieces["used"]))
+        self.assertEqual(rows[pieces["used"].name]["waits_for"], ["2026-02-01-open"])
+        self.assertIn("source/broll/map.png", self.left(pieces["linked"]))
+        for name, why in (("touched", "something changed on"), ("film", "no cover was found")):
+            self.assertIn(why, rows[pieces[name].name]["material"]["waits"])
+            self.assertIn("source/recording/take.mp4", self.left(pieces[name]))
 
     def test_what_git_ignores_also_uses_the_files(self):
         folder = "2026-01-01-used"

@@ -134,7 +134,7 @@ const AI_FIRST = new RegExp(`^\\s*(?:(?:\\d+[.)]|[-*+])\\s+)?[^\\p{L}\\p{N}]*(?:
 const FENCED = /^[ \t]*(`{3,}|~{3,})(?![`~])[^\n]*\n[\s\S]*?^[ \t]*\1[`~]*[ \t]*$/gm;
 function aiLines(text) {
   // A caption may talk about AI, or hold a "## " line, and what is commented out is not said.
-  const blank = (block) => block.replace(/[^\n]/g, ' '); const outside = text.replace(FENCED, blank).replace(/<!--[\s\S]*?-->/g, blank).split('\n');
+  const blank = (block) => block.replace(/[^\n]/g, ' '); const outside = text.replace(FENCED, blank).replace(/^[ \t]*<!--[\s\S]*?-->/gm, blank).split('\n');
   const title = outside.findIndex(l => /^# /.test(l));
   const described = new Set(Object.values(CHANNELS).flatMap(c => { const s = section(text, c.heading); return s ? altTexts(text, s).lines : []; }));
   let heading = null; const found = [];
@@ -781,14 +781,15 @@ function restOf(text, name) {
 // A page may name a folder and take nothing from it in a comment or in its text, and a stylesheet in a comment. Everything else
 // counts: the tags, the scripts, the styles, the text of a field, a comment that is not closed, and the whole of a page that is
 // a template or that cannot be read.
-const PART = /<!--(?:-?>|[\s\S]*?(?:--!?>|$))|<(script|style|option|textarea)(?=[\s/>])[\s\S]*?(?:<\/\1\s*>|$)|<[a-z/](?:"[^"]*"|'[^']*'|[^'">])*>|<[a-z/][^>]*/gi;
-const TEMPLATE = /^\s*---|\{\{|\{%|<%|<\?(?!xml)/i;
+const PART = /<!--(?:-?>|[\s\S]*?(?:--!?>|$))|<title(?=[\s/>])[^>]*>[\s\S]*?<\/title\s*>|<(script|style|option|textarea)(?=[\s/>])[\s\S]*?(?:<\/\1\s*>|$)|<[a-z/](?:"[^"]*"|'[^']*'|[^'">])*>|<[a-z/][^>]*/gi;
+const TEMPLATE = /^\s*(?:---|\+\+\+|\{)|\{\{|\{%|<%|<\?(?!xml)|<!--#|<!entity|@let\b/i;
+const IN_STYLES = /"(?:\\[\s\S]|[^"\\\n])*"|'(?:\\[\s\S]|[^'\\\n])*'|url\([^"')]*\)|\/\*[\s\S]*?\*\//gi; // a "/*" in a text or an address opens no comment
 function takesFrom(page, name) {
   let text; try { text = fs.readFileSync(page, 'utf8'); } catch { return true; }
-  const styles = (css) => css.replace(/\/\*[\s\S]*?\*\//g, ' ');
+  const styles = (css) => css.replace(IN_STYLES, x => (x.startsWith('/*') ? ' ' : x));
   if (/\.css$/i.test(page)) text = styles(text);
   else if (TEMPLATE.test(text)) return true;
-  else text = (text.match(PART) || []).filter(x => !/^<!--(-?>|[\s\S]*--!?>$)/.test(x)).map(x => (/^<style/i.test(x) ? styles(x) : x)).join('\n');
+  else text = (text.match(PART) || []).filter(x => !/^<!--(-?>|[\s\S]*--!?>$)|^<title[\s/>][\s\S]*<\/title\s*>$/i.test(x)).map(x => (/^<style/i.test(x) ? styles(x) : x)).join('\n');
   return [...text.matchAll(new RegExp(`${literal(name)}/?[^\\][\\s"'\`()<>,;|*{}]*`, 'g'))].some(([x]) => restOf(x, name) === '.');
 }
 // The files of these pieces that the site, another piece still open or anything else in the workspace names or links to:
@@ -799,20 +800,20 @@ function usedElsewhere(pieces, dirs, places, finished, over) {
   const index = path.join(fileName('social'), fileName('index.md')); const registry = config.paths?.bufferRegistry;
   const note = (piece, rel, by, owner, loose) => used.get(piece).set(`${loose || ''}\0${rel}`, { rel, by, owner, loose }); const ownerOf = (file) => places.find(p => inside(file, p.dir))?.piece;
   // How a text names each folder: the piece's by its own name, a loose one with the folder it is in.
-  const names = new Map([...pieces.map(p => [p, p]), ...places.filter(p => p.called && used.has(p.piece)).flatMap(p => p.called.map(c => [c, p.piece]))]);
+  const called = places.filter(p => p.called && used.has(p.piece)).flatMap(p => p.called.map(c => [c, p.piece])); const names = new Map([...pieces.map(p => [p, p]), ...called]);
   const wanted = `(${[...names.keys()].map(literal).join('|')})/?[^][:space:]"'\`()<>,;|*{}[]*`;
   const read = (r, where, dir) => {
     if (r.status === null || r.status > 1) die(`could not look for other uses of the files in ${where}: ${(r.stderr || r.error?.message || '').trim().slice(-200)}`);
     for (const line of new Set(r.stdout.split('\n').filter(Boolean))) {
       const cut = line.indexOf(':'); const by = line.slice(0, cut).replace(/^\.\//, ''); const text = line.slice(cut + 1);
-      const name = [...names.keys()].find(n => restOf(text, n) !== null); if (!name) continue;
-      const piece = names.get(name); const owner = ownerOf(path.resolve(dir, by));
-      if (owner === piece || finished.has(owner) || by === index || by === registry) continue;
+      const owner = ownerOf(path.resolve(dir, by)); if (finished.has(owner) || by === index || by === registry) continue;
       // A loose folder is also of the piece still open that names it or one of its files, in a text too: all of it stays.
-      if (name !== piece && owner && !over.has(owner)) note(piece, '.', by, owner, name);
+      const loose = called.find(([n]) => text.startsWith(n) && /^(?:_*$|[^\p{L}\p{N}_-])/u.test(text.slice(n.length)));
+      if (loose && owner && owner !== loose[1] && !over.has(owner)) note(loose[1], '.', by, owner, loose[0]);
+      const name = [...names.keys()].find(n => restOf(text, n) !== null); if (!name || names.get(name) === owner) continue;
       // The bare folder says nothing in a text; in code it may take any file from it.
       const rel = restOf(text, name); const says = /\.(md|txt|log|csv|tsv|srt)$/i.test(by) || (/\.(html?|svg|css)$/i.test(by) && !takesFrom(path.resolve(dir, by), name));
-      if (rel !== '.' || !says) note(piece, rel, by, owner);
+      if (rel !== '.' || !says) note(names.get(name), rel, by, owner);
     }
   };
   const links = [];
@@ -836,8 +837,9 @@ function usedElsewhere(pieces, dirs, places, finished, over) {
   return used;
 }
 // The folders of these pieces: in every checkout, in the media folder and, named as the piece with or without its day, in
-// each of cleanup.folders. The day says whose it is (`dated`); without it the name is a subject, and when it is in the name of
-// several pieces the folder is nobody's: it goes to `shared`. `others` has, for each folder, the names that are of no piece.
+// each of cleanup.folders. The day says whose it is; without it the name is a subject, and `also` has the other pieces with
+// that name in theirs. A name that several pieces share is nobody's: it goes to `shared`. `others` has, for each of those
+// folders, the names that are of no piece.
 function placesOf(pieces, dirs, work, folders) {
   const social = fileName('social'); const places = [], shared = [], others = new Map();
   for (const piece of pieces) {
@@ -856,10 +858,10 @@ function placesOf(pieces, dirs, work, folders) {
     if (dirs.some(d => inside(folder, path.join(d, social)))) throw new Error(`${configFile}: cleanup.folders is for folders outside ${social}/: ${folder}`);
     for (const e of fs.readdirSync(folder, { withFileTypes: true })) {
       if (!e.isDirectory()) continue;
-      const dir = path.join(folder, e.name); const about = pieces.filter(p => `-${withoutDay(p)}-`.includes(`-${e.name}-`)); const named = about.filter(p => withoutDay(p) === e.name);
-      const dated = pieces.includes(e.name) && withoutDay(e.name) !== e.name; const mine = dated ? [e.name] : named.length ? about : [];
-      if (mine.length === 1) places.push({ piece: mine[0], dir, root: folder, scratch: true, dated, called: [...called].map(x => `${x}/${e.name}`) });
-      else if (mine.length) shared.push({ dir, named, pieces: mine });
+      const dir = path.join(folder, e.name); const mine = pieces.includes(e.name) ? [e.name] : pieces.filter(p => withoutDay(p) === e.name);
+      const also = withoutDay(e.name) === e.name ? pieces.filter(p => !mine.includes(p) && `-${withoutDay(p)}-`.includes(`-${e.name}-`)) : null;
+      if (mine.length === 1) places.push({ piece: mine[0], dir, root: folder, scratch: true, also, called: [...called].map(x => `${x}/${e.name}`) });
+      else if (mine.length) shared.push({ dir, pieces: mine });
       else others.set(folder, [...(others.get(folder) || []), e.name]);
     }
   }
@@ -893,10 +895,12 @@ async function cmdCleanup(arg, flags) {
   for (const dir of dirs) for (const d of ls(path.join(dir, social))) if (fs.existsSync(path.join(d, RECORD))) kept.set(path.basename(d), [...(kept.get(path.basename(d)) || []), d]);
   const only = arg && path.basename(path.resolve(arg)); if (arg && !kept.has(only)) die(`cannot find ${RECORD} of ${only} in the ${fileName('social')}/ of any checkout`, 2);
   const pieces = [];
-  for (const piece of arg ? [only] : [...kept.keys()].sort()) {
+  const past = new Set(); // finished before the first day: they need nothing
+  for (const piece of [...kept.keys()].sort()) {
     const one = pieceIn(piece, kept.get(piece), ignored); const { records, networks } = one;
     const days = [...networks].filter(([name]) => CHANNELS[name]).map(([, [ch]]) => statusIs(ch.status, 'published') && dayIn(ch.status));
-    if (!arg && since && days.length && days.every(d => d && d < since)) { before.push(piece); continue; }
+    if (since && days.length && days.every(d => d && d < since)) past.add(piece);
+    if (arg ? piece !== only : past.has(piece)) { if (!arg) before.push(piece); continue; }
     const keep = records.find(r => yes(field(r.text.split(/^## /m)[0], 'Keep')));
     if (keep) row(piece, 'kept', { note: `${path.join(keep.dir, RECORD)} says "- ${label('Keep')}: ${label('yes')}"` }); else pieces.push(one);
   }
@@ -919,19 +923,18 @@ async function cmdCleanup(arg, flags) {
     }
   }
   const finished = new Set(done.map(d => d.piece)); const { places, shared, others } = placesOf(all, dirs, work, folders);
-  const used = usedElsewhere([...finished], dirs, places, finished, new Set([...finished, ...before]));
+  const used = usedElsewhere([...finished], dirs, places, finished, new Set([...finished, ...before, ...past]));
   const tracked = new Map(places.filter(p => finished.has(p.piece)).map(p => [p.dir, inGit(p.dir)]));
   let freed = 0, failed = 0;
   for (const { piece, records, networks, zone, day, last } of done) {
     const names = records.map(imagesNamed); const images = { covers: names.flatMap(n => n.covers), named: names.flatMap(n => n.named) };
-    const found = { draft: [], material: [] }; const stays = new Map(), waitsFor = new Set(); const keep = []; const has = new Set(), behind = new Set(); let film = false;
+    const found = { draft: [], material: [] }; const stays = new Map(), waitsFor = new Set(); const keep = [], changes = []; const has = new Set(), behind = new Set(); let film = false;
     const stay = (why, n = 1) => stays.set(why, (stays.get(why) || 0) + n);
-    for (const s of shared.filter(s => s.named.includes(piece))) stay(`${s.dir} may be of ${s.pieces.join(' or ')}`, [...walk(s.dir)].length);
-    for (const { dir, root, scratch, media, dated, called } of places.filter(p => p.piece === piece)) {
+    for (const s of shared.filter(s => s.pieces.includes(piece))) stay(`${s.dir} may be of ${s.pieces.join(' or ')}`, [...walk(s.dir)].length);
+    for (const { dir, root, scratch, media, also, called } of places.filter(p => p.piece === piece)) {
       // Somebody's clone or worktree may hold work that is nowhere else.
       const files = [...walk(dir)]; const clones = new Set(files.map(f => f.split(path.sep)).filter(f => f.includes('.git')).map(f => f.slice(0, f.indexOf('.git')).join(path.sep)));
-      const cloneOf = (rel) => [...clones].find(c => !c || inside(rel, c)); const also = called && !dated ? alsoOf(files.filter(f => cloneOf(f) === undefined), piece, all) : [];
-      if (also.length) { stay(`${dir} may be of ${[piece, ...also].join(' or ')}`, files.length); continue; }
+      const cloneOf = (rel) => [...clones].find(c => !c || inside(rel, c)); const more = also ? [...new Set([...also, ...alsoOf(files.filter(f => cloneOf(f) === undefined), piece, all)])].sort() : [];
       for (const rel of files) {
         if (rel === RECORD) continue;
         const kind = kindOf(rel, scratch); const approved = approvedAs(rel, images, kind === 'draft', !!called); const file = path.join(dir, rel);
@@ -941,13 +944,16 @@ async function cmdCleanup(arg, flags) {
         const clone = cloneOf(rel); if (clone !== undefined) { stay(`${path.join(dir, clone)} is a git repository`); continue; }
         if (approved) { has.add(approved); keep.push({ file, media, to: approved === 'slide' ? path.join(fileName('slides'), path.basename(rel)) : rel }); continue; }
         if (!kind) continue;
-        const use = [...used.get(piece).values()].find(u => (!u.loose || called?.includes(u.loose)) && (u.rel === '.' || inside(rel, u.rel)));
+        const uses = [...used.get(piece).values()].filter(u => u.rel === '.' || inside(rel, u.rel)); const use = uses.find(u => !u.loose);
         if (use) { stay(use.by); if (use.owner) waitsFor.add(use.owner); continue; }
-        const s = fs.lstatSync(file); found[kind].push({ file, size: s.isSymbolicLink() ? 0 : s.size, changed: s.mtimeMs, root });
+        // What is held only because its loose folder is also of another piece still tells how recent the work is.
+        const s = fs.lstatSync(file); const held = uses.find(u => called?.includes(u.loose));
+        if (held || more.length) { stay(held ? held.by : `${dir} may be of ${[piece, ...more].join(' or ')}`); if (held) waitsFor.add(held.owner); if (kind === 'material') changes.push(s.mtimeMs); continue; }
+        found[kind].push({ file, size: s.isSymbolicLink() ? 0 : s.size, changed: s.mtimeMs, root });
       }
     }
     const from = last !== null && hours !== null ? last + hours * 36e5 : null; const [draft, material] = [found.draft, found.material].map(list => list.filter(x => !behind.has(x.file)));
-    const video = [...networks].filter(([name]) => CHANNELS[name]); const noCover = records[0].noCover || (video.length ? video : [...networks]).every(([, [ch]]) => ch.noCover); const touched = Math.max(0, ...material.map(x => x.changed));
+    const video = [...networks].filter(([name]) => CHANNELS[name]); const noCover = records[0].noCover || (video.length ? video : [...networks]).every(([, [ch]]) => ch.noCover); const touched = Math.max(0, ...changes, ...material.map(x => x.changed));
     const wait = !material.length ? null : flags.material && arg ? null
       : last === null ? 'the piece was discarded: they stay until the user asks (--material)'
       : from === null ? 'they stay until the user asks (--material), or cleanup.materialAfterHours says when'

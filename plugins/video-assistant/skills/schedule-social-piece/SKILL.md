@@ -314,11 +314,13 @@ The deletion is for good, so it stops at any doubt and says why in `note` or
 - A git repository inside the folders of a piece stays.
 - A loose folder whose name has no date stays when it may be of several pieces,
   and `in_use` names them: its name is in the name of another piece, or something
-  in it is called like another piece. Name it with the date of its piece
-  (`2026-11-02-example-piece`) and it is that piece's.
+  in it is called like another piece.
 - A loose folder that a piece still open names, or one of its files, waits for
-  that piece whole, also when only a text names it. When no name and no text says
-  that a folder is shared, nothing can tell.
+  that piece whole, also when only a text names it. A piece finished before
+  `cleanup.since` does not hold it; one with `- Keep: yes` always does.
+- To let a loose folder go, once the user says whose it is, name it with the date
+  of its piece (`2026-11-02-example-piece`). When no name and no text says that a
+  folder is shared, nothing can tell.
 
 The list also names what the cleanup leaves aside: `not touched`, finished before
 `cleanup.since`, and `not seen`, a worktree whose folder is gone or a folder of
