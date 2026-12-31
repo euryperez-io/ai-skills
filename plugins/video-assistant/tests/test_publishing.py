@@ -12,6 +12,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 import unittest
 
 SKILLS = Path(__file__).resolve().parents[1] / "skills"
@@ -1584,6 +1585,15 @@ exit 0""")
             "folder": ("notes.md", "Of `../{}/`, all of `source/broll/` is in use.", {a, b, c, d, "map.png"}),
             "folder-name": ("notes.md", "Of `../{}/`, the whole `broll/`.", {a, b, c, d, "map.png"}),
             "no-extension": ("notes.md", "Of `../{}/`, shot-1 and shot-2.", {a, b}),
+            "in-quotes": ("notes.md", "Of `../{}/`, the one called `take one`.", {d}),
+            "start": ("notes.md", "cd ../{}\n\ncp source/broll/shot-* .", {a, b, c}),
+            "number": ("notes.md", "Of `../{}/`:\n\n`shot-NN.png`", {a, b, c}),
+            "variable": ("notes.md", "cd ../{}\n\ncp $BROLL/shot-$n.png .", {a, b, c}),
+            "kind": ("notes.md", "cd ../{}\n\ncp $BROLL/*.png .", {a, b, c, d, "map.png"}),
+            "dots": ("notes.md", "Of `../{}/`:\n\nall `source/broll/...`", {a, b, c, d, "map.png"}),
+            "escaped": ("notes.md", "cd ../{}\n\ncp take\\ one.png .", {d}),
+            "arrow": ("notes.md", "Of `../{}/`:\n\nshot-1.png→../[]/a.png", {a}),
+            "words": ("notes.md", "It follows ../{}/. Is it a **shot**? About 50%... or so? See the [notes](a.md).", set()),
             "destination": ("notes.md", "## Of ../{}/\n\n- `shot-1.png` → `social/2026-03-09-next/source/broll/`\n- `shot-2.png` → `../[]/`", {a, b}),
             "row": ("notes.md", "| From | What | To |\n|---|---|---|\n| `../{}/` | shot-1.png | `social/2026-03-09-next/a.png` |\n| | shot-2.png | |", {a, b}),
             "rows": ("cut.csv", "piece,file\n{},source/broll/shot-1.png\n", {a}),
@@ -1615,6 +1625,19 @@ exit 0""")
         self.committed()
         self.cleanup("--yes")
         self.assertNotIn("source/broll/shot-1.png", self.left(piece))
+
+    def test_a_long_text_does_not_stop_the_cleanup(self):
+        pieces = [self.finished(f"2026-01-{n:02d}-bread-{n}", "instagram", files=["source/broll/shot-1.png"]) for n in range(1, 6)]
+        following = self.root / "social/2026-03-09-next"
+        following.mkdir(parents=True)
+        (following / "piece.md").write_text("## Instagram\n\n- Status: draft\n")
+        (following / "cut.csv").write_text("".join(f"{n},../{piece.name}/\n" for n in range(20000) for piece in pieces))
+        self.committed()
+        began = time.monotonic()
+        self.cleanup("--yes")
+        self.assertLess(time.monotonic() - began, 60)
+        for piece in pieces:
+            self.assertNotIn("source/broll/shot-1.png", self.left(piece))
 
     def test_it_looks_in_the_media_folder_and_in_a_repository_inside_this_one(self):
         files = ["source/broll/shot-1.png", "source/broll/shot-2.png", "source/broll/shot-3.png"]
