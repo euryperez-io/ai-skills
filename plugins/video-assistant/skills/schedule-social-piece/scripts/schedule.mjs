@@ -848,7 +848,7 @@ function listed(text, base, entry, isText) {
 // The files of a piece that a text names apart from its folder: "from `../bread/`: `crust-1.png` and `crust-2`", "all of `broll/`", a "cd".
 // It takes them from the whole text, wherever they are, except from the paths of another piece: what a sentence, a heading or a row refers
 // to cannot be told for sure. A name that cannot be read whole ("crust-*", "crust-NN.png") is all that begins like it or, without a
-// beginning ("*.png"), all that it may be. Two files of a series also name the ones between them.
+// beginning ("*.png"), all that ends like it. Two files of a series also name the ones between them.
 const FILE = /\.[\p{L}\p{N}]+$/u; const SAYS = /[\p{L}\p{N}]/u; const QUOTES = /[«»“”„‘’]/g; const straight = (x) => x.replace(QUOTES, '"');
 const WORD = /(?:\{[^{}\n]*\}|\[[^\]\n]{0,200}\]|[^\s`"'()<>|,;:+→])+/gu;
 const ALL = /\$\{?\w+\}?["']?\/(?:\*{1,2}|\.)(?![\p{L}\p{N}_*./{[?$%-])/u; // "$P/*": all that is in a folder that is not known
@@ -864,6 +864,7 @@ function besideMarks(text) {
     const before = text.slice(from, at).replace(/^[_.-]+/, '').replace(/^(?:\.\.|…)/.test(m[0]) ? /\d+$/ : '', ''), after = text.slice(end, to).replace(/[_.-]+$/, ''); const around = text[from - 1] || '';
     let dir = from; if (around === '/') while (dir > 0 && at - dir < 255 && (NAME.test(text[dir - 1]) || text[dir - 1] === '/')) dir--;
     const folder = text.slice(dir, from).replace(/^[_./-]+/, '').replace(text[dir - 1] === '$' ? /^[^/]*\// : '', ''); // of "$B/shot-*", no folder
+    if (!SAYS.test(before) && /^[_.-]/.test(after)) { const first = /\d+$/.exec(text.slice(from, at)); if (first) starts.add(folder + first[0]); } // "1…-take"
     if (SAYS.test(before)) { if (/[_-]$/.test(before) || /^[_.-]/.test(after) || (m[0] === '*' && around !== '*')) starts.add(folder + before); }
     else if (FILE.test(after) && (m[0][0] === '*' || /^[_.-]/.test(after))) ends.add(after);
     else if (text[to - 1] === '.' && text[to] === '{') for (const x of (/^\{([^{}\n]{1,200})\}/.exec(text.slice(to, to + 202))?.[1] || '').split(',')) if (x.trim()) ends.add(`.${x.trim()}`);
