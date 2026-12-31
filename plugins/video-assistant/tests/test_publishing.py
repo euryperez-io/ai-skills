@@ -1572,7 +1572,7 @@ exit 0""")
 
     def test_the_files_named_next_to_the_folder_stay(self):
         # A text that has the folder ({}) and, apart from it, its files; [] is the folder of another finished piece.
-        a, b, c, d = "shot-1.png", "shot-2.png", "shot-3.png", "take one.png"
+        a, b, c, d, e = "shot-1.png", "shot-2.png", "shot-3.png", "take one.png", "Ana’s cut.mov"
         uses = {
             "list": ("notes.md", "They are `../{}/source/broll/shot-1.png`, `shot-2.png` and `take one.png`.", {a, b, d}),
             "from": ("notes.md", "From `../{}/`: `source/broll/shot-1.png`", {a}),
@@ -1582,22 +1582,29 @@ exit 0""")
             "before": ("notes.md", "- `shot-1.png`\n- It is in `../{}/`.\n\nSo is `shot-2.png`.", {a, b}),
             "sections": ("notes.md", "Of `../{}/`.\n\n## Shots\n\n### First\n\n- `shot-1.png`\n\n## Last\n\n`shot-2.png`", {a, b}),
             "commands": ("notes.txt", "cd ../{}\n\n# the good one\ncp source/broll/shot-1.png .\n", {a}),
-            "folder": ("notes.md", "Of `../{}/`, all of `source/broll/` is in use.", {a, b, c, d, "map.png"}),
-            "folder-name": ("notes.md", "Of `../{}/`, the whole `broll/`.", {a, b, c, d, "map.png"}),
+            "folder": ("notes.md", "Of `../{}/`, all of `source/broll/` is in use.", "all"),
+            "folder-name": ("notes.md", "Of `../{}/`, the whole `broll/`.", "all"),
             "no-extension": ("notes.md", "Of `../{}/`, shot-1 and shot-2.", {a, b}),
             "in-quotes": ("notes.md", "Of `../{}/`, the one called `take one`.", {d}),
             "other-quotes": ("notes.md", "Of ../{}/, the one called «take one» and “shot-1”.", {a, d}),
-            "folder-quotes": ("notes.md", "Of ../{}/, the folder «broll».", {a, b, c, d, "map.png"}),
-            "number-first": ("notes.md", "cd ../{}\n\ncp $BROLL/NN-shot.png .", {a, b, c, d, "map.png"}),
-            "format": ("notes.md", "cd ../{}\n\nffmpeg -i $BROLL/%02d-shot.png out.mp4", {a, b, c, d, "map.png"}),
+            "folder-quotes": ("notes.md", "Of ../{}/, the folder «broll».", "all"),
+            "number-first": ("notes.md", "cd ../{}\n\ncp $B/NN-shot.png .", {a, b, c, d, "map.png"}),
+            "format": ("notes.md", "cd ../{}\n\nffmpeg -i $B/%02d-shot.png out.mp4", {a, b, c, d, "map.png"}),
             "ending": ("notes.md", "Of `../{}/`:\n\n`*-1.png`", {a}),
             "field": ("notes.md", "Of `../{}/`:\n\nshot-<n>.png", {a, b, c}),
             "and-so-on": ("notes.md", "Of `../{}/`:\n\nshot-… and the rest", {a, b, c}),
+            "curly": ("notes.md", "Of `../{}/`:\n\n- `Ana’s cut.mov`", {e}),
+            "curly-plain": ("notes.md", "Of ../{}/:\n\n- Ana’s cut.mov", {e}),
+            "tags": ("notes.md", "Of ../{}/:\n\n| map.png<br>shot-* |", {a, b, c, "map.png"}),
+            "part-of-path": ("notes.md", "Of ../{}/: `broll/take one`", {d}),
+            "folder-in-tags": ("notes.md", "Of ../{}/:\n\n<td>source/broll</td>", "all"),
+            "folder-marked": ("notes.md", "Of ../{}/, watch source/broll!", "all"),
+            "all-of-it": ("notes.txt", "P=../{}\ncp -r $P/* out/", "all"),
             "start": ("notes.md", "cd ../{}\n\ncp source/broll/shot-* .", {a, b, c}),
             "number": ("notes.md", "Of `../{}/`:\n\n`shot-NN.png`", {a, b, c}),
-            "variable": ("notes.md", "cd ../{}\n\ncp $BROLL/shot-$n.png .", {a, b, c}),
-            "kind": ("notes.md", "cd ../{}\n\ncp $BROLL/*.png .", {a, b, c, d, "map.png"}),
-            "dots": ("notes.md", "Of `../{}/`:\n\nall `source/broll/...`", {a, b, c, d, "map.png"}),
+            "variable": ("notes.md", "cd ../{}\n\ncp $B/shot-$n.png .", {a, b, c}),
+            "kind": ("notes.md", "cd ../{}\n\ncp $B/*.png .", {a, b, c, d, "map.png"}),
+            "dots": ("notes.md", "Of `../{}/`:\n\nall `source/broll/...`", "all"),
             "escaped": ("notes.md", "cd ../{}\n\ncp take\\ one.png .", {d}),
             "arrow": ("notes.md", "Of `../{}/`:\n\nshot-1.png→../[]/a.png", {a}),
             "words": ("notes.md", "It follows ../{}/. Is it a **shot**? About 50%... or so? See the [notes](a.md).", set()),
@@ -1612,14 +1619,15 @@ exit 0""")
         following = self.root / "social/2026-03-09-next"
         following.mkdir(parents=True)
         (following / "piece.md").write_text("## Instagram\n\n- Status: draft\n")
-        other = self.finished("2026-02-20-other", "instagram")
+        other = self.finished("2025-12-20-other", "instagram")
         for n, (name, (by, text, _)) in enumerate(uses.items(), 1):
-            pieces[name] = self.finished(f"2026-01-{n:02d}-{name}", "instagram", files=[f"source/broll/{x}" for x in (a, b, c, d)])
+            pieces[name] = self.finished(f"2026-{1 + n // 28:02d}-{1 + n % 28:02d}-{name}", "instagram", files=[f"source/broll/{x}" for x in (a, b, c, d, e)])
             (following / name).mkdir()
             (following / name / by).write_text(text.replace("{}", pieces[name].name).replace("[]", other.name))
         self.committed()
         self.cleanup("--yes")
         for name, (_, _, stay) in uses.items():
+            stay = {a, b, c, d, e, "map.png"} if stay == "all" else stay
             self.assertEqual({Path(f).name for f in self.left(pieces[name]) if f.startswith("source/broll/")}, stay, name)
 
     def test_many_wildcards_do_not_stop_the_cleanup(self):

@@ -316,7 +316,8 @@ The deletion is for good, so it stops at any doubt and says why in `note` or
   quotes or backticks. A name that cannot be read whole keeps all that begins like
   it (`crust-*`) or, without a beginning, all that it may be (`*.png`). A path with
   the name of another piece does not count. A file of something else with the same
-  name does, because nothing can tell which one it is.
+  name does, because nothing can tell which one it is. Another way of naming a file
+  may not be read: for one that has to stay, write its path with the folder.
 - Text naming only the folder does not count, nor does a comment or the text of a
   web page; code does, such as its tags, its scripts and its styles, and keeps
   everything in it. A name with a quote, a `=` or the bracket of a call right
