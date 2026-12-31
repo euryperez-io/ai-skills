@@ -850,19 +850,26 @@ function listed(text, base, entry, isText) {
 // to cannot be told for sure. A name that cannot be read whole ("crust-*", "crust-NN.png") is all that begins like it or, without a
 // beginning ("*.png"), all that it may be. Two files of a series also name the ones between them.
 const FILE = /\.[\p{L}\p{N}]+$/u; const SAYS = /[\p{L}\p{N}]/u; const QUOTES = /[«»“”„‘’]/g; const straight = (x) => x.replace(QUOTES, '"');
-const WORD = /(?:\{[^{}\n]*\}|\[[^\]\n]{0,200}\]|[^\s`"'()<>|,;:+→])+/gu; const FIELD = /(?<![^\s`"'()<>|,;:+→])[^\s`"'()<>|,;:+→]+<[\p{L}\p{N}_-]+>/gu; // "shot-<n>.png"
+const WORD = /(?:\{[^{}\n]*\}|\[[^\]\n]{0,200}\]|[^\s`"'()<>|,;:+→])+/gu;
+const ALL = /\$\{?\w+\}?["']?\/(?:\*{1,2}|\.)(?=[\s`"')]|$)/; // "$P/*": all that is in a folder that is not known
 const withoutPaths = (text, isOther) => text.replace(/[^\s`"'()<>|,;:+→]+/g, x => (isOther(x) ? ' ' : x));
 function namesIn(text) {
-  text = text.replace(/\\(?=[^\S\n])/g, '').replace(/\*\*/g, ' '); const texts = [...new Set([text, straight(text)])]; const plain = straight(key(text)); // a name may have a curly quote of its own
-  const read = texts.map(x => imagesIn(x, FILE)); const called = (name) => read.some(x => x.called(name)); const starts = new Set(), kinds = new Set(), known = new Map();
+  const kinds = new Set(ALL.test(text) ? [''] : []), starts = new Set(), known = new Map(); text = text.replace(/\\(?=[^\S\n])/g, '').replace(/\*\*/g, ' ');
+  const texts = [...new Set([text, straight(text), text.replace(/<[\p{L}\p{N}_-]+>/gu, '*')])]; const plain = straight(key(text)); // a name may have a curly quote of its own
+  const read = texts.map(x => imagesIn(x, FILE)); const called = (name) => read.some(x => x.called(name));
   const readable = (x) => { const at = [x.search(/[*?$%{[\\…<]|#+(?!\d)/), x.search(UNREAD)].filter(n => n >= 0); if (!at.length) return null; const n = Math.min(...at); return /^(?:\.\.|…)/.test(x.slice(n)) ? x.slice(0, n).replace(/\d+$/, '') : x.slice(0, n); };
-  for (const word of new Set(texts.flatMap(x => [...(x.match(WORD) || []), ...(x.match(FIELD) || [])]))) {
+  for (const word of new Set(texts.flatMap(x => x.match(WORD) || []))) {
     const x = word.includes('/') ? word.replace(/^(?:\.{0,2}\/)+/, '') : word.replace(/(?<=[\p{L}\p{N}])[.!?…%$#]+$/u, ''); const start = readable(x); if (start === null) continue;
     const last = x.split('/').pop(); const from = [start, readable(last) || ''].find(s => SAYS.test(s));
-    if (from) starts.add(`/${key(from)}`); else if (last === '*.*' || /\$\w*\/\*$/.test(x)) kinds.add(''); else if (FILE.test(last) && (/[$%\\…<#]/.test(last) || last.search(UNREAD) >= 0 || !namesLike(last))) kinds.add(key(FILE.exec(last)[0])); // "*-end.png" is told apart by `called`
+    if (from) starts.add(`/${key(from)}`); else if (last === '*.*') kinds.add(''); else if (FILE.test(last) && (/[$%\\…<#]/.test(last) || last.search(UNREAD) >= 0 || !namesLike(last))) kinds.add(key(FILE.exec(last)[0])); // "*-end.png" is told apart by `called`
   }
-  const byName = (base) => { const stem = base.replace(FILE, ''); return ((stem !== base || /\d/.test(base)) && called(base)) || (/\p{L}.*\d|\d.*\p{L}/u.test(stem) && called(stem)) || ['`', '"', "'"].some(q => [q, '/'].some(before => plain.includes(before + straight(key(stem)) + q))); };
-  const file = (rel) => { const base = path.basename(rel), at = `/${key(rel)}`; if (!known.has(base)) known.set(base, byName(base)); return known.get(base) || [...kinds].some(x => at.endsWith(x)) || [...starts].some(x => at.includes(x)); };
+  const byName = (base) => { const stem = base.replace(FILE, ''); return ((stem !== base || /\d/.test(base)) && called(base)) || (/\p{L}.*\d|\d.*\p{L}/u.test(stem) && called(stem)) || (stem && ['`', '"', "'"].some(q => [q, '/'].some(before => plain.includes(before + straight(key(stem)) + q)))); };
+  const begins = (name) => { // a name with spaces is several words: "Take 2026-*"
+    const base = straight(key(name)), first = base.search(/\s/) + 1; if (!first) return false; const start = base.slice(0, first);
+    for (let i = plain.indexOf(start); i >= 0; i = plain.indexOf(start, i + 1)) { let n = first; while (n < base.length && plain[i + n] === base[n]) n++; if (!SAYS.test(plain[i - 1] || '') && /^(?:[*?$%{[\\…<#]|\.{3}|(?:n+|x+)(?![\p{L}\p{N}]))/u.test(plain.slice(i + n, i + n + 20))) return true; }
+    return false;
+  };
+  const file = (rel) => { const base = path.basename(rel), at = `/${key(rel)}`; if (!known.has(base)) known.set(base, byName(base) || begins(base)); return known.get(base) || [...kinds].some(x => at.endsWith(x)) || [...starts].some(x => at.includes(x)); };
   const folder = (dir) => { const base = straight(key(path.basename(dir))); if (!plain.includes(base)) return false; const b = literal(base); return new RegExp(`(?<![\\p{L}\\p{N}_-])(?:${literal(straight(key(dir)))}${dir.includes('/') ? '/?' : '/'}|${b}/|(?<=[\\p{L}\\p{N}]/)${b}|(?<=[\`"'])${b}(?=[\`"']))(?=[._]{0,3}(?:[^\\p{L}\\p{N}\\p{M}/._-]|$))`, 'u').test(plain); };
   return { file, folder };
 }

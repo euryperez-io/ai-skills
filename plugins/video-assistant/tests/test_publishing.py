@@ -1600,6 +1600,12 @@ exit 0""")
             "folder-in-tags": ("notes.md", "Of ../{}/:\n\n<td>source/broll</td>", "all"),
             "folder-marked": ("notes.md", "Of ../{}/, watch source/broll!", "all"),
             "all-of-it": ("notes.txt", "P=../{}\ncp -r $P/* out/", "all"),
+            "all-in-quotes": ("notes.txt", "P=../{}\ncp -r \"$P\"/* out/", "all"),
+            "field-first": ("notes.md", "Of ../{}/:\n\n`<name>.mov`", {e}),
+            "field-inside": ("notes.md", "Of ../{}/:\n\n`<name>-<n>.png` and take <n>", {a, b, c, d, "map.png"}),
+            "field-before": ("notes.md", "Of ../{}/:\n\n`<name>-1.png`", {a}),
+            "start-with-spaces": ("notes.md", "Of ../{}/:\n\n`take o*`", {d}),
+            "empty-quotes": ("notes.md", "Of ../{}/, an empty `` and `/`.", set()),
             "start": ("notes.md", "cd ../{}\n\ncp source/broll/shot-* .", {a, b, c}),
             "number": ("notes.md", "Of `../{}/`:\n\n`shot-NN.png`", {a, b, c}),
             "variable": ("notes.md", "cd ../{}\n\ncp $B/shot-$n.png .", {a, b, c}),
@@ -1621,13 +1627,13 @@ exit 0""")
         (following / "piece.md").write_text("## Instagram\n\n- Status: draft\n")
         other = self.finished("2025-12-20-other", "instagram")
         for n, (name, (by, text, _)) in enumerate(uses.items(), 1):
-            pieces[name] = self.finished(f"2026-{1 + n // 28:02d}-{1 + n % 28:02d}-{name}", "instagram", files=[f"source/broll/{x}" for x in (a, b, c, d, e)])
+            pieces[name] = self.finished(f"2026-{1 + n // 28:02d}-{1 + n % 28:02d}-{name}", "instagram", files=[f"source/broll/{x}" for x in (a, b, c, d, e, ".keep")])
             (following / name).mkdir()
             (following / name / by).write_text(text.replace("{}", pieces[name].name).replace("[]", other.name))
         self.committed()
         self.cleanup("--yes")
         for name, (_, _, stay) in uses.items():
-            stay = {a, b, c, d, e, "map.png"} if stay == "all" else stay
+            stay = {a, b, c, d, e, ".keep", "map.png"} if stay == "all" else stay
             self.assertEqual({Path(f).name for f in self.left(pieces[name]) if f.startswith("source/broll/")}, stay, name)
 
     def test_many_wildcards_do_not_stop_the_cleanup(self):
