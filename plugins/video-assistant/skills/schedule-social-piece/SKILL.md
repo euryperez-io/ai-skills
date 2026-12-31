@@ -308,22 +308,25 @@ The deletion is for good, so it stops at any doubt and says why in `note` or
   capitals: `shot-*.png` keeps every `shot-`, and a path that cannot be read from
   its start, the whole folder. A wildcard or a list in the name of the folder
   counts for each piece it fits, but `social/*/` alone names none.
-- A text that names the folder also keeps the files of the piece it names next to
-  it, by their name alone: in its paragraph and the list below it, under its
-  heading or in its row of a table ("from `../bread/`: `crust-1.png` to
-  `crust-4.png`", which keeps the four). Text naming only the folder does not
-  count, nor does a comment or the text of a web page; code does, such as its
-  tags, its scripts and its styles, and keeps everything in it. A name with a
-  quote, a `=` or the bracket of a call right before it, with no space, counts
-  as code anywhere in the page. When what uses it is another piece, `waits_for`
-  names it: its files go once that piece is finished too. A piece that only has
-  files in use is `waiting`, never `nothing left`.
+- A text that names the folder also keeps the files and the subfolders of the
+  piece that it names by their name alone ("from `../bread/`: `crust-1.png` to
+  `crust-4.png`", which keeps the four, or "all of `source/broll/`"). It looks for
+  them in all that is under the same heading, or in the whole text when it has no
+  headings, except in the lines and the paths of another piece; from a row of a
+  table, only in that row.
+- Text naming only the folder does not count, nor does a comment or the text of a
+  web page; code does, such as its tags, its scripts and its styles, and keeps
+  everything in it. A name with a quote, a `=` or the bracket of a call right
+  before it, with no space, counts as code anywhere in the page.
+- When what uses a file is another piece, `waits_for` names it: the file goes once
+  that piece is finished too. A piece that only has files in use is `waiting`,
+  never `nothing left`.
 - It looks for those uses in what git has or would add in every checkout, in the
-  repositories inside them, in all that the folders of the open pieces have and in
-  the folders of `paths.workMedia` that are of no piece. It does not read what git
-  ignores anywhere else, such as the build of a site, nor the folders of
-  `cleanup.folders` that are of no piece: name in the record of an open piece, or
-  mark with `- Keep: yes`, what only those use.
+  repositories and submodules inside them, in all that the folders of the open
+  pieces have and in the folders of `paths.workMedia` that are of no piece. It
+  does not read what git ignores anywhere else, such as the build of a site, nor
+  the folders of `cleanup.folders` that are of no piece: name in the record of an
+  open piece, or mark with `- Keep: yes`, what only those use.
 - The recordings and the project also wait when one of their files changed in
   those hours, and when no cover is found, in git or out of it. The slides of a
   carousel are enough when `export/` has no video.

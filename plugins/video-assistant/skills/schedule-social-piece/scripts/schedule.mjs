@@ -761,7 +761,7 @@ function namesLike(text) {
     plain(m.index); at = m.index + m[0].length; const list = m[1]?.includes(',') && m[1].split(',');
     if (list) own += m[1]; const like = list ? `(?:${list.map(x => namesLike(x.trim())?.source.slice(1, -1) ?? '.*').join('|')})` : '.*';
     if (like !== '.*' || !source.endsWith('.*')) source += like;
-    if (source.split('.*').length > 4) { own += text.slice(at); return new RegExp(`^${source}.*$`, 'su'); }
+    if (source.split('.*').length > 4) { source += '.*'; own += text.slice(at).replace(WILD, ''); at = text.length; break; }
   }
   plain(); return /[\p{L}\p{N}]/u.test(own.replace(IMAGE, '')) ? new RegExp(`^${source}$`, 'su') : null;
 }
@@ -845,20 +845,23 @@ function listed(text, base, entry, isText) {
     return !folder || !/[\p{L}\p{N}]/u.test(folder[0]) || /[$}*\\]/.test(before[folder.index - 1] || '');
   });
 }
-// The files of a piece that a text names apart from its folder: "from `../bread/`: `crust-1.png` and `crust-2.png`", the row of a table, a
-// "cd". It reads the paragraph and the list below it, or all that is under a heading, up to a line of another piece (`isOther`); of a row,
-// only the row. Two files of a series also name the ones between them. `read` gets the lines already looked at.
-const HEADING = /^#{1,6} /; const ITEM = /^\s*(?:[-*+•>|#]|\d+[.)])/; const FILE = /\.[\p{L}\p{N}]+$/u;
-function alongside(lines, n, isRow, isOther, rels, read) {
-  let from = n, to = n + 1; const goesOn = (line, last) => (line.trim() ? !HEADING.test(line) && (last.trim() || /^\s/.test(line) || ITEM.test(line)) : true);
-  if (HEADING.test(lines[n])) while (to < lines.length && !HEADING.test(lines[to])) to++;
-  else if (!isRow) {
-    while (to < lines.length && goesOn(lines[to], lines[to - 1]) && !isOther(lines[to])) to++;
-    while (from > 0 && !ITEM.test(lines[from]) && lines[from - 1].trim() && !isOther(lines[from - 1])) from--;
-  }
+// The files of a piece that a text names apart from its folder: "from `../bread/`: `crust-1.png` and `crust-2.png`", "all of `source/broll/`"
+// or a "cd". It reads all that is under the same heading, or the whole text without one, except the lines and the paths of another piece; of
+// a row of a table, only the row. Two files of a series also name the ones between them. `read` gets the lines already looked at.
+const FILE = /\.[\p{L}\p{N}]+$/u; const ISFILE = (rel) => FILE.test(rel) || /\d/.test(path.basename(rel));
+function headingsOf(lines) {
+  const found = new Set(); let fence = null;
+  lines.forEach((line, n) => { const mark = /^\s*(```+|~~~+)/.exec(line)?.[1]; if (mark && (!fence || mark.startsWith(fence))) fence = fence ? null : mark; else if (!fence && /^#{1,6} /.test(line)) found.add(n); });
+  return found;
+}
+function alongside(lines, n, { headings, isRow, isOther, owner }, rels, read) {
+  let from = n, to = n + 1; if (!isRow) { while (from > 0 && !headings.has(from)) from--; while (to < lines.length && !headings.has(to)) to++; }
   for (let i = from; i < to; i++) read.add(i);
-  const { called } = imagesIn(lines.slice(from, to).join('\n').replace(/[^\s`"'()<>|,;:+]+/g, x => (isOther(x) ? ' ' : x)), FILE);
-  const found = new Set(rels.filter(rel => FILE.test(rel) && called(path.basename(rel)))); const series = new Map();
+  const text = lines.slice(from, to).filter(x => !isOther(x, owner)).join('\n').replace(/[^\s`"'()<>|,;:+]+/g, x => (isOther(x) ? ' ' : x));
+  const { called } = imagesIn(text, FILE); const plain = key(text);
+  const hasFolder = (dir) => new RegExp(`(?<![\\p{L}\\p{N}_-])${literal(key(dir))}${dir.includes('/') ? '/?' : '/'}(?=\\.?(?:[\\s\`"'),;:*]|$))`, 'u').test(plain);
+  const folders = [...new Set(rels.flatMap(rel => rel.split(path.sep).slice(0, -1).map((_, i, parts) => parts.slice(0, i + 1).join('/'))))].filter(hasFolder);
+  const found = new Set(rels.filter(rel => folders.some(d => inside(rel, d)) || (ISFILE(rel) && called(path.basename(rel))))); const series = new Map();
   const numberOf = (rel) => { const m = /^(.*?)(\d+)(\D*)$/s.exec(rel); return m && { of: `${m[1]}\0${m[3]}`, n: Number(m[2]) }; };
   for (const x of [...found].map(numberOf).filter(Boolean)) { const [a, b] = series.get(x.of) || [x.n, x.n]; series.set(x.of, [Math.min(a, x.n), Math.max(b, x.n)]); }
   return rels.filter(rel => { const x = numberOf(rel), s = x && series.get(x.of); return found.has(rel) || (s && s[0] < x.n && x.n < s[1]); });
@@ -873,8 +876,8 @@ function usedElsewhere(pieces, dirs, places, finished, over, common) {
   const ownerOf = (file) => places.find(p => inside(file, p.dir))?.piece || (nestedIn(file) && places.find(p => file.includes(`/${fileName('social')}/${p.piece}/`))?.piece) || undefined;
   const files = new Map(); const filesOf = (name) => { if (!files.has(name)) files.set(name, [...new Set(places.filter(p => (called.has(name) ? p.called?.includes(name) : p.piece === name)).flatMap(p => [...walk(p.dir)]))]); return files.get(name); };
   // How a text names each folder: the piece's by its own name, a loose one with the folder it is in. `folders` has what is in each of those.
-  const called = new Map(places.filter(p => p.called && used.has(p.piece)).flatMap(p => p.called.map(c => [c, p.piece]))); const names = new Map([...pieces.map(p => [p, p]), ...called]); const named = new Map([...names.keys()].map(n => [n.toLowerCase(), n]));
-  const folders = new Map(); const add = (base, entry, name) => folders.set(base.toLowerCase(), [...(folders.get(base.toLowerCase()) || []), { entry, name }]);
+  const called = new Map(places.filter(p => p.called && used.has(p.piece)).flatMap(p => p.called.map(c => [c, p.piece]))); const names = new Map([...pieces.map(p => [p, p]), ...called]); const named = new Map([...names.keys()].map(n => [n.toUpperCase(), n]));
+  const folders = new Map(); const add = (base, entry, name) => folders.set(base.toUpperCase(), [...(folders.get(base.toUpperCase()) || []), { entry, name }]);
   for (const base of new Set(['..', fileName('social'), ...places.filter(p => p.media).map(p => path.basename(path.dirname(p.dir)))])) for (const p of pieces) add(base, p, p);
   for (const name of called.keys()) add(path.dirname(name), path.basename(name), name);
   const some = (list) => [...list].sort((a, b) => b.length - a.length).map(literal).join('|'); const bases = some(folders.keys());
@@ -886,45 +889,48 @@ function usedElsewhere(pieces, dirs, places, finished, over, common) {
     if (r.status === null || r.status > 1) die(`could not look for other uses of the files in ${where}: ${(r.stderr || r.error?.message || '').trim().slice(-200)}`);
     for (const by of r.stdout.split('\0').filter(Boolean).map(x => x.replace(/^\.\//, ''))) {
       const file = path.resolve(dir, by); const owner = ownerOf(file); if (finished.has(owner) || [index, registry].some(x => x && (by === x || (nestedIn(file) && by.endsWith(`/${x}`))))) continue;
-      let text; try { text = fs.readFileSync(file, 'utf8').replace(/\r\n?/g, '\n').replace(/%2f|\\+\//gi, '/').replace(/(?<!:)\/(?:\.?\/)+/g, '/'); } catch (e) { if (e.code === 'ENOENT') continue; die(`could not look for other uses of the files in ${file}: ${e.message}`); }
+      let text; try { text = fs.readFileSync(file, 'utf8').replace(/\r\n?/g, '\n').replace(/%2f|(?<!\\)\\+\//gi, '/').replace(/(?<!:)\/(?:\.?\/)+/g, '/'); } catch (e) { if (e.code === 'ENOENT') continue; die(`could not look for other uses of the files in ${file}: ${e.message}`); }
       // The bare folder says nothing in a text; in code it may take any file from it.
       const isText = /\.(md|txt|log|csv|tsv|srt)$/i.test(by), isPage = /\.(html?|svg|css)$/i.test(by); const asCode = new Map();
       const takes = (name) => { if (!asCode.has(name)) asCode.set(name, !isText && (!isPage || takesFrom(text, by, name))); return asCode.get(name); };
       // A loose folder is also of the piece still open that names it or one of its files, in a text too: all of it stays.
       const isOpen = owner && !over.has(owner); const hold = (name) => { if (isOpen && called.has(name) && called.get(name) !== owner) note(called.get(name), '.', by, owner, name); };
-      const lines = isText ? text.split('\n') : []; const seen = new Map(); const starts = []; let end = 0; for (const line of lines) { starts.push(end); end += line.length + 1; }
+      const lines = isText ? text.split('\n') : []; const headings = headingsOf(lines); const seen = new Map(); const starts = []; let end = 0; for (const line of lines) { starts.push(end); end += line.length + 1; }
       const lineAt = (at) => { let a = 0, b = starts.length; while (b - a > 1) { const c = (a + b) >> 1; if (starts[c] <= at) a = c; else b = c; } return a; };
       const uses = (name, rel, written, at) => {
         if (rel === null) return; hold(name); if (names.get(name) === owner) return;
         if (rel !== '.' || takes(written)) note(names.get(name), rel, by, owner);
         if (!isText) return; const n = lineAt(at); if (!seen.has(name)) seen.set(name, new Set()); if (seen.get(name).has(n)) return;
-        const mine = names.get(name).toLowerCase(); const isOther = (x) => !x.includes(written) && [...x.matchAll(any)].some(m => m[0].toLowerCase() !== mine);
-        for (const x of alongside(lines, n, /\.[ct]sv$/i.test(by) || /^\s*\|/.test(lines[n]), isOther, filesOf(name), seen.get(name))) note(names.get(name), x, by, owner);
+        // A line that names the piece this text is of, such as where a file goes, still says where it comes from.
+        const mine = names.get(name).toUpperCase(); const isOther = (x, but) => !x.includes(written) && [...x.matchAll(any)].some(m => ![mine, but?.toUpperCase()].includes(m[0].toUpperCase()));
+        for (const x of alongside(lines, n, { headings, isRow: /\.[ct]sv$/i.test(by) || /^\s*\|/.test(lines[n]), isOther, owner }, filesOf(name), seen.get(name))) note(names.get(name), x, by, owner);
       };
       for (const m of text.matchAll(whole)) {
-        const at = m.index + m[0].length, name = named.get(m[0].toLowerCase()); uses(name, restOf(text, at), m[0], m.index);
+        const at = m.index + m[0].length, name = named.get(m[0].toUpperCase()); uses(name, restOf(text, at), m[0], m.index);
         if (called.has(name) && /^[_-]*(?:$|[^\p{L}\p{N}_-])/u.test(text.slice(at, at + 20))) hold(name);
       }
       for (const m of text.matchAll(wild)) {
         const like = m[2].search(WILD) >= 0 && namesLike(m[2]); if (!like) continue;
-        for (const { entry, name } of folders.get((m[1] || '..').toLowerCase())) if (like.test(key(entry))) uses(name, restOf(text, m.index + m[0].length + m[2].length), m[2], m.index);
+        for (const { entry, name } of folders.get((m[1] || '..').toUpperCase()) || [...folders.values()].flat()) if (like.test(key(entry))) uses(name, restOf(text, m.index + m[0].length + m[2].length), m[2], m.index);
       }
       for (const [name, piece] of called) if (piece !== owner && (isOpen || !owner) && listed(text, path.dirname(name), path.basename(name), isText || isPage) && (isOpen || takes(path.basename(name)))) note(piece, '.', by, owner, name);
     }
   };
-  const links = [], more = common.filter(isFolder);
+  const links = [], more = [...common];
   for (const dir of dirs) {
     let r = git(dir, 'grep', '--untracked', '-iIlzE', '-e', wanted);
     if (r.status === null || r.status > 1) r = spawnSync('grep', ['-riIlZE', '--exclude-dir=.git', '--exclude-dir=node_modules', '-e', wanted, '.'], { cwd: dir, encoding: 'utf8', maxBuffer: 256e6 });
     read(r, dir, dir);
     for (const [, file] of (git(dir, 'ls-files', '-s', '-z').stdout || '').matchAll(/120000 [^\t]*\t([^\0]+)/g)) links.push(path.join(dir, file));
+    const inner = (file) => { if (!dirs.includes(file)) { more.push(file); nested.add(file + path.sep); } };
+    for (const [, file] of (git(dir, 'ls-files', '-s', '-z').stdout || '').matchAll(/160000 [^\t]*\t([^\0]+)/g)) inner(path.join(dir, file));
     // Git does not look into another repository that is inside this one, nor say which of the files it does not have yet are links.
     for (const file of (git(dir, 'ls-files', '--others', '--exclude-standard', '-z').stdout || '').split('\0').filter(Boolean)) {
-      if (file.endsWith('/')) { if (!dirs.includes(path.join(dir, file).slice(0, -1))) { more.push(path.join(dir, file)); nested.add(path.join(dir, file)); } } else if (fs.lstatSync(path.join(dir, file), { throwIfNoEntry: false })?.isSymbolicLink()) links.push(path.join(dir, file));
+      if (file.endsWith('/')) inner(path.join(dir, file).slice(0, -1)); else if (fs.lstatSync(path.join(dir, file), { throwIfNoEntry: false })?.isSymbolicLink()) links.push(path.join(dir, file));
     }
   }
   // What git ignores of a piece still open, such as its project, is read in its folders. So is what the media folder has of no piece.
-  const open = [...new Set([...places.filter(p => !finished.has(p.piece)).map(p => p.dir), ...more])];
+  const open = [...new Set([...places.filter(p => !finished.has(p.piece)).map(p => p.dir), ...more.filter(isFolder)])];
   if (open.length) read(spawnSync('grep', ['-riIlZE', '--exclude-dir=.git', '--exclude-dir=node_modules', '-e', wanted, ...open], { encoding: 'utf8', maxBuffer: 256e6 }), 'the pieces still open and the media folder', path.sep);
   for (const dir of open) for (const rel of walk(dir)) if (fs.lstatSync(path.join(dir, rel)).isSymbolicLink()) links.push(path.join(dir, rel));
   for (const file of links) {

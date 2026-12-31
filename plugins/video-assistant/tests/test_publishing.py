@@ -1549,6 +1549,9 @@ exit 0""")
             "name-stars": ("`social/*%D1%84%D0%BE%D1%82%D0%BE%D0%B3%D1%80%D0%B0%D1%84%D0%B8%D1%8F-2.png`", set()),
             "name-end": ("`social/*-name-end/source/broll/shot-1.png`", {one}),
             "any-name": ("`social/*/source/broll/shot-1.png`", set()),
+            "any-day": ("`social/????-??-??-*/source/broll/shot-1.png`", set()),
+            "any-digits": ("`social/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]-*/source/broll/shot-1.png`", set()),
+            "fields": ("`social/{year}-{month}-{day}-{slug}/source/broll/shot-1.png`", set()),
             "a-field": ("`social/{piece}/source/broll/shot-1.png`", set()),
             "bare": ("It follows ../{}/. Its twin is `social/{}`, and *{}* too.", set()),
             "another": ("`../{}-two/source/broll/shot-1.png`", set())}
@@ -1574,13 +1577,19 @@ exit 0""")
             "from": ("notes.md", "From `../{}/`: `source/broll/shot-1.png`", {a}),
             "command": ("notes.md", "    cd ../{} && cp source/broll/shot-1.png ../../out/", {a}),
             "wrapped": ("notes.md", "The good ones are `shot-1.png` and\n`shot-2.png`, which are in `../{}/`\nnext to `take one.png`.", {a, b, d}),
-            "bullets": ("notes.md", "In `../{}/`:\n\n- shot-1.png\n- Shot-2.PNG\n\nThe rest, such as shot-3.png, is new.", {a, b}),
+            "bullets": ("notes.md", "In `../{}/`:\n\n- shot-1.png\n- Shot-2.PNG\n\n## New\n\n- shot-3.png", {a, b}),
+            "bullet-before": ("notes.md", "- `shot-1.png`\n- It is in `../{}/`.\n\nSo is `shot-2.png`.", {a, b}),
+            "commands": ("notes.md", "From `../{}/`:\n\n```bash\n# the good one\ncp source/broll/shot-1.png .\n```", {a}),
+            "folder": ("notes.md", "Of `../{}/`, all of `source/broll/` is in use.", {a, b, c, d, "map.png"}),
+            "destination": ("notes.md", "Of `../{}/`:\n\n- `source/broll/shot-1.png` → `social/2026-03-09-next/source/broll/`", {a}),
+            "destination-row": ("notes.md", "| From | What | To |\n|---|---|---|\n| `../{}/` | shot-1.png | `social/2026-03-09-next/a.png` |", {a}),
             "heading": ("notes.md", "## {}\n\nThe good one is `shot-1.png`.\n\n## Mine\n\n`shot-2.png`", {a}),
             "series": ("notes.md", "In `../{}/`, from `shot-1.png` to `shot-3.png`.", {a, b, c}),
             "wildcard": ("notes.md", "In `../{}/`, all the `shot-*.png`.", {a, b, c}),
             "table": ("notes.md", "| Piece | File |\n|---|---|\n| {} | shot-1.png |\n| mine | shot-2.png |", {a}),
             "rows": ("cut.csv", "piece,file\n{},source/broll/shot-1.png\nmine,shot-2.png\n", {a}),
-            "of-another": ("notes.md", "It follows ../{}/ and uses ../[]/source/broll/shot-1.png\nand []: shot-2.png", set())}
+            "of-another": ("notes.md", "It follows ../{}/ and uses ../[]/source/broll/shot-1.png\nand []: shot-2.png", set()),
+            "of-its-own": ("notes.md", "It follows ../{}/. The new ones go in `social/2026-03-09-next/source/broll/`.", set())}
         pieces = {}
         following = self.root / "social/2026-03-09-next"
         following.mkdir(parents=True)
