@@ -76,14 +76,14 @@ With `direct`, a piece is a story only when the user asks for it (a sketch is on
 
 With the direct approach, the hook, the title, the cover headline and the first line of the caption go for the throat. The first line says, in one flat statement, **what the thing is and what it does, by its name, or what the problem is, as it is**: "Ovenly launched Crust 2, an oven that bakes a loaf in nine minutes". "Your bread is raw inside". "Stop baking loaves that come out flat".
 
-- **The blow comes first.** Whoever did it, or the problem, in the first words. No clause, context or condition before it.
+- **The blow comes first.** Whoever did it, or the problem, in the first words. No context before it; a condition only when it says who they are or what they fear ("If your baker leaves, the recipes stay with you").
 - **By its name.** Who did it and what it is called, or "your bread", "your oven", "your customers". Never "a tool that…", "this trick", "something you do": a name left out is a detour.
 - **The whole piece, never a slice.** What the piece is about, not one of its features, examples, cases or steps. Whoever reads only that line knows what the video is about.
 - **It hits.** It says what is lost, broken, wasted or won, with the word people use when they are fed up ("junk", "raw", "broken") and a verb that does something. Out goes what softens it: can, might, helps to, a way to, check whether, decide if. Accurate and lukewarm is a fail.
 - **Nothing to work out.** No metaphor, wordplay, imagined scene, quoted dialogue or character, and nothing held back: when the line hides the answer, say the answer. They stay because it is about them and they want the how or the proof.
 - **The second line adds** what it costs, the fact that makes it bigger, or what they take away ("I'll show you how to shape them so they rise"). It never repeats, explains or lowers the first.
 - **True.** Strong is not inflated: the piece gives all the line says, every figure has its source, and "according to <company>" goes in the second line.
-- **As few words as the whole idea takes.** A problem takes about six; a piece of news with its names, up to sixteen.
+- **As few words as the whole idea takes.** A problem takes about six; a piece of news with its names, up to sixteen; a cover headline, what `design-reel-cover` says.
 
 Every type of hook is written this way. The type says where the blow lands, and is never an excuse for a detour:
 

@@ -26,9 +26,9 @@ Check these before anything else. If the required one is missing, say so in the 
 
 ## Write the hooks
 
-1. **Read what the user writes.** The whole table of "What the user writes" in the hook references, as it is now on the remote, because the copy of a worktree can be old: `commands.sources` of `video-assistant.json` with the piece's folder, when it is set; otherwise `git fetch origin` and `git show origin/<default branch>:<path>`. Their own lines, next to the ones they turned down, are the target and win over everything else here. See what theirs do and the others do not: the subject, the verb, how soon the name or the problem arrives, how much of the piece the first line covers. Pick the row closest to this piece, and never write again what is like something rejected.
+1. **Read what the user writes.** The whole table of "What the user writes" in the hook references, as it is now on the remote, because the copy of a worktree can be old: `commands.sources` of `video-assistant.json` with the piece's folder, when it is set; otherwise `git fetch origin` and `git show origin/<default branch>:<path>`. Note which version you read, for the table. A list with one row per line instead of per piece is first moved to the table of `assets/hook-references-template.md`, with every line and every word of theirs. Their own lines, next to the ones they turned down, are the target and win over everything else here. See what theirs do and the others do not: the subject, the verb, how soon the name or the problem arrives, how much of the piece the first line covers. Pick the row closest to this piece, and never write again what is like something rejected.
 2. **Say the piece in one plain sentence,** the way the user would answer a friend who asks what the video is about: who or what, by its name, and what it does; or the problem, as it is. That sentence is the first candidate, every other one says the same central idea, and nothing later swaps it for something more original.
-3. **Choose five types** from [hook-types.md](references/hook-types.md), all different and from at least three groups, that this piece carries with what is true.
+3. **Choose five types** from [hook-types.md](references/hook-types.md), all different and from at least three groups, that this piece carries with what is true. With fewer than five options, one group less than options.
    - One is the type the piece already is: news, B4; a list, B3; something they do wrong, C2 or D2; a how-to, B2.
    - In news, every option names who did it and the thing.
    - Five benefits of the piece in the same type are one option, not five.
@@ -36,7 +36,7 @@ Check these before anything else. If the required one is missing, say so in the 
 5. **Check each one, alone, against every point of the direct hook,** and then next to the user's own lines: would they have written it, or would they have to rewrite it? One that fails is not patched and not shown: write another, of that type or of a new one. All of them pass, not only the recommended one.
 6. **Recommend** the one closest to what the user writes, which is usually the plainest.
 
-A line the user wrote goes in the table word for word, and nothing here takes it out; if the piece does not give all it says, say which beat would change. When the user asks for one type, or a workspace sets one for a place (every cover shouts the problem), all the options are of that type and differ in what they say.
+A line the user wrote goes in the table word for word, and nothing here takes it out; if the piece does not give all it says, say which beat would change. When the user asks for one type, all the options are of that type and differ in what they say. A cover that has to shout the problem still has several: C1, C2, C3 and D2 shout it, each in its way, and `design-reel-cover` says how long it is.
 
 **Where the line goes** depends on the piece: camera only, to camera or voice-over, it is the sentence that opens the voice, and the on-screen text says the same; visual only and without voice, it is the headline of the first screen and has to work in silence; in a carousel, the cover title, which has to win the swipe; in a post, the line before "more". For the first frame, the on-screen text and the sound, [hook-library.md](references/hook-library.md). [evidence.md](references/evidence.md) only to answer a doubt about platforms, metrics or why a type works.
 
@@ -55,17 +55,16 @@ Closest line of theirs: "<one line of theirs, word for word>"
 | 1 ★ | **"<first line>"** / <second line> | <code and name> | <a few words, with the on-screen text in quotes when it is not the line> | <what the piece gives them, in a few words> |
 ```
 
-1. Save it in `social/<piece>/hooks.md`, with `On-screen text` as a last column and, below, `## Risks and verification`: what the piece still needs to keep each line (a figure, a screenshot). Without a piece folder, use a temporary file.
-2. Run `python3 scripts/check-hooks.py <file>`. It fails when the references were not read in their current version, when the line quoted is not in them, when two options share a type or when none, or more than one, is recommended. Fix what it says before showing anything. `--one-type` when the user or the workspace asked for a single type.
-3. Show the whole table in the chat with its two lines, one sentence on why the first is recommended, and the question of which one to use.
-
-Without a references file, the first line says `Hook references read: none` and the second one is left out.
+1. `<version>` is what the command that read the references printed, or the hash of the commit they were read at; `uncommitted` while they are not committed. Without a references file, the first line says `Hook references read: none`. The second one is left out while there is no line of theirs.
+2. Save it in `social/<piece>/hooks.md`, with `On-screen text` as a last column and, below, `## Risks and verification`: what the piece still needs to keep each line (a figure, a screenshot). Without a piece folder, use a temporary file.
+3. Run `python3 scripts/check-hooks.py <file>` from the workspace. It fails when the references were not read in their current version, when the line quoted is not theirs, when an option brings back one they turned down, when two share a type or when there is not exactly one recommended. Fix what it says before showing anything. `--one-type` only when the user asked for a single type.
+4. Show the whole table in the chat with its two lines, one sentence on why the first is recommended, and the question of which one to use.
 
 Translate the headings, columns and labels into the user's language, mapped under `fields` in `video-assistant.json`: the check and the review page of `write-short-video-script` find them by name. A new round goes above the earlier ones as `## Alternatives, round N: <request>`, numbered on from the previous one.
 
 ## Record what the user decides
 
-**In the same turn it arrives,** also when it brings no correction, every line the user writes, chooses, changes or rejects goes in the row of its piece in "What the user writes", with their exact words. Create the file from `assets/hook-references-template.md` when it does not exist. What an agent thought is never in it.
+**In the same turn it arrives,** also when it brings no correction, every line the user writes, chooses, changes or rejects goes in the row of its piece in "What the user writes", with their exact words, and that row goes to the top: the newest decision wins. Create the file from `assets/hook-references-template.md` when it does not exist. What an agent thought is never in it.
 
 The chosen hook is written in one line, with this format, which other skills read:
 

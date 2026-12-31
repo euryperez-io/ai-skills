@@ -52,7 +52,7 @@ social/
 - **Piece:** a short title linked to its record, `YYYY-MM-DD-slug/piece.md`; `schedule-social-piece` looks for that path to confirm the piece is indexed.
 - **Type:** diagnosis, experiment, myth check, explainer or announcement.
 - **Pillar:** the name from `../editorial/pillars.md`, or `none`.
-- **Hook:** the template code from `recommend-video-hook` (for example `C4`), so the account's data can be read by hook type.
+- **Hook:** the code of its type in `recommend-video-hook` (for example `C4`), so the account's data can be read by hook type.
 - **Channels:** `IG`, `TikTok`, `Shorts`, separated by ` · `.
 - **Cover concept:** the image and the headline in quotes, in a few words.
 
@@ -70,7 +70,7 @@ The field names below are fixed: `schedule-social-piece` and the other skills re
 - Type:
 - Pillar:
 - Central idea: the takeaway, in a sentence.
-- Hook: template code and name, then the first line in quotes.
+- Hook: code and name of its type, then the first line in quotes.
 - Source: `script.md` · camera take in `source/recording/` · support shots in `source/broll/`
 
 ## Progress

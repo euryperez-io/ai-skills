@@ -81,7 +81,7 @@ Opening with a logo, title card or the face without context is forbidden. Editor
 
 The stance first, then what holds it.
 
-1. Hook: what the stance lets them decide or do, with conviction.
+1. Hook: the stance, flat, with conviction.
 2. Beat: the evidence or the experience behind it.
 3. Beat: why the common belief seems reasonable and where it fails, in one fair sentence.
 4. Beat: the condition under which the stance holds.
@@ -117,7 +117,7 @@ Each line is a joke or a step; cut all the exposition. Everyday, recognizable pr
 Nobody is on camera: motion graphics scenes, b-roll and generated images carry the piece in 15 to 45 seconds, with a voice-over or in **visual only**, with text and music. A version of a video that had someone on camera takes its angle and its facts, with images of its own. The backbone is the common anatomy; what changes is who carries each part.
 
 - When the creator narrates, the narration carries the message and each scene shows the thing being named. On-screen text is the subtitles plus what the voice does not say (a figure, a date, a label) and, in a list, the number and the name of each point.
-- With no narration, the script is what gets written on screen: one idea per screen, a headline of up to 5 words and at most one supporting line of up to 7, written to be read once (budget in `pacing.md`). The hook follows the plain promise instead, and its support goes to the next screen when both pass 12 words. The music marks the rhythm.
+- With no narration, the script is what gets written on screen: one idea per screen, a headline of up to 5 words and at most one supporting line of up to 7, written to be read once (budget in `pacing.md`). The hook follows the direct hook instead, and its support goes to the next screen when both pass 12 words. The music marks the rhythm.
 - In visual only, the visual idea is the piece: it has to be understood without voice, and it is better chosen before the building (step 5 of the process). A screenshot of the product appears only where it proves something.
 - Every beat is a scene with one lead visual that does something: a figure that counts, a document with its key line marked, a label that gets struck out, steps that get their check. A beat with nothing to show is cut or merged.
 - The hook is frame 0: the headline and its image are understood in silence in about a second. No title card.

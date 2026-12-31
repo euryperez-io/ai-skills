@@ -5,7 +5,7 @@
 - Type: experiment
 - Pillar: Ingredient roles and swaps
 - Central idea: Baking soda needs an acid in the batter and baking powder brings its own, so swapping one for the other without checking for an acid changes the rise, the color and the taste.
-- Hook: C4 X versus Y: "Same batter, same pan. So why is this one flat?"
+- Hook: C4 X versus Y: "Baking soda leaves your pancakes flat and baking powder doesn't"
 - Source: `script.md` · camera take `source/recording/soda-vs-powder.mov` · overhead and cross-section shots in `source/broll/` · claims ledger and test log in `research.md`
 
 ## Progress
@@ -44,7 +44,7 @@
 
 - Concept: the two finished pancakes side by side, one tall and golden, one thin and dark, so the viewer sees the difference and wants the reason.
 - Composition: overhead shot of both pancakes on a Rye surface across the center third; "Test" Berry pill over the soda pancake, "Control" Sage outlined pill over the powder one; headline in the lower third; monogram in the top right corner, inside the 3:4 crop.
-- Headline: "Same batter, different spoon" ("spoon" in Berry)
+- Headline: "Baking soda makes flat pancakes" ("flat" in Berry)
 - File: `cover-instagram.png` · source in `cover-src/`
 
 ## Instagram

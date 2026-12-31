@@ -1248,50 +1248,93 @@ print(json.dumps([(c["how"], c["open"]) for c in parse_script("script.md")["clip
         references = self.root / "editorial/hook-references.md"
         references.parent.mkdir(parents=True, exist_ok=True)
         table = ("| Piece | What they wrote or chose | What they turned down | What they said |\n|---|---|---|---|\n"
-                 "| Crust | **\"Your bread is raw inside / Give it ten more minutes\"** | \"Your oven is lying to you\" · \"The loaf nobody cut\" / \"Wait\" | \"Be direct\" |\n")
-        references.write_text(table)
-        git("init", "-q", "-b", "main")
-        git("add", "editorial/hook-references.md")
-        git("commit", "-qm", "references")
-        version = git("rev-parse", "--short", "HEAD")
+                 "| Crust | **\"Your bread is raw inside / Give it ten more minutes\"** | \"Your oven is lying to you\" · \"The loaf nobody cut\" / \"Wait\""
+                 " · \"Your bread is raw inside / Buy a thermometer\" | \"Be direct\" |\n| Starter | — | \"Is your starter alive?\" | — |\n")
         rows = [("1 ★", "Ovenly launched Crust 2, an oven that bakes a loaf in nine minutes.", "B4 Fact or news"), ("2", "Your bread is gummy.", "D2 Pain"),
                 ("3", "Stop baking loaves that come out flat.", "C2 Common mistake"), ("4", "Get your dough to rise.", "B2 Direct promise"),
                 ("5", "Preheating the oven is useless.", "C1 Contrarian")]
+        path, closest_line, hooks = "editorial/hook-references.md", 'Closest line of theirs: "Your bread is raw inside"', self.root / "hooks.md"
 
-        def run(rows=rows, read=f"Hook references read: editorial/hook-references.md at {version}",
-                closest='Closest line of theirs: "Your bread is raw inside"', *options):
-            (self.root / "hooks.md").write_text(f"{read}\n{closest}\n\n## Alternatives\n\n| # | Hook | Type | First frame |\n|---|---|---|---|\n"
-                                                + "".join(f'| {n} | **"{line}"** / More | {kind} | bread |\n' for n, line, kind in rows))
-            done = subprocess.run([sys.executable, script, "hooks.md", *options], cwd=self.root, env=self.env, capture_output=True, text=True)
+        def run(rows=rows, read="uncommitted", closest=closest_line, *options, hook='**"{}"** / More', file=hooks):
+            read = f"Hook references read: {path} at {read}" if re.fullmatch(r"\w+", read) and read != "none" else read and f"Hook references read: {read}"
+            file.write_text(f"{read}\n{closest}\n\n## Alternatives\n\n| # | Hook | Type | First frame |\n|---|---|---|---|\n"
+                            + "".join(f"| {n} | {hook.format(line)} | {kind} | bread |\n" for n, line, kind in rows))
+            done = subprocess.run([sys.executable, script, file, *options], cwd=self.root, env=self.env, capture_output=True, text=True)
             self.assertEqual(done.returncode == 0, not done.stderr, done.stderr)
             return done.stderr
 
+        # Without references, or with the template just copied, there is no line of theirs to quote; nor is git needed.
+        self.assertEqual(run(read="none", closest=""), "")
+        self.assertIn("does not exist", run())
+        references.write_text((script.parent / "../assets/hook-references-template.md").read_text(encoding="utf-8"))
+        self.assertEqual(run(closest=""), "")
+        references.write_text(table)
         self.assertEqual(run(), "")
-        # The proof that their lines were read: the version is the current one and the line quoted is theirs, not one they rejected.
+        self.assertIn("exists: read it", run(read="none", closest=""))
+
+        # The version is the hash of the file or of a commit, and has to be the one on the remote.
+        remote = self.root / "remote.git"
+        git("init", "-q", "--bare", "-b", "main", str(remote))
+        git("init", "-q", "-b", "main")
+        git("add", path)
+        git("commit", "-qm", "references")
+        commit, blob = git("rev-parse", "--short", "HEAD"), git("rev-parse", f"HEAD:{path}")
+        for version in (commit, blob, blob[:7]):
+            self.assertEqual(run(read=version), "")
+        git("remote", "add", "origin", str(remote))
+        git("push", "-q", "origin", "main")
+        self.assertEqual(run(read=blob), "")
+        with tempfile.TemporaryDirectory() as elsewhere:
+            self.assertEqual(run(read=blob, file=Path(elsewhere) / "hooks.md"), "")
         self.assertIn("read the user's own lines first", run(read=""))
-        self.assertIn("does not say the path and the version", run(read="Hook references read: yes"))
-        self.assertIn("does not exist", run(read=f"Hook references read: editorial/other.md at {version}"))
-        for line in ("", "Closest line of theirs: ", 'Closest line of theirs: "Your oven is lying to you"', 'Closest line of theirs: "Your bread"'):
-            self.assertIn("is not a line of", run(closest=line))
-        self.assertEqual(run(read="Hook references read: none", closest=""), "")
+        for read in ("yes, all of it", f"{path}, whole"):
+            self.assertIn("does not say the path and the version", run(read=read))
+        self.assertIn(f"the references are {path}", run(read=f"editorial/other.md at {commit}"))
+
+        # The line quoted is theirs, whole or only its first line, not one they rejected.
+        for line in ("Your bread is raw inside / Give it ten more minutes", "Your bread is raw inside!"):
+            self.assertEqual(run(read=blob, closest=f"Closest line of theirs: “{line}”"), "")
+        for line in ("", "Closest line of theirs: ", "Closest line of theirs: —", 'Closest line of theirs: "Your oven is lying to you"',
+                     'Closest line of theirs: "Your bread"'):
+            self.assertIn("is not a line of", run(read=blob, closest=line))
+
         # Every option has its own type, and one is recommended.
         same_type = [(n, line, "B4 Fact or news") for n, line, _ in rows]
-        self.assertIn("B4 is the type of 5 options", run(same_type))
-        done = run(same_type, f"Hook references read: editorial/hook-references.md at {version}", 'Closest line of theirs: "Your bread is raw inside"', "--one-type")
-        self.assertEqual(done, "")
-        self.assertIn("fewer than three groups", run([(n, line, kind) for (n, line, _), kind in zip(rows, ("B1", "B2", "B3", "C1", "C2"))]))
-        self.assertIn('"Z9 Riddle" is not a type', run([*rows[:4], ("5", "What?", "Z9 Riddle")]))
-        self.assertIn("0 options are recommended", run([(n.strip(" ★"), line, kind) for n, line, kind in rows]))
-        self.assertIn("2: they already turned that line down", run([rows[0], ("2", "The loaf nobody cut", "D2 Pain"), *rows[2:]]))
-        # Labels in the user's language, and a version that is no longer the current one.
+        self.assertIn("B4 is the type of 5 options", run(same_type, blob))
+        self.assertEqual(run(same_type, blob, closest_line, "--one-type"), "")
+        self.assertIn("fewer than 3 groups", run([(n, line, kind) for (n, line, _), kind in zip(rows, ("B1", "B2", "B3", "C1", "C2"))], blob))
+        self.assertIn("fewer than 2 groups", run([(n, line, kind) for (n, line, _), kind in zip(rows, ("B1", "B2", "B3"))], blob))
+        self.assertIn('"Z9 Riddle" is not a type', run([*rows[:4], ("5", "What?", "Z9 Riddle")], blob))
+        self.assertIn("0 options are recommended", run([(n.strip(" ★"), line, kind) for n, line, kind in rows], blob))
+
+        # A line they turned down does not come back, however it is written; a first line they kept can.
+        for line in ("The loaf nobody cut", "the loaf nobody cut!", "Your oven is lying to you", "Is your starter alive?"):
+            for hook in ('**"{}"** / More', '**"{}" / More**', "'{}'<br>More", "{}"):
+                self.assertIn("2: they already turned that line down", run([rows[0], ("2", line, "D2 Pain"), *rows[2:]], blob, hook=hook))
+        raw = [rows[0], ("2", "Your bread is raw inside", "D2 Pain"), *rows[2:]]
+        self.assertEqual(run(raw, blob, hook='**"{}"** / Give it ten more minutes'), "")
+        self.assertIn("2: they already turned that line down", run(raw, blob, hook='**"{}"** / Buy a thermometer'))
+
+        # Labels in the user's language, a blank line inside the table, and a version that is no longer the current one.
         self.config(fields={"Hook references read": "Referentes leídos", "Closest line of theirs": "Su frase más cercana", "Type": "Tipo",
                             "What they wrote or chose": "Lo que eligió"})
-        references.write_text(table.replace("What they wrote or chose", "Lo que eligió"))
+        references.write_text(table.replace("What they wrote or chose", "Lo que eligió").replace("| Crust", "\n| Crust"))
         git("commit", "-qam", "translated")
-        self.assertIn("has changed since", run())
-        text = (self.root / "hooks.md").read_text().replace("Hook references read", "Referentes leídos").replace("Closest line of theirs", "Su frase más cercana")
-        (self.root / "hooks.md").write_text(text.replace("| Type |", "| Tipo |").replace(version, git("rev-parse", "--short", "HEAD")))
+        git("push", "-q", "origin", "main")
+        self.assertIn("has changed since", run(read=blob))
+        text = hooks.read_text().replace("Hook references read", "Referentes leídos").replace("Closest line of theirs", "Su frase más cercana")
+        hooks.write_text(text.replace("| Type |", "| Tipo |").replace(blob, git("rev-parse", f"HEAD:{path}")))
         self.command(sys.executable, script, "hooks.md")
+
+        # An older list, with other columns, holds the line in a cell. Without the remote, nobody knows whether the copy is old.
+        references.write_text('| Date | Verdict | Line | Their words |\n|---|---|---|---|\n| May 1 | Chosen | "Your bread is raw inside" | "1" |\n')
+        git("commit", "-qam", "older")
+        git("push", "-q", "origin", "main")
+        blob = git("rev-parse", f"HEAD:{path}")
+        self.assertEqual(run(read=blob), "")
+        self.assertIn("is not a line of", run(read=blob, closest='Closest line of theirs: "Your bread"'))
+        remote.rename(self.root / "gone.git")
+        self.assertIn("could not be brought from the remote", run(read=blob))
 
     def test_process_pages(self):
         # The steps that open a web page are the ones whose skill has it, and the choice is on the page when it saves it.

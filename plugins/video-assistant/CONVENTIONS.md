@@ -95,7 +95,7 @@ operations/
 reports/                  research that belongs to no piece, as YYYY-MM-DD-<slug>.md (paths.reports)
 social/
   AGENTS.md               piece conventions for this workspace
-  index.md                one row per piece: date, piece (link `YYYY-MM-DD-slug/piece.md`), type, pillar, hook (template code), channels, cover concept
+  index.md                one row per piece: date, piece (link `YYYY-MM-DD-slug/piece.md`), type, pillar, hook (code of its type), channels, cover concept
   YYYY-MM-DD-slug/        one folder per piece (see below)
 media/
   AGENTS.md               how incoming material is handled
