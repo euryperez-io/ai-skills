@@ -8,8 +8,9 @@ hooks.md is the file "Deliver" in SKILL.md describes, in the piece or anywhere e
 round, is checked. It fails when:
   - "Hook references read: <path> at <version>" is missing, names another file than `paths.hooks`, or that file has changed
     on the remote since that version (the hash of the file or of a commit; "uncommitted" while it is not committed);
-  - "Closest line of theirs" is not, word for word, one of the lines the user wrote or chose in that file;
-  - an option repeats a line they turned down;
+  - that file has no table with the columns of the template, so nobody can tell their lines from the ones they turned down;
+  - "Closest line of theirs" is not, word for word, one of the lines the user wrote or chose;
+  - an option repeats a line they turned down, also when they did it just now and only the copy here says so;
   - an option has no type of references/hook-types.md, two share one (unless --one-type) or they come from too few groups;
   - none, or more than one, is recommended with a star.
 It does not judge the lines: "The direct hook" of PROCESS.md does, one by one.
@@ -39,7 +40,7 @@ def label(name):
 
 def value(text, name):
     """What follows a label at the start of a line, or None."""
-    found = re.search(rf"^[-*\s]*{label(name)}:\**[ \t]*(.+?)[ \t]*$", text, re.M | re.I)
+    found = re.search(rf"^[-*\s]*{label(name)}\**[ \t]*:\**[ \t]*(.+?)[ \t]*$", text, re.M | re.I)
     return found.group(1) if found else None
 
 
@@ -56,7 +57,7 @@ def tables(text):
     """Every table as (headers, rows). Rows after a blank line are still of the table above."""
     found = []
     for block in re.findall(r"(?:^[ \t]*\|.*(?:\n|\Z))+", text, re.M):
-        rows = [[cell.strip() for cell in re.split(r"(?<!\\)\|", line.strip().strip("|"))] for line in block.strip().splitlines()]
+        rows = [[cell.strip() for cell in re.split(r"(?<!\\)\|", re.sub(r"^\||(?<!\\)\|$", "", line.strip()))] for line in block.strip().splitlines()]
         if len(rows) > 1 and all(re.fullmatch(r":?-+:?", cell) for cell in rows[1]):
             found.append((rows[0], rows[2:]))
         elif found:
@@ -65,13 +66,24 @@ def tables(text):
 
 
 def column(headers, name):
-    return next((i for i, header in enumerate(headers) if re.fullmatch(label(name), header, re.I)), None)
+    return next((i for i, header in enumerate(headers) if re.fullmatch(label(name), header.strip("* "), re.I)), None)
 
 
-def lines_of(text, name=None):
-    """The lines in one column of the references, or in every cell: a cell separates them with a middle dot."""
-    return [line for headers, rows in tables(text) for row in rows for i, cell in enumerate(row)
-            if name is None or i == column(headers, name) for line in cell.split(" · ") if same(line)]
+def decisions(text):
+    """The lines the user wrote or chose and the ones they turned down, whole and only their first line, or None without
+    the table of the template. The upper row is the newest: a line it decides is not what a lower one says."""
+    table = next(((column(h, "What they wrote or chose"), column(h, "What they turned down"), rows) for h, rows in tables(text)
+                  if None not in (column(h, "What they wrote or chose"), column(h, "What they turned down"))), None)
+    if table is None:
+        return None
+    kept, turned_down = set(), set()
+    for row in table[2]:
+        refused, wanted = ({form(line) for line in (row[i] if i < len(row) else "").split(" · ") if same(line) for form in (first, same)}
+                        for i in (table[1], table[0]))
+        # In one row, a first line they kept with another second line is theirs.
+        kept |= wanted - turned_down
+        turned_down |= refused - kept
+    return kept, turned_down
 
 
 def git(*args):
@@ -88,50 +100,58 @@ def hash_at(ref, path):
 
 
 def references():
-    """The path of the references and, as they are now, their text and the hash of the file: (path, text, hash, problem).
-    The hash is None while they are not committed as they are, and the text while there are no references."""
+    """Where the user's lines are and what they say now: (path, texts, hash, committed, problem). The first text is the one
+    of the remote's default branch, whose hash has to be the one read; the copy here follows when it has decisions of its own."""
     root = workspace.ROOT if workspace else Path.cwd()
     path = workspace.CONFIG.get("paths", {}).get("hooks", "editorial/hook-references.md") if workspace else "editorial/hook-references.md"
-    remote, problem = "origin" in (git("remote") or "").split(), None
-    if remote and git("fetch", "-q", "--no-write-fetch-head", "origin") is None:
-        problem = f"{path} could not be brought from the remote, and the copy here can be old: check the connection"
-    head = (git("symbolic-ref", "--short", "refs/remotes/origin/HEAD") or "").strip()
-    for ref in filter(None, (head, "origin/main", "origin/master")) if remote else ():
+    file = root / path
+    here = (git("hash-object", "--", path) or "").strip() if file.is_file() else ""
+    own = [file.read_text(encoding="utf-8")] if file.is_file() else []
+    remotes = (git("remote") or "").split()
+    problem = None
+    if remotes:
+        remote = "origin" if "origin" in remotes else remotes[0]
+        default = re.search(r"refs/heads/(\S+)", git("ls-remote", "--symref", remote, "HEAD") or "")
+        if not default or git("fetch", "-q", "--no-write-fetch-head", remote) is None:
+            problem = f"{path} could not be brought from the remote, and the copy here can be old: check the connection"
+        ref = f"{remote}/{default.group(1) if default else 'HEAD'}"
         blob = hash_at(ref, path)
         if blob:
-            return path, git("show", blob), blob, problem
-    file = root / path             # with no remote, or not there yet, the copy here is the only one
-    if not file.is_file():
-        return path, None, None, problem
-    blob = (git("hash-object", "--", path) or "").strip()
-    return path, file.read_text(encoding="utf-8"), blob if blob == hash_at("HEAD", path) else None, problem
+            base = (git("merge-base", "HEAD", ref) or "").strip()
+            changed = here not in (blob, hash_at(base, path) if base else "")
+            return path, [git("show", blob), *(own if changed else [])], blob, True, problem
+    # With no remote, or not there yet, the copy here is the only one.
+    return path, own, here, bool(here) and here == hash_at("HEAD", path), problem
 
 
 def check_read(text):
-    """What is wrong with the two lines that prove the references were read, and the text of these."""
-    path, known, blob, problem = references()
+    """What is wrong with the two lines that prove the references were read, and the lines they turned down."""
+    path, texts, blob, committed, problem = references()
+    problems = [problem] if problem else []
+    known = [found for found in map(decisions, texts) if found]
+    kept, turned_down = (set().union(*(found[i] for found in known)) for i in (0, 1))
     read = value(text, "Hook references read")
     if not read:
-        return ['the line "Hook references read: <path> at <version>" is missing: read the user\'s own lines first'], known or ""
-    if re.fullmatch(label("none") + r"\.?", read, re.I):
-        return ([] if known is None else [f"{path} exists: read it"]), known or ""
-    if known is None:
-        return [f'{path} does not exist: the line says "none"'], ""
-    problems = [problem] if problem else []
-    named = re.match(r"[`*]*(.+?\.md)[`*]*(.*)", read)
-    version = named and re.search(rf"\b[0-9a-f]{{7,40}}\b|{label('uncommitted')}", named.group(2), re.I)
-    if not version:
-        problems.append(f'"{read}" does not say the path and the version of the references')
-    elif Path(named.group(1)) != Path(path):
-        problems.append(f"the references are {path}, not {named.group(1)}")
-    elif blob and not blob.startswith(version.group()) and hash_at(version.group(), path) != blob:
-        problems.append(f"{path} has changed since {version.group()}, or that version does not exist: read it again")
-    # A list with other columns only has to hold the line in one of its cells.
-    ordered = any(column(headers, "What they wrote or chose") is not None for headers, _ in tables(known))
-    theirs = lines_of(known, "What they wrote or chose" if ordered else None)
-    if theirs and same(value(text, "Closest line of theirs") or "") not in {form(line) for line in theirs for form in (first, same)}:
-        problems.append('"Closest line of theirs" is not a line of "What they wrote or chose", word for word')
-    return problems, known
+        problems.append('the line "Hook references read: <path> at <version>" is missing: read the user\'s own lines first')
+    elif re.fullmatch(label("none") + r"\.?", read, re.I):
+        problems += [f"{path} exists: read it"] if texts else []
+    elif not texts:
+        problems.append(f'{path} does not exist: the line says "none"')
+    elif path not in read:
+        problems.append(f"the references are {path}, and the line does not name them")
+    else:
+        version = read.split(path)[-1]
+        hashes = re.findall(r"\b[0-9a-f]{7,40}\b", version)
+        if not (hashes or re.search(label("uncommitted"), version, re.I)):
+            problems.append(f'"{read}" does not say the version of the references')
+        elif not (any(blob.startswith(x) or hash_at(x, path) == blob for x in hashes if blob) if hashes else not committed):
+            problems.append(f"{path} is not, or is no longer, the one of that version: read it again")
+        if not known:
+            problems.append(f'{path} has no table with the columns "What they wrote or chose" and "What they turned down": move it to the one '
+                            "of assets/hook-references-template.md, or map its headings under `fields`")
+        elif kept and same(value(text, "Closest line of theirs") or "") not in kept:
+            problems.append('"Closest line of theirs" is not a line of "What they wrote or chose", word for word')
+    return problems, turned_down
 
 
 def check(file, one_type=False):
@@ -139,17 +159,14 @@ def check(file, one_type=False):
     table = next(((h, r) for h, r in tables(text) if column(h, "Hook") is not None and column(h, "Type") is not None), None)
     if table is None:
         return ["there is no table with the columns Hook and Type"]
-    problems, known = check_read(text)
+    problems, turned_down = check_read(text)
     headers, rows = table
     options = [(row[0], row[column(headers, "Hook")], row[column(headers, "Type")]) for row in rows if len(row) == len(headers)]
     if len(options) < len(rows):
         problems.append("a row does not have the columns of its table; a bar inside a cell is written \\|")
 
-    # A first line they kept with another second line is theirs, not one they turned down.
-    turned_down, chosen = ({form(line) for line in lines_of(known, name) for form in (first, same)}
-                           for name in ("What they turned down", "What they wrote or chose"))
     codes = set(re.findall(rf"^\| {CODE} \|", TYPES.read_text(encoding="utf-8"), re.M))
-    used = []
+    used, lines = [], set()
     for number, hook, kind in options:
         number = number.replace("★", "").strip()
         code = re.search(CODE, kind)
@@ -157,8 +174,13 @@ def check(file, one_type=False):
             used.append(code.group(1))
         else:
             problems.append(f'{number}: "{kind}" is not a type of hook-types.md')
-        if {first(hook), same(hook)} & (turned_down - chosen):
+        bold = re.match(r"\*\*(.+?)\*\*", hook)
+        line = first(bold.group(1) if bold else hook)
+        if {line, same(hook)} & turned_down:
             problems.append(f"{number}: they already turned that line down")
+        if line in lines:
+            problems.append(f"{number}: repeats the first line of another option")
+        lines.add(line)
     if not one_type:
         problems += [f"{code} is the type of {used.count(code)} options: change all but one"
                      for code in sorted(set(used)) if used.count(code) > 1]
@@ -174,7 +196,7 @@ def check(file, one_type=False):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("hooks", type=Path, help="hooks.md of the piece, or a file with the same content")
-    parser.add_argument("--one-type", action="store_true", help="The user asked for a single type")
+    parser.add_argument("--one-type", action="store_true", help="The user asked for a single type, or a hook goes next to its corrected version")
     args = parser.parse_args()
     problems = check(args.hooks, args.one_type)
     if problems:

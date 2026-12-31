@@ -8,7 +8,7 @@ All notable changes to the video-assistant plugin. The format follows [Keep a Ch
 
 - `recommend-video-hook` is rewritten around one idea, the direct hook: the first line names the thing, or says the problem as it is, and hits. "The direct hook" of `PROCESS.md` replaces "The plain promise", which left out problems, mistakes and warnings and let news go out without a name; the old links still land on it. The script, caption, cover and visual video skills link to it.
 - All 24 types of hook are used in every piece, and the five options of a table are of five different types, instead of five results in one type. Their forms and examples are rewritten without scenes, metaphors or answers held back, in a single file, `references/hook-types.md`, with the 23 spoken formulas. It replaces the index and the six files of cards.
-- What the user writes is read first and wins. `editorial/hook-references.md` keeps one row per piece with their line next to the ones they turned down. A list in the older format still works, and the skill moves it to the new table the next time it reads it.
+- What the user writes is read first and wins. `editorial/hook-references.md` keeps one row per piece with their line next to the ones they turned down. A list in the older format is moved to that table the next time the skill reads it; until then `check-hooks.py` asks for it.
 
 ### Added
 

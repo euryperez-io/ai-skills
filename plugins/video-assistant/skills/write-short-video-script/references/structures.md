@@ -129,7 +129,7 @@ The most common case is an announcement, which follows "News" above. Other shape
 
 Its argument comes before the plan (whose problem, what it costs them, what changes, the proof, the main objection).
 
-1. Hook: the result they want, never blaming them. No "POV:" and no reproach ("you're doing it wrong", "stop wasting money").
+1. Hook: the problem that costs them, or the result they want, never blaming them. No "POV:" and no reproach ("you're doing it wrong", "stop wasting money").
 2. Cost: what the problem takes from them, with a concrete case. Problem and cost take about 8 to 10 seconds.
 3. Solution: what changes with the offer, shown working. Promise only what the buyer can check before paying: in the demo they are offered or, without one, in a trial, a sample or a real result.
 4. Proof: the real result of a client who agreed to appear, or the real product doing it. Never an invented figure or testimonial, nor a screen built for the piece.
