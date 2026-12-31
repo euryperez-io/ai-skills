@@ -1249,7 +1249,7 @@ print(json.dumps([(c["how"], c["open"]) for c in parse_script("script.md")["clip
         references.parent.mkdir(parents=True, exist_ok=True)
         table = ("| Piece | What they wrote or chose | What they turned down | What they said |\n|---|---|---|---|\n"
                  "| Crust | **\"Your bread is raw inside / Give it ten more minutes\"** | \"Your oven is lying to you\" · \"The loaf nobody cut\" / \"Wait\""
-                 " · \"Your bread is raw inside / Buy a thermometer\" | \"Be direct\" |\n| Starter | — | \"Is your starter alive?\" | — |\n")
+                 " · \"Your bread is raw inside / Buy a thermometer\" · \"¿Estás pagando $5,000 de más?\" | \"Be direct\" |\n| Starter | — | \"Is your starter alive?\" | — |\n")
         rows = [("1 ★", "Ovenly launched Crust 2, an oven that bakes a loaf in nine minutes.", "B4 Fact or news"), ("2", "Your bread is gummy.", "D2 Pain"),
                 ("3", "Stop baking loaves that come out flat.", "C2 Common mistake"), ("4", "Get your dough to rise.", "B2 Direct promise"),
                 ("5", "Preheating the oven is useless.", "C1 Contrarian")]
@@ -1282,6 +1282,7 @@ print(json.dumps([(c["how"], c["open"]) for c in parse_script("script.md")["clip
         for version in (commit, blob, blob[:7]):
             self.assertEqual(run(read=version), "")
         git("remote", "add", "origin", str(remote))
+        self.assertEqual(run(read=blob), "")
         git("push", "-q", "origin", "main")
         self.assertEqual(run(read=blob), "")
         with tempfile.TemporaryDirectory() as elsewhere:
@@ -1311,8 +1312,8 @@ print(json.dumps([(c["how"], c["open"]) for c in parse_script("script.md")["clip
         self.assertIn("0 options are recommended", run([(n.strip(" ★"), line, kind) for n, line, kind in rows], blob))
 
         # A line they turned down does not come back, however it is written; a first line they kept can.
-        for line in ("The loaf nobody cut", "the loaf nobody cut!", "Your oven is lying to you", "Is your starter alive?"):
-            for hook in ('**"{}"** / More', '**"{}" / More**', "'{}'<br>More", "{}"):
+        for line in ("The loaf nobody cut", "the loaf nobody cut!", "Your oven is lying to you", "Is your starter alive?", "Estas pagando $5000 de mas"):
+            for hook in ('**"{}"** / More', '**"{}" / More**', '"{}"/"More"', "'{}'<br>More", "{}"):
                 self.assertIn("2: they already turned that line down", run([rows[0], ("2", line, "D2 Pain"), *rows[2:]], blob, hook=hook))
         raw = [rows[0], ("2", "Your bread is raw inside", "D2 Pain"), *rows[2:]]
         self.assertEqual(run(raw, blob, hook='**"{}"** / Give it ten more minutes'), "")
@@ -1325,6 +1326,9 @@ print(json.dumps([(c["how"], c["open"]) for c in parse_script("script.md")["clip
         for line in ("Your dough is dead", "Your bread is raw inside"):
             self.assertIn("2: they already turned that line down", run([rows[0], ("2", line, "D2 Pain"), *rows[2:]], blob))
         self.assertEqual(run(read=blob, closest='Closest line of theirs: "Feed your starter twice a day"'), "")
+        self.assertIn("is not a line of", run(read=blob))
+        references.write_text(table.replace("| Crust", '| Dough | "Your oven is lying to you / Check it with a thermometer" | — | "This one" |\n| Crust'))
+        self.assertEqual(run([rows[0], ("2", "Your oven is lying to you", "D2 Pain"), *rows[2:]], blob), "")
 
         # Labels in the user's language, a blank line inside the table, and a version that is no longer the current one.
         self.config(fields={"Hook references read": "Referentes leídos", "Closest line of theirs": "Su frase más cercana", "Type": "Tipo",

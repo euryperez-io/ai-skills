@@ -77,7 +77,7 @@ For example, `- Hook: B2 Direct promise: "Get your dough to rise in a cold kitch
 
 ## Other requests
 
-- **Evaluate a hook.** A one-line verdict (works, or change it) with the point of the direct hook it fails, and the table with it next to the corrected one. One the user wrote is never sent back for its type.
+- **Evaluate a hook.** A one-line verdict (works, or change it) with the point of the direct hook it fails, and the table with it next to the corrected one. When they had already turned it down, the verdict says so and the table has only the corrected one. One the user wrote is never sent back for its type.
 - **Test two.** Two hooks of the table for the same script, as Trial Reels on Instagram, changing nothing else; "Metrics to evaluate a hook" in `references/evidence.md` says what to read.
 - **A reference** the user shares (a video, an account, a guide) goes in "Creators and guides" of the hook references: it lends a structure, and what the user writes wins over it.
 

@@ -11,7 +11,7 @@ A type goes in the table when "Only when" is true of the piece. With no camera, 
 | A1 | Question the audience already has | The answer to what they ask themselves, with the question inside it | "Your bread is gummy because you cut it hot. / Wait an hour and the crumb sets." | The symptom, big | They really ask it |
 | A2 | Curiosity gap | The cause nobody suspects, said first; what everyone blames goes second | "Your bread comes out dense because you don't let it rise. / The flour has nothing to do with it." | The symptom, cut open | People blame something else |
 | A3 | Secret | The hidden thing, named, and what it does | "Night mode fixes your dark photos, and it comes switched off. / Turn it on in the camera settings." | The finger on the setting | It is real and few know it |
-| A4 | Ending teaser | The ending, told: the video shows how it got there | "This $5 pan ends up frying eggs better than the $200 one. / Watch both come off." | The ending, frozen | The video shows that ending |
+| A4 | Ending teaser | The ending, told: the video shows how it got there | "This rusty pan ends up like new. / Watch salt and oil take the rust off." | The ending, frozen | The video shows that ending |
 | A5 | In medias res | The thing at work on screen, and the line says what it is doing | "This dough doubles in forty minutes in a cold kitchen. / The only heat is the oven light." | The thing, already moving | It can be shown working |
 | A6 | Challenge or quiz | What the result of a test means, and the test, to do now | "Dough that springs back at once isn't ready. / Press yours now." | The test, being done | They have the thing at hand |
 
