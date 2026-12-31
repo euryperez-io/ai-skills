@@ -52,7 +52,7 @@ Four questions with a yes or a no, before any score. Write the answer in the wor
 
 A "Stop…" that complies with the definition is read with its support line, in the four gates and in the rubric. The support is what says what the person gets, names the thing of this piece and has to be kept by a beat; the problem of the first line counts as kept when what that beat gives is what ends it. A line that names the problem this way is not "describing the problem".
 
-No gate takes out a plain promise for having its answer inside, for having no contrast or for leaving no question. What the exceptions of "The plain promise" (`PROCESS.md`) have to pass, when they were asked for, is the last three.
+No gate takes out a plain promise for having its answer inside, for having no contrast or for leaving no question. What the exceptions of "The plain promise" (`PROCESS.md`) have to pass, when they were asked for or are the rule of that place, is the last three.
 
 ## Rubric
 

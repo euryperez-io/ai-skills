@@ -12,7 +12,7 @@ A hook has four layers: what is seen, what is read, what is said and what sounds
 
 By default a hook is [the plain promise](../../../PROCESS.md#the-plain-promise) of the plugin's `PROCESS.md`, which is its only definition. The column "Approach" of the catalog says where each type stands:
 
-- **Plain.** The type is the plain promise itself: B2, B1, B3, C2 when it is the "Stop…" of the definition and, in news, B4 with V2. The candidates come from here, and the recommended one always does.
+- **Plain.** The type is the plain promise itself: B2, B1, B3, C2 when it is the "Stop…" of the definition and, in news, B4 with V2. The candidates come from here, and so does the recommended one, unless the workspace sets another type as the rule of that place.
 - **With a promise.** It says who it is for, who vouches for it or what already happened (D1, D3, D4, F1, F3). It counts as plain when its main line also says what the person gets, and only then.
 - **On request.** It rests on a problem, a mistake, a contrast, a question, curiosity or a figure that surprises (A1, A2, A3, A6, C1, any other C2, C3, C4, D2, B4 without news). It enters only when the workspace instructions or the user ask for it, its row says so, and it goes after every plain one, whatever each one scores, unless the workspace sets it as the rule of that place ("The exception" in the definition): then every candidate follows it.
 - **Narrative.** It opens a scene, follows someone or makes the person wait. It enters when the approach of the piece is story (`script.approach`, or the user asked for one), and there it competes with the rest in the same ranking.

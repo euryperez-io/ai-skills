@@ -1526,32 +1526,125 @@ exit 0""")
             "braces": ("`../{}/source/broll/{shot-1,map}.png`", every),
             "folders": ("`../{}/*/broll/shot-1.png`", every),
             "all": ("`../{}/**`", every),
-            "slashes": ("`..%2F{}%2Fsource%2Fbroll%2Fshot-1.png`", every),
-            "escaped": (r'{"from": "..\/{}\/source\/broll\/shot-1.png"}', every),
+            "slashes": ("`..%2F{}%2Fsource%2Fbroll%2Fshot-1.png`", {one}),
+            "escaped": (r'{"from": "..\/{}\/source\/broll\/shot-1.png"}', {one}),
             "above": ("`../{}/slides/../source/broll/shot-1.png`", {one}),
             "above-unread": ("`../{}/my%20slides/../source/broll/shot-1.png`", every),
+            "double": ("`../{}//source/.//broll//shot-1.png`", {one}),
+            "backslashes": (r"`..\{}\source\broll\shot-1.png`", every),
+            "twice-encoded": ("`..%252F{}%252Fsource%252Fbroll%252Fshot-1.png`", every),
+            "dots": ("`../{}/.../shot-1.png`", every),
+            "range": ("`../{}/source/broll/shot-1...2.png`", {one, two}),
+            "ellipsis": ("`../{}/source/broll/shot-1…2.png`", {one, two}),
+            "number": ("`../{}/source/broll/shot-NN.png`", {one, two}),
+            "other-writing": ("../{}/source/broll/shot-1.pngを見る", {one}),
+            "sentence-dots": ("It is ../{}/source/broll/shot-1.png...", {one}),
+            "sentence-above": ("Read ../{}/source/broll/shot-1.png and ../../../brand/voice.md", {one}),
+            "spaced-list": ("`../{}/source/broll/{shot-1, shot-2}.png`", every),
             "list": ("../first/a.png:../{}/source/broll/shot-1.png:../last/b.png", {one}),
             "joined": ("../2026-01-01-space+../{}/source/broll/shot-1.png+../2026-01-02-encoded", {one}),
             "name-star": ("`../<>*/source/broll/shot-1.png`", {one}),
             "name-list": ("`social/{first,{},last}/source/broll/shot-1.png`", {one}),
+            "name-spaced": ("`social/{first, {}, last}/source/broll/shot-1.png`", {one}),
+            "name-stars": ("`social/*%D1%84%D0%BE%D1%82%D0%BE%D0%B3%D1%80%D0%B0%D1%84%D0%B8%D1%8F-2.png`", set()),
             "name-end": ("`social/*-name-end/source/broll/shot-1.png`", {one}),
             "any-name": ("`social/*/source/broll/shot-1.png`", set()),
             "a-field": ("`social/{piece}/source/broll/shot-1.png`", set()),
             "bare": ("It follows ../{}/. Its twin is `social/{}`, and *{}* too.", set()),
             "another": ("`../{}-two/source/broll/shot-1.png`", set())}
         pieces = {}
-        following = self.root / "social/2026-02-09-next"
+        following = self.root / "social/2026-03-09-next"
         following.mkdir(parents=True)
         (following / "piece.md").write_text("## Instagram\n\n- Status: draft\n")
-        for n, (name, (text, _)) in enumerate(uses.items(), 1):
-            pieces[name] = self.finished(f"2026-01-{n:02d}-{name}", "instagram", files=[f"source/broll/{x}" for x in every])
+        for n, (name, (text, _)) in enumerate(uses.items()):
+            pieces[name] = self.finished(f"2026-{n // 28 + 1:02d}-{n % 28 + 1:02d}-{name}", "instagram", files=[f"source/broll/{x}" for x in every])
             (following / f"{name}.md").write_text(text.replace("{}", pieces[name].name).replace("<>", pieces[name].name[:12]))
         self.committed()
         rows, _ = self.cleanup("--yes")
         for name, (_, stay) in uses.items():
             left = {Path(f).name for f in self.left(pieces[name]) if f.startswith("source/broll/")}
             self.assertEqual(left, stay, name)
-            self.assertEqual(rows[pieces[name].name].get("waits_for"), ["2026-02-09-next"] if stay else None, name)
+            self.assertEqual(rows[pieces[name].name].get("waits_for"), ["2026-03-09-next"] if stay else None, name)
+
+    def test_the_files_named_next_to_the_folder_stay(self):
+        # A text that has the folder ({}) and, apart from it, its files; [] is the folder of another finished piece.
+        a, b, c, d = "shot-1.png", "shot-2.png", "shot-3.png", "take one.png"
+        uses = {
+            "list": ("notes.md", "They are `../{}/source/broll/shot-1.png`, `shot-2.png` and `take one.png`.", {a, b, d}),
+            "from": ("notes.md", "From `../{}/`: `source/broll/shot-1.png`", {a}),
+            "command": ("notes.md", "    cd ../{} && cp source/broll/shot-1.png ../../out/", {a}),
+            "wrapped": ("notes.md", "The good ones are `shot-1.png` and\n`shot-2.png`, which are in `../{}/`\nnext to `take one.png`.", {a, b, d}),
+            "bullets": ("notes.md", "In `../{}/`:\n\n- shot-1.png\n- Shot-2.PNG\n\nThe rest, such as shot-3.png, is new.", {a, b}),
+            "heading": ("notes.md", "## {}\n\nThe good one is `shot-1.png`.\n\n## Mine\n\n`shot-2.png`", {a}),
+            "series": ("notes.md", "In `../{}/`, from `shot-1.png` to `shot-3.png`.", {a, b, c}),
+            "wildcard": ("notes.md", "In `../{}/`, all the `shot-*.png`.", {a, b, c}),
+            "table": ("notes.md", "| Piece | File |\n|---|---|\n| {} | shot-1.png |\n| mine | shot-2.png |", {a}),
+            "rows": ("cut.csv", "piece,file\n{},source/broll/shot-1.png\nmine,shot-2.png\n", {a}),
+            "of-another": ("notes.md", "It follows ../{}/ and uses ../[]/source/broll/shot-1.png\nand []: shot-2.png", set())}
+        pieces = {}
+        following = self.root / "social/2026-03-09-next"
+        following.mkdir(parents=True)
+        (following / "piece.md").write_text("## Instagram\n\n- Status: draft\n")
+        other = self.finished("2026-02-20-other", "instagram")
+        for n, (name, (by, text, _)) in enumerate(uses.items(), 1):
+            pieces[name] = self.finished(f"2026-01-{n:02d}-{name}", "instagram", files=[f"source/broll/{x}" for x in (a, b, c, d)])
+            (following / name).mkdir()
+            (following / name / by).write_text(text.replace("{}", pieces[name].name).replace("[]", other.name))
+        self.committed()
+        self.cleanup("--yes")
+        for name, (_, _, stay) in uses.items():
+            self.assertEqual({Path(f).name for f in self.left(pieces[name]) if f.startswith("source/broll/")}, stay, name)
+
+    def test_many_wildcards_do_not_stop_the_cleanup(self):
+        piece = self.finished("2026-01-01-bread", "instagram", files=["source/broll/shot-1.png"])
+        following = self.root / "social/2026-03-09-next"
+        following.mkdir(parents=True)
+        (following / "piece.md").write_text("## Instagram\n\n- Status: draft\n")
+        encoded = "%D1%84%D0%BE%D1%82%D0%BE%D0%B3%D1%80%D0%B0%D1%84%D0%B8%D1%8F"
+        (following / "notes.md").write_text(f"![x](../{encoded}-2.png)\n`../{'?' * 40}-2.png`\n`../{'*a' * 30}`\n`../{'{a*,*a}' * 12}b`\n")
+        self.committed()
+        self.cleanup("--yes")
+        self.assertNotIn("source/broll/shot-1.png", self.left(piece))
+
+    def test_it_looks_in_the_media_folder_and_in_a_repository_inside_this_one(self):
+        files = ["source/broll/shot-1.png", "source/broll/shot-2.png", "source/broll/shot-3.png"]
+        piece = self.finished("2026-01-01-bread", "instagram", files=files)
+        copy = "social/2026-01-01-bread/source/broll/"
+        media = self.root / "media-work"
+        (media / "common").mkdir(parents=True)
+        (media / ".gitignore").write_text("*")
+        (media / "common/edit.json").write_text('{"from": "../2026-01-01-bread/source/broll/shot-1.png"}')
+        self.committed()
+        inner = self.root / "tools/inner"
+        (inner / "social/2026-01-01-bread").mkdir(parents=True)
+        subprocess.run(["git", "init", "-q", str(inner)], check=True)
+        (inner / "cut.py").write_text(f'SHOT = "../../{copy}shot-2.png"')
+        (inner / "social/2026-01-01-bread/notes.md").write_text(f"`../../{copy}shot-3.png`") # its own notes hold nothing
+        self.cleanup("--yes")
+        self.assertEqual({f for f in self.left(piece) if f.startswith("source/broll/")}, set(files[:2]))
+
+    def test_the_link_a_path_in_use_goes_through_stays(self):
+        piece = self.finished("2026-01-01-bread", "instagram")
+        shot = self.root / "media-work" / piece.name / "source/broll/shot-1.png"
+        shutil.rmtree(piece / "source")
+        shot.parent.mkdir(parents=True)
+        shot.write_text("shot")
+        os.utime(shot, (0, 0))
+        (piece / "source").symlink_to(shot.parent.parent)
+        os.utime(piece / "source", (0, 0), follow_symlinks=False)
+        following = self.root / "social/2026-03-09-next"
+        following.mkdir(parents=True)
+        (following / "piece.md").write_text(f"## Instagram\n\n- Status: draft\n\n`../{piece.name}/source/broll/shot-1.png`\n")
+        self.committed()
+        self.cleanup("--yes")
+        self.assertTrue((piece / "source/broll/shot-1.png").exists())
+
+    def test_a_link_git_does_not_have_yet_holds_its_file(self):
+        piece = self.finished("2026-01-01-bread", "instagram", files=["source/broll/shot-1.png"])
+        self.committed()
+        (self.root / "site-photo").symlink_to(piece / "source/broll/shot-1.png")
+        self.cleanup("--yes")
+        self.assertEqual({f for f in self.left(piece) if f.startswith("source/")}, {"source/broll/shot-1.png"})
 
     def test_a_loose_folder_in_a_list_stays(self):
         # How a piece still open names several loose folders at once, with <> for the one in the middle.
