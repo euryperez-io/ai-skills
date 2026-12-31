@@ -1586,6 +1586,13 @@ exit 0""")
             "folder-name": ("notes.md", "Of `../{}/`, the whole `broll/`.", {a, b, c, d, "map.png"}),
             "no-extension": ("notes.md", "Of `../{}/`, shot-1 and shot-2.", {a, b}),
             "in-quotes": ("notes.md", "Of `../{}/`, the one called `take one`.", {d}),
+            "other-quotes": ("notes.md", "Of ../{}/, the one called «take one» and “shot-1”.", {a, d}),
+            "folder-quotes": ("notes.md", "Of ../{}/, the folder «broll».", {a, b, c, d, "map.png"}),
+            "number-first": ("notes.md", "cd ../{}\n\ncp $BROLL/NN-shot.png .", {a, b, c, d, "map.png"}),
+            "format": ("notes.md", "cd ../{}\n\nffmpeg -i $BROLL/%02d-shot.png out.mp4", {a, b, c, d, "map.png"}),
+            "ending": ("notes.md", "Of `../{}/`:\n\n`*-1.png`", {a}),
+            "field": ("notes.md", "Of `../{}/`:\n\nshot-<n>.png", {a, b, c}),
+            "and-so-on": ("notes.md", "Of `../{}/`:\n\nshot-… and the rest", {a, b, c}),
             "start": ("notes.md", "cd ../{}\n\ncp source/broll/shot-* .", {a, b, c}),
             "number": ("notes.md", "Of `../{}/`:\n\n`shot-NN.png`", {a, b, c}),
             "variable": ("notes.md", "cd ../{}\n\ncp $BROLL/shot-$n.png .", {a, b, c}),
@@ -1631,7 +1638,7 @@ exit 0""")
         following = self.root / "social/2026-03-09-next"
         following.mkdir(parents=True)
         (following / "piece.md").write_text("## Instagram\n\n- Status: draft\n")
-        (following / "cut.csv").write_text("".join(f"{n},../{piece.name}/\n" for n in range(20000) for piece in pieces))
+        (following / "cut.csv").write_text("".join(f"{n},../{piece.name}/\n" for n in range(20000) for piece in pieces) + "[" * 200000)
         self.committed()
         began = time.monotonic()
         self.cleanup("--yes")
