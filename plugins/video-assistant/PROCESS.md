@@ -66,7 +66,7 @@ Step 16 stays pending from the publication, and `schedule review` says when it i
 
 `script.approach` in `video-assistant.json` says how a piece is told, in its hook, script, on-screen text, cover and caption:
 
-- **Direct** (`"direct"`, the default). It opens with [the plain promise](#the-plain-promise); then come the idea or the concrete problem, what to do and the action. A news piece gives the news and explains it, with no lesson or stance the user did not ask for. It speaks to the person who watches, in sentences understood the first time. No characters, imagined scenes, opening metaphors, suspense, or closing lines that sound good and say nothing. A real case fits as proof, in one sentence, without becoming the structure. Direct removes the detour, never the warmth, the humor or the concrete examples. Names and titles say what the thing is, also those of a guide or a resource.
+- **Direct** (`"direct"`, the default). It opens with [the plain promise](#the-plain-promise); then come the idea or the concrete problem, what to do and the action. A news piece narrates the news, with no lesson, stance or loose example the user did not ask for. It speaks to the person who watches, in sentences understood the first time. No characters, imagined scenes, opening metaphors, suspense, or closing lines that sound good and say nothing. A real case fits as proof, in one sentence, without becoming the structure. Direct removes the detour, never the warmth, the humor or the concrete examples. Names and titles say what the thing is, also those of a guide or a resource.
 - **Story** (`"story"`). A story is the thread of the piece: someone in a situation, what goes wrong, what changes.
 
 With `direct`, a piece is a story only when the user asks for it (a sketch is one), or when it is offered as an alternative that says why it wins in this piece; it is never the recommended option. The approach agreed for the piece goes in "Concept" of `script.md`, and every review checks the piece against it.
@@ -76,19 +76,21 @@ With `direct`, a piece is a story only when the user asks for it (a sketch is on
 With the direct approach, the hook, the title, the cover headline and the first line of the caption say **what the person who watches gets**, with a result verb and the concrete thing, as an instruction or a plain statement: "Get your dough to rise in a cold kitchen". The support line says how or with what: "Leave it in the oven with only the light on".
 
 - The main line has up to 10 words, is understood alone and the first time, and the piece gives all of it.
-- In a list, what they get is the number of things and what those do: "Four checks that tell you the bread is done". In a news piece, the line gives the news: who, and what can be done now.
+- In a list, what they get is the number of things and what those do: "Four checks that tell you the bread is done". In a news piece, the line gives the news: who did what, and what changes for the person who watches.
 - It does not describe the problem, tell a scene, scold or forbid ("Don't…"), set two things against each other, ask, or leave anything to guess or complete. No metaphor, riddle or wordplay.
 - **"Stop…" is a plain promise too** when it names a concrete problem the person recognizes in what they do, and the support line says what they take away, something they will have or know how to do: "Stop baking loaves that come out flat. I'll show you how to shape them so they rise". It is not one when the problem is a metaphor or a riddle, when it blames them ("Stop wasting flour"), or when the support only states a fact, even a useful one, warns or teases ("Your oven already knows how").
 - It says its whole answer, and that is not a flaw: the person stays because they want that result.
 - It is never lowered or apologized for. The honest nuance comes later, where there is already value.
 
-**The exception.** Any other line built on a problem, a mistake, a contrast, a question or curiosity is offered only when the workspace instructions or the user ask for it, it says so, and it is never the recommended one.
+**The exception.** Any other line built on a problem, a mistake, a contrast, a question or curiosity is offered only when the workspace instructions or the user ask for it, it says so, and it is not the recommended one. When what they ask for is how a place has to be (every cover headline shouts the problem, for example), that is the rule there: every option follows it, the recommended one too.
 
 This is the only definition: the skills and the guides of a workspace link here. What the user approved or rejected ([hook references](CONVENTIONS.md#layout)) decides between two lines that both comply.
 
 ## Proof
 
 What a piece presents as proof, in the voice, on screen, in the hook, the cover or the caption, is data from the official source or real work by others, with the source on screen. Nothing made for the piece is ever proof: a before and after of its own, "a test we ran", a screen built or generated for it. It may illustrate, and it is said as what it is. The creator's experience is told as an experience, not as what proves a claim. Without proof, the claim is lowered or comes out; no proof is produced for it.
+
+A figure is one this audience uses. A price, a plan or a unit that is not theirs (what each call costs by the API, for people who pay a subscription) confuses them, also when it is true, and stays out of the voice, the screen, the cover and the caption. When the cost matters and the source supports it, it is said in what they do spend: how much of their plan it uses, how long it takes.
 
 Every figure is checked again on the finished image or video, as it will be published, against its source: the number, its unit, what it measures and what it is a share of. "94% of the cost" is not "94% of the use". One that does not match, or that is not in the claims of the research, is corrected before the piece is shown for approval.
 

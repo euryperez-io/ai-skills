@@ -73,7 +73,7 @@ What each criterion rests on, to settle a doubtful score:
 
 | Criterion | What raises it |
 |---|---|
-| Result | The verb is what the person will be able to do or have, not what the video does ("I'll show you", "let's see"); after a "Stop…", "I'll show you how to" is fine, because the result follows it. In a news piece, what can be done now; in a list, what its items do for them |
+| Result | The verb is what the person will be able to do or have, not what the video does ("I'll show you", "let's see"); after a "Stop…", "I'll show you how to" is fine, because the result follows it. In a news piece, what changes for them; in a list, what its items do for them |
 | How or with what | One concrete noun the person can picture. When the main line already carries it, the second one says how soon, with how little or what is needed |
 | Topic clear in 1 to 2 s | It is understood without sound. TikTok asks for the proposition within 3 seconds; jargon in the first line loses people |
 | Specificity | The line has a subject, an action and a result, and no other piece could open with it. An example or a figure adds nothing by itself; a time or a proof goes in the second line |

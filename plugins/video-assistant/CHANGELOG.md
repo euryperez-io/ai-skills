@@ -7,6 +7,9 @@ All notable changes to the video-assistant plugin. The format follows [Keep a Ch
 ### Changed
 
 - `schedule` blocks a channel whose record has no `- AI:` line, on Instagram, TikTok and YouTube, instead of only warning. Write `- AI: yes` or `- AI: no` in the header of the pieces still to be scheduled, or in the section of the channel. With `--ai` the line is not needed.
+- `write-short-video-script` narrates a news piece: what the thing does, in order and without examples, except one the news is not understood without, in one sentence and later on. Each beat gives a new fact, some beat proves the hook, and the payoff is the last new fact instead of the hook in other words.
+- A price or a unit the audience does not use, such as what an API charges for people who pay a subscription, stays out of the voice, the screen, the cover and the caption ("Proof" in `PROCESS.md`).
+- When a workspace asks for a kind of line in one place, such as cover headlines that shout the problem, every option there follows it, the recommended one too. `design-reel-cover` reads the headlines the user approved and rejected and writes down the new ones.
 
 ### Fixed
 
@@ -14,6 +17,7 @@ All notable changes to the video-assistant plugin. The format follows [Keep a Ch
 - `schedule cleanup` no longer leaves a finished piece waiting because a web page or an SVG of another one names its folder in a comment or in its text, or a stylesheet in a comment. Tags, scripts, styles and templates still count, and so does a name with a quote, a `=` or the bracket of a call right before it.
 - `schedule cleanup` no longer takes a loose folder without a date that may be of several pieces, because another piece has that name in its own or something in the folder is called like another piece. The list says of which pieces it may be; with the date of its piece in its name, it is that piece's.
 - `schedule cleanup` keeps a whole loose folder while a piece still open names it or one of its files, also in a text and when the folder is reached through a link.
+- `schedule cleanup` keeps what it cannot read. A path with a space, `%20`, `?v=`, a wildcard, a list in braces or a variable keeps every file that begins like the part it can read, or the whole folder; a wildcard in the name of the folder counts for each piece it fits; a loose folder named in the middle of a list counts as named, and so does an image that the record names in any of those ways.
 - An AI line inside a comment that starts its line in the record is not read.
 
 ## [1.30.0] - 2026-12-29

@@ -51,15 +51,19 @@ Signs, mistakes, tools or steps, each one on its own. The piece promises a numbe
 
 ### News
 
-An announcement or a release, told so that anyone understands it. That is what makes it educational; a technique, a lesson or a stance goes in only when the user asks for it.
+An announcement or a release, narrated so that anyone understands it: what it is and what it does, in order, the way someone tells a piece of news. That is what makes it educational; a technique, a lesson or a stance goes in only when the user asks for it.
 
-1. Hook: the news in one line (who and what), over the thing itself.
+1. Hook: the news in one line (who did what), over the thing itself, and what changes for the viewer.
 2. What it is, with the source and its date on screen long enough to read.
-3. What it does or what changes, with the strongest fact or case of the announcement.
-4. Who can use it, since when, and its limit or what is still unknown.
-5. Payoff: what changes with it, as a fact and in one sentence, never as advice. Then the CTA.
+3. What it does, from beginning to end and in order.
+4. Who can use it, since when, and its limit or what is still unknown, with the conditions the source sets (which plan, accounts from which date).
+5. Payoff: the last new fact, the one that decides whether it is for them (the plan that has it, the date it ends, the limit), never advice and never the hook in other words. One that ends on a date serves only when the piece comes out before it. Then the CTA.
 
-Every sentence names who does the thing, on screen and in the caption too. The company announces, releases, opens or prices; in a test, a demo or an example, what acts is the model or the product: "In a demo from the company, the model plays the piano", never "the company plays the piano".
+- **No examples.** A loose case, one program or a curious test stays out, however real and striking, also when the announcement leads with it. One stays only when the news is not understood or believed without it: in one sentence, and after what the thing does.
+- **Each beat gives a new fact.** One that says again what another already said, the hook and its second line above all, comes out, and the idea is not restated halfway.
+- **The hook is proved in the body:** some beat gives the fact that makes its line true, about the same thing the line says.
+
+Every sentence names who does the thing, on screen and in the caption too. The company announces, releases or opens; in a test, a demo or an example, what acts is the model or the product: "In a demo from the company, the model plays the piano", never "the company plays the piano".
 
 ### Tool or product demo
 
@@ -145,13 +149,13 @@ Only when `script.approach` is `"story"`, the user asks for one or picks it as a
 
 ## Re-hooks that work
 
-- A concrete example after an abstract idea.
+- A concrete example after an abstract idea (in a news piece, its next new fact).
 - A real figure or result on screen.
 - The next step, or the limit: "with whole flour, double the water".
 - The question the viewer has at that point, with its answer right after it.
 - Going from camera to screen, or from screen to camera.
 - An observation with humor after a dense stretch.
-- Restating the idea halfway through.
+- Restating the idea halfway through, except in a news piece.
 
 Go straight to the new information. A line that only announces it ("here's the important part", "let me explain why", "the part almost nobody checks") delays it. Words that say where we are inside a sentence that already gives it ("the second one is…", "the reason is…") may stay. Some retention guides ask for a change every 3 to 5 seconds (for example [Socialync](https://www.socialync.io/blog/retention-techniques-keep-viewers-watching-2026), a tool vendor's blog), which in a talking head sounds like a salesperson.
 
@@ -171,7 +175,7 @@ What does not re-hook: a cut without new content, a zoom, a sound effect, anothe
 | Mistake | Why |
 |---|---|
 | Greeting, intro or long context before the hook | The proposition must be understood in 3 seconds; context goes after the promise, and a series intro, if its plan defines one, right after the hook |
-| Abstraction without an example | Showing while explaining retains more than explaining and then showing |
+| Abstraction without an example, except in a news piece | Showing while explaining retains more than explaining and then showing |
 | Single shot and monotone voice for more than 30 to 40 seconds | A drop-off risk; alternate camera and material with a purpose |
 | A story, a scene or a metaphor before the idea | The person does not know yet what the video gives them, and leaves |
 | Beats that add nothing new | There is no reason to stay |
