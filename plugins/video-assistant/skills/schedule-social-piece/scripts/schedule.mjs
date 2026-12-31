@@ -852,7 +852,7 @@ function listed(text, base, entry, isText) {
 const FILE = /\.[\p{L}\p{N}]+$/u; const SAYS = /[\p{L}\p{N}]/u; const QUOTES = /[«»“”„‘’]/g; const straight = (x) => x.replace(QUOTES, '"');
 const WORD = /(?:\{[^{}\n]*\}|\[[^\]\n]{0,200}\]|[^\s`"'()<>|,;:+→])+/gu;
 const ALL = /\$\{?\w+\}?["']?\/(?:\*{1,2}|\.)(?![\p{L}\p{N}_*./{[?$%-])/u; // "$P/*": all that is in a folder that is not known
-const FIELD = /<[\p{L}\p{N}_-]+>/gu; const TAG = /<[\p{L}\p{N}_-]+>(?=[\p{L}\p{N}$]|<[\p{L}\p{N}_-]+>[-_.])/gu; // the "<n>" of "shot-<n>.png" and the "<br>" of "map.png<br>shot-<n>.png"
+const FIELD = /<[\p{L}\p{N}_-]+>/gu; const TAG = /<[\p{L}\p{N}_-]+>(?=[\p{L}\p{N}$]|\*[-_.]|\.{1,2}\/|<[\p{L}\p{N}_-]+>[-_.\/])/gu; // the "<n>" of "shot-<n>.png" and the "<br>" of "map.png<br>shot-<n>.png"
 const withoutPaths = (text, isOther) => text.replace(/[^\s`"'()<>|,;:+→]+/g, x => (isOther(x) ? ' ' : x));
 function namesIn(text) {
   const kinds = new Set(ALL.test(text) ? [''] : []), starts = new Set(), known = new Map(); text = text.replace(/\\(?=[^\S\n])/g, '').replace(/\*\*/g, ' ');

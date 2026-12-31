@@ -1605,6 +1605,7 @@ exit 0""")
             "field-inside": ("notes.md", "Of ../{}/:\n\n`<name>-<n>.png` and take <n>", {a, b, c, d, "map.png"}),
             "field-before": ("notes.md", "Of ../{}/:\n\n`<name>-1.png`", {a}),
             "field-after-tag": ("notes.md", "Of ../{}/:\n\n| map.png<br>shot-<n>.png |", {a, b, c, "map.png"}),
+            "path-after-tag": ("notes.md", "Of ../{}/:\n\n| map.png<br><folder>/shot-<n>.png |", {a, b, c, "map.png"}),
             "field-in-tags": ("notes.md", "Of ../{}/:\n\n<td>shot-<n></td>", {a, b, c}),
             "field-and-comma": ("notes.md", "Of ../{}/: <n>-1.png, and that is it", {a}),
             "kind-and-comma": ("notes.md", "Of ../{}/: *.mov, *.wav", {e}),
