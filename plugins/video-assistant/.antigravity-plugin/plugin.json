@@ -2,7 +2,7 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "video-assistant",
   "displayName": "Video Assistant",
-  "version": "1.31.0",
+  "version": "1.32.0",
   "description": "Short vertical videos with an agent, from research and script to the edited MP4, its cover, its caption and its schedule in Buffer. Local transcription, takes, sound, HyperFrames edits and quality checks, with every decision of taste approved by you.",
   "author": {
     "name": "euryperez-io",

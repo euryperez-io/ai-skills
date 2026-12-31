@@ -2,6 +2,22 @@
 
 All notable changes to the video-assistant plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.32.0] - 2026-12-31
+
+### Changed
+
+- `recommend-video-hook` is rewritten around one idea, the direct hook: the first line names the thing, or says the problem as it is, and hits. "The direct hook" of `PROCESS.md` replaces "The plain promise", which left out problems, mistakes and warnings and let news go out without a name; the old links still land on it. The script, caption, cover and visual video skills link to it.
+- All 24 types of hook are used in every piece, and the five options of a table are of five different types, instead of five results in one type. Their forms and examples are rewritten without scenes, metaphors or answers held back, in a single file, `references/hook-types.md`, with the 23 spoken formulas. It replaces the index and the six files of cards.
+- What the user writes is read first and wins. `editorial/hook-references.md` keeps one row per piece with their line next to the ones they turned down. A list in the older format still works; its rows are worth joining by piece.
+
+### Added
+
+- `check-hooks.py` stops a table of hooks before it is shown when the user's lines were not read in their current version, when two options share a type, or when one repeats a line they turned down. Map `Hook references read`, `Closest line of theirs`, `What they wrote or chose` and `What they turned down` under `fields` when the workspace is not in English.
+
+### Removed
+
+- The gates, the score and the simulated readers of the hooks (`read-hooks.py`), which took names out and left the plainest line behind. `commands.localReader` still reads scripts.
+
 ## [1.31.0] - 2026-12-30
 
 ### Changed

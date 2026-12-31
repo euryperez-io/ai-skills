@@ -1218,7 +1218,12 @@ print(json.dumps([(c["how"], c["open"]) for c in parse_script("script.md")["clip
         run = subprocess.run(page, cwd=self.root, env=self.env, capture_output=True, text=True)
         self.assertNotEqual(run.returncode, 0)
         self.assertIn("no beat before", run.stderr)
-        self.command(*check[:2], ".", "--reader")
+        self.assertIn("give it only prompt.txt", self.command(*check[:2], ".", "--reader"))
+        reader = self.root / "reader"            # the small model of the machine reads the prompt alone, in an empty folder
+        reader.write_text(f"#!{sys.executable}\nimport os, sys\nassert not os.listdir('.')\nprint('Heard', 'Number one' in sys.stdin.read())\n")
+        reader.chmod(0o755)
+        self.config(commands={"localReader": str(reader)})
+        self.assertEqual(self.command(*check[:2], ".", "--reader").strip(), "Heard True")
         (self.root / "script.md").write_text("# T\n## Concept\n- Format: educational\n## Unified script\n**Hook**\n- Say: Hi.\n")
         run = subprocess.run(page, cwd=self.root, env=self.env, capture_output=True, text=True)
         self.assertEqual(run.returncode, 0, run.stderr)
@@ -1229,42 +1234,64 @@ print(json.dumps([(c["how"], c["open"]) for c in parse_script("script.md")["clip
         silent = silent.replace('"Number one: cold butter" / ', "").replace('"Number two: a rested dough" / ', "").replace("**CTA**\n", "**CTA**\n- On-screen text: Write CARD\n")
         self.assertEqual(failures(silent), "")
 
-    def test_local_reader(self):
-        reader = self.root / "reader"
-        reader.write_text("#!" + sys.executable + """
-import os, re, sys
-text = sys.stdin.read()
-assert not os.listdir(".")
-print("Sure:")
-for n in re.findall(r"^Reader (\\d):", text, re.M):
-    for letter in re.findall(r"^([A-Z])\\. ", text, re.M):
-        print(f"{n} | {letter} | {'stays' if n != '2' else 'scrolls'} | bread | how | {'none' if n != '3' else 'biga'}")
-""".replace("\\\\", "\\"))
-        reader.chmod(0o755)
-        hooks = [{"id": str(i), "line": f"Line {i}", "second": "", "first_frame": "a bowl"} for i in range(1, 5)]
-        candidates = self.root / "candidates.json"
-        candidates.write_text(json.dumps(hooks))
-        ask = [sys.executable, SKILLS / "recommend-video-hook/scripts/read-hooks.py", "ask", candidates,
-               "--reader", "a baker", "--reader", "a parent", "--reader", "someone new"]
-        out = self.command(*ask)                    # no command: the prompt goes to an empty folder
-        folder = Path(re.search(r"conversation in (\S+),", out).group(1))
-        self.addCleanup(shutil.rmtree, folder)
-        self.assertEqual([p.name for p in folder.iterdir()], ["prompt.txt"])
-        answer = self.root / "answer.txt"
-        answer.write_text("1 | A | stays | x | y | none\n")
-        run = subprocess.run([*ask[:2], "answers", candidates, answer], cwd=self.root, env=self.env, capture_output=True, text=True)
-        self.assertIn("11 answers are missing", run.stderr)
-        self.config(commands={"localReader": str(reader)})
-        out = self.command(*ask)
-        self.assertIn("| 1 | Line 1 | 2 of 3 | biga |", out)
-        self.assertLess(out.index("Line 1"), out.index("Line 4"))
-        # The second call takes the rewritten ones and two already read; there is no third.
-        run = subprocess.run(ask, cwd=self.root, env=self.env, capture_output=True, text=True)
-        self.assertIn("already read", run.stderr)
-        candidates.write_text(json.dumps(hooks[:2] + [{"id": "5", "line": "Line 3, plainer"}]))
-        self.command(*ask)
-        run = subprocess.run(ask, cwd=self.root, env=self.env, capture_output=True, text=True)
-        self.assertIn("two calls", run.stderr)
+    def test_check_hooks(self):
+        script = SKILLS / "recommend-video-hook/scripts/check-hooks.py"
+        types = re.findall(r"^\| ([A-F][1-6]) \|", (script.parent / "../references/hook-types.md").read_text(encoding="utf-8"), re.M)
+        self.assertEqual(types, [f"{group}{n}" for group, last in zip("ABCDEF", (6, 4, 4, 4, 3, 3)) for n in range(1, last + 1)])
+        formulas = re.findall(r"^\| V(\d+) ", (script.parent / "../references/hook-types.md").read_text(encoding="utf-8"), re.M)
+        self.assertEqual([int(n) for n in formulas], list(range(1, 24)))
+
+        def git(*args):
+            return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *args], cwd=self.root, env=self.env,
+                                  check=True, capture_output=True, text=True).stdout.strip()
+
+        references = self.root / "editorial/hook-references.md"
+        references.parent.mkdir(parents=True, exist_ok=True)
+        table = ("| Piece | What they wrote or chose | What they turned down | What they said |\n|---|---|---|---|\n"
+                 "| Crust | **\"Your bread is raw inside / Give it ten more minutes\"** | \"Your oven is lying to you\" · \"The loaf nobody cut\" / \"Wait\" | \"Be direct\" |\n")
+        references.write_text(table)
+        git("init", "-q", "-b", "main")
+        git("add", "editorial/hook-references.md")
+        git("commit", "-qm", "references")
+        version = git("rev-parse", "--short", "HEAD")
+        rows = [("1 ★", "Ovenly launched Crust 2, an oven that bakes a loaf in nine minutes.", "B4 Fact or news"), ("2", "Your bread is gummy.", "D2 Pain"),
+                ("3", "Stop baking loaves that come out flat.", "C2 Common mistake"), ("4", "Get your dough to rise.", "B2 Direct promise"),
+                ("5", "Preheating the oven is useless.", "C1 Contrarian")]
+
+        def run(rows=rows, read=f"Hook references read: editorial/hook-references.md at {version}",
+                closest='Closest line of theirs: "Your bread is raw inside"', *options):
+            (self.root / "hooks.md").write_text(f"{read}\n{closest}\n\n## Alternatives\n\n| # | Hook | Type | First frame |\n|---|---|---|---|\n"
+                                                + "".join(f'| {n} | **"{line}"** / More | {kind} | bread |\n' for n, line, kind in rows))
+            done = subprocess.run([sys.executable, script, "hooks.md", *options], cwd=self.root, env=self.env, capture_output=True, text=True)
+            self.assertEqual(done.returncode == 0, not done.stderr, done.stderr)
+            return done.stderr
+
+        self.assertEqual(run(), "")
+        # The proof that their lines were read: the version is the current one and the line quoted is theirs, not one they rejected.
+        self.assertIn("read the user's own lines first", run(read=""))
+        self.assertIn("does not say the path and the version", run(read="Hook references read: yes"))
+        self.assertIn("does not exist", run(read=f"Hook references read: editorial/other.md at {version}"))
+        for line in ("", "Closest line of theirs: ", 'Closest line of theirs: "Your oven is lying to you"', 'Closest line of theirs: "Your bread"'):
+            self.assertIn("is not a line of", run(closest=line))
+        self.assertEqual(run(read="Hook references read: none", closest=""), "")
+        # Every option has its own type, and one is recommended.
+        same_type = [(n, line, "B4 Fact or news") for n, line, _ in rows]
+        self.assertIn("B4 is the type of 5 options", run(same_type))
+        done = run(same_type, f"Hook references read: editorial/hook-references.md at {version}", 'Closest line of theirs: "Your bread is raw inside"', "--one-type")
+        self.assertEqual(done, "")
+        self.assertIn("fewer than three groups", run([(n, line, kind) for (n, line, _), kind in zip(rows, ("B1", "B2", "B3", "C1", "C2"))]))
+        self.assertIn('"Z9 Riddle" is not a type', run([*rows[:4], ("5", "What?", "Z9 Riddle")]))
+        self.assertIn("0 options are recommended", run([(n.strip(" ★"), line, kind) for n, line, kind in rows]))
+        self.assertIn("2: they already turned that line down", run([rows[0], ("2", "The loaf nobody cut", "D2 Pain"), *rows[2:]]))
+        # Labels in the user's language, and a version that is no longer the current one.
+        self.config(fields={"Hook references read": "Referentes leídos", "Closest line of theirs": "Su frase más cercana", "Type": "Tipo",
+                            "What they wrote or chose": "Lo que eligió"})
+        references.write_text(table.replace("What they wrote or chose", "Lo que eligió"))
+        git("commit", "-qam", "translated")
+        self.assertIn("has changed since", run())
+        text = (self.root / "hooks.md").read_text().replace("Hook references read", "Referentes leídos").replace("Closest line of theirs", "Su frase más cercana")
+        (self.root / "hooks.md").write_text(text.replace("| Type |", "| Tipo |").replace(version, git("rev-parse", "--short", "HEAD")))
+        self.command(sys.executable, script, "hooks.md")
 
     def test_process_pages(self):
         # The steps that open a web page are the ones whose skill has it, and the choice is on the page when it saves it.

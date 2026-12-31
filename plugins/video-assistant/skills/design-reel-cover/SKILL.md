@@ -32,7 +32,7 @@ Check these when the skill is invoked, before doing anything else. Check that en
 | `brand-guide/assets/icons/` | No | One or two stickers or glyphs; without it the cover carries none, since they are never hand-drawn | Put the brand's icons and stickers there (SVG or PNG), with a catalog image if there is one |
 | `brand-guide/assets/textures/` | No | A textured background | Put the brand's textures there |
 | `brand-guide/visual-ideation.md` | No | The visual ideation of 6 to 8 directions, when the user asks for it | Write it following `CONVENTIONS.md`; `examples/crumb-theory/brand-guide/visual-ideation.md` is a filled-in example |
-| `editorial/hook-references.md` | No | The headlines the user approved and rejected and what they ask of a cover, read before writing one | Copy `assets/hook-references-template.md` of `recommend-video-hook` to `editorial/hook-references.md` in the workspace |
+| `editorial/hook-references.md` | No | The headlines the user wrote, chose and rejected and what they ask of a cover, read before writing one | Copy `assets/hook-references-template.md` of `recommend-video-hook` to `editorial/hook-references.md` in the workspace |
 | `social/AGENTS.md` and `social/index.md` | No | Cover concepts already used and how the approved cover is archived | Write them following `CONVENTIONS.md`; `examples/crumb-theory/social/AGENTS.md` is a filled-in example |
 | `brand-guide/voice-and-humor.md` | No | Deciding whether the cover can carry a humorous label; without it, no such label is proposed | Write it following `CONVENTIONS.md`; `examples/crumb-theory/brand-guide/voice-and-humor.md` is a filled-in example |
 | `brand-guide/positioning.md` | No | The handle, when `visual-identity.md` puts one on covers; without it, ask the user | Write it following `CONVENTIONS.md` |
@@ -59,7 +59,7 @@ If none of the take's frames works for the cover (expression, framing, gesture, 
 ## Load context
 
 - `brand-guide/visual-identity.md`: palette, typefaces, social graphics line, icons and visual review checklist. Every brand value in this skill (background colors, accent color, headline and label typefaces, headline case, logo, stickers, textures) comes from there, and so does the subject of a cover: what the brand's hero image is (the creator, the product, the result) and what the cover line for its channel says.
-- `editorial/hook-references.md` (`paths.hooks`), when it exists: the headlines the user approved and rejected and what they ask of a cover, read and kept up to date as "The user's taste" of `recommend-video-hook` says, when that skill is installed. It wins over the text rules below, and every headline the user chooses, changes or rejects is a new row of its table in that same turn.
+- `editorial/hook-references.md` (`paths.hooks`), when it exists: the headlines the user wrote, chose and rejected and what they ask of a cover, read whole before writing one. It wins over the text rules below, and every headline they write, choose, change or reject goes in the row of its piece in that same turn, as "Record what the user decides" of `recommend-video-hook` says.
 - The Reel's caption or `script.md`, so as not to repeat it and to know what the video delivers.
 - The handle, only if `visual-identity.md` puts one on covers. Take it from the brand guide (`brand-guide/positioning.md` or wherever the workspace keeps its profile links); if it is not written there, ask the user instead of guessing.
 - `social/AGENTS.md` and `social/index.md`: cover concepts already used and the recent balance of piece types. Do not repeat a concept from the index.
@@ -80,11 +80,11 @@ These are Instagram's figures. When the piece goes to another network, work out 
 **Text**
 - Headline of 4 to 6 words in total, counting kicker and headline (a kicker takes 1 to 3 of them, and goes in only when it adds a fact the headline does not say: a day, a place, a figure). This is a recommendation, not a measured figure: in the 120 px tile, more words stop being readable, and a cover with no text leaves the tile without a promise.
 - A single idea, in the case (uppercase or sentence case) that `visual-identity.md` sets for headlines.
-- The text is [the plain promise](../../PROCESS.md#the-plain-promise) with the direct approach, the default. When the workspace asks for a headline that names or shouts the problem, all the concepts do: the problem is the one this audience has and the video ends, said as a fact, without a metaphor, and not softened into a question or into the improvement, and the support says the way out or what is lost. In a news piece, it is what they put up with until that news, or what it brings them. The text does not repeat the caption or the first line of the video.
+- The text is [the direct hook](../../PROCESS.md#the-direct-hook) with the direct approach, the default, and `recommend-video-hook` writes it when it is installed. When the workspace asks for a headline that shouts the problem, all the concepts do: the problem this audience has and the video ends, said as a fact, and the support says the way out or what is lost. In a news piece, it is what they put up with until that news, or what it brings them. The text does not repeat the caption or the first line of the video.
 - Promise only what the video delivers. A misleading cover punishes retention, and retention does push reach.
 
 **By piece type**
-- Educational or demo: the result or the concrete topic ("A budget in 10 minutes", "Why your bread did not rise"). The image shows the result, the product, the screen or the creator explaining.
+- Educational or demo: the problem or the result ("Your bread is raw inside", "A budget in 10 minutes"). The image shows the result, the product, the screen or the creator explaining.
 - Humor or meme: the moment of the setup or the reaction, never the punchline. Check every word and every prop: does it spoil it?
 - Community or event: the place or recognizable people and the name of the event.
 

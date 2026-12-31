@@ -1,6 +1,6 @@
 # Evidence behind the hook decisions
 
-What justifies each rule of the skill, so the agent can explain a recommendation or settle a doubt without redoing the research. What concerns one template is in its card (`hooks/`); here is what several share. Sources consulted between 2026-10-26 and 2026-11-02; part of the links was checked again on 2026-11-20. A source named without a link is given as reported. Open a source before quoting it in public.
+What justifies each rule of the skill, so the agent can explain a recommendation or settle a doubt without redoing the research. The types are in [hook-types.md](hook-types.md). Sources consulted between 2026-10-26 and 2026-11-02; part of the links was checked again on 2026-11-20. A source named without a link is given as reported. Open a source before quoting it in public.
 
 No platform and no independent study compares types of hook, or publishes second-by-second retention, for Reels, TikTok or Shorts. The evidence below is about headlines, trivia, television or hosted video, plus what platforms and practitioners say.
 
@@ -43,7 +43,7 @@ Practitioner opinion, except where it says otherwise. Kallaway's findings come f
 - Two layers beat one: contradiction plus promise, or question plus visual proof ([OpusClip, 2025-11-11](https://www.opus.pro/blog/youtube-shorts-hook-formulas)).
 - The hook first backs up what the title or the cover promised and then opens a new question ([Colin and Samir, 2024-11-20](https://thefutur.com/content/how-to-navigate-todays-creator-economy---with-colin-and-samir)).
 - It works on mute: "you can be watching the video on mute and still know what it's about" ([Jenny Hoyos, vidIQ, 2023-11-29](https://vidiq.com/blog/post/how-jenny-hoyos-gets-10m-views-per-youtube-short/)). One of her hooks is the text "$1 chicken sandwich" next to the sign of the expensive chain.
-- Short first line: 5 to 8 words and under 3 seconds spoken in the guides, 3 to 10 words in the skill's rule.
+- Short first line: 5 to 8 words and under 3 seconds spoken in the guides. A piece of news with its names takes more.
 - In 12 of the most viewed Shorts of six technology creators (Nate Gentile, midudev, DotCSV, Jeff Su, Matt Wolfe and Varun Mayya; viewed on 2026-11-02, frames at 0.3 and 2.2 s), 11 have large text from the start, and four of the six creators split the screen with the material on top and the face below. Case: a small sample chosen by views, useful to see how the layers stack and not for statistics.
 
 ## The frame on each platform
@@ -83,7 +83,7 @@ Developers and other technical people, in general. What is known about the works
 - George Hotz rejects two kinds of hype: fear ("the window is closing", "you'll be left behind") and the leap from "a better search engine" to "it changes everything" ([2026-07-12](https://geohot.github.io/blog/jekyll/update/2026/07/12/i-love-llms.html)). Opinion.
 - Developers distrust excessive promises, fluffy copy, trend predictions, hollow case studies and prominent calls to action; they respond to guides that say what something cannot do, technical essays by engineers and tutorials ([Heavybit, 2023-06-29](https://www.heavybit.com/library/article/developer-marketing-mistakes)). Practitioner opinion.
 - Practitioners agree on the result or the problem first, a direct promise with a measurable result, a concrete number and the common mistake; and no jargon in the first line ([OpusClip, 2025-11-11](https://www.opus.pro/blog/youtube-shorts-hook-formulas); [snappify, 2026-06-03](https://snappify.com/blog/how-to-create-engaging-coding-tutorial-videos); [George Blackman, 2022-12-09](https://georgeblackman.substack.com/p/retention-review-5-why-should-i-care)).
-- What follows (inference): "this changes everything" and urgency work against the creator. The shown result (B1) connects as the opening; the common mistake (C2), the comparison with its trade-off (C4) and recognition humor (D2) connect in the body, or in the hook when they were asked for.
+- What follows (inference): "this changes everything" and urgency work against the creator. The shown result (B1) connects as the opening; the common mistake (C2), the comparison with its trade-off (C4) and recognition humor (D2) connect too, in the hook or in the body.
 
 ## Sketch hooks
 

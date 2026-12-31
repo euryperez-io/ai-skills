@@ -66,25 +66,37 @@ Step 16 stays pending from the publication, and `schedule review` says when it i
 
 `script.approach` in `video-assistant.json` says how a piece is told, in its hook, script, on-screen text, cover and caption:
 
-- **Direct** (`"direct"`, the default). It opens with [the plain promise](#the-plain-promise); then come the idea or the concrete problem, what to do and the action. A news piece narrates the news, with no lesson, stance or loose example the user did not ask for. It speaks to the person who watches, in sentences understood the first time. No characters, imagined scenes, opening metaphors, suspense, or closing lines that sound good and say nothing. A real case fits as proof, in one sentence, without becoming the structure. Direct removes the detour, never the warmth, the humor or the concrete examples. Names and titles say what the thing is, also those of a guide or a resource.
+- **Direct** (`"direct"`, the default). It opens with [the direct hook](#the-direct-hook); then come the idea or the concrete problem, what to do and the action. A news piece narrates the news, with no lesson, stance or loose example the user did not ask for. It speaks to the person who watches, in sentences understood the first time. No characters, imagined scenes, opening metaphors, suspense, or closing lines that sound good and say nothing. A real case fits as proof, in one sentence, without becoming the structure. Direct removes the detour, never the warmth, the humor or the concrete examples. Names and titles say what the thing is, also those of a guide or a resource.
 - **Story** (`"story"`). A story is the thread of the piece: someone in a situation, what goes wrong, what changes.
 
 With `direct`, a piece is a story only when the user asks for it (a sketch is one), or when it is offered as an alternative that says why it wins in this piece; it is never the recommended option. The approach agreed for the piece goes in "Concept" of `script.md`, and every review checks the piece against it.
 
-### The plain promise
+### The direct hook
+<a id="the-plain-promise"></a>
 
-With the direct approach, the hook, the title, the cover headline and the first line of the caption say **what the person who watches gets**, with a result verb and the concrete thing, as an instruction or a plain statement: "Get your dough to rise in a cold kitchen". The support line says how or with what: "Leave it in the oven with only the light on".
+With the direct approach, the hook, the title, the cover headline and the first line of the caption go for the throat. The first line says, in one flat statement, **what the thing is and what it does, by its name, or what the problem is, as it is**: "Ovenly launched Crust 2, an oven that bakes a loaf in nine minutes". "Your bread is raw inside". "Stop baking loaves that come out flat".
 
-- The main line has up to 10 words, is understood alone and the first time, and the piece gives all of it.
-- In a list, what they get is the number of things and what those do: "Four checks that tell you the bread is done". In a news piece, the line gives the news: who did what, and what changes for the person who watches.
-- It does not describe the problem, tell a scene, scold or forbid ("Don't…"), set two things against each other, ask, or leave anything to guess or complete. No metaphor, riddle or wordplay.
-- **"Stop…" is a plain promise too** when it names a concrete problem the person recognizes in what they do, and the support line says what they take away, something they will have or know how to do: "Stop baking loaves that come out flat. I'll show you how to shape them so they rise". It is not one when the problem is a metaphor or a riddle, when it blames them ("Stop wasting flour"), or when the support only states a fact, even a useful one, warns or teases ("Your oven already knows how").
-- It says its whole answer, and that is not a flaw: the person stays because they want that result.
-- It is never lowered or apologized for. The honest nuance comes later, where there is already value.
+- **The blow comes first.** Whoever did it, or the problem, in the first words. No clause, context or condition before it.
+- **By its name.** Who did it and what it is called, or "your bread", "your oven", "your customers". Never "a tool that…", "this trick", "something you do": a name left out is a detour.
+- **The whole piece, never a slice.** What the piece is about, not one of its features, examples, cases or steps. Whoever reads only that line knows what the video is about.
+- **It hits.** It says what is lost, broken, wasted or won, with the word people use when they are fed up ("junk", "raw", "broken") and a verb that does something. Out goes what softens it: can, might, helps to, a way to, check whether, decide if. Accurate and lukewarm is a fail.
+- **Nothing to work out.** No metaphor, wordplay, imagined scene, quoted dialogue or character, and nothing held back: when the line hides the answer, say the answer. They stay because it is about them and they want the how or the proof.
+- **The second line adds** what it costs, the fact that makes it bigger, or what they take away ("I'll show you how to shape them so they rise"). It never repeats, explains or lowers the first.
+- **True.** Strong is not inflated: the piece gives all the line says, every figure has its source, and "according to <company>" goes in the second line.
+- **As few words as the whole idea takes.** A problem takes about six; a piece of news with its names, up to sixteen.
 
-**The exception.** Any other line built on a problem, a mistake, a contrast, a question or curiosity is offered only when the workspace instructions or the user ask for it, it says so, and it is not the recommended one. When what they ask for is how a place has to be (every cover headline shouts the problem, for example), that is the rule there: every option follows it, the recommended one too.
+Every type of hook is written this way. The type says where the blow lands, and is never an excuse for a detour:
 
-This is the only definition: the skills and the guides of a workspace link here. What the user approved or rejected ([hook references](CONVENTIONS.md#layout)) decides between two lines that both comply.
+| Fails | Why | Direct |
+|---|---|---|
+| "You open the oven and the loaf is flat again." | A scene | "Your bread comes out flat." |
+| "It isn't the flour." | Holds back the answer | "Your bread is gummy because you cut it hot." |
+| "Your oven is lying to you." | A metaphor | "Your oven is 20 degrees colder than it says." |
+| "There is an oven that bakes bread faster." | No name | "Ovenly launched Crust 2, an oven that bakes a loaf in nine minutes." |
+| "Crust 2 also has a tray for baguettes." | A slice | The same line, with the whole thing |
+| "Decide if a new oven is worth it." | Lukewarm | "Don't buy an oven that can't hold its heat." |
+
+This is the only definition: the skills and the guides of a workspace link here. What the user wrote, chose and rejected ([hook references](CONVENTIONS.md#layout)) wins over it.
 
 ## Proof
 
@@ -125,13 +137,13 @@ Every figure is checked again on the finished image or video, as it will be publ
 
 ## Blind readings
 
-Someone who reads blind (the hooks, the points of a script) or reviews from outside (a critic) knows nothing of the piece except what is shown to them. A subagent launched inside the conversation does not do: it receives the brief too, with what the user asked for and what is being looked for.
+Someone who reads blind (the points of a script) or reviews from outside (a critic) knows nothing of the piece except what is shown to them. A subagent launched inside the conversation does not do: it receives the brief too, with what the user asked for and what is being looked for.
 
 - The reading goes in **a separate conversation, opened in an empty folder outside the workspace**, with only the text of the reading: never the brief, the types, the scores, which option is preferred or what is expected.
 - One conversation per reading, on a small model when it only reads. The script of each skill writes the prompt and leaves it in that folder.
 - With `commands.localReader` in `video-assistant.json`, a model that runs on the user's machine answers instead of that conversation, and the script calls it by itself.
 - An outside review, which does need the plan and the sources, gets them as files copied to its folder.
-- **A reading finds faults; it is not proof.** That simulated readers understand everything does not show that a hook or a script is good: they miss faults a person sees at once. Never tell the user that it was tested, or that it works, because of them.
+- **A reading finds faults; it is not proof.** That simulated readers understand everything does not show that a script is good: they miss faults a person sees at once. Never tell the user that it was tested, or that it works, because of them.
 - Without a way to open another conversation, say that the reading was not blind and count it as one more look of your own.
 
 ## Without the user

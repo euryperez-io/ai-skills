@@ -8,7 +8,7 @@ With the direct approach, the default ("The approach of the script" in the plugi
 
 | Part | Function | In a 60 s Reel |
 |---|---|---|
-| Hook | [The plain promise](../../../PROCESS.md#the-plain-promise), readable in silence | 0 to 3 s |
+| Hook | [The direct hook](../../../PROCESS.md#the-direct-hook), readable in silence | 0 to 3 s |
 | Promise | What to do or what is gained | 3 to 8 s |
 | Beats | Two or three units of new information (the cause, what to do, the proof, the limit), each with a concrete example | 8 to 52 s |
 | Re-hook | Example, figure, next step, limit, demo; from 45 s, restate the idea halfway | About every 15 to 20 s (see below) |
@@ -28,7 +28,7 @@ The beats follow one thread: each one answers what the previous one leaves the v
 
 To explain an idea, a mental model or a decision: one lesson and one useful idea per screen, each understood without remembering another. An example fits whole inside its beat. What this audience already knows is not explained.
 
-1. Hook: the plain promise, with the result on screen when there is one.
+1. Hook: the direct hook, with the result or the problem on screen.
 2. Promise: what the viewer loses or gains, before how anything works inside, and what to do about it.
 3. Beat 1: the cause, in one sentence, with the example on screen. How it works inside comes in only as far as it changes what the viewer does, unless that is the topic: then the mechanism goes before the advice, simplified and never left out.
 4. Beat 2: what to do, seen being done, with the contrast said plainly ("every Monday" against "once").
