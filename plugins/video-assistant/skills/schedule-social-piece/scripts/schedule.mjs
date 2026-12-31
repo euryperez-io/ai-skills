@@ -853,7 +853,7 @@ const FILE = /\.[\p{L}\p{N}]+$/u; const SAYS = /[\p{L}\p{N}]/u; const QUOTES = /
 const WORD = /(?:\{[^{}\n]*\}|\[[^\]\n]{0,200}\]|[^\s`"'()<>|,;:+→])+/gu;
 const ALL = /\$\{?\w+\}?["']?\/(?:\*{1,2}|\.)(?![\p{L}\p{N}_*./{[?$%-])/u; // "$P/*": all that is in a folder that is not known
 const FIELD = /<[\p{L}\p{N}_-]+>/gu; const TAG = /<[\p{L}\p{N}_-]+>(?=[\p{L}\p{N}$]|\*[-_.]|\.{1,2}\/|<[\p{L}\p{N}_-]+>[-_.\/])/gu; // the "<n>" of "shot-<n>.png" and the "<br>" of "map.png<br>shot-<n>.png"
-const MARK = /\*+|\?(?=[\p{L}\p{N}_.-])|…|<[\p{L}\p{N}_-]+>|\$\{?\w+\}?|%\d*d|\{[^{}\n]*\}|\[[^\]\n]{0,200}\]|(?<![\p{L}\p{N}])(?:N+|X+)(?![\p{L}\p{N}])/gu; const NAME = /[\p{L}\p{N}\p{M}_.-]/u;
+const MARK = /\*+|\.{3}|(?<=\d)\.\.(?=\d)|\?(?=[\p{L}\p{N}_.-])|…|<[\p{L}\p{N}_-]+>|\$\{?\w+\}?|%\d*d|\{[^{}\n]*\}|\[[^\]\n]{0,200}\]|(?<![\p{L}\p{N}])(?:N+|X+)(?![\p{L}\p{N}])/gu; const NAME = /[\p{L}\p{N}\p{M}_.-]/u;
 // What is joined to each mark that stands for something else, whatever is around the name: "_shot-*.png_", "F=*.mov", "¿shot-<n>.png?". Gives its beginnings and its endings.
 function besideMarks(text) {
   const starts = new Set(), ends = new Set();
@@ -861,7 +861,7 @@ function besideMarks(text) {
     const at = m.index, end = at + m[0].length; let from = at, to = end;
     if (/^[[{]/.test(m[0])) { const inner = besideMarks(m[0].slice(1, -1)); for (const x of inner.starts) starts.add(x); for (const x of inner.ends) ends.add(x); } // "[shot-*.png](a.md)"
     while (from > 0 && at - from < 255 && NAME.test(text[from - 1])) from--; while (to < text.length && to - end < 255 && NAME.test(text[to])) to++;
-    const before = text.slice(from, at).replace(/^[_.-]+/, ''), after = text.slice(end, to).replace(/[_.-]+$/, ''); const around = text[from - 1] || '';
+    const before = text.slice(from, at).replace(/^[_.-]+/, '').replace(/^(?:\.\.|…)/.test(m[0]) ? /\d+$/ : '', ''), after = text.slice(end, to).replace(/[_.-]+$/, ''); const around = text[from - 1] || '';
     let dir = from; if (around === '/') while (dir > 0 && at - dir < 255 && (NAME.test(text[dir - 1]) || text[dir - 1] === '/')) dir--;
     const folder = text.slice(dir, from).replace(/^[_./-]+/, '').replace(text[dir - 1] === '$' ? /^[^/]*\// : '', ''); // of "$B/shot-*", no folder
     if (SAYS.test(before)) { if (/[_-]$/.test(before) || /^[_.-]/.test(after) || (m[0] === '*' && around !== '*')) starts.add(folder + before); }
@@ -882,15 +882,17 @@ function namesIn(text) {
     const last = x.split('/').pop(); const from = [start, readable(last) || ''].find(s => SAYS.test(s));
     if (from) starts.add(`/${key(from)}`); else if (last === '*.*') kinds.add(''); else if (FILE.test(last)) kinds.add(key((/[$%\\…<#]/.test(last) || last.search(UNREAD) >= 0 ? FILE : /[^*?}\]]*$/).exec(last)[0])); // of "*-end.png", "-end.png"
   }
-  const beside = besideMarks(straight(whole)); for (const x of beside.starts) starts.add(`/${key(x)}`); for (const x of beside.ends) kinds.add(key(x));
+  const quoted = straight(whole); const unquoted = quoted.replace(/(?<=[\p{L}\p{N}_.-])["'](?=[*?$])|(?<=[\p{L}\p{N}*?}])["'](?=[_.-])/gu, ''); // "$B/shot-"* and shot-"$n".png
+  for (const beside of [...new Set([quoted, unquoted])].map(x => besideMarks(x))) { for (const x of beside.starts) starts.add(`/${key(x)}`); for (const x of beside.ends) kinds.add(key(x)); }
+  const parts = new Set([...whole.matchAll(/```[\s\S]*?```|`[^`\n]*`/g)].flatMap(m => [...m[0].matchAll(/(?<![\p{L}\p{N}_)\]*])\*([\p{L}\p{N}\p{M}_.-]+)\*(?![\p{L}\p{N}_(*])/gu)].map(x => key(x[1]))).filter(x => SAYS.test(x))); // `*shot*` in code, where it is no emphasis
   const byName = (base) => { const stem = base.replace(FILE, ''); return ((stem !== base || /\d/.test(base)) && called(base)) || (/\p{L}.*\d|\d.*\p{L}/u.test(stem) && called(stem)) || (stem && ['`', '"', "'"].some(q => [q, '/'].some(before => plain.includes(before + straight(key(stem)) + q)))); };
   const begins = (name) => { // a name with spaces is several words: "Take 2026-*"
     const base = straight(key(name)), first = base.search(/\s/) + 1; if (!first) return false; const start = base.slice(0, first);
     for (let i = plain.indexOf(start); i >= 0; i = plain.indexOf(start, i + 1)) { let n = first; while (n < base.length && plain[i + n] === base[n]) n++; if (!SAYS.test(plain[i - 1] || '') && /^(?:[*?$%{[\\…<#]|\.{3}|(?:n+|x+)(?![\p{L}\p{N}]))/u.test(plain.slice(i + n, i + n + 20))) return true; }
     return false;
   };
-  const file = (rel) => { const base = path.basename(rel), at = `/${key(rel)}`; if (!known.has(base)) known.set(base, byName(base) || begins(base)); return known.get(base) || [...kinds].some(x => at.endsWith(x)) || [...starts].some(x => at.includes(x)); };
-  const folder = (dir) => { const base = straight(key(path.basename(dir))); if (!plain.includes(base)) return false; const b = literal(base); return new RegExp(`(?<![\\p{L}\\p{N}_-])(?:${literal(straight(key(dir)))}${dir.includes('/') ? '/?' : '/'}|${b}/|(?<=[\\p{L}\\p{N}]/)${b}|(?<=[\`"'])${b}(?=[\`"']))(?=[._]{0,3}(?:[^\\p{L}\\p{N}\\p{M}/._-]|$))`, 'u').test(plain); };
+  const file = (rel) => { const base = path.basename(rel), at = `/${key(rel)}`; if (!known.has(base)) known.set(base, byName(base) || begins(base)); return known.get(base) || [...parts].some(x => key(base).includes(x)) || [...kinds].some(x => at.endsWith(x)) || [...starts].some(x => at.includes(x)); };
+  const folder = (dir) => { const base = straight(key(path.basename(dir))); if (!plain.includes(base)) return false; const b = literal(base); return new RegExp(`(?<![\\p{L}\\p{N}-]|[\\p{L}\\p{N}-]_{1,3})(?:${literal(straight(key(dir)))}${dir.includes('/') ? '/?' : '/'}|${b}/|(?<=[\\p{L}\\p{N}]/)${b}|(?<=[\`"'])${b}(?=[\`"']))(?=[._]{0,3}(?:[^\\p{L}\\p{N}\\p{M}/._-]|$))`, 'u').test(plain); };
   return { file, folder };
 }
 function alongside(texts, rels) {
