@@ -30,7 +30,7 @@ Check these before anything else. If the required one is missing, say so in the 
 2. **Say the piece in one plain sentence,** the way the user would answer a friend who asks what the video is about: who or what, by its name, and what it does; or the problem, as it is. That sentence is the first candidate, every other one says the same central idea, and nothing later swaps it for something more original.
 3. **Choose five types** from [hook-types.md](references/hook-types.md), all different and from at least three groups, that this piece carries with what is true. With fewer than five options, one group less than options.
    - One is the type the piece already is: news, B4; a list, B3; something they do wrong, C2 or D2; a how-to, B2.
-   - In news, every option names the thing and who did it; on a cover, who did it can go in the second line.
+   - In news, every option opens with who did it, in the past tense, and names the thing: "Ovenly launched Crust 2…". The type is in what follows: what it is (B4), what it beats (C4), what they no longer need (C1), what they get (B2). On a cover, who did it can go in the second line.
    - In a piece that sells, C2 says what they lose, never that it is their fault.
    - Five benefits of the piece in the same type are one option, not five.
 4. **Write three lines for each type** in its direct form, and keep the one that hits hardest. Then its second line. A type that only fits by twisting the sentence is changed for another.
