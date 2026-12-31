@@ -851,17 +851,19 @@ function listed(text, base, entry, isText) {
 // beginning ("*.png"), all that it may be. Two files of a series also name the ones between them.
 const FILE = /\.[\p{L}\p{N}]+$/u; const SAYS = /[\p{L}\p{N}]/u; const QUOTES = /[«»“”„‘’]/g; const straight = (x) => x.replace(QUOTES, '"');
 const WORD = /(?:\{[^{}\n]*\}|\[[^\]\n]{0,200}\]|[^\s`"'()<>|,;:+→])+/gu;
-const ALL = /\$\{?\w+\}?["']?\/(?:\*{1,2}|\.)(?=[\s`"')]|$)/; // "$P/*": all that is in a folder that is not known
+const ALL = /\$\{?\w+\}?["']?\/(?:\*{1,2}|\.)(?![\p{L}\p{N}_*./{[?$%-])/u; // "$P/*": all that is in a folder that is not known
+const FIELD = /<[\p{L}\p{N}_-]+>/gu; const TAG = /<[\p{L}\p{N}_-]+>(?=[\p{L}\p{N}$]|<[\p{L}\p{N}_-]+>[-_.])/gu; // the "<n>" of "shot-<n>.png" and the "<br>" of "map.png<br>shot-<n>.png"
 const withoutPaths = (text, isOther) => text.replace(/[^\s`"'()<>|,;:+→]+/g, x => (isOther(x) ? ' ' : x));
 function namesIn(text) {
   const kinds = new Set(ALL.test(text) ? [''] : []), starts = new Set(), known = new Map(); text = text.replace(/\\(?=[^\S\n])/g, '').replace(/\*\*/g, ' ');
-  const texts = [...new Set([text, straight(text), text.replace(/<[\p{L}\p{N}_-]+>/gu, '*')])]; const plain = straight(key(text)); // a name may have a curly quote of its own
-  const read = texts.map(x => imagesIn(x, FILE)); const called = (name) => read.some(x => x.called(name));
+  const bare = straight(text); const texts = [...new Set([text, bare, bare.replace(FIELD, '*'), bare.replace(TAG, ' ').replace(FIELD, '*')])]; const plain = straight(key(text)); // a name may have a curly quote of its own
+  const words = new Set(texts.flatMap(x => x.match(WORD) || []));
+  const read = [...new Set([text, bare, [...words].filter(x => /\.\*$|[}\]]$/.test(x)).join('\n')])].map(x => imagesIn(x, FILE)); const called = (name) => read.some(x => x.called(name));
   const readable = (x) => { const at = [x.search(/[*?$%{[\\…<]|#+(?!\d)/), x.search(UNREAD)].filter(n => n >= 0); if (!at.length) return null; const n = Math.min(...at); return /^(?:\.\.|…)/.test(x.slice(n)) ? x.slice(0, n).replace(/\d+$/, '') : x.slice(0, n); };
-  for (const word of new Set(texts.flatMap(x => x.match(WORD) || []))) {
+  for (const word of words) {
     const x = word.includes('/') ? word.replace(/^(?:\.{0,2}\/)+/, '') : word.replace(/(?<=[\p{L}\p{N}])[.!?…%$#]+$/u, ''); const start = readable(x); if (start === null) continue;
     const last = x.split('/').pop(); const from = [start, readable(last) || ''].find(s => SAYS.test(s));
-    if (from) starts.add(`/${key(from)}`); else if (last === '*.*') kinds.add(''); else if (FILE.test(last) && (/[$%\\…<#]/.test(last) || last.search(UNREAD) >= 0 || !namesLike(last))) kinds.add(key(FILE.exec(last)[0])); // "*-end.png" is told apart by `called`
+    if (from) starts.add(`/${key(from)}`); else if (last === '*.*') kinds.add(''); else if (FILE.test(last)) kinds.add(key((/[$%\\…<#]/.test(last) || last.search(UNREAD) >= 0 ? FILE : /[^*?}\]]*$/).exec(last)[0])); // of "*-end.png", "-end.png"
   }
   const byName = (base) => { const stem = base.replace(FILE, ''); return ((stem !== base || /\d/.test(base)) && called(base)) || (/\p{L}.*\d|\d.*\p{L}/u.test(stem) && called(stem)) || (stem && ['`', '"', "'"].some(q => [q, '/'].some(before => plain.includes(before + straight(key(stem)) + q)))); };
   const begins = (name) => { // a name with spaces is several words: "Take 2026-*"
