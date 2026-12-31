@@ -274,11 +274,12 @@ in its own.
 
 What stays: every file git has, the texts of the piece's folder, the license
 receipts, the cover and the approved images, PDFs included. An image is approved
-when the record names it or when it is directly in `slides/`, `export/` or the
-piece's folder, whatever its name, so variants and comparisons go in a `tests/`
-folder. One called like a cover stays in `edit/` and `cover-src/` too. The top
-of a loose folder says nothing: there the record has to name it. The ones that
-git does not have are copied to `paths.workMedia` when they are not there.
+when the record names it, also with a wildcard or a list, or when it is directly
+in `slides/`, `export/` or the piece's folder, whatever its name, so variants
+and comparisons go in a `tests/` folder. One called like a cover stays in
+`edit/` and `cover-src/` too. The top of a loose folder says nothing: there the
+record has to name it. The ones that git does not have are copied to
+`paths.workMedia` when they are not there.
 `- Keep: yes` in the header of the record, in any worktree, keeps the whole
 piece.
 
@@ -300,7 +301,13 @@ The deletion is for good, so it stops at any doubt and says why in `note` or
   has nothing pending there, when the record has `published (YYYY-MM-DD)` and
   its link. If Buffer does not answer, nothing is deleted.
 - A file that the site, a piece still open or any other file of the workspace
-  names or links to stays, under `in_use`. Text naming only the folder does not
+  names or links to stays, under `in_use`. Of a path, it reads up to the first
+  character that the disk may have in another way (a space, `%20`, `?v=2`, `*`,
+  a list in braces, a variable) and keeps every file of the piece whose path
+  begins like that, without looking at accents or capitals: `shot-*.png` keeps
+  every `shot-`, and a path that cannot be read from its start, the whole folder.
+  A wildcard or a list in the name of the folder counts for each piece it fits,
+  but `social/*/` alone names none. Text naming only the folder does not
   count, nor does a comment or the text of a web page; code does, such as its
   tags, its scripts and its styles, and keeps everything in it. A name with a
   quote, a `=` or the bracket of a call right before it, with no space, counts
@@ -317,7 +324,8 @@ The deletion is for good, so it stops at any doubt and says why in `note` or
   and `in_use` names them: its name is in the name of another piece, or something
   in it is called like another piece.
 - A loose folder that a piece still open names, or one of its files, waits for
-  that piece whole, also when only a text names it. A piece finished before
+  that piece whole, also when only a text names it, on its own or in a list
+  ("in `deliveries/`: bread, rolls"). A piece finished before
   `cleanup.since`, or whose record has every network published or discarded, does
   not hold it; one with `- Keep: yes` always does.
 - To let a loose folder go, once the user says whose it is, name it with the date

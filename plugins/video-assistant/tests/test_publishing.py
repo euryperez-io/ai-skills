@@ -1508,6 +1508,95 @@ exit 0""")
             self.assertEqual((row["state"], row.get("waits_for")), ("waiting", ["2026-02-09-next"]) if taken else ("cleaned", None), name)
             self.assertEqual("source/recording/take.mp4" in self.left(pieces[name]), taken, name)
 
+    def test_a_path_it_cannot_read_keeps_the_files(self):
+        # How a piece still open names files of a finished one ({}), and what stays of its broll: some of them, all or none.
+        photo, one, two, plus = "my photo.png", "shot-1.png", "shot-2.png", "a+b.png"
+        every = {"map.png", photo, one, two, plus}
+        uses = {
+            "space": ("The photo is ../{}/source/broll/my photo.png, as it is.", {photo}),
+            "encoded": ("![The photo](../{}/source/broll/my%20photo.png)", {photo}),
+            "sign": ("`../{}/source/broll/a+b.png`", {plus}),
+            "version": ("![One](../{}/source/broll/shot-1.png?v=2)", {one}),
+            "moment": ("![One](../{}/source/broll/shot-1.png#t=2)", {one}),
+            "capitals": ("`../{}/Source/broll/SHOT-1.PNG`", {one}),
+            "emphasis": ("It is _../{}/source/broll/shot-1.png_.", {one}),
+            "star": ("`../{}/source/broll/shot-*.png`", {one, two}),
+            "mark": ("`../{}/source/broll/shot-?.png`", {one, two}),
+            "class": ("`../{}/source/broll/shot-[12].png`", {one, two}),
+            "braces": ("`../{}/source/broll/{shot-1,map}.png`", every),
+            "folders": ("`../{}/*/broll/shot-1.png`", every),
+            "all": ("`../{}/**`", every),
+            "slashes": ("`..%2F{}%2Fsource%2Fbroll%2Fshot-1.png`", every),
+            "escaped": (r'{"from": "..\/{}\/source\/broll\/shot-1.png"}', every),
+            "above": ("`../{}/slides/../source/broll/shot-1.png`", {one}),
+            "above-unread": ("`../{}/my%20slides/../source/broll/shot-1.png`", every),
+            "list": ("../first/a.png:../{}/source/broll/shot-1.png:../last/b.png", {one}),
+            "joined": ("../2026-01-01-space+../{}/source/broll/shot-1.png+../2026-01-02-encoded", {one}),
+            "name-star": ("`../<>*/source/broll/shot-1.png`", {one}),
+            "name-list": ("`social/{first,{},last}/source/broll/shot-1.png`", {one}),
+            "name-end": ("`social/*-name-end/source/broll/shot-1.png`", {one}),
+            "any-name": ("`social/*/source/broll/shot-1.png`", set()),
+            "a-field": ("`social/{piece}/source/broll/shot-1.png`", set()),
+            "bare": ("It follows ../{}/. Its twin is `social/{}`, and *{}* too.", set()),
+            "another": ("`../{}-two/source/broll/shot-1.png`", set())}
+        pieces = {}
+        following = self.root / "social/2026-02-09-next"
+        following.mkdir(parents=True)
+        (following / "piece.md").write_text("## Instagram\n\n- Status: draft\n")
+        for n, (name, (text, _)) in enumerate(uses.items(), 1):
+            pieces[name] = self.finished(f"2026-01-{n:02d}-{name}", "instagram", files=[f"source/broll/{x}" for x in every])
+            (following / f"{name}.md").write_text(text.replace("{}", pieces[name].name).replace("<>", pieces[name].name[:12]))
+        self.committed()
+        rows, _ = self.cleanup("--yes")
+        for name, (_, stay) in uses.items():
+            left = {Path(f).name for f in self.left(pieces[name]) if f.startswith("source/broll/")}
+            self.assertEqual(left, stay, name)
+            self.assertEqual(rows[pieces[name].name].get("waits_for"), ["2026-02-09-next"] if stay else None, name)
+
+    def test_a_loose_folder_in_a_list_stays(self):
+        # How a piece still open names several loose folders at once, with <> for the one in the middle.
+        lists = {
+            "colons": ("notes.md", "deliveries/first:deliveries/<>:deliveries/last", True),
+            "signs": ("notes.md", "deliveries/first+deliveries/<>+deliveries/last", True),
+            "braces": ("notes.md", "`deliveries/{first,<>,last}`", True),
+            "braces-file": ("notes.md", "`deliveries/{first,<>,last}/01.png`", True),
+            "sentence": ("notes.md", "They are in `deliveries/`: first, <> and last.", True),
+            "bullets": ("notes.md", "They are in `deliveries/`:\n\n- first\n- `<>`\n- last\n", True),
+            "before": ("notes.md", "First, <> and last are in `deliveries/`.", True),
+            "starred": ("notes.md", "`deliveries/st*rr*d/01.png`", True),
+            "values": ("cut.json", '{"from": "deliveries/",\n"folders": ["first", "<>", "last"]}', True),
+            "script": ("cut.py", 'FROM = "deliveries/"\nfor name in ("first", "<>", "last"):\n    cut(FROM + name)', True),
+            "elsewhere": ("notes.md", "The first one is in `deliveries/first`.\n\nThe <> of social/<> and assets/<>.", False),
+            "beside": ("notes.md", "They are deliveries/first, social/<>/ and deliveries/<>-old.", False)}
+        following = self.root / "social/2026-02-09-next"
+        following.mkdir(parents=True)
+        (following / "piece.md").write_text("## Instagram\n\n- Status: draft\n")
+        for n, (name, (by, text, _)) in enumerate(lists.items(), 1):
+            self.finished(f"2026-01-{n:02d}-{name}", "instagram", folders=["deliveries"])
+            file = self.root / "deliveries" / name / "01.png"
+            file.parent.mkdir(parents=True)
+            file.write_text(name)
+            os.utime(file, (0, 0))
+            (following / name).mkdir()
+            (following / name / by).write_text(text.replace("<>", name))
+        self.committed()
+        rows, _ = self.cleanup("--yes")
+        for n, (name, (_, _, stays)) in enumerate(lists.items(), 1):
+            self.assertEqual((self.root / "deliveries" / name / "01.png").exists(), stays, name)
+            self.assertEqual(rows[f"2026-01-{n:02d}-{name}"].get("waits_for"), ["2026-02-09-next"] if stays else None, name)
+
+    def test_the_images_the_record_names_in_any_way_stay(self):
+        stay = {"my photo.png", "my cut.png", "last.png", "best-1.png", "best-2.png", "one.png", "two.png", "a+b.png"}
+        go = {"photo-old.png", "bestial.png", "cut.png", "ne.png"}
+        piece = self.finished("2026-01-01-named", "instagram", files=[f"edit/tests/{x}" for x in stay | go])
+        with (piece / "piece.md").open("a") as record:
+            record.write("\nThe good ones are edit/tests/my photo.png, ![the cut](edit/tests/my%20cut.png), ![the last](edit/tests/last.png?v=2), "
+                         "`edit/tests/best-*.png`, edit/tests/one.png:edit/tests/two.png and `edit/tests/a+b.png`. The rest of *.png goes.\n")
+        self.committed()
+        self.cleanup("--yes")
+        left = {Path(f).name for f in self.left(piece) if f.startswith("edit/tests/")}
+        self.assertEqual((stay - left, go & left), (set(), set()))
+
     def test_a_loose_folder_of_several_pieces_stays(self):
         # The files of each loose folder, and the reason it stays: another piece named like it or like one of its files, or one that names it.
         loose = self.root / "deliveries"

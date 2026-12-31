@@ -749,17 +749,40 @@ async function whereItIs({ piece, records, networks, unread, zone }, posts, byRe
 // What the piece keeps besides its text: its covers, the slides of a carousel and every other approved image. The record names
 // them, with their path or only their name; the others are told by their place.
 const pathsIn = (text) => [...text.matchAll(/`([^`\n]+)`|\]\(([^)\n]+)\)|([^\s`"'()<>[\],;|]+)/g)].map(m => (m[1] || m[2] || m[3]).trim().replace(/[.:]+$/, '')).filter(x => IMAGE.test(x)).map(x => path.normalize(x));
+// Names are compared without accents or capitals, since a text may write them in other ways than the disk.
+const key = (text) => fold(text).toLowerCase();
+// What a name with wildcards, a list in braces, a variable or "%20" may be, or null when it says nothing of a name, such as "*".
+const WILD = /\$?\{([^{}]*)\}|\[[^\]]*\]|\$\w*|%(?:[0-9a-f]{2})?|\\.|[*?]/gi;
+function namesLike(text) {
+  let at = 0, own = '', source = '';
+  const plain = (to) => { const x = text.slice(at, to); own += x; source += literal(key(x)); };
+  for (const m of text.matchAll(WILD)) {
+    plain(m.index); at = m.index + m[0].length; const list = m[1]?.includes(',') && m[1].split(',');
+    if (list) own += m[1]; source += list ? `(?:${list.map(x => namesLike(x)?.source.slice(1, -1) ?? '.*').join('|')})` : '.*';
+  }
+  plain(); return /[\p{L}\p{N}]/u.test(own.replace(IMAGE, '')) ? new RegExp(`^${source}$`, 'su') : null;
+}
+// The images a text names, by their path (`given`) or by their name alone (`called`), also with spaces, "%20", "?v=" or wildcards.
+function imagesIn(text) {
+  const paths = pathsIn(text); const decoded = text.replace(/(?:%[0-9a-f]{2})+/gi, x => { try { return decodeURIComponent(x); } catch { return x; } });
+  const texts = [...new Set([key(text), key(decoded)])];
+  const says = (name) => texts.some(t => { for (let i = t.indexOf(name); i >= 0; i = t.indexOf(name, i + 1)) if (/(?:^|[^\p{L}\p{N}_-])_*$/u.test(t.slice(Math.max(0, i - 4), i)) && !/^[\p{L}\p{N}]/u.test(t.slice(i + name.length, i + name.length + 2))) return true; return false; });
+  const wild = [...text.matchAll(/`([^`\n]+)`|\]\(([^)\n]+)\)|([^\s`"'()<>;|]+)/g)].map(m => m[1] || m[2] || m[3]).filter(x => /[*?{[]/.test(x) && (IMAGE.test(x) || /\.(?:\*|\{[^{}]*\}|\[[^\]]*\])$/.test(x)))
+    .flatMap(x => x.split('/').map((_, n, parts) => namesLike(parts.slice(n).join('/')))).filter(Boolean); // the path may start above the piece
+  const like = (name) => wild.some(w => w.test(key(name))) || says(key(name));
+  return { given: (rel) => paths.some(n => n === rel || n.endsWith(path.sep + rel)) || like(rel), called: (base) => paths.some(n => path.basename(n) === base) || like(base) };
+}
 function imagesNamed(f) {
   const s = section(f.text, /^## Cover\s*$/m); const lines = [...networksOf(f).map(([, ch]) => ch.cover), s && field(s.body, 'File')];
-  return { covers: pathsIn(lines.filter(Boolean).join('\n')), named: pathsIn(f.text) };
+  return { covers: imagesIn(lines.filter(Boolean).join('\n')), named: imagesIn(f.text) };
 }
 const isSlide = (rel) => slideNumber(rel) !== null && [fileName('slides'), fileName('export')].includes(path.dirname(rel));
 // 'cover', 'slide' or 'image' when that file is one of them. A test is only when the record gives its path; what is in edit/ or
 // cover-src/ and is called like a cover stays too, but it may be what the cover is made from: the piece still needs its own.
 function approvedAs(rel, { covers, named }, isTest, loose) {
   if (!IMAGE.test(rel)) return null;
-  const given = (names) => names.some(n => n === rel || n.endsWith(path.sep + rel)); const base = path.basename(rel), folder = path.dirname(rel);
-  const called = (names) => !isTest && names.some(n => path.basename(n) === base); const likeCover = !isTest && base.startsWith(fileName('cover-'));
+  const base = path.basename(rel), folder = path.dirname(rel);
+  const given = (texts) => texts.some(t => t.given(rel)); const called = (texts) => !isTest && texts.some(t => t.called(base)); const likeCover = !isTest && base.startsWith(fileName('cover-'));
   if (given(covers) || ((called(covers) || likeCover) && ![fileName('edit'), fileName('cover-src')].includes(rel.split(path.sep)[0]))) return 'cover';
   if (isSlide(rel) || folder === fileName('slides')) return 'slide';
   return folder === fileName('export') || (folder === '.' && !loose) || given(named) || called(named) || likeCover ? 'image' : null;
@@ -773,10 +796,21 @@ function kindOf(rel, scratch) {
     path.dirname(rel).split(path.sep).some(x => [fileName('tests'), fileName('candidates'), '.levels'].includes(x)) || ends(rel, '-buffer.mp4') || (MEDIA.test(rel) && under(path.join(edit, fileName('analysis')), path.join(edit, fileName('takes'))))) return 'draft';
   return scratch || MEDIA.test(rel) || under(fileName('source'), fileName('export'), project) ? 'material' : null;
 }
-// What follows a folder in a text that names it, or null when the name is only the beginning of another one.
-function restOf(text, name) {
-  const named = text.replace(/[.:]+$/, '');
-  return named === name || named.startsWith(`${name}/`) ? path.normalize(named.slice(name.length + 1) || '.').replace(/\/$/, '') : null;
+// What a text names of a folder whose name ends there: null when that was only the beginning of another name, '.' when it names
+// the folder alone and, otherwise, how the path goes on until it ends or until something that the disk may have written in another way: a
+// space, "%20", "?v=", a wildcard, a brace. All that begins like that is named, so '' is the whole folder: it goes on and nothing can be read.
+const PLAIN = /^[\p{L}\p{N}\p{M}._/-]*/u;
+const ENDS = /^(?:$|[\s"'`)\]}>,;|:!·«»“”‘’–—]|<\/)/;
+function restOf(text, at) {
+  const after = text.slice(at, at + 2000).split('\n', 1)[0];
+  if (/^[._-]*[\p{L}\p{N}\p{M}]/u.test(after)) return null;
+  if (/^(?:\\|%2f)/i.test(after)) return '';
+  if (after[0] !== '/') return '.';
+  const read = PLAIN.exec(after.slice(1))[0], next = after.slice(1 + read.length); const ends = ENDS.test(next);
+  // Behind what cannot be read, ".." may lead to any other place of the folder.
+  if ((!ends && /(?:^|\/)\.+$/.test(read)) || ((!ends || /^\s/.test(next)) && /^[^"'`<>|]*\/\.\.(?:\/|$)/.test(next))) return '';
+  const rel = path.normalize(read || '.'); if (/^\.\.(?:\/|$)/.test(rel)) return null;
+  return rel.replace(/^\.\/?$/, '').replace(/[._-]+$/, '') || (ends ? '.' : '');
 }
 // A page may name a folder and take nothing from it in a comment or in its text, and a stylesheet in a comment. Everything else
 // counts: the tags, the scripts, the styles, the text of a field, a comment that is not closed, and the whole of a page that is
@@ -785,14 +819,24 @@ const PART = /<!--(?:-?>|[\s\S]*?(?:--!?>|$))|<title(?=[\s>])(?:[^>]*[^>/])?>[\s
 const TEMPLATE = /^\s*(?:---|\+\+\+|\{)|\{\{|\{%|<%|<\?(?!xml)|<!--#|<!entity|@let\b/i;
 const IN_STYLES = /"(?:\\[\s\S]|[^"\\\n])*"|'(?:\\[\s\S]|[^'\\\n])*'|url\([^"')]*\)|\/\*[\s\S]*?\*\//gi; // a "/*" in a text or an address opens no comment
 const AS_CODE = /["'`=]|[\w$][([{]/;
-function takesFrom(page, name) {
-  let text; try { text = fs.readFileSync(page, 'utf8'); } catch { return true; }
-  const named = () => [...text.matchAll(new RegExp(`${literal(name)}/?[^\\][\\s"'\`()<>,;|*{}]*`, 'g'))].filter(([x]) => restOf(x, name) === '.');
-  if (TEMPLATE.test(text) || named().some(m => AS_CODE.test(text.slice(Math.max(0, m.index - 300), m.index).split(/[\s>]/).pop()) || /["'`]/.test(text[m.index + m[0].length]))) return true;
+function takesFrom(text, page, name) {
+  const named = () => [...text.matchAll(new RegExp(literal(name), 'g'))].filter(m => restOf(text, m.index + name.length) === '.');
+  if (TEMPLATE.test(text) || named().some(m => AS_CODE.test(text.slice(Math.max(0, m.index - 300), m.index).split(/[\s>]/).pop()) || /^[./]*["'`]/.test(text.slice(m.index + name.length, m.index + name.length + 9)))) return true;
   const styles = (css) => css.replace(IN_STYLES, x => (x.startsWith('/*') ? ' ' : x));
   if (/\.css$/i.test(page)) text = styles(text);
   else text = (text.match(PART) || []).filter(x => !/^<!--(-?>|[\s\S]*--!?>$)|^<title[\s/>][\s\S]*<\/title\s*>$/i.test(x)).map(x => (/^<style/i.test(x) ? styles(x) : x)).join('\n');
   return named().length > 0;
+}
+// Whether a text that has the folder of the loose ones names this one apart from it, as in a list: "in `deliveries/`: bread, rolls". Of a
+// document or a page it reads the line that has the folder and the list below it; of anything else, all. `assets/bread` is another one.
+const LISTED = `(?:\\n(?:[ \\t]+|[-*+•>|<]|\\d+[.)]).*|\\n(?=\\n|$))*`;
+function listed(text, base, entry, isText) {
+  const has = `(?<![\\p{L}\\p{N}-])${literal(base)}["'\`/\\\\]`;
+  const block = isText ? (text.match(new RegExp(`^.*${has}.*${LISTED}`, 'gmu')) || []).join('\n\n') : new RegExp(has, 'u').test(text) ? text : '';
+  return [...block.matchAll(new RegExp(`(?<![\\p{L}\\p{N}\\p{M}-])${literal(entry)}(?=[_-]*(?:$|[^\\p{L}\\p{N}\\p{M}_-]))`, 'gu'))].some(m => {
+    const before = block.slice(Math.max(0, m.index - 300), m.index); const folder = /[\p{L}\p{N}\p{M}._/-]*\/$/u.exec(before);
+    return !folder || !/[\p{L}\p{N}]/u.test(folder[0]) || /[$}*\\]/.test(before[folder.index - 1] || '');
+  });
 }
 // The files of these pieces that the site, another piece still open or anything else in the workspace names or links to:
 // what names each one, when it is of another piece, which one, and `loose` when only that loose folder is held. `over` has the
@@ -801,33 +845,48 @@ function usedElsewhere(pieces, dirs, places, finished, over) {
   const used = new Map(pieces.map(p => [p, new Map()])); if (!pieces.length) return used;
   const index = path.join(fileName('social'), fileName('index.md')); const registry = config.paths?.bufferRegistry;
   const note = (piece, rel, by, owner, loose) => used.get(piece).set(`${loose || ''}\0${rel}`, { rel, by, owner, loose }); const ownerOf = (file) => places.find(p => inside(file, p.dir))?.piece;
-  // How a text names each folder: the piece's by its own name, a loose one with the folder it is in.
-  const called = places.filter(p => p.called && used.has(p.piece)).flatMap(p => p.called.map(c => [c, p.piece])); const names = new Map([...pieces.map(p => [p, p]), ...called]);
-  const wanted = `(${[...names.keys()].map(literal).join('|')})/?[^][:space:]"'\`()<>,;|*{}[]*`;
+  // How a text names each folder: the piece's by its own name, a loose one with the folder it is in. `folders` has what is in each of those.
+  const called = new Map(places.filter(p => p.called && used.has(p.piece)).flatMap(p => p.called.map(c => [c, p.piece]))); const names = new Map([...pieces.map(p => [p, p]), ...called]);
+  const folders = new Map(); const add = (base, entry, name) => folders.set(base, [...(folders.get(base) || []), { entry, name }]);
+  for (const base of new Set(['..', fileName('social'), ...places.filter(p => p.media).map(p => path.basename(path.dirname(p.dir)))])) for (const p of pieces) add(base, p, p);
+  for (const name of called.keys()) add(path.dirname(name), path.basename(name), name);
+  const some = (list) => [...list].sort((a, b) => b.length - a.length).map(literal).join('|'); const bases = some(folders.keys());
+  const DAY = '[0-9]{4}-[0-9]{2}-[0-9]{2}';
+  const whole = new RegExp(some(names.keys()), 'g');
+  const wild = new RegExp(`(?<![\\p{L}\\p{N}_-])(?:(${bases})/|(?=\\{?${DAY}))(?=((?:\\\\.|\\$?\\{[^{}\\n]*\\}|\\[[^\\]\\n/]*\\]|[^\\s"'\`/()<>,;|{}[\\]\\\\])+))`, 'gu');
+  const wanted = `${some(names.keys())}|(${bases})/[^[:space:]/]*[][*?{%$\\]|${DAY}[^[:space:]/]*[][*?{}%$\\]${called.size ? `|(${some(new Set([...called.keys()].map(c => path.dirname(c))))})["'\`/\\]` : ''}`;
   const read = (r, where, dir) => {
     if (r.status === null || r.status > 1) die(`could not look for other uses of the files in ${where}: ${(r.stderr || r.error?.message || '').trim().slice(-200)}`);
-    for (const line of new Set(r.stdout.split('\n').filter(Boolean))) {
-      const cut = line.indexOf(':'); const by = line.slice(0, cut).replace(/^\.\//, ''); const text = line.slice(cut + 1);
-      const owner = ownerOf(path.resolve(dir, by)); if (finished.has(owner) || by === index || by === registry) continue;
-      // A loose folder is also of the piece still open that names it or one of its files, in a text too: all of it stays.
-      const loose = called.find(([n]) => text.startsWith(n) && /^[_-]*(?:$|[^\p{L}\p{N}_-])/u.test(text.slice(n.length)));
-      if (loose && owner && owner !== loose[1] && !over.has(owner)) note(loose[1], '.', by, owner, loose[0]);
-      const name = [...names.keys()].find(n => restOf(text, n) !== null); if (!name || names.get(name) === owner) continue;
+    for (const by of r.stdout.split('\0').filter(Boolean).map(x => x.replace(/^\.\//, ''))) {
+      const file = path.resolve(dir, by); const owner = ownerOf(file); if (finished.has(owner) || by === index || by === registry) continue;
+      let text; try { text = fs.readFileSync(file, 'utf8').replace(/\r\n?/g, '\n'); } catch (e) { if (e.code === 'ENOENT') continue; die(`could not look for other uses of the files in ${file}: ${e.message}`); }
       // The bare folder says nothing in a text; in code it may take any file from it.
-      const rel = restOf(text, name); const says = /\.(md|txt|log|csv|tsv|srt)$/i.test(by) || (/\.(html?|svg|css)$/i.test(by) && !takesFrom(path.resolve(dir, by), name));
-      if (rel !== '.' || !says) note(names.get(name), rel, by, owner);
+      const isText = /\.(md|txt|log|csv|tsv|srt)$/i.test(by), isPage = /\.(html?|svg|css)$/i.test(by); const asCode = new Map();
+      const takes = (name) => { if (!asCode.has(name)) asCode.set(name, !isText && (!isPage || takesFrom(text, by, name))); return asCode.get(name); };
+      // A loose folder is also of the piece still open that names it or one of its files, in a text too: all of it stays.
+      const isOpen = owner && !over.has(owner); const hold = (name) => { if (isOpen && called.has(name) && called.get(name) !== owner) note(called.get(name), '.', by, owner, name); };
+      const uses = (name, rel, written) => { if (rel === null) return; hold(name); if (names.get(name) !== owner && (rel !== '.' || takes(written))) note(names.get(name), rel, by, owner); };
+      for (const m of text.matchAll(whole)) {
+        const at = m.index + m[0].length; uses(m[0], restOf(text, at), m[0]);
+        if (called.has(m[0]) && /^[_-]*(?:$|[^\p{L}\p{N}_-])/u.test(text.slice(at, at + 20))) hold(m[0]);
+      }
+      for (const m of text.matchAll(wild)) {
+        const like = m[2].search(WILD) >= 0 && namesLike(m[2]); if (!like) continue;
+        for (const { entry, name } of folders.get(m[1] || '..')) if (like.test(key(entry))) uses(name, restOf(text, m.index + m[0].length + m[2].length), m[2]);
+      }
+      for (const [name, piece] of called) if (piece !== owner && (isOpen || !owner) && listed(text, path.dirname(name), path.basename(name), isText || isPage) && (isOpen || takes(path.basename(name)))) note(piece, '.', by, owner, name);
     }
   };
   const links = [];
   for (const dir of dirs) {
-    let r = git(dir, 'grep', '--untracked', '-IoE', '-e', wanted);
-    if (r.status === null || r.status > 1) r = spawnSync('grep', ['-rIoE', '--exclude-dir=.git', '--exclude-dir=node_modules', '-e', wanted, '.'], { cwd: dir, encoding: 'utf8', maxBuffer: 256e6 });
+    let r = git(dir, 'grep', '--untracked', '-IlzE', '-e', wanted);
+    if (r.status === null || r.status > 1) r = spawnSync('grep', ['-rIlZE', '--exclude-dir=.git', '--exclude-dir=node_modules', '-e', wanted, '.'], { cwd: dir, encoding: 'utf8', maxBuffer: 256e6 });
     read(r, dir, dir);
     for (const [, file] of (git(dir, 'ls-files', '-s', '-z').stdout || '').matchAll(/120000 [^\t]*\t([^\0]+)/g)) links.push(path.join(dir, file));
   }
   // What git ignores of a piece still open, such as its project, is read in its folders.
   const open = places.filter(p => !finished.has(p.piece)).map(p => p.dir);
-  if (open.length) read(spawnSync('grep', ['-rIoHE', '--exclude-dir=.git', '--exclude-dir=node_modules', '-e', wanted, ...open], { encoding: 'utf8', maxBuffer: 256e6 }), 'the pieces still open', path.sep);
+  if (open.length) read(spawnSync('grep', ['-rIlZE', '--exclude-dir=.git', '--exclude-dir=node_modules', '-e', wanted, ...open], { encoding: 'utf8', maxBuffer: 256e6 }), 'the pieces still open', path.sep);
   for (const dir of open) for (const rel of walk(dir)) if (fs.lstatSync(path.join(dir, rel)).isSymbolicLink()) links.push(path.join(dir, rel));
   for (const file of links) {
     const owner = ownerOf(file); if (finished.has(owner)) continue;
@@ -930,7 +989,7 @@ async function cmdCleanup(arg, flags) {
   const tracked = new Map(places.filter(p => finished.has(p.piece)).map(p => [p.dir, inGit(p.dir)]));
   let freed = 0, failed = 0;
   for (const { piece, records, networks, zone, day, last } of done) {
-    const names = records.map(imagesNamed); const images = { covers: names.flatMap(n => n.covers), named: names.flatMap(n => n.named) };
+    const names = records.map(imagesNamed); const images = { covers: names.map(n => n.covers), named: names.map(n => n.named) };
     const found = { draft: [], material: [] }; const stays = new Map(), waitsFor = new Set(); const keep = [], changes = []; const has = new Set(), behind = new Set(); let film = false;
     const stay = (why, n = 1) => stays.set(why, (stays.get(why) || 0) + n);
     for (const s of shared.filter(s => s.pieces.includes(piece))) stay(`${s.dir} may be of ${s.pieces.join(' or ')}`, [...walk(s.dir)].length);
@@ -947,11 +1006,11 @@ async function cmdCleanup(arg, flags) {
         const clone = cloneOf(rel); if (clone !== undefined) { stay(`${path.join(dir, clone)} is a git repository`); continue; }
         if (approved) { has.add(approved); keep.push({ file, media, to: approved === 'slide' ? path.join(fileName('slides'), path.basename(rel)) : rel }); continue; }
         if (!kind) continue;
-        const uses = [...used.get(piece).values()].filter(u => u.rel === '.' || inside(rel, u.rel)); const use = uses.find(u => !u.loose);
+        const uses = [...used.get(piece).values()].filter(u => u.rel === '.' || key(rel).startsWith(key(u.rel))); const use = uses.find(u => !u.loose);
         if (use) { stay(use.by); if (use.owner) waitsFor.add(use.owner); continue; }
         // What is held only because its loose folder is also of another piece still tells how recent the work is.
         const s = fs.lstatSync(file); const held = uses.find(u => called?.includes(u.loose));
-        if (held || more.length) { stay(held ? held.by : `${dir} may be of ${[piece, ...more].join(' or ')}`); if (held) waitsFor.add(held.owner); if (kind === 'material') changes.push(s.mtimeMs); continue; }
+        if (held || more.length) { stay(held ? held.by : `${dir} may be of ${[piece, ...more].join(' or ')}`); if (held?.owner) waitsFor.add(held.owner); if (kind === 'material') changes.push(s.mtimeMs); continue; }
         found[kind].push({ file, size: s.isSymbolicLink() ? 0 : s.size, changed: s.mtimeMs, root });
       }
     }
