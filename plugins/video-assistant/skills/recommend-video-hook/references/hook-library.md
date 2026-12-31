@@ -52,7 +52,7 @@ Four questions with a yes or a no, before any score. Write the answer in the wor
 
 A "Stop…" that complies with the definition is read with its support line, in the four gates and in the rubric. The support is what says what the person gets, names the thing of this piece and has to be kept by a beat; the problem of the first line counts as kept when what that beat gives is what ends it. A line that names the problem this way is not "describing the problem".
 
-No gate takes out a plain promise for having its answer inside, for having no contrast or for leaving no question. What the exceptions of "The plain promise" (`PROCESS.md`) have to pass, when they were asked for, is the last three.
+No gate takes out a plain promise for having its answer inside, for having no contrast or for leaving no question. What the exceptions of "The plain promise" (`PROCESS.md`) have to pass, when they were asked for or are the rule of that place, is the last three.
 
 ## Rubric
 
@@ -73,7 +73,7 @@ What each criterion rests on, to settle a doubtful score:
 
 | Criterion | What raises it |
 |---|---|
-| Result | The verb is what the person will be able to do or have, not what the video does ("I'll show you", "let's see"); after a "Stop…", "I'll show you how to" is fine, because the result follows it. In a news piece, what can be done now; in a list, what its items do for them |
+| Result | The verb is what the person will be able to do or have, not what the video does ("I'll show you", "let's see"); after a "Stop…", "I'll show you how to" is fine, because the result follows it. In a news piece, what changes for them; in a list, what its items do for them |
 | How or with what | One concrete noun the person can picture. When the main line already carries it, the second one says how soon, with how little or what is needed |
 | Topic clear in 1 to 2 s | It is understood without sound. TikTok asks for the proposition within 3 seconds; jargon in the first line loses people |
 | Specificity | The line has a subject, an action and a result, and no other piece could open with it. An example or a figure adds nothing by itself; a time or a proof goes in the second line |

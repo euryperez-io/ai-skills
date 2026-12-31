@@ -2,6 +2,25 @@
 
 All notable changes to the video-assistant plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.31.0] - 2026-12-30
+
+### Changed
+
+- `schedule` blocks a channel whose record has no `- AI:` line, on Instagram, TikTok and YouTube, instead of only warning. Write `- AI: yes` or `- AI: no` in the header of the pieces still to be scheduled, or in the section of the channel. With `--ai` the line is not needed.
+- `write-short-video-script` narrates a news piece: what the thing does, in order and without examples, except one the news is not understood without, in one sentence and later on. Each beat gives a new fact, some beat proves the hook, and the payoff is the last new fact instead of the hook in other words.
+- A price or a unit the audience does not use, such as what an API charges for people who pay a subscription, stays out of the voice, the screen, the cover and the caption ("Proof" in `PROCESS.md`).
+- When a workspace asks for a kind of line in one place, such as cover headlines that shout the problem, every option there follows it, the recommended one too. `design-reel-cover` reads the headlines the user approved and rejected and writes down the new ones.
+
+### Fixed
+
+- `schedule run --now` writes the publishing time in `- Schedule:` always with its zone, also when the record already has one.
+- `schedule cleanup` no longer leaves a finished piece waiting because a web page or an SVG of another one names its folder in a comment or in its text, or a stylesheet in a comment. Tags, scripts, styles and templates still count, and so does a name with a quote, a `=` or the bracket of a call right before it.
+- `schedule cleanup` no longer takes a loose folder without a date that may be of several pieces, because another piece has that name in its own or something in the folder is called like another piece. The list says of which pieces it may be; with the date of its piece in its name, it is that piece's.
+- `schedule cleanup` keeps a whole loose folder while a piece still open names it or one of its files, also in a text and when the folder is reached through a link.
+- `schedule cleanup` keeps the files of a path it cannot read whole. With a space, `%20`, `?v=`, a wildcard, a list in braces, a variable or `...`, every file that begins like the part it can read stays, or the whole folder; `//`, `%2F` and capitals no longer hide a path. A wildcard in the name of the folder counts for each piece it fits, a loose folder named in the middle of a list counts as named, and so does an image that the record names in any of those ways.
+- `schedule cleanup` keeps the files and subfolders that a text with the folder of their piece names by their name alone, such as "from `../bread/`: `crust-1.png` and `crust-2.png`", and looks also in the repositories inside the workspace, in the folders of `paths.workMedia` that are of no piece and in the links git does not have yet. A link that a path in use goes through stays.
+- An AI line inside a comment that starts its line in the record is not read.
+
 ## [1.30.0] - 2026-12-29
 
 ### Added

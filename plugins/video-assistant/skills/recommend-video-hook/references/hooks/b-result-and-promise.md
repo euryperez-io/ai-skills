@@ -81,7 +81,7 @@ Cards for B1 to B4. How to read the fields, the general length rule and the evid
 ## B4. Surprising data point
 
 - **Type:** Result and promise. Also called "unexpected number or fact" (cut.pro), "wait, what?" (Go-Viral), "surprising fact" (Trastienda) and "did you know" (vidIQ).
-- **Approach:** Plain in news (V2): the line says who, and what can be done now. V10, V16 and the figure alone are on request: they rest on surprise.
+- **Approach:** Plain in news (V2): the line says who did what, and what changes for the viewer. V10, V16 and the figure alone are on request: they rest on surprise.
 - **What stops the scroll:** Surprise: a figure or a fact that contradicts what the person believed.
 - **Why it works:** The more an answer may change what a person believes, the more attention its question gets. A second line that compares or twists the figure turns it into a question.
 - **Structure:**
@@ -92,7 +92,7 @@ Cards for B1 to B4. How to read the fields, the general length rule and the evid
 - **Use it when:** The figure is true, has a source or was measured by the creator, and the video puts it in context. For news, the direct lead: who and what changed.
 - **Not when:** The figure is approximate, is not sourced or needs a paragraph to be understood.
 - **Spoken example:** "Your bank app now splits a dinner bill by itself." Then: "Take a photo of the receipt and pick who pays."
-- **On-screen text:** What can be done now, or the figure alone, large
+- **On-screen text:** What changes for the viewer, or the figure alone, large
 - **First frame:** The new thing at work or the figure next to its object; in a visual video, already moving.
 - **Length:** General rule, in two beats: the data point and its amplifier.
 - **Common mistakes:** Leaving the data point alone; a figure with no source; a headline that promises more than the news; "did you know…?"
@@ -104,4 +104,4 @@ Cards for B1 to B4. How to read the fields, the general length rule and the evid
   - Sends weigh slightly more with people who do not follow the account ([Mosseri, reported on 2025-01-22](https://www.socialmediatoday.com/news/instagram-shares-algorithm-insights-2025/738034/)). Platform statement. That surprising results get shared: CreatorsJet (2025-06-07, no link recorded), practitioner opinion.
   - midudev opened with "Someone has rebuilt every Adobe product from scratch and made them free": 228 K views on 2026-11-02, no link recorded. Case of V2.
   - Varun Mayya opened with "Elon Musk promised SpaceX shares to every child in the US. Let's do the math": 242 K views on 2026-11-02, no link recorded. Case of V10.
-- **Score:** Inference: wins "Specificity" and, in news that say what can be done now, "Result"; risks "Truth" (it is the type that most depends on a source) and, with the figure alone, "Result".
+- **Score:** Inference: wins "Specificity" and, in news that say what changes for the viewer, "Result"; risks "Truth" (it is the type that most depends on a source) and, with the figure alone, "Result".
