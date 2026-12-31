@@ -859,9 +859,12 @@ function besideMarks(text) {
   const starts = new Set(), ends = new Set();
   for (const m of text.matchAll(MARK)) {
     const at = m.index, end = at + m[0].length; let from = at, to = end;
+    if (/^[[{]/.test(m[0])) { const inner = besideMarks(m[0].slice(1, -1)); for (const x of inner.starts) starts.add(x); for (const x of inner.ends) ends.add(x); } // "[shot-*.png](a.md)"
     while (from > 0 && at - from < 255 && NAME.test(text[from - 1])) from--; while (to < text.length && to - end < 255 && NAME.test(text[to])) to++;
     const before = text.slice(from, at).replace(/^[_.-]+/, ''), after = text.slice(end, to).replace(/[_.-]+$/, ''); const around = text[from - 1] || '';
-    if (before) { if (around !== '/' && (/[_-]$/.test(before) || /^[_.-]/.test(after) || (m[0] === '*' && around !== '*'))) starts.add(before); }
+    let dir = from; if (around === '/') while (dir > 0 && at - dir < 255 && (NAME.test(text[dir - 1]) || text[dir - 1] === '/')) dir--;
+    const folder = text.slice(dir, from).replace(/^[_./-]+/, '').replace(text[dir - 1] === '$' ? /^[^/]*\// : '', ''); // of "$B/shot-*", no folder
+    if (SAYS.test(before)) { if (/[_-]$/.test(before) || /^[_.-]/.test(after) || (m[0] === '*' && around !== '*')) starts.add(folder + before); }
     else if (FILE.test(after) && (m[0][0] === '*' || /^[_.-]/.test(after))) ends.add(after);
     else if (text[to - 1] === '.' && text[to] === '{') for (const x of (/^\{([^{}\n]{1,200})\}/.exec(text.slice(to, to + 202))?.[1] || '').split(',')) if (x.trim()) ends.add(`.${x.trim()}`);
   }
