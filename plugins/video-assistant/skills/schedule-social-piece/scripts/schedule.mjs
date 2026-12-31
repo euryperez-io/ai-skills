@@ -845,23 +845,16 @@ function listed(text, base, entry, isText) {
     return !folder || !/[\p{L}\p{N}]/u.test(folder[0]) || /[$}*\\]/.test(before[folder.index - 1] || '');
   });
 }
-// The files of a piece that a text names apart from its folder: "from `../bread/`: `crust-1.png` and `crust-2.png`", "all of `source/broll/`"
-// or a "cd". It reads all that is under the same heading, or the whole text without one, except the lines and the paths of another piece; of
-// a row of a table, only the row. Two files of a series also name the ones between them. `read` gets the lines already looked at.
-const FILE = /\.[\p{L}\p{N}]+$/u; const ISFILE = (rel) => FILE.test(rel) || /\d/.test(path.basename(rel));
-function headingsOf(lines) {
-  const found = new Set(); let fence = null;
-  lines.forEach((line, n) => { const mark = /^\s*(```+|~~~+)/.exec(line)?.[1]; if (mark && (!fence || mark.startsWith(fence))) fence = fence ? null : mark; else if (!fence && /^#{1,6} /.test(line)) found.add(n); });
-  return found;
-}
-function alongside(lines, n, { headings, isRow, isOther, owner }, rels, read) {
-  let from = n, to = n + 1; if (!isRow) { while (from > 0 && !headings.has(from)) from--; while (to < lines.length && !headings.has(to)) to++; }
-  for (let i = from; i < to; i++) read.add(i);
-  const text = lines.slice(from, to).filter(x => !isOther(x, owner)).join('\n').replace(/[^\s`"'()<>|,;:+]+/g, x => (isOther(x) ? ' ' : x));
-  const { called } = imagesIn(text, FILE); const plain = key(text);
-  const hasFolder = (dir) => new RegExp(`(?<![\\p{L}\\p{N}_-])${literal(key(dir))}${dir.includes('/') ? '/?' : '/'}(?=\\.?(?:[\\s\`"'),;:*]|$))`, 'u').test(plain);
+// The files of a piece that a text names apart from its folder: "from `../bread/`: `crust-1.png` and `crust-2`", "all of `broll/`", a "cd".
+// It takes them from the whole text, wherever they are, except from the paths of another piece (`isOther`): what a sentence, a heading or a
+// row refers to cannot be told for sure. Two files of a series also name the ones between them.
+const FILE = /\.[\p{L}\p{N}]+$/u;
+function alongside(text, isOther, rels) {
+  const rest = text.replace(/[^\s`"'()<>|,;:+]+/g, x => (isOther(x) ? ' ' : x)); const { called } = imagesIn(rest, FILE); const plain = key(rest);
+  const isNamed = (rel) => { const base = path.basename(rel), stem = base.replace(FILE, ''); return ((stem !== base || /\d/.test(base)) && called(base)) || (/\p{L}.*\d|\d.*\p{L}/u.test(stem) && called(stem)); };
+  const hasFolder = (dir) => { const base = literal(key(path.basename(dir))); return new RegExp(`(?<![\\p{L}\\p{N}_-])(?:${literal(key(dir))}${dir.includes('/') ? '/?' : '/'}|${base}/|(?<=\`)${base}(?=\`))(?=\\.?(?:[\\s\`"'),;:*]|$))`, 'u').test(plain); };
   const folders = [...new Set(rels.flatMap(rel => rel.split(path.sep).slice(0, -1).map((_, i, parts) => parts.slice(0, i + 1).join('/'))))].filter(hasFolder);
-  const found = new Set(rels.filter(rel => folders.some(d => inside(rel, d)) || (ISFILE(rel) && called(path.basename(rel))))); const series = new Map();
+  const found = new Set(rels.filter(rel => folders.some(d => inside(rel, d)) || isNamed(rel))); const series = new Map();
   const numberOf = (rel) => { const m = /^(.*?)(\d+)(\D*)$/s.exec(rel); return m && { of: `${m[1]}\0${m[3]}`, n: Number(m[2]) }; };
   for (const x of [...found].map(numberOf).filter(Boolean)) { const [a, b] = series.get(x.of) || [x.n, x.n]; series.set(x.of, [Math.min(a, x.n), Math.max(b, x.n)]); }
   return rels.filter(rel => { const x = numberOf(rel), s = x && series.get(x.of); return found.has(rel) || (s && s[0] < x.n && x.n < s[1]); });
@@ -895,23 +888,23 @@ function usedElsewhere(pieces, dirs, places, finished, over, common) {
       const takes = (name) => { if (!asCode.has(name)) asCode.set(name, !isText && (!isPage || takesFrom(text, by, name))); return asCode.get(name); };
       // A loose folder is also of the piece still open that names it or one of its files, in a text too: all of it stays.
       const isOpen = owner && !over.has(owner); const hold = (name) => { if (isOpen && called.has(name) && called.get(name) !== owner) note(called.get(name), '.', by, owner, name); };
-      const lines = isText ? text.split('\n') : []; const headings = headingsOf(lines); const seen = new Map(); const starts = []; let end = 0; for (const line of lines) { starts.push(end); end += line.length + 1; }
-      const lineAt = (at) => { let a = 0, b = starts.length; while (b - a > 1) { const c = (a + b) >> 1; if (starts[c] <= at) a = c; else b = c; } return a; };
-      const uses = (name, rel, written, at) => {
+      const said = new Map(); // how the text writes the folder of each piece
+      const uses = (name, rel, written) => {
         if (rel === null) return; hold(name); if (names.get(name) === owner) return;
         if (rel !== '.' || takes(written)) note(names.get(name), rel, by, owner);
-        if (!isText) return; const n = lineAt(at); if (!seen.has(name)) seen.set(name, new Set()); if (seen.get(name).has(n)) return;
-        // A line that names the piece this text is of, such as where a file goes, still says where it comes from.
-        const mine = names.get(name).toUpperCase(); const isOther = (x, but) => !x.includes(written) && [...x.matchAll(any)].some(m => ![mine, but?.toUpperCase()].includes(m[0].toUpperCase()));
-        for (const x of alongside(lines, n, { headings, isRow: /\.[ct]sv$/i.test(by) || /^\s*\|/.test(lines[n]), isOther, owner }, filesOf(name), seen.get(name))) note(names.get(name), x, by, owner);
+        if (isText) said.set(name, [...(said.get(name) || []), written]);
       };
       for (const m of text.matchAll(whole)) {
-        const at = m.index + m[0].length, name = named.get(m[0].toUpperCase()); uses(name, restOf(text, at), m[0], m.index);
+        const at = m.index + m[0].length, name = named.get(m[0].toUpperCase()); uses(name, restOf(text, at), m[0]);
         if (called.has(name) && /^[_-]*(?:$|[^\p{L}\p{N}_-])/u.test(text.slice(at, at + 20))) hold(name);
       }
       for (const m of text.matchAll(wild)) {
         const like = m[2].search(WILD) >= 0 && namesLike(m[2]); if (!like) continue;
-        for (const { entry, name } of folders.get((m[1] || '..').toUpperCase()) || [...folders.values()].flat()) if (like.test(key(entry))) uses(name, restOf(text, m.index + m[0].length + m[2].length), m[2], m.index);
+        for (const { entry, name } of folders.get((m[1] || '..').toUpperCase()) || [...folders.values()].flat()) if (like.test(key(entry))) uses(name, restOf(text, m.index + m[0].length + m[2].length), m[2]);
+      }
+      for (const [name, written] of said) {
+        const isOther = (x) => !written.some(w => x.includes(w)) && [...x.matchAll(any)].some(m => m[0].toUpperCase() !== names.get(name).toUpperCase());
+        for (const x of alongside(text, isOther, filesOf(name))) note(names.get(name), x, by, owner);
       }
       for (const [name, piece] of called) if (piece !== owner && (isOpen || !owner) && listed(text, path.dirname(name), path.basename(name), isText || isPage) && (isOpen || takes(path.basename(name)))) note(piece, '.', by, owner, name);
     }

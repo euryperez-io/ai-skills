@@ -309,11 +309,10 @@ The deletion is for good, so it stops at any doubt and says why in `note` or
   its start, the whole folder. A wildcard or a list in the name of the folder
   counts for each piece it fits, but `social/*/` alone names none.
 - A text that names the folder also keeps the files and the subfolders of the
-  piece that it names by their name alone ("from `../bread/`: `crust-1.png` to
-  `crust-4.png`", which keeps the four, or "all of `source/broll/`"). It looks for
-  them in all that is under the same heading, or in the whole text when it has no
-  headings, except in the lines and the paths of another piece; from a row of a
-  table, only in that row.
+  piece that it names by their name alone, anywhere in it: "from `../bread/`:
+  `crust-1.png` to `crust-4.png`", which keeps the four, "`crust-1`" or "the whole
+  `broll/`". A path with the name of another piece does not count. A file of
+  something else with the same name does, because nothing can tell which one it is.
 - Text naming only the folder does not count, nor does a comment or the text of a
   web page; code does, such as its tags, its scripts and its styles, and keeps
   everything in it. A name with a quote, a `=` or the bracket of a call right
