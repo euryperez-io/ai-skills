@@ -35,7 +35,7 @@ class FakeBuffer(BaseHTTPRequestHandler):
             body = json.loads(body)
             self.server.sent.append(body["query"])
             status, data = self.answer(body["query"], body["variables"].get("i") or {})
-            reply = json.dumps({"data": data}).encode()
+            reply = data if isinstance(data, bytes) else json.dumps({"data": data}).encode()
         self.send_response(status)
         if status == 429:
             self.send_header("Retry-After", "42")
@@ -84,13 +84,16 @@ class FakeBuffer(BaseHTTPRequestHandler):
             found = [{"node": p} for p in buffer.posts if p["channelService"] in wanted.get("channelIds", CHANNELS)
                      and p["status"] in wanted.get("status", [p["status"]])]
             return (429, None) if buffer.refused_queues >= 0 else (200, {"posts": {"edges": found, "pageInfo": {"hasNextPage": False}}})
+        if "post(" in query and given["id"] in buffer.broken:
+            return buffer.broken[given["id"]]
         if "post(" in query and given["id"] in buffer.missing:
             return 200, {"post": None}
         if "post(" in query:
             sent = buffer.read.get(given["id"], [])
             assets = sent if given["id"] in buffer.edited else buffer.attached or sent
             return 200, {"post": {"id": given["id"], "status": buffer.status.get(given["id"], "sent"), "text": "",
-                                  "channelService": "instagram", "schedulingType": "automatic", "externalLink": "https://example.com/p",
+                                  "channelService": "instagram", "schedulingType": "notification" if given["id"] in buffer.notified else "automatic",
+                                  "externalLink": None if given["id"] in buffer.notified else "https://example.com/p",
                                   "dueAt": "2026-01-02T12:00:00Z", "sentAt": buffer.sent_at, "assets": assets}}
         if "channels(" in query:
             return 200, {"channels": [{"id": s, "name": f"my {s}", "service": s, "hasActiveMemberDevice": True} for s in buffer.services]}
@@ -122,6 +125,7 @@ class Publishing(unittest.TestCase):
         self.buffer.posts, self.buffer.missing, self.buffer.services = [], [], CHANNELS
         self.buffer.read, self.buffer.loses = {}, []
         self.buffer.sent_at = "2026-01-02T12:00:00Z"
+        self.buffer.broken, self.buffer.notified = {}, []
         threading.Thread(target=self.buffer.serve_forever, daemon=True).start()
         self.addCleanup(self.buffer.server_close)
         self.addCleanup(self.buffer.shutdown)
@@ -463,6 +467,50 @@ exit 0""")
                 self.assertIn(f"copy kept: https://media.example/buffer/shared.mp4: {why}", done.stderr)
                 self.assertEqual(done.returncode, 0, done.stderr)
                 self.assertEqual(self.copies(), {"buffer/shared.mp4"})
+
+    def test_a_post_that_only_notified_the_phone_keeps_its_copy(self):
+        record = self.scheduled(shared=["one", "two"])
+        self.stand_in("curl", "printf 200")
+        self.buffer.notified = ["two"]
+        # In the same run as the other channel, and in the next one, with the other already published.
+        for turn in ("same", "next"):
+            with self.subTest(turn=turn):
+                done = self.schedule("sync", "item", "--write")
+                self.assertEqual(done.returncode, 0, done.stderr)
+                self.assertIn("copy kept: https://media.example/buffer/shared.mp4: keep (the phone was only notified: a person publishes it)", done.stderr)
+                self.assertEqual(self.copies(), {"buffer/shared.mp4"})
+        self.assertIn('"deleted": 0', self.run_cli(BUFFER, "media", "cleanup", "--yes").stdout)
+        # Once the person marks it, it goes.
+        record.write_text(record.read_text().replace("- Status: scheduled (2026-01-02 13:00, Europe/Madrid).", "- Status: published (2026-01-02)."))
+        done = self.schedule("sync", "item", "--write")
+        self.assertIn('{"deleted":1}', done.stderr)
+        self.assertEqual(self.copies(), set())
+
+    def test_only_buffer_says_that_a_post_is_gone(self):
+        self.scheduled(shared=["one", "two"], own=["two"])
+        self.stand_in("curl", "printf 200")
+        for status in (404, 401, 429, 500):
+            with self.subTest(status=status):
+                self.buffer.broken = {"two": (status, b"<h1>Not Found</h1>")}
+                done = self.schedule("sync", "item", "--write")
+                self.assertEqual(done.returncode, 1, done.stderr)
+                self.assertIn("1 not checked: Buffer did not answer", done.stderr)
+                self.assertIn("copy kept: https://media.example/buffer/shared.mp4: keep (Buffer did not say where a post is)", done.stderr)
+                self.assertIn("copy kept: https://media.example/buffer/own.mp4: ", done.stderr)
+                self.assertEqual(self.copies(), {"buffer/shared.mp4", "buffer/own.mp4"})
+        self.buffer.broken = {"two": (200, b'{"errors": [{"message": "Post not found", "extensions": {"code": "NOT_FOUND"}}]}')}
+        done = self.schedule("sync", "item", "--write")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn('{"deleted":1}', done.stderr)
+        self.assertIn("copy kept: https://media.example/buffer/own.mp4: Buffer no longer has its post", done.stderr)
+        self.assertEqual(self.copies(), {"buffer/own.mp4"})
+
+    def test_a_copy_whose_posts_all_failed_is_named(self):
+        self.scheduled(shared=["one", "two"])
+        self.buffer.status = {"one": "error", "two": "error"}
+        done = self.schedule("sync", "item", "--write")
+        self.assertIn("copy kept: https://media.example/buffer/shared.mp4: its post failed in Buffer", done.stderr)
+        self.assertEqual(self.copies(), {"buffer/shared.mp4"})
 
     def test_a_copy_of_another_registry_is_said(self):
         self.scheduled()

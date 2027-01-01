@@ -13,6 +13,8 @@ All notable changes to the video-assistant plugin. The format follows [Keep a Ch
 
 - `schedule sync --write` says why an uploaded copy of a published piece stays. When the store refused to delete one, it ended well and only said `media cleanup: {}`. Now it names each copy and its reason, exits with 1 when one could not be deleted, and tries again the copies an earlier run left, also when the record already says published.
 - `buffer media cleanup` goes on when one file cannot be deleted and lists it in `failed`, asks Buffer once for each post, and says when Buffer did not answer for one. An R2 refusal (401 or 403) names the file and the token to check.
+- `buffer media cleanup` and `schedule sync --write` keep the copy of a post that only notified the phone, which is not out yet. It goes when its record says published, or with the new `--published <id>,<id>`.
+- A failed answer from Buffer with "not found" in it, such as an HTML 404, no longer counts as a deleted post, whose copy could be deleted. `schedule sync` says that Buffer did not answer and exits with 1.
 
 ## [1.31.0] - 2026-12-30
 

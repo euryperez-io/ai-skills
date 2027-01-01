@@ -167,11 +167,13 @@ problem: tell the user which posts fill it before anything else is prepared.
   no way to delete it and does it by itself.
 - `buffer media cleanup` shows which uploaded files can be deleted: those
   whose posts are all sent or deleted, and those that have gone more than
-  24 h without a post. It keeps any file with a pending post or a post with
-  an error. Deletes with `--yes`. `--posts <id>,<id>` limits it to the files
-  those posts use. A file the store does not let it delete does not stop the
-  others: it is listed in `failed` with its reason, stays in the registry and
-  makes the command exit with 1.
+  24 h without a post. It keeps any file with a pending post, a post with an
+  error, one Buffer did not answer for or one that only notified the phone;
+  `--published <id>,<id>` names the posts of that last kind that a person
+  already published. Deletes with `--yes`. `--posts <id>,<id>` limits it to
+  the files those posts use. A file the store does not let it delete does
+  not stop the others: it is listed in `failed` with its reason, stays in
+  the registry and makes the command exit with 1.
 
 ## Metrics and ideas
 

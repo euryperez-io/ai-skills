@@ -534,6 +534,8 @@ export async function deletePost(id) {
   return unwrap(d.deletePost, 'DeletePostSuccess');
 }
 export async function getPost(id, extra = '') { return (await gql(`query($i:PostInput!){post(input:$i){${POST_FIELDS} ${extra}}}`, { i: { id } })).post; }
+// Only Buffer saying that the post does not exist means it is gone: a failed answer can also carry "not found".
+export const postGone = (e) => /^API error: .*\[NOT_FOUND\]/.test(e.message);
 export async function listPosts(filter = {}, max = 50, fields = POST_FIELDS) {
   const o = await orgId(); const outList = []; let after = null;
   while (outList.length < max) {
@@ -695,18 +697,23 @@ async function cmdMedia(sub, rest, flags) {
     blobDel(u); out({ deleted: u }); return;
   }
   if (sub === 'cleanup') {
-    // --posts limits it to the files those posts use; without it, the whole registry.
-    if (flags.posts === true || flags.posts === '') fail('--posts needs the ids of the posts, separated by commas');
-    const only = flags.posts && String(flags.posts).split(',').map(s => s.trim());
+    // --posts limits it to the files those posts use; without it, the whole registry. A "sent" post that only notified
+    // the phone is not out yet, unless --published says so.
+    for (const o of ['posts', 'published']) if (flags[o] === true || flags[o] === '') fail(`--${o} needs the ids of the posts, separated by commas`);
+    const ids = (v) => v && String(v).split(',').map(s => s.trim());
+    const only = ids(flags.posts); const published = ids(flags.published) || [];
     const plan = []; const asked = new Map();
-    const statusOf = async (id) => { try { return (await getPost(id)).status; } catch (e) { return /NotFound|not found/i.test(e.message) ? 'deleted' : `unknown (${e.message.slice(0, 60)})`; } };
+    const statusOf = async (id) => {
+      try { const p = await getPost(id); return p.status === 'sent' && p.schedulingType === 'notification' && !p.externalLink && !published.includes(id) ? 'notified' : p.status; }
+      catch (e) { return postGone(e) ? 'deleted' : `unknown (${e.message.slice(0, 60)})`; }
+    };
     for (const b of registry().blobs) {
       if (only && !blobPosts(b).some(id => only.includes(id))) continue;
       if (!blobPosts(b).length) { const ageH = (Date.now() - new Date(b.uploadedAt)) / 36e5; plan.push({ ...b, action: ageH > 24 ? 'delete (no post for more than 24 h)' : 'keep (recently uploaded, no post)', del: ageH > 24 }); continue; }
       const sts = [];
       for (const id of blobPosts(b)) { if (!asked.has(id)) asked.set(id, await statusOf(id)); sts.push(asked.get(id)); }
       const del = sts.every(x => x === 'sent' || x === 'deleted');
-      plan.push({ ...b, post_status: sts.join(', '), action: del ? 'delete' : sts.includes('error') ? 'keep (post with an error, can be retried)' : sts.some(x => x.startsWith('unknown')) ? 'keep (Buffer did not say where a post is)' : 'keep (pending publication)', del });
+      plan.push({ ...b, post_status: sts.join(', '), action: del ? 'delete' : sts.includes('error') ? 'keep (post with an error, can be retried)' : sts.some(x => x.startsWith('unknown')) ? 'keep (Buffer did not say where a post is)' : sts.includes('notified') ? 'keep (the phone was only notified: a person publishes it)' : 'keep (pending publication)', del });
     }
     out(plan.map(({ del, ...x }) => x));
     if (!flags.yes) { if (plan.some(p => p.del)) log('rehearsal: repeat with --yes to delete the marked ones'); return; }
@@ -717,7 +724,7 @@ async function cmdMedia(sub, rest, flags) {
     if (failed.length) fail(`${failed.length} not deleted. ${failed[0].reason}`, 1);
     return;
   }
-  fail('usage: buffer media list | put <file> | del <url> [--yes] | cleanup [--posts id,id] [--yes]');
+  fail('usage: buffer media list | put <file> | del <url> [--yes] | cleanup [--posts id,id] [--published id,id] [--yes]');
 }
 // Tokens of the GraphQL specification. The first group holds what the server skips: white space, commas, the BOM and
 // comments. U+0085, U+2028 and U+2029 end no comment there, but other readers take them for a line break: not certain.
@@ -760,7 +767,7 @@ const HELP = `buffer: Buffer API CLI (see SKILL.md)
   post delete <id> --yes
   metrics post <id> · metrics aggregate [--channel x] [--since d] [--until d]
   ideas list · ideas create --title … [--text …] --yes
-  media list · media put <file> · media del <url> --yes · media cleanup [--posts id,id] [--yes]
+  media list · media put <file> · media del <url> --yes · media cleanup [--posts id,id] [--published id,id] [--yes]
   raw 'query{…}' [--vars '{…}'] (without --yes, only what is certainly a read-only query is sent)
   --check rules over --yes in every command. An option the command does not take stops it.
 
@@ -783,7 +790,7 @@ const OPTIONS = {
   doctor: 'tz', queue: 'channel tz', posts: 'status channel since limit tz', 'post get': 'tz',
   'post create': 'channel file files url text text-file at tz mode type title privacy category made-for-kids first-comment thumb-offset alt-text alt-text-file ai notify draft no-feed check yes',
   'post edit': 'at tz text text-file alt-text alt-text-file check yes', 'post delete': 'tz check yes', 'metrics aggregate': 'channel since until tz',
-  'ideas create': 'title text services check yes', 'media put': '', 'media del': 'check yes', 'media cleanup': 'posts check yes', raw: 'file vars check yes',
+  'ideas create': 'title text services check yes', 'media put': '', 'media del': 'check yes', 'media cleanup': 'posts published check yes', raw: 'file vars check yes',
 };
 
 async function main() {
