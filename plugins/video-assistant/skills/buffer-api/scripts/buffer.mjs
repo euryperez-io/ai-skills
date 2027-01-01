@@ -237,7 +237,7 @@ function r2Api(method, bucket, key, file) {
   if (file) args.push('-H', `Content-Type: ${MIME[path.extname(file).toLowerCase()] || 'application/octet-stream'}`, '--upload-file', path.resolve(file));
   const r = spawnSync('curl', [...args, url], { input: `header = "Authorization: Bearer ${r2Token}"\n`, encoding: 'utf8' });
   if (r.status !== 0 || !(/^2\d\d$/.test(r.stdout) || (method === 'DELETE' && r.stdout === '404')))
-    throw new CliError(`R2 ${method} failed (HTTP ${r.stdout || 'unavailable'})`, 1);
+    throw new CliError(`R2 ${method} of ${bucket}/${key} failed (HTTP ${r.stdout || 'unavailable'})${/^40[13]$/.test(r.stdout) ? ': the token in CLOUDFLARE_API_TOKEN may not write there. Use the one with R2 edit permission on that bucket, and check that no proxy on the way refuses it' : ''}`, 1);
 }
 
 function checkPublic(url, size) {
@@ -698,18 +698,24 @@ async function cmdMedia(sub, rest, flags) {
     // --posts limits it to the files those posts use; without it, the whole registry.
     if (flags.posts === true || flags.posts === '') fail('--posts needs the ids of the posts, separated by commas');
     const only = flags.posts && String(flags.posts).split(',').map(s => s.trim());
-    const plan = [];
+    const plan = []; const asked = new Map();
+    const statusOf = async (id) => { try { return (await getPost(id)).status; } catch (e) { return /NotFound|not found/i.test(e.message) ? 'deleted' : `unknown (${e.message.slice(0, 60)})`; } };
     for (const b of registry().blobs) {
       if (only && !blobPosts(b).some(id => only.includes(id))) continue;
       if (!blobPosts(b).length) { const ageH = (Date.now() - new Date(b.uploadedAt)) / 36e5; plan.push({ ...b, action: ageH > 24 ? 'delete (no post for more than 24 h)' : 'keep (recently uploaded, no post)', del: ageH > 24 }); continue; }
       const sts = [];
-      for (const id of blobPosts(b)) { try { sts.push((await getPost(id)).status); } catch (e) { sts.push(/NotFound|not found/i.test(e.message) ? 'deleted' : `unknown (${e.message.slice(0, 60)})`); } }
+      for (const id of blobPosts(b)) { if (!asked.has(id)) asked.set(id, await statusOf(id)); sts.push(asked.get(id)); }
       const del = sts.every(x => x === 'sent' || x === 'deleted');
-      plan.push({ ...b, post_status: sts.join(', '), action: del ? 'delete' : sts.includes('error') ? 'keep (post with an error, can be retried)' : 'keep (pending publication)', del });
+      plan.push({ ...b, post_status: sts.join(', '), action: del ? 'delete' : sts.includes('error') ? 'keep (post with an error, can be retried)' : sts.some(x => x.startsWith('unknown')) ? 'keep (Buffer did not say where a post is)' : 'keep (pending publication)', del });
     }
     out(plan.map(({ del, ...x }) => x));
     if (!flags.yes) { if (plan.some(p => p.del)) log('rehearsal: repeat with --yes to delete the marked ones'); return; }
-    let n = 0; for (const p of plan.filter(x => x.del)) { blobDel(p.url); n++; } out({ deleted: n }); return;
+    // One that cannot be deleted does not stop the others, and stays in the registry to be tried again.
+    const failed = []; let n = 0;
+    for (const p of plan.filter(x => x.del)) { try { blobDel(p.url); n++; } catch (e) { failed.push({ url: p.url, reason: redact(e.message) }); } }
+    out({ deleted: n, ...(failed.length ? { failed } : {}) });
+    if (failed.length) fail(`${failed.length} not deleted. ${failed[0].reason}`, 1);
+    return;
   }
   fail('usage: buffer media list | put <file> | del <url> [--yes] | cleanup [--posts id,id] [--yes]');
 }

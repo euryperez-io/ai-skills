@@ -2,6 +2,17 @@
 
 All notable changes to the video-assistant plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.31.1] - 2027-01-01
+
+### Changed
+
+- `schedule sync --write` writes in `- Published at:` the time Buffer says a post went out, with its zone. `- Schedule:` keeps the planned one.
+
+### Fixed
+
+- `schedule sync --write` says why an uploaded copy of a published piece stays. When the store refused to delete one, it ended well and only said `media cleanup: {}`. Now it names each copy and its reason, exits with 1 when one could not be deleted, and tries again the copies an earlier run left, also when the record already says published.
+- `buffer media cleanup` goes on when one file cannot be deleted and lists it in `failed`, asks Buffer once for each post, and says when Buffer did not answer for one. An R2 refusal (401 or 403) names the file and the token to check.
+
 ## [1.31.0] - 2026-12-30
 
 ### Changed

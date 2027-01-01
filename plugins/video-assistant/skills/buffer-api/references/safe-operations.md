@@ -56,6 +56,9 @@
   `no connection to … fetch failed` after that wait does not mean the
   network is down: check `posts list --status draft` and `media cleanup`
   for leftovers, then repeat only that channel.
+- `R2 … failed (HTTP 403)` with a token that works elsewhere: the machine
+  has in `CLOUDFLARE_API_TOKEN` one for other Cloudflare products, such as
+  Pages. Give these commands the one with R2 edit permission on the bucket.
 - The URL of a file deleted from R2 or Vercel Blob may keep responding 200 for a while because of
   caching: on Vercel Blob a few seconds; on an R2 bucket behind a custom
   domain, the Cloudflare edge serves its cached copy (`cf-cache-status:

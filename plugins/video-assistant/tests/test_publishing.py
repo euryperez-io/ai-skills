@@ -91,7 +91,7 @@ class FakeBuffer(BaseHTTPRequestHandler):
             assets = sent if given["id"] in buffer.edited else buffer.attached or sent
             return 200, {"post": {"id": given["id"], "status": buffer.status.get(given["id"], "sent"), "text": "",
                                   "channelService": "instagram", "schedulingType": "automatic", "externalLink": "https://example.com/p",
-                                  "dueAt": "2026-01-02T12:00:00Z", "sentAt": "2026-01-02T12:00:00Z", "assets": assets}}
+                                  "dueAt": "2026-01-02T12:00:00Z", "sentAt": buffer.sent_at, "assets": assets}}
         if "channels(" in query:
             return 200, {"channels": [{"id": s, "name": f"my {s}", "service": s, "hasActiveMemberDevice": True} for s in buffer.services]}
         return 200, {"account": {"id": "a", "timezone": "UTC", "organizations": [{"id": "o", "name": "o"}]}}
@@ -121,6 +121,7 @@ class Publishing(unittest.TestCase):
         self.buffer.uploads, self.buffer.upload_answer, self.buffer.attached = [], None, []
         self.buffer.posts, self.buffer.missing, self.buffer.services = [], [], CHANNELS
         self.buffer.read, self.buffer.loses = {}, []
+        self.buffer.sent_at = "2026-01-02T12:00:00Z"
         threading.Thread(target=self.buffer.serve_forever, daemon=True).start()
         self.addCleanup(self.buffer.server_close)
         self.addCleanup(self.buffer.shutdown)
@@ -408,6 +409,82 @@ exit 0""")
         self.schedule("sync", "--write")
         self.assertEqual(left(), {"shared"})
         self.assertEqual(self.run_cli(BUFFER, "media", "cleanup", "--posts", "--yes").returncode, 2)
+
+    def scheduled(self, **copies):
+        """A piece of two scheduled channels, posts "one" and "two", and the copies in R2 with the posts that use each."""
+        self.env.update(CLOUDFLARE_ACCOUNT_ID="account", CLOUDFLARE_API_TOKEN="r2-secret")
+        (self.root / ".state").mkdir()
+        (self.root / ".state/media.json").write_text(json.dumps({"blobs": [
+            {"url": f"https://media.example/buffer/{name}.mp4", "store": "r2", "bucket": "media", "key": f"buffer/{name}.mp4",
+             "uploadedAt": "2026-01-01T00:00:00Z", "postIds": posts} for name, posts in copies.items()]}))
+        record = self.root / "social/item/piece.md"
+        record.parent.mkdir(parents=True)
+        record.write_text("# Item\n\n- Time zone: Europe/Madrid\n" + "".join(
+            f"\n## {name}\n\n- Status: scheduled (2026-01-02 13:00, Europe/Madrid).\n- Schedule: 2026-01-02 13:00\n- Buffer: {post}\n- Link:\n"
+            for name, post in (("Instagram", "one"), ("TikTok", "two"))))
+        return record
+
+    def copies(self):
+        return {b["key"] for b in json.loads((self.root / ".state/media.json").read_text())["blobs"]}
+
+    def test_a_copy_that_cannot_be_deleted_says_why_and_is_tried_again(self):
+        record = self.scheduled(refused=["one", "two"], other=["two"])
+        self.stand_in("curl", """case "$*" in *refused*) printf 403;; *) printf 200;; esac""")
+        done = self.schedule("sync", "item", "--write")
+        self.assertEqual(done.returncode, 1, done.stderr)
+        self.assertIn("copy not deleted: https://media.example/buffer/refused.mp4: R2 DELETE of media/buffer/refused.mp4 failed (HTTP 403): "
+                      "the token in CLOUDFLARE_API_TOKEN may not write there", done.stderr)
+        # It does not stop the other copies, and the record is up to date all the same.
+        self.assertEqual(self.copies(), {"buffer/refused.mp4"})
+        self.assertEqual(record.read_text().count("- Status: published (2026-01-02)."), 2)
+        # With nothing left to mark, for the piece or for all of them, the copy is still tried and its reason said.
+        for args in (("item",), ()):
+            again = self.schedule("sync", *args, "--write")
+            self.assertEqual(again.returncode, 1, again.stderr)
+            self.assertIn("(HTTP 403)", again.stderr)
+        self.stand_in("curl", "printf 200")
+        done = self.schedule("sync", "item", "--write")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn('{"deleted":1}', done.stderr)
+        self.assertEqual(self.copies(), set())
+        # Nothing is asked or said once no copy is left.
+        self.buffer.sent.clear()
+        self.assertNotIn("copy", self.schedule("sync", "item", "--write").stderr)
+        self.assertEqual(self.buffer.sent, [])
+
+    def test_a_copy_that_stays_says_what_it_waits_for(self):
+        self.scheduled(shared=["one", "two"])
+        self.stand_in("curl", "printf 200")
+        for status, why in (("scheduled", "keep (pending publication), its posts are sent, scheduled"),
+                            ("error", "keep (post with an error, can be retried), its posts are sent, error")):
+            with self.subTest(status=status):
+                self.buffer.status = {"two": status}
+                done = self.schedule("sync", "item", "--write")
+                self.assertIn(f"copy kept: https://media.example/buffer/shared.mp4: {why}", done.stderr)
+                self.assertEqual(done.returncode, 0, done.stderr)
+                self.assertEqual(self.copies(), {"buffer/shared.mp4"})
+
+    def test_a_copy_of_another_registry_is_said(self):
+        self.scheduled()
+        done = self.schedule("sync", "item", "--write")
+        self.assertIn("no copy of post one in .state/media.json", done.stderr)
+        (self.root / ".state/media.json").write_text("{")
+        (self.root / "social/item/piece.md").write_text("# Item\n## Instagram\n- Status: scheduled (2026-01-02 12:00, UTC).\n- Buffer: one\n")
+        done = self.schedule("sync", "item", "--write")
+        self.assertIn("no copy was deleted: the registry of uploaded media cannot be read", done.stderr)
+        self.assertEqual(done.returncode, 1)
+
+    def test_the_record_has_the_hour_it_went_out(self):
+        record = self.scheduled()
+        self.buffer.sent_at = "2026-01-02T12:23:05Z"
+        row = json.loads(self.schedule("sync", "item", "--write").stdout)[0]
+        self.assertEqual(row["published_at"], "2026-01-02 13:23 (Europe/Madrid)")
+        self.assertIn("- Status: published (2026-01-02).\n- Published at: 2026-01-02 13:23 (Europe/Madrid)\n- Schedule: 2026-01-02 13:00\n", record.read_text())
+        # Without Buffer's own hour, the one of the plan is not given as real.
+        record.write_text("# Item\n## Instagram\n- Status: scheduled (2026-01-02 12:00, UTC).\n- Buffer: one\n")
+        self.buffer.sent_at = None
+        self.schedule("sync", "item", "--write")
+        self.assertIn("- Status: published (2026-01-02).\n- Link:", record.read_text())
 
     def test_a_carousel_goes_whole(self):
         self.piece("instagram", slides=["01.png", "02.jpg", "03.png"])
