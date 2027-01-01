@@ -7,6 +7,7 @@ All notable changes to the video-assistant plugin. The format follows [Keep a Ch
 ### Changed
 
 - `schedule sync --write` writes in `- Published at:` the time Buffer says a post went out, with its zone. `- Schedule:` keeps the planned one.
+- `write-short-video-script` shows the script in the chat one block per beat, never as a table.
 
 ### Fixed
 
