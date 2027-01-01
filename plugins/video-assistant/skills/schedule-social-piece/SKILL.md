@@ -243,13 +243,14 @@ Caption:
    piece, only the files its own posts used; without one, everything
    `buffer media cleanup` marks. Each copy that stays is named with its
    reason. `copy kept` may still be needed: another post has not gone out,
-   one failed and can be rescheduled, Buffer did not say where one is, or
-   the phone was only notified (mark that channel as published in the
-   record once it is out). `copy not deleted`
-   was refused by the store. `sync` exits with 1 when the store refuses a
-   copy or Buffer does not answer for a post. Correct what the reason says
-   and repeat the same command: it tries again the copies an earlier run
-   left, also when every record is up to date.
+   one failed and can be rescheduled, Buffer did not say where one is or
+   no longer has it (schedule it again or correct the record), or the phone
+   was only notified (mark that channel as published in the record once it
+   is out). `copy not deleted` was refused by the store. `sync` exits with
+   1 when the store refuses a copy or Buffer does not answer for a post,
+   and says it in its last lines. Correct what the reason says and repeat
+   the same command: it tries again the copies an earlier run left, also
+   when every record is up to date.
 7. `review` looks in Buffer for every channel its record does not give as
    published, by its id or by the start of its caption, and lists it as
    `published`, `scheduled`, `past its time`, `error` or `not in Buffer`. It

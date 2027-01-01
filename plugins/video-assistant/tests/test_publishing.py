@@ -489,28 +489,49 @@ exit 0""")
     def test_only_buffer_says_that_a_post_is_gone(self):
         self.scheduled(shared=["one", "two"], own=["two"])
         self.stand_in("curl", "printf 200")
-        for status in (404, 401, 429, 500):
-            with self.subTest(status=status):
-                self.buffer.broken = {"two": (status, b"<h1>Not Found</h1>")}
+        error = lambda *all: json.dumps({"errors": [{"message": m, "extensions": {"code": c}} for m, c in all]}).encode()
+        post, channel = ("Post not found", "NOT_FOUND"), ("Channel not found", "NOT_FOUND")
+        for status, answer in ((404, b"<h1>Not Found</h1>"), (401, b""), (429, b""), (500, b"<h1>Not Found</h1>"), (503, error(post)),
+                               (200, error(channel)), (200, error(("boom", "INTERNAL_SERVER_ERROR"), post))):
+            with self.subTest(status=status, answer=answer):
+                self.buffer.broken = {"two": (status, answer)}
                 done = self.schedule("sync", "item", "--write")
                 self.assertEqual(done.returncode, 1, done.stderr)
                 self.assertIn("1 not checked: Buffer did not answer", done.stderr)
                 self.assertIn("copy kept: https://media.example/buffer/shared.mp4: keep (Buffer did not say where a post is)", done.stderr)
                 self.assertIn("copy kept: https://media.example/buffer/own.mp4: ", done.stderr)
                 self.assertEqual(self.copies(), {"buffer/shared.mp4", "buffer/own.mp4"})
-        self.buffer.broken = {"two": (200, b'{"errors": [{"message": "Post not found", "extensions": {"code": "NOT_FOUND"}}]}')}
+        self.buffer.broken = {"two": (200, error(post))}
         done = self.schedule("sync", "item", "--write")
         self.assertEqual(done.returncode, 0, done.stderr)
-        self.assertIn('{"deleted":1}', done.stderr)
+        # Its record still gives it as scheduled, so its copies stay, also the one shared with a post that is out.
+        self.assertIn("copy kept: https://media.example/buffer/shared.mp4: keep (Buffer no longer has a post that its record gives as scheduled)", done.stderr)
         self.assertIn("copy kept: https://media.example/buffer/own.mp4: Buffer no longer has its post", done.stderr)
-        self.assertEqual(self.copies(), {"buffer/own.mp4"})
+        self.assertEqual(self.copies(), {"buffer/shared.mp4", "buffer/own.mp4"})
+        self.assertIn('"deleted": 2', self.run_cli(BUFFER, "media", "cleanup", "--yes").stdout)
 
     def test_a_copy_whose_posts_all_failed_is_named(self):
         self.scheduled(shared=["one", "two"])
         self.buffer.status = {"one": "error", "two": "error"}
+        for turn in ("first", "next"):
+            with self.subTest(turn=turn):
+                done = self.schedule("sync", "item", "--write")
+                self.assertIn("copy kept: https://media.example/buffer/shared.mp4: its record says that its post failed in Buffer", done.stderr)
+                self.assertEqual((done.returncode, self.copies()), (0, {"buffer/shared.mp4"}))
+
+    def test_what_failed_is_the_last_line(self):
+        self.scheduled(refused=["one"], other=["two"])
+        self.buffer.notified = ["two"]
+        self.stand_in("curl", "printf 403")
         done = self.schedule("sync", "item", "--write")
-        self.assertIn("copy kept: https://media.example/buffer/shared.mp4: its post failed in Buffer", done.stderr)
-        self.assertEqual(self.copies(), {"buffer/shared.mp4"})
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("copy not deleted: https://media.example/buffer/refused.mp4", done.stderr.strip().splitlines()[-1])
+        self.stand_in("curl", "printf 200")
+        self.buffer.broken = {"two": (500, b"")}
+        done = self.schedule("sync", "item", "--write")
+        self.assertEqual(done.returncode, 1)
+        self.assertIn('{"deleted":1}', done.stderr)
+        self.assertIn("1 not checked: Buffer did not answer", done.stderr.strip().splitlines()[-1])
 
     def test_a_copy_of_another_registry_is_said(self):
         self.scheduled()

@@ -145,7 +145,7 @@ export async function gql(query, variables = {}) {
     const msg = j.errors.map(e => e.message + (e.extensions?.code ? ` [${e.extensions.code}]` : '')).join(' · ');
     if (j.errors.some(e => /RATE_LIMIT/.test(e.extensions?.code || ''))) throw new CliError(`Buffer rate limit: ${msg}`, 4);
     if (j.errors.some(e => /UNAUTH/i.test(e.extensions?.code || ''))) throw new CliError(`invalid key: ${msg}`, 3);
-    throw new CliError(`API error: ${redact(msg).slice(0, 600)}`, 1);
+    throw new CliError(`API error${r.ok ? '' : ` (HTTP ${r.status})`}: ${redact(msg).slice(0, 600)}`, 1);
   }
   const low = lastRate && Object.entries(lastRate).find(([, v]) => v.remaining < 15);
   if (low) log(`warning: ${low[1].remaining} requests left in the ${low[0]} window (resets in ${Math.ceil(low[1].resetSeconds / 60)} min)`);
@@ -534,8 +534,8 @@ export async function deletePost(id) {
   return unwrap(d.deletePost, 'DeletePostSuccess');
 }
 export async function getPost(id, extra = '') { return (await gql(`query($i:PostInput!){post(input:$i){${POST_FIELDS} ${extra}}}`, { i: { id } })).post; }
-// Only Buffer saying that the post does not exist means it is gone: a failed answer can also carry "not found".
-export const postGone = (e) => /^API error: .*\[NOT_FOUND\]/.test(e.message);
+// Only this answer of Buffer means that the post is gone: a failed one can also say "not found", of something else.
+export const postGone = (e) => e.message === 'API error: Post not found [NOT_FOUND]';
 export async function listPosts(filter = {}, max = 50, fields = POST_FIELDS) {
   const o = await orgId(); const outList = []; let after = null;
   while (outList.length < max) {
@@ -698,14 +698,15 @@ async function cmdMedia(sub, rest, flags) {
   }
   if (sub === 'cleanup') {
     // --posts limits it to the files those posts use; without it, the whole registry. A "sent" post that only notified
-    // the phone is not out yet, unless --published says so.
-    for (const o of ['posts', 'published']) if (flags[o] === true || flags[o] === '') fail(`--${o} needs the ids of the posts, separated by commas`);
+    // the phone is not out yet, unless --published says so. One Buffer no longer has keeps its files if --scheduled
+    // says that a record still gives it as scheduled.
+    for (const o of ['posts', 'published', 'scheduled']) if (flags[o] === true || flags[o] === '') fail(`--${o} needs the ids of the posts, separated by commas`);
     const ids = (v) => v && String(v).split(',').map(s => s.trim());
-    const only = ids(flags.posts); const published = ids(flags.published) || [];
+    const only = ids(flags.posts); const published = ids(flags.published) || []; const scheduled = ids(flags.scheduled) || [];
     const plan = []; const asked = new Map();
     const statusOf = async (id) => {
       try { const p = await getPost(id); return p.status === 'sent' && p.schedulingType === 'notification' && !p.externalLink && !published.includes(id) ? 'notified' : p.status; }
-      catch (e) { return postGone(e) ? 'deleted' : `unknown (${e.message.slice(0, 60)})`; }
+      catch (e) { return postGone(e) ? (scheduled.includes(id) ? 'missing' : 'deleted') : `unknown (${e.message.slice(0, 60)})`; }
     };
     for (const b of registry().blobs) {
       if (only && !blobPosts(b).some(id => only.includes(id))) continue;
@@ -713,7 +714,7 @@ async function cmdMedia(sub, rest, flags) {
       const sts = [];
       for (const id of blobPosts(b)) { if (!asked.has(id)) asked.set(id, await statusOf(id)); sts.push(asked.get(id)); }
       const del = sts.every(x => x === 'sent' || x === 'deleted');
-      plan.push({ ...b, post_status: sts.join(', '), action: del ? 'delete' : sts.includes('error') ? 'keep (post with an error, can be retried)' : sts.some(x => x.startsWith('unknown')) ? 'keep (Buffer did not say where a post is)' : sts.includes('notified') ? 'keep (the phone was only notified: a person publishes it)' : 'keep (pending publication)', del });
+      plan.push({ ...b, post_status: sts.join(', '), action: del ? 'delete' : sts.includes('error') ? 'keep (post with an error, can be retried)' : sts.some(x => x.startsWith('unknown')) ? 'keep (Buffer did not say where a post is)' : sts.includes('notified') ? 'keep (the phone was only notified: a person publishes it)' : sts.includes('missing') ? 'keep (Buffer no longer has a post that its record gives as scheduled)' : 'keep (pending publication)', del });
     }
     out(plan.map(({ del, ...x }) => x));
     if (!flags.yes) { if (plan.some(p => p.del)) log('rehearsal: repeat with --yes to delete the marked ones'); return; }
@@ -724,7 +725,7 @@ async function cmdMedia(sub, rest, flags) {
     if (failed.length) fail(`${failed.length} not deleted. ${failed[0].reason}`, 1);
     return;
   }
-  fail('usage: buffer media list | put <file> | del <url> [--yes] | cleanup [--posts id,id] [--published id,id] [--yes]');
+  fail('usage: buffer media list | put <file> | del <url> [--yes] | cleanup [--posts id,id] [--published id,id] [--scheduled id,id] [--yes]');
 }
 // Tokens of the GraphQL specification. The first group holds what the server skips: white space, commas, the BOM and
 // comments. U+0085, U+2028 and U+2029 end no comment there, but other readers take them for a line break: not certain.
@@ -767,7 +768,7 @@ const HELP = `buffer: Buffer API CLI (see SKILL.md)
   post delete <id> --yes
   metrics post <id> · metrics aggregate [--channel x] [--since d] [--until d]
   ideas list · ideas create --title … [--text …] --yes
-  media list · media put <file> · media del <url> --yes · media cleanup [--posts id,id] [--published id,id] [--yes]
+  media list · media put <file> · media del <url> --yes · media cleanup [--posts id,id] [--published id,id] [--scheduled id,id] [--yes]
   raw 'query{…}' [--vars '{…}'] (without --yes, only what is certainly a read-only query is sent)
   --check rules over --yes in every command. An option the command does not take stops it.
 
@@ -790,7 +791,7 @@ const OPTIONS = {
   doctor: 'tz', queue: 'channel tz', posts: 'status channel since limit tz', 'post get': 'tz',
   'post create': 'channel file files url text text-file at tz mode type title privacy category made-for-kids first-comment thumb-offset alt-text alt-text-file ai notify draft no-feed check yes',
   'post edit': 'at tz text text-file alt-text alt-text-file check yes', 'post delete': 'tz check yes', 'metrics aggregate': 'channel since until tz',
-  'ideas create': 'title text services check yes', 'media put': '', 'media del': 'check yes', 'media cleanup': 'posts published check yes', raw: 'file vars check yes',
+  'ideas create': 'title text services check yes', 'media put': '', 'media del': 'check yes', 'media cleanup': 'posts published scheduled check yes', raw: 'file vars check yes',
 };
 
 async function main() {

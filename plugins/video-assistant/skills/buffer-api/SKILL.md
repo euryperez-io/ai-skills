@@ -170,10 +170,12 @@ problem: tell the user which posts fill it before anything else is prepared.
   24 h without a post. It keeps any file with a pending post, a post with an
   error, one Buffer did not answer for or one that only notified the phone;
   `--published <id>,<id>` names the posts of that last kind that a person
-  already published. Deletes with `--yes`. `--posts <id>,<id>` limits it to
-  the files those posts use. A file the store does not let it delete does
-  not stop the others: it is listed in `failed` with its reason, stays in
-  the registry and makes the command exit with 1.
+  already published, and `--scheduled <id>,<id>`, the deleted ones whose
+  files stay because a record still gives them as scheduled. Deletes with
+  `--yes`. `--posts <id>,<id>` limits it to the files those posts use. A
+  file the store does not let it delete does not stop the others: it is
+  listed in `failed` with its reason, stays in the registry and makes the
+  command exit with 1.
 
 ## Metrics and ideas
 
