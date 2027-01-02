@@ -50,8 +50,8 @@ Type is one of: mechanism, measurement, rule of thumb, opinion.
 
 ## Attribution and licenses
 
-- Link or name the source of a non-obvious claim in the caption or a pinned comment when there is room.
-- Credit recipes adapted from someone else, and never present another creator's test as the brand's own.
+- Name the source of a non-obvious claim on screen, next to it, and keep its link in the piece record.
+- Credit recipes adapted from someone else on screen, and never present another creator's test as the brand's own.
 - Check the license of music, sound effects, images and footage before using them; record it in the piece's Audio section and in `../media/audio/log.md`.
 - Disclose generated images and AI assistance when the platform asks for it or when it matters for trust.
 

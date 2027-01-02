@@ -37,7 +37,7 @@ Other creators' covers, edits and formats, saved to study what works. Never publ
 
 - `find-video-audio` owns this folder: no sound goes into a piece without being prepared there and logged in `audio/log.md` with its source and license.
 - The system sounds (the tap for labels, the soft whoosh, the list tick and the brand's C to E ding described in `../brand-guide/motion.md`) are fixed and repeat in every piece. Music changes from piece to piece.
-- Keep only licenses that allow use in monetized social video without per-piece fees; record the exact credit text when the license asks for one.
+- Keep only licenses that allow use in monetized social video without per-piece fees and ask for no credit.
 
 ## Working files
 
