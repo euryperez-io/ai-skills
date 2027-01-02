@@ -240,7 +240,7 @@ The `script.md` template (translate the headings into the user's language):
 ## Beat map
 | Approx. time | Beat and function | What is said | Visual | On-screen text |
 |---|---|---|---|---|
-| 0-3 s | Hook (template) | summary of the line | ... | ... |
+| 0-3 s | Hook (type) | summary of the line | ... | ... |
 | 3-8 s | Promise | ... | ... | ... |
 | ... | B1 / Re-hook / Payoff / CTA | ... | ... | ... |
 
