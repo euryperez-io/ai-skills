@@ -22,7 +22,7 @@ A type goes in the table when "Only when" is true of the piece. With no camera, 
 | B1 | Result first | The finished thing, already theirs | "Your budget fills itself in from the receipts in your email. / You don't type a single figure." | The result working | The result can be seen |
 | B2 | Direct promise | Make, get or have + their thing doing what they want | "Get your dough to rise in a cold kitchen. / Leave it in the oven with only the light on." | The result, next to what does it | The piece gives it whole |
 | B3 | List or number | How many, of what, and what those do to them | "Four mistakes that wreck your knees when you run. / Worn-out shoes are the first." | The object, with the number | The number is real and all of them fit |
-| B4 | Fact or news | News: who launched, created or banned what, by its name, and what it is. Fact: the figure and what it measures | "Ovenly launched Crust 2, an oven that bakes a loaf in nine minutes. / Half the time of the first one, according to Ovenly." | The new thing at work, or the figure on its object | It has a source |
+| B4 | Fact or news | News: who launched, created or banned what, by its name, and what it is, in the words of whoever will use it. Fact: the figure and what it measures | "Ovenly launched Crust 2, a steam oven that bakes a loaf in nine minutes. / The home alternative to a bakery's deck oven." | The new thing at work, or the figure on its object | It has a source |
 
 ## C. Contrast
 
@@ -65,7 +65,7 @@ Ways to say a type. The code of the formula goes next to the type's when one is 
 | Formula | Type | Said direct |
 |---|---|---|
 | V1 Object or result first | B1 | "This cutting board is also a scale." |
-| V2 News with a concrete subject | B4 | "<Who> launched <name>, <what it is and does>." |
+| V2 News with a concrete subject | B4 | "<Who> launched <name>, <the kind of thing it is> that <what sets it apart>." |
 | V3 Context, "but" and twist | A2 | "Water right before a run doesn't help you, but the night before it does." |
 | V4 Question about them | A1 | The answer, not the question: "You pay for eleven subscriptions, like the average home." With its source |
 | V5 Identity filter | D1 | "If you're learning to bake, throw out the timer." |
