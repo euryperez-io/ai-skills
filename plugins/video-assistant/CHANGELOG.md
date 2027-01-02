@@ -2,7 +2,7 @@
 
 All notable changes to the video-assistant plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [1.32.0] - 2026-12-31
+## [1.32.0] - 2027-01-02
 
 ### Changed
 
@@ -17,6 +17,21 @@ All notable changes to the video-assistant plugin. The format follows [Keep a Ch
 ### Removed
 
 - The gates, the score and the simulated readers of the hooks (`read-hooks.py`), which took names out and left the plainest line behind. `commands.localReader` still reads scripts.
+
+## [1.31.1] - 2027-01-01
+
+### Changed
+
+- `schedule sync --write` writes in `- Published at:` the time Buffer says a post went out, with its zone. `- Schedule:` keeps the planned one.
+- `write-short-video-script` shows the script in the chat one block per beat, never as a table.
+
+### Fixed
+
+- `schedule sync --write` says why an uploaded copy of a published piece stays. When the store refused to delete one, it ended well and only said `media cleanup: {}`. Now it names each copy and its reason, exits with 1 when one could not be deleted, and tries again the copies an earlier run left, also when the record already says published.
+- `buffer media cleanup` goes on when one file cannot be deleted and lists it in `failed`, asks Buffer once for each post, and says when Buffer did not answer for one. An R2 refusal (401 or 403) names the file and the token to check.
+- `buffer media cleanup` and `schedule sync --write` keep the copy of a post that only notified the phone, which is not out yet. It goes when its record says published, or with the new `--published <id>,<id>`.
+- Only Buffer's own "Post not found" counts as a deleted post. A failed answer with "not found" in it, such as an HTML 404, could delete the copy of a scheduled post. `schedule sync` says that Buffer did not answer and exits with 1.
+- `schedule sync --write` always keeps the copy of a post that Buffer no longer has and its record gives as scheduled, also when another post goes out in the same run. `buffer media cleanup` deletes it, unless `--scheduled <id>,<id>` names it.
 
 ## [1.31.0] - 2026-12-30
 

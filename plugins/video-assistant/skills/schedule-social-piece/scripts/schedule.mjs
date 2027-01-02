@@ -14,8 +14,10 @@
 //       Only generates the video with the cover stuck on and a control frame.
 //   schedule sync [<piece>] [--write]
 //       Checks in Buffer the scheduled posts of the piece records; with --write it moves the sent ones to
-//       "published (date)" with the link, writes "error in Buffer (date): …" in the ones that failed and cleans up
-//       the media of the published ones: with a piece, only the files of its posts.
+//       "published (date)" with the link and the time they went out, writes "error in Buffer (date): …" in the ones
+//       that failed and deletes the uploaded copies of the published ones: with a piece, only the files of its posts.
+//       It says of every copy that stays why, tries again the ones an earlier sync left, and exits with 1 when one
+//       could not be deleted or Buffer did not answer for a post.
 //   schedule review [<piece>]
 //       Only reads. Says where each channel of the piece records really is, looking for it in Buffer: already
 //       published, scheduled, past its time or not in Buffer; and which published ones owe their 7-day results. Exits
@@ -51,7 +53,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { getPost, listPosts, channels as bufferChannels, fmtLocal, wallToUtc, configuredTz, displayTz, parseArgs, checkOptions, WORKSPACE, configFile, config } from '../../buffer-api/scripts/buffer.mjs';
+import { getPost, postGone, listPosts, channels as bufferChannels, fmtLocal, wallToUtc, configuredTz, displayTz, parseArgs, checkOptions, WORKSPACE, configFile, config } from '../../buffer-api/scripts/buffer.mjs';
 
 const ROOT = WORKSPACE;
 const SCRIPTS = path.dirname(fileURLToPath(import.meta.url));
@@ -541,25 +543,62 @@ async function cmdPlan(dir, flags, execute) {
   if (!execute) log(flags.check ? 'validated on the server with temporary drafts; nothing was scheduled' : 'rehearsal: nothing was sent. --check validates on the server; run --yes schedules');
 }
 
+// Deletes the uploaded copies of what is published, and says of each one that stays why. With posts sent just now: for one
+// piece, the files its posts used; for all of them, the whole registry. Without them, the copies an earlier sync left.
+// "gone" are the posts that Buffer no longer has and their record gives as scheduled, and "waiting", the reason of each
+// post that is not out. Returns what failed, for the caller to say it.
+function deleteCopies(dirs, onePiece, sent, gone, waiting) {
+  const failures = []; const lastLine = (r) => r.stderr.split('\n').pop() || `buffer exited with ${r.status}`;
+  const list = bufferCli(['media', 'list']); const registry = list.objs.find(o => o.blobs);
+  if (!registry) return [`no copy was deleted: the registry of uploaded media cannot be read (${lastLine(list)})`];
+  const hasCopy = (id) => registry.blobs.some(b => b.postIds.includes(id));
+  const channels = dirs.flatMap(dir => Object.values(readPiece(dir).channels)).filter(ch => ch.bufferId);
+  const left = channels.filter(ch => statusIs(ch.status, 'published') && hasCopy(ch.bufferId)).map(ch => ch.bufferId);
+  for (const ch of channels) if (statusIs(ch.status, 'error in Buffer')) waiting[ch.bufferId] = 'its record says that its post failed in Buffer: it can be rescheduled';
+  for (const id of sent.filter(x => !hasCopy(x))) log(`no copy of post ${id} in ${registry.registry}: nothing to delete, unless it was scheduled from another folder with its own registry`);
+  const named = new Set(); const ids = (name, list) => list.length ? [name, list.join(',')] : [];
+  if (sent.length || left.length) {
+    const posts = !sent.length ? left : onePiece ? channels.map(ch => ch.bufferId) : [];
+    const r = bufferCli(['media', 'cleanup', ...ids('--posts', posts), ...ids('--published', left), ...ids('--scheduled', gone), '--yes']);
+    const done = r.objs.find(o => 'deleted' in o);
+    for (const c of r.objs.find(Array.isArray) || []) {
+      named.add(c.url); if (!c.action.startsWith('keep')) continue;
+      const kept = `copy kept: ${c.url}: ${c.action}${c.post_status ? `, its posts are ${c.post_status}` : ''}`;
+      if (/\bunknown \(/.test(c.post_status)) failures.push(kept); else log(kept);
+    }
+    if (done) log(`media cleanup: ${JSON.stringify({ deleted: done.deleted })}`); else failures.push(`no copy was deleted: ${lastLine(r)}`);
+    for (const c of done?.failed || []) failures.push(`copy not deleted: ${c.url}: ${c.reason}`);
+  }
+  for (const b of registry.blobs) { const id = b.postIds.find(x => waiting[x]); if (id && !named.has(b.url)) log(`copy kept: ${b.url}: ${waiting[id]}`); }
+  return failures;
+}
+
 async function cmdSync(arg, flags) {
   const dirs = arg ? [pieceDir(arg)] : ls(SOCIAL).filter(d => fs.existsSync(path.join(d, RECORD)));
-  const report = []; let anySent = false;
+  const report = []; const sent = []; const gone = []; const waiting = {};
   for (const dir of dirs) {
     const f = readPiece(dir);
     for (const ch of Object.values(f.channels)) {
       // A post whose record cannot be read would never be marked as published.
       const unknown = ch.bufferId && unknownState(ch.status);
-      if (unknown) { report.push({ piece: f.title, channel: ch.key, id: ch.bufferId, status: 'not checked', note: `${unknown}: correct "- ${label('Status')}:" in ${path.relative(ROOT, f.file)}` }); process.exitCode = 1; continue; }
+      if (unknown) { report.push({ piece: f.title, channel: ch.key, id: ch.bufferId, status: 'not checked', note: `${unknown}: correct "- ${label('Status')}:" in ${path.relative(ROOT, f.file)}` }); continue; }
       if (!ch.bufferId || !statusIs(ch.status, 'scheduled')) continue;
       // Display zone: the one recorded in "Status: scheduled (…, zone)" or the piece's zone.
       const tz = [(/,\s*([A-Za-z_]+(?:\/[A-Za-z_+-]+)+|UTC)\)/.exec(ch.status) || [])[1], ch.tz, f.tz].find(z => z && validTz(z));
-      let p; try { p = await getPost(ch.bufferId); } catch (e) { report.push({ piece: f.title, channel: ch.key, id: ch.bufferId, status: 'not found in Buffer', detail: e.message.slice(0, 120) }); continue; }
+      let p; try { p = await getPost(ch.bufferId); } catch (e) {
+        const detail = e.message.slice(0, 120); if (postGone(e)) gone.push(ch.bufferId);
+        report.push({ piece: f.title, channel: ch.key, id: ch.bufferId, status: postGone(e) ? 'not found in Buffer' : 'Buffer did not answer', detail });
+        waiting[ch.bufferId] = postGone(e) ? 'Buffer no longer has its post: schedule it again or correct its record' : `Buffer did not say where its post is: ${detail}`;
+        continue;
+      }
       const row = { piece: f.title, channel: ch.key, id: p.id, status: p.status, time: fmtLocal(p.dueAt, tz), publishing: p.schedulingType };
       if (p.status === 'sent') {
-        if (p.schedulingType === 'notification' && !p.externalLink) { row.note = 'notification sent to the phone; the real publication is done in the app and marked by hand'; report.push(row); continue; }
+        if (p.schedulingType === 'notification' && !p.externalLink) { row.note = 'notification sent to the phone; the real publication is done in the app and marked by hand'; waiting[p.id] = 'the phone was only notified: mark the channel as published in its record once it is out'; report.push(row); continue; }
         const date = fmtLocal(p.sentAt || p.dueAt, tz).slice(0, 10); const link = p.externalLink ? p.externalLink.replace(/\/?$/, p.externalLink.includes('?') ? '' : '/') : '';
-        row.link = link; row.published = date; anySent = true;
-        if (flags.write) { writeFields(f.file, ch.key, { Status: `${label('published')} (${date}).`, Link: link }); row.record = 'updated'; }
+        row.link = link; row.published = date; sent.push(p.id);
+        // The hour of the plan is not the one it went out at: only Buffer's own goes in the record.
+        if (p.sentAt) row.published_at = `${fmtLocal(p.sentAt, tz)} (${tz || displayTz()})`;
+        if (flags.write) { writeFields(f.file, ch.key, { Status: `${label('published')} (${date}).`, ...(p.sentAt ? { 'Published at': row.published_at } : {}), Link: link }); row.record = 'updated'; }
       }
       if (p.status === 'error') {
         // A post that failed stays in Buffer with that status: the record says so, with the message, so it is not
@@ -577,11 +616,13 @@ async function cmdSync(arg, flags) {
   }
   console.log(JSON.stringify(report, null, 2));
   if (!report.length) log('no scheduled posts in the piece records');
-  const unread = report.filter(r => r.status === 'not checked').length; if (unread) log(`${unread} not checked: the status in the record is none of this workspace's`);
-  // For one piece, only the files its posts used; for all of them, the whole registry.
-  const only = arg ? ['--posts', Object.values(readPiece(dirs[0]).channels).map(ch => ch.bufferId).filter(Boolean).join(',')] : [];
-  if (flags.write && anySent) { const r = bufferCli(['media', 'cleanup', ...only, '--yes']); log(`media cleanup: ${JSON.stringify(r.objs.find(o => 'deleted' in o) || {})}`); }
-  else if (!flags.write && report.some(r => r.status === 'sent')) log('repeat with --write to update the piece records and clean up the media');
+  if (!flags.write && report.some(r => r.status === 'sent')) log('repeat with --write to update the piece records and clean up the media');
+  // What failed goes last, where whoever reads only the end of a log finds it.
+  const failures = flags.write ? deleteCopies(dirs, !!arg, sent, gone, waiting) : [];
+  const unread = report.filter(r => r.status === 'not checked').length; if (unread) failures.push(`${unread} not checked: the status in the record is none of this workspace's`);
+  const silent = report.filter(r => r.status === 'Buffer did not answer'); if (silent.length) failures.push(`${silent.length} not checked: Buffer did not answer: ${silent[0].detail}`);
+  for (const f of failures) log(f);
+  if (failures.length) process.exitCode = 1;
 }
 
 // ---------- review: where each channel really is ----------
@@ -604,7 +645,7 @@ const beganOn = (folder) => /^\d{4}-\d{2}-\d{2}/.exec(folder)?.[0] || '';
 async function postOf(folder, ch, posts) {
   const words = start(ch.caption); const same = posts.filter(p => words && start(p.text || '') === words && String(p.dueAt || p.sentAt) >= beganOn(folder));
   let p = posts.find(x => x.id === ch.bufferId);
-  if (!p && ch.bufferId) { try { p = await getPost(ch.bufferId); } catch (e) { if (!/not.?found/i.test(e.message)) throw e; } }
+  if (!p && ch.bufferId) { try { p = await getPost(ch.bufferId); } catch (e) { if (!postGone(e)) throw e; } }
   return [p, ...same].filter(Boolean).sort((a, b) => (b.status === 'sent') - (a.status === 'sent'))[0];
 }
 const wentOut = (p) => p?.status === 'sent' && !!(p.externalLink || p.schedulingType !== 'notification');

@@ -232,14 +232,25 @@ Caption:
    `- Schedule:`). If a channel
    fails, it stops; the previous ones are already scheduled and recorded.
 6. `sync --write` checks the records' scheduled posts: the sent ones move
-   to `- Status: published (YYYY-MM-DD).` with their `- Link:`; the ones
+   to `- Status: published (YYYY-MM-DD).` with their `- Link:` and, in
+   `- Published at:`, the time Buffer says they went out, which is not the
+   one in `- Schedule:`; the ones
    that failed to `- Status: error in Buffer (YYYY-MM-DD): <message>` (the
    post stays in Buffer with that status: reschedule it with
    `buffer post edit <id> --at "YYYY-MM-DD HH:MM" --tz <zone> --yes` and
    write `scheduled (…)` and the new `- Schedule:` back in the record); and
-   it deletes the media of the posts already published. With a piece, only
-   the files its own posts used; without one, everything
-   `buffer media cleanup` marks.
+   it deletes the uploaded copies of the posts already published. With a
+   piece, only the files its own posts used; without one, everything
+   `buffer media cleanup` marks. Each copy that stays is named with its
+   reason. `copy kept` may still be needed: another post has not gone out,
+   one failed and can be rescheduled, Buffer did not say where one is or
+   no longer has it (schedule it again or correct the record), or the phone
+   was only notified (mark that channel as published in the record once it
+   is out). `copy not deleted` was refused by the store. `sync` exits with
+   1 when the store refuses a copy or Buffer does not answer for a post,
+   and says it in its last lines. Correct what the reason says and repeat
+   the same command: it tries again the copies an earlier run left, also
+   when every record is up to date.
 7. `review` looks in Buffer for every channel its record does not give as
    published, by its id or by the start of its caption, and lists it as
    `published`, `scheduled`, `past its time`, `error` or `not in Buffer`. It

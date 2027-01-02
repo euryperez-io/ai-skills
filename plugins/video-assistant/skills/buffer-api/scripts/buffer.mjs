@@ -145,7 +145,7 @@ export async function gql(query, variables = {}) {
     const msg = j.errors.map(e => e.message + (e.extensions?.code ? ` [${e.extensions.code}]` : '')).join(' · ');
     if (j.errors.some(e => /RATE_LIMIT/.test(e.extensions?.code || ''))) throw new CliError(`Buffer rate limit: ${msg}`, 4);
     if (j.errors.some(e => /UNAUTH/i.test(e.extensions?.code || ''))) throw new CliError(`invalid key: ${msg}`, 3);
-    throw new CliError(`API error: ${redact(msg).slice(0, 600)}`, 1);
+    throw new CliError(`API error${r.ok ? '' : ` (HTTP ${r.status})`}: ${redact(msg).slice(0, 600)}`, 1);
   }
   const low = lastRate && Object.entries(lastRate).find(([, v]) => v.remaining < 15);
   if (low) log(`warning: ${low[1].remaining} requests left in the ${low[0]} window (resets in ${Math.ceil(low[1].resetSeconds / 60)} min)`);
@@ -237,7 +237,7 @@ function r2Api(method, bucket, key, file) {
   if (file) args.push('-H', `Content-Type: ${MIME[path.extname(file).toLowerCase()] || 'application/octet-stream'}`, '--upload-file', path.resolve(file));
   const r = spawnSync('curl', [...args, url], { input: `header = "Authorization: Bearer ${r2Token}"\n`, encoding: 'utf8' });
   if (r.status !== 0 || !(/^2\d\d$/.test(r.stdout) || (method === 'DELETE' && r.stdout === '404')))
-    throw new CliError(`R2 ${method} failed (HTTP ${r.stdout || 'unavailable'})`, 1);
+    throw new CliError(`R2 ${method} of ${bucket}/${key} failed (HTTP ${r.stdout || 'unavailable'})${/^40[13]$/.test(r.stdout) ? ': the token in CLOUDFLARE_API_TOKEN may not write there. Use the one with R2 edit permission on that bucket, and check that no proxy on the way refuses it' : ''}`, 1);
 }
 
 function checkPublic(url, size) {
@@ -534,6 +534,8 @@ export async function deletePost(id) {
   return unwrap(d.deletePost, 'DeletePostSuccess');
 }
 export async function getPost(id, extra = '') { return (await gql(`query($i:PostInput!){post(input:$i){${POST_FIELDS} ${extra}}}`, { i: { id } })).post; }
+// Only this answer of Buffer means that the post is gone: a failed one can also say "not found", of something else.
+export const postGone = (e) => e.message === 'API error: Post not found [NOT_FOUND]';
 export async function listPosts(filter = {}, max = 50, fields = POST_FIELDS) {
   const o = await orgId(); const outList = []; let after = null;
   while (outList.length < max) {
@@ -695,23 +697,35 @@ async function cmdMedia(sub, rest, flags) {
     blobDel(u); out({ deleted: u }); return;
   }
   if (sub === 'cleanup') {
-    // --posts limits it to the files those posts use; without it, the whole registry.
-    if (flags.posts === true || flags.posts === '') fail('--posts needs the ids of the posts, separated by commas');
-    const only = flags.posts && String(flags.posts).split(',').map(s => s.trim());
-    const plan = [];
+    // --posts limits it to the files those posts use; without it, the whole registry. A "sent" post that only notified
+    // the phone is not out yet, unless --published says so. One Buffer no longer has keeps its files if --scheduled
+    // says that a record still gives it as scheduled.
+    for (const o of ['posts', 'published', 'scheduled']) if (flags[o] === true || flags[o] === '') fail(`--${o} needs the ids of the posts, separated by commas`);
+    const ids = (v) => v && String(v).split(',').map(s => s.trim());
+    const only = ids(flags.posts); const published = ids(flags.published) || []; const scheduled = ids(flags.scheduled) || [];
+    const plan = []; const asked = new Map();
+    const statusOf = async (id) => {
+      try { const p = await getPost(id); return p.status === 'sent' && p.schedulingType === 'notification' && !p.externalLink && !published.includes(id) ? 'notified' : p.status; }
+      catch (e) { return postGone(e) ? (scheduled.includes(id) ? 'missing' : 'deleted') : `unknown (${e.message.slice(0, 60)})`; }
+    };
     for (const b of registry().blobs) {
       if (only && !blobPosts(b).some(id => only.includes(id))) continue;
       if (!blobPosts(b).length) { const ageH = (Date.now() - new Date(b.uploadedAt)) / 36e5; plan.push({ ...b, action: ageH > 24 ? 'delete (no post for more than 24 h)' : 'keep (recently uploaded, no post)', del: ageH > 24 }); continue; }
       const sts = [];
-      for (const id of blobPosts(b)) { try { sts.push((await getPost(id)).status); } catch (e) { sts.push(/NotFound|not found/i.test(e.message) ? 'deleted' : `unknown (${e.message.slice(0, 60)})`); } }
+      for (const id of blobPosts(b)) { if (!asked.has(id)) asked.set(id, await statusOf(id)); sts.push(asked.get(id)); }
       const del = sts.every(x => x === 'sent' || x === 'deleted');
-      plan.push({ ...b, post_status: sts.join(', '), action: del ? 'delete' : sts.includes('error') ? 'keep (post with an error, can be retried)' : 'keep (pending publication)', del });
+      plan.push({ ...b, post_status: sts.join(', '), action: del ? 'delete' : sts.includes('error') ? 'keep (post with an error, can be retried)' : sts.some(x => x.startsWith('unknown')) ? 'keep (Buffer did not say where a post is)' : sts.includes('notified') ? 'keep (the phone was only notified: a person publishes it)' : sts.includes('missing') ? 'keep (Buffer no longer has a post that its record gives as scheduled)' : 'keep (pending publication)', del });
     }
     out(plan.map(({ del, ...x }) => x));
     if (!flags.yes) { if (plan.some(p => p.del)) log('rehearsal: repeat with --yes to delete the marked ones'); return; }
-    let n = 0; for (const p of plan.filter(x => x.del)) { blobDel(p.url); n++; } out({ deleted: n }); return;
+    // One that cannot be deleted does not stop the others, and stays in the registry to be tried again.
+    const failed = []; let n = 0;
+    for (const p of plan.filter(x => x.del)) { try { blobDel(p.url); n++; } catch (e) { failed.push({ url: p.url, reason: redact(e.message) }); } }
+    out({ deleted: n, ...(failed.length ? { failed } : {}) });
+    if (failed.length) fail(`${failed.length} not deleted. ${failed[0].reason}`, 1);
+    return;
   }
-  fail('usage: buffer media list | put <file> | del <url> [--yes] | cleanup [--posts id,id] [--yes]');
+  fail('usage: buffer media list | put <file> | del <url> [--yes] | cleanup [--posts id,id] [--published id,id] [--scheduled id,id] [--yes]');
 }
 // Tokens of the GraphQL specification. The first group holds what the server skips: white space, commas, the BOM and
 // comments. U+0085, U+2028 and U+2029 end no comment there, but other readers take them for a line break: not certain.
@@ -754,7 +768,7 @@ const HELP = `buffer: Buffer API CLI (see SKILL.md)
   post delete <id> --yes
   metrics post <id> · metrics aggregate [--channel x] [--since d] [--until d]
   ideas list · ideas create --title … [--text …] --yes
-  media list · media put <file> · media del <url> --yes · media cleanup [--posts id,id] [--yes]
+  media list · media put <file> · media del <url> --yes · media cleanup [--posts id,id] [--published id,id] [--scheduled id,id] [--yes]
   raw 'query{…}' [--vars '{…}'] (without --yes, only what is certainly a read-only query is sent)
   --check rules over --yes in every command. An option the command does not take stops it.
 
@@ -777,7 +791,7 @@ const OPTIONS = {
   doctor: 'tz', queue: 'channel tz', posts: 'status channel since limit tz', 'post get': 'tz',
   'post create': 'channel file files url text text-file at tz mode type title privacy category made-for-kids first-comment thumb-offset alt-text alt-text-file ai notify draft no-feed check yes',
   'post edit': 'at tz text text-file alt-text alt-text-file check yes', 'post delete': 'tz check yes', 'metrics aggregate': 'channel since until tz',
-  'ideas create': 'title text services check yes', 'media put': '', 'media del': 'check yes', 'media cleanup': 'posts check yes', raw: 'file vars check yes',
+  'ideas create': 'title text services check yes', 'media put': '', 'media del': 'check yes', 'media cleanup': 'posts published scheduled check yes', raw: 'file vars check yes',
 };
 
 async function main() {
