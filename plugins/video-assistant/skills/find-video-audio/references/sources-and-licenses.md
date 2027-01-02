@@ -2,13 +2,13 @@
 
 ## Which licenses are used
 
-CC0, CC BY and the free licenses that allow commercial use in a video; those without mandatory credit come first. Out: NC (a brand's piece is commercial), ND (every edit modifies the work), BY-SA (the video would have to carry the same license) and Sampling+ (excludes advertising). A paid source is proposed only with `paidSources` in `true`; a library the user already pays for is used when they say so.
+CC0, CC BY and the free licenses that allow commercial use in a video; a short piece uses only the ones that need no credit ("Credit" below). Out: NC (a brand's piece is commercial), ND (every edit modifies the work), BY-SA (the video would have to carry the same license) and Sampling+ (excludes advertising). A paid source is proposed only with `paidSources` in `true`; a library the user already pays for is used when they say so.
 
 Before choosing a track, check that its license covers every place the piece goes: organic posts, a paid ad, a client's account, an event. "Free for creators" often means only their own channel. Write the exclusions in the license column of `inventory.md`.
 
 ## Catalogs
 
-A date says when the terms of that row were last read. When more than `platformLimitsDays` days (90 by default) have passed, read them again before using it. A row without a date is checked file by file.
+A date says when the terms of that row were last read. When more than `platformLimitsDays` days (90 by default) have passed, read them again before using it. A row without a date is checked file by file. Incompetech, Bensound, Uppbeat, ccMixter and the music of Openverse need a credit, so they are not for a short piece.
 
 | Source | For | License and credit | Limits |
 |---|---|---|---|
@@ -43,7 +43,7 @@ What arrives through Openverse: from Freesound, a 128 kbps preview; from Jamendo
 
 ### Images
 
-`python3 scripts/audio-search.py image "flour bowl" --aspect tall`. A free license covers the author's rights, not the people or the brands in the picture: discard a photo whose subject is an identifiable person, a logo or a product, and one that looks like someone else's commercial work uploaded as free. Its credit: `Image: "<title>" by <author> (CC BY 2.0)`, with ", edited" when it is cropped or retouched.
+`python3 scripts/audio-search.py image "flour bowl" --aspect tall`. A free license covers the author's rights, not the people or the brands in the picture: discard a photo whose subject is an identifiable person, a logo or a product, and one that looks like someone else's commercial work uploaded as free. In a short piece, only CC0 ("Credit" below). The credit of the others: `Image: "<title>" by <author> (CC BY 2.0)`, with ", edited" when it is cropped or retouched.
 
 ### Credentials
 
@@ -66,9 +66,9 @@ A registered application whose email is verified gets a higher quota than anonym
 
 ## Credit
 
-A short video goes with sounds and music that need no credit: a caption is short and has no credits or links. A file that needs one is for where the credit has its place, such as a long video's description or a web page, or for when the user keeps it knowing that its credit will go in the caption.
+A short piece (a video, a carousel or a post) goes with sounds, music and images that need no credit: its caption is short and has no credits or links. A file that needs one is for where the credit has its place, such as a long video's description or a web page.
 
-Then it goes in the caption, at the end, never on screen. CC BY 4.0 asks for the author, the license and whether it was modified, so several files share one line: `Sounds: <author>, <author> and <author> on Freesound (CC BY 4.0), edited`. CC BY 3.0 also asks for the title, and a site that gives its own text gets that text. A version with no caption (a Story, a file sent by message, a screen at an event) uses a track that needs no credit; if there is none, that version alone shows it on screen for its reading time.
+When the user keeps such a file in a short piece, knowing it, the credit goes at the end of the caption, never on screen, in one line without web addresses, which stay in the receipt. CC BY 4.0 asks for the author, the license and whether it was modified, so several files share one line: `Sounds: <author>, <author> and <author> on Freesound (CC BY 4.0), edited`. CC BY 3.0 also asks for the title, and a site that gives its own text gets that text. A version with no caption (a Story, a file sent by message, a screen at an event) uses a track that needs no credit; if there is none, that version alone shows it on screen for its reading time.
 
 ## Register
 

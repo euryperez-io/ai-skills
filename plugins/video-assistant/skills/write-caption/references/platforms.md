@@ -30,7 +30,7 @@ Checked on 2026-11-20. Every statement names the page it was read on that day. I
 
 - The **title** is what is seen and it weighs in search (YouTube Help page in "Common ground"). Title of at most 100 characters and description of at most 5,000 bytes, neither with `<` or `>` ([YouTube Data API](https://developers.google.com/youtube/v3/docs/videos)); in UTF-8 an accented letter takes 2 bytes and an emoji 4.
 - "Up to three hashtags that are considered most engaging will appear by your video title"; with more than 60, YouTube ignores every hashtag ([YouTube Help](https://support.google.com/youtube/answer/6390658?hl=en)). That page does not ask for `#Shorts`.
-- A web address in the description of a Short cannot be tapped ([YouTube Help](https://support.google.com/youtube/answer/13748639?hl=en), read on 2027-01-02). In a long video it can, so its description, with chapters, sources and links, is not a caption.
+- A web address in the description or the comments of a Short cannot be tapped ([YouTube Help](https://support.google.com/youtube/answer/13748639?hl=en), read on 2027-01-02). In a long video it can, so its description, with chapters, sources and links, is not a caption.
 - "It's okay to ask viewers to like, comment, or subscribe"; misleading titles, thumbnails and descriptions are not allowed ([spam policy](https://support.google.com/youtube/answer/2801973?hl=en)).
 
 ## LinkedIn (video)

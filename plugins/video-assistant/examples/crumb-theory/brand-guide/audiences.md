@@ -29,7 +29,7 @@ The audience is English-speaking and international. Do not assume one country's 
 ## How to explain
 
 1. **Start from the symptom.** Show the flat cookie or the dense loaf before naming any chemistry.
-2. **Give one mechanism.** The single cause that explains most of what they saw. Secondary causes can wait or go in the caption.
+2. **Give one mechanism.** The single cause that explains most of what they saw. Secondary causes can wait, or the most useful one can go in the caption.
 3. **Prove it.** The side-by-side, the cross-section, the thermometer reading.
 4. **Say what to change.** One adjustment for next time.
 5. **Mark the limit.** When the explanation does not apply (a different flour, a convection oven, high altitude), say so in one sentence.

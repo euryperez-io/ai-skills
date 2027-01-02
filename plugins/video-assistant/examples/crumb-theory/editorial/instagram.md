@@ -36,7 +36,7 @@ The viewer leaves knowing why one thing happens in their oven and what to do abo
 
 - The first line asks the question people would search for ("Why are my cookies flat?").
 - 50 words at most, without the hashtags, and no web address.
-- The body adds the one thing the video did not have time for that helps most at the oven: the second cause or the exact ratio. Sources and test conditions stay in the piece record or in a comment of our own.
+- The body adds the one thing the video did not have time for that helps most at the oven: the second cause or the exact ratio. Sources and test conditions stay out of the caption: on screen or in the script when the claim needs them, the rest in the piece record.
 - One CTA. Three to five hashtags about the bake or the science behind it (`#bakingscience`, `#pancakes`), never a block of generic ones.
 - No credits: the music and the effects are ones that need none.
 
