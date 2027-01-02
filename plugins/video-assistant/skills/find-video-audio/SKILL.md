@@ -55,7 +55,7 @@ Also use any audio sources defined in AGENTS.md, CLAUDE.md or the integration gu
    5. **The other catalogs** of `references/sources-and-licenses.md`: exact searches with their link for the user to download by hand, except where the table says the agent can.
    6. **Generated music**, only when nothing else fits ("Generated music" in `references/music-brief.md`).
 
-   Between two that fit alike, the one without mandatory credit wins. Paid sources, only with `paidSources` in `true`.
+   For a short video, propose only what needs no credit ("Credit" in `references/sources-and-licenses.md`). Paid sources, only with `paidSources` in `true`.
 
 4. **Verify** every candidate with `scripts/audio-check.sh`: duration, sample peak, mean level, leading and trailing silence, broken files and whether the levels of the start and the end join for a loop. Discard what does not match the energy of the movement (a bright whoosh on a slow entrance feels wrong).
    - Duplicates: before anything enters the library, `python3 scripts/audio-duplicates.py <new files folder> media/audio/sfx media/audio/music`. The same sound arrives under another name or re-encoded, and comparing bytes or names does not catch it.
@@ -72,7 +72,7 @@ Also use any audio sources defined in AGENTS.md, CLAUDE.md or the integration gu
 7. **Move to the library and to the project.** What is reusable goes to `media/audio/sfx/<type>/` or `media/audio/music/<mood>/` (existing folders; a new one only if no type fits) and gets its row in `media/audio/inventory.md`; the prepared version of a library file replaces the original in its folder. What was chosen is copied to `social/<piece>/edit/project/assets/sfx/` and `social/<piece>/edit/project/assets/music/`, each multi-hit sound with its `.hits.json`; the two beds go there too until the user chooses, and only the chosen one is recorded as used. Add one row per file to `media/audio/log.md` (how it was prepared and where the piece uses it), and write the Audio section of `piece.md` with the files used and the attribution line the licenses require. Keep each license receipt with the piece and record the source and license version in the inventory.
 8. **Deliver** to the caller: a table of moments with the chosen file for each, the two music beds or the chosen one, each with its license, its loop points (`music-loop.py` report) and the attribution line, and any gaps in the brief. The final level relative to the voice is validated in the review render.
 
-Ask the user with the structured question tool only when the choice changes the piece: music yes or no in an ambiguous piece, or accepting a CC BY credit in the caption. Always present the candidates for listening before considering anything chosen.
+Ask the user with the structured question tool only when the choice changes the piece: music yes or no in an ambiguous piece, or keeping a file of theirs whose credit would have to go in the caption. Always present the candidates for listening before considering anything chosen.
 
 ## Rules
 
@@ -81,5 +81,5 @@ Ask the user with the structured question tool only when the choice changes the 
 - If the layer map asks for more sounds than the piece can take (more than one every 3 seconds on average), silence in this order: labels and pinned terms, element exits, list items from the fourth on, shot cuts between similar sizes. Emphasis zooms, block transitions and semantic sounds stay.
 - System SFX (dry cut hit, entrance whoosh, emphasis hit, list tick) are fixed once in the pool and repeat in every piece: they are the brand's sound signature. What changes per piece are the semantic sounds (money, error, success) and the music.
 - A sound brought by the user is respected as is: only what they asked for is changed. If they ask to adjust the timing, each hit is moved to its instant without touching its volume, its tail or its timbre, without "humanizing" with volume variations and without normalizing (the level relative to the voice is set in the mix). If an extra adjustment seems useful, propose it separately so they can listen and decide.
-- Record origin and license for every file. For CC BY, include the receipt credit in the caption and piece record, noting actual edits.
+- Record origin and license for every file. For CC BY, the receipt's credit goes in the piece record, noting actual edits, and where "Credit" in `references/sources-and-licenses.md` says.
 - This skill publishes nothing and installs no software without the user's go-ahead. Run optional Python packages through `uv run --with`, which leaves nothing installed.

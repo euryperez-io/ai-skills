@@ -36,8 +36,8 @@ The checks a Crumb Theory piece passes before it goes out, and what needs the ex
 - Length, structure and CTA as in the channel guide (`../editorial/instagram.md`).
 - Subtitles present, legible on a phone and outside the interface zones.
 - Cover approved and checked in the profile grid.
-- Caption approved per channel; YouTube title under 100 characters.
-- Music and effects licensed, with any required credit in the caption.
+- Caption approved per channel, within 50 words and with no web address; YouTube title under 100 characters.
+- Music and effects licensed, and none that needs a credit.
 - Visual review checklist of `../brand-guide/visual-identity.md` passed at full size.
 
 ## What needs explicit approval

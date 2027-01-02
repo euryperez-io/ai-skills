@@ -90,7 +90,7 @@ The field names below are fixed: `schedule-social-piece` and the other skills re
 
 ## Audio
 
-- Music and effects used, each with its source and license, and the credit text the caption must carry if the license asks for one. Detail in `../../media/audio/log.md`.
+- Music and effects used, each with its source and license. Detail in `../../media/audio/log.md`.
 
 ## Cover
 

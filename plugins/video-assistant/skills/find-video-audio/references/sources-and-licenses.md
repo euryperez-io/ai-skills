@@ -66,7 +66,9 @@ A registered application whose email is verified gets a higher quota than anonym
 
 ## Credit
 
-In the caption, at the end, never on screen. CC BY 4.0 asks for the author, the license and whether it was modified, so several files share one line: `Sounds: <author>, <author> and <author> on Freesound (CC BY 4.0), edited`. CC BY 3.0 also asks for the title, and a site that gives its own text gets that text. A version with no caption (a Story, a file sent by message, a screen at an event) uses a track that needs no credit; if there is none, that version alone shows it on screen for its reading time.
+A short video goes with sounds and music that need no credit: a caption is short and has no credits or links. A file that needs one is for where the credit has its place, such as a long video's description or a web page, or for when the user keeps it knowing that its credit will go in the caption.
+
+Then it goes in the caption, at the end, never on screen. CC BY 4.0 asks for the author, the license and whether it was modified, so several files share one line: `Sounds: <author>, <author> and <author> on Freesound (CC BY 4.0), edited`. CC BY 3.0 also asks for the title, and a site that gives its own text gets that text. A version with no caption (a Story, a file sent by message, a screen at an event) uses a track that needs no credit; if there is none, that version alone shows it on screen for its reading time.
 
 ## Register
 
@@ -97,4 +99,4 @@ Keep the original receipt beside each candidate.
 | 2026-11-19 | 2026-11-16-<slug> | sfx/hits-and-impacts/<file> | Trimmed, sample peak -3 dBFS | Cut hit at 0.9 s and 12.4 s | CC0, no credit |
 ```
 
-Each piece's `piece.md` has an Audio section with the files used and the attribution text that must go in the caption.
+Each piece's `piece.md` has an Audio section with the files used and, for a file that needs a credit, its text and where it goes.

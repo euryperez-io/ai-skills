@@ -2,6 +2,13 @@
 
 All notable changes to the video-assistant plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.32.1] - 2027-01-02
+
+### Changed
+
+- `write-caption` writes captions of 50 words at most, without counting the hashtags, and with no web address. Sources, method, versions, requirements and credits stay out of them: what keeps the viewer from believing something false is said in the piece, and the rest goes in its record or in the creator's own comment. It reads the guide of each channel first, and what that guide says of captions wins.
+- `find-video-audio` proposes for a short video only music and effects that need no credit.
+
 ## [1.32.0] - 2027-01-02
 
 ### Changed

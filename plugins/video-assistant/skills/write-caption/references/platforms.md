@@ -6,7 +6,7 @@ Checked on 2026-11-20. Every statement names the page it was read on that day. I
 
 - **The caption works in search, not in virality.** In the recommendation feed interactions weigh; in search what weighs is that the text matches what is searched. YouTube says search relevance looks at "how well the title, tags, description, and video content match your search query" ([YouTube Help](https://support.google.com/youtube/answer/16090438?hl=en)); the Instagram and TikTok sections give what was found for each.
 - **First line.** Instagram's @creators account says only the first two lines of a caption are visible before "more" (as reported by [Social Media Today, 2026-08-23](https://socialmediatoday.com/news/instagram-stresses-the-importance-of-captions/828554/)). No platform publishes how many characters are visible; the figures that circulate (125, 55, 210, 140) come from blogs. If precision is needed, measure with a screenshot on the phone.
-- **Length.** There is no data-backed rule: the studies are correlational and about brand accounts ([Socialinsider, 2026-10-27](https://www.socialinsider.io/blog/social-media-caption-length-best-practices/): on Reels, 30 to 90 words slightly better; on TikTok, under 30 words better). That is why the skill's rule is functional: the first line does the work and the rest only goes in if it adds something.
+- **Length.** There is no data-backed rule: the studies are correlational and about brand accounts ([Socialinsider, 2026-10-27](https://www.socialinsider.io/blog/social-media-caption-length-best-practices/): on Reels, 30 to 90 words slightly better; on TikTok, under 30 words better). That is why the skill's rule is functional: the first line does the work, the rest only goes in if it adds something, and 50 words without hashtags is its default limit, not a platform's.
 - **No data by language.** No study found separates captions by language.
 
 ## Instagram
@@ -30,6 +30,7 @@ Checked on 2026-11-20. Every statement names the page it was read on that day. I
 
 - The **title** is what is seen and it weighs in search (YouTube Help page in "Common ground"). Title of at most 100 characters and description of at most 5,000 bytes, neither with `<` or `>` ([YouTube Data API](https://developers.google.com/youtube/v3/docs/videos)); in UTF-8 an accented letter takes 2 bytes and an emoji 4.
 - "Up to three hashtags that are considered most engaging will appear by your video title"; with more than 60, YouTube ignores every hashtag ([YouTube Help](https://support.google.com/youtube/answer/6390658?hl=en)). That page does not ask for `#Shorts`.
+- A web address in the description of a Short cannot be tapped ([YouTube Help](https://support.google.com/youtube/answer/13748639?hl=en), read on 2027-01-02). In a long video it can, so its description, with chapters, sources and links, is not a caption.
 - "It's okay to ask viewers to like, comment, or subscribe"; misleading titles, thumbnails and descriptions are not allowed ([spam policy](https://support.google.com/youtube/answer/2801973?hl=en)).
 
 ## LinkedIn (video)
