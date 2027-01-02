@@ -8,7 +8,7 @@ With the direct approach, the default ("The approach of the script" in the plugi
 
 | Part | Function | In a 60 s Reel |
 |---|---|---|
-| Hook | [The plain promise](../../../PROCESS.md#the-plain-promise), readable in silence | 0 to 3 s |
+| Hook | [The direct hook](../../../PROCESS.md#the-direct-hook), readable in silence | 0 to 3 s |
 | Promise | What to do or what is gained | 3 to 8 s |
 | Beats | Two or three units of new information (the cause, what to do, the proof, the limit), each with a concrete example | 8 to 52 s |
 | Re-hook | Example, figure, next step, limit, demo; from 45 s, restate the idea halfway | About every 15 to 20 s (see below) |
@@ -28,7 +28,7 @@ The beats follow one thread: each one answers what the previous one leaves the v
 
 To explain an idea, a mental model or a decision: one lesson and one useful idea per screen, each understood without remembering another. An example fits whole inside its beat. What this audience already knows is not explained.
 
-1. Hook: the plain promise, with the result on screen when there is one.
+1. Hook: the direct hook, with the result or the problem on screen.
 2. Promise: what the viewer loses or gains, before how anything works inside, and what to do about it.
 3. Beat 1: the cause, in one sentence, with the example on screen. How it works inside comes in only as far as it changes what the viewer does, unless that is the topic: then the mechanism goes before the advice, simplified and never left out.
 4. Beat 2: what to do, seen being done, with the contrast said plainly ("every Monday" against "once").
@@ -81,7 +81,7 @@ Opening with a logo, title card or the face without context is forbidden. Editor
 
 The stance first, then what holds it.
 
-1. Hook: what the stance lets them decide or do, with conviction.
+1. Hook: the stance, flat, with conviction.
 2. Beat: the evidence or the experience behind it.
 3. Beat: why the common belief seems reasonable and where it fails, in one fair sentence.
 4. Beat: the condition under which the stance holds.
@@ -117,7 +117,7 @@ Each line is a joke or a step; cut all the exposition. Everyday, recognizable pr
 Nobody is on camera: motion graphics scenes, b-roll and generated images carry the piece in 15 to 45 seconds, with a voice-over or in **visual only**, with text and music. A version of a video that had someone on camera takes its angle and its facts, with images of its own. The backbone is the common anatomy; what changes is who carries each part.
 
 - When the creator narrates, the narration carries the message and each scene shows the thing being named. On-screen text is the subtitles plus what the voice does not say (a figure, a date, a label) and, in a list, the number and the name of each point.
-- With no narration, the script is what gets written on screen: one idea per screen, a headline of up to 5 words and at most one supporting line of up to 7, written to be read once (budget in `pacing.md`). The hook follows the plain promise instead, and its support goes to the next screen when both pass 12 words. The music marks the rhythm.
+- With no narration, the script is what gets written on screen: one idea per screen, a headline of up to 5 words and at most one supporting line of up to 7, written to be read once (budget in `pacing.md`). The hook follows the direct hook instead, and its support goes to the next screen when both pass 12 words. The music marks the rhythm.
 - In visual only, the visual idea is the piece: it has to be understood without voice, and it is better chosen before the building (step 5 of the process). A screenshot of the product appears only where it proves something.
 - Every beat is a scene with one lead visual that does something: a figure that counts, a document with its key line marked, a label that gets struck out, steps that get their check. A beat with nothing to show is cut or merged.
 - The hook is frame 0: the headline and its image are understood in silence in about a second. No title card.
@@ -129,7 +129,7 @@ The most common case is an announcement, which follows "News" above. Other shape
 
 Its argument comes before the plan (whose problem, what it costs them, what changes, the proof, the main objection).
 
-1. Hook: the result they want, never blaming them. No "POV:" and no reproach ("you're doing it wrong", "stop wasting money").
+1. Hook: the problem that costs them, or the result they want, never blaming them. No "POV:" and no reproach ("you're doing it wrong", "stop wasting money").
 2. Cost: what the problem takes from them, with a concrete case. Problem and cost take about 8 to 10 seconds.
 3. Solution: what changes with the offer, shown working. Promise only what the buyer can check before paying: in the demo they are offered or, without one, in a trial, a sample or a real result.
 4. Proof: the real result of a client who agreed to appear, or the real product doing it. Never an invented figure or testimonial, nor a screen built for the piece.

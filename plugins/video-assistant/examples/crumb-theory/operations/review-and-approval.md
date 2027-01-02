@@ -4,7 +4,7 @@ The checks a Crumb Theory piece passes before it goes out, and what needs the ex
 
 ## Check 1: The question
 
-- The hook says what the viewer gets, and the video gives all of it.
+- The hook names the bake or the problem as it is, and the video gives all of it.
 - The answer arrives before the viewer has a reason to leave, with some proof in the first 10 seconds.
 - The piece fits a pillar in `../editorial/pillars.md` and serves the audience in `../brand-guide/audiences.md`.
 

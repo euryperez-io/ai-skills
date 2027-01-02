@@ -6,7 +6,7 @@ Make short vertical videos from an idea or a recording. Review the script, takes
 |---|---|
 | [check-setup](skills/check-setup) | Checks tools, encoders and credentials by skill. |
 | [research-content-topic](skills/research-content-topic) | Verifies claims and proposes an angle. |
-| [recommend-video-hook](skills/recommend-video-hook) | Reads what you approved and rejected before, writes openings that say plainly what the viewer gets and shows the best in a table with their type and one recommended: videos, carousel covers and posts. |
+| [recommend-video-hook](skills/recommend-video-hook) | Reads the lines you wrote, chose and rejected before, then writes openings that name the thing or the problem and hit from the first line, and shows them in a table, each of a different type and one recommended: videos, carousel covers and posts. |
 | [write-short-video-script](skills/write-short-video-script) | Drafts a script and builds review and recording pages for one or more speakers. |
 | [analyze-video](skills/analyze-video) | Transcribes footage, previews frames and lets you choose takes. |
 | [edit-short-video](skills/edit-short-video) | Edits footage or builds a visual video in HyperFrames, renders and checks the MP4. |
@@ -175,7 +175,7 @@ Both default to the key itself. Use exact English keys.
 | Piece | Status, Date, Time zone, Schedule, File, Cover, Caption, Slides, Title, Privacy, Category, Buffer, Link, AI, Source, Brands, Metrics, Decision |
 | States | approved, scheduled, published, error in Buffer, yes, no, none |
 | Script | Agreed plan, Concept, Offer, List, Hook, Effectiveness review, New reader, CTA, Spoken script, For recording, Unified script, Proposed caption, YouTube title, Publication date, Changes, Presenter, Speaker, Who, Say, Voice-over, Voice over, On screen, Sound, Words, Total words |
-| Hooks and cues | Template, Type, Hook type, Spoken line, Line, Second line, Second sentence, First frame, Frame 0, On-screen text, On screen text, Delivery, Why, Why this one, Why not, Stops the scroll, Points, What they get, The question it leaves, Score, Chosen hook, Round, chosen, open, closes, closed, none |
+| Hooks and cues | Template, Type, Hook type, Spoken line, Line, Second line, Second sentence, First frame, Frame 0, On-screen text, On screen text, Delivery, Why, Why this one, Why not, Stops the scroll, Points, What they get, The question it leaves, Score, What the user writes, Hook references read, Closest line of theirs, uncommitted, What they wrote or chose, What they turned down, What they said, Chosen hook, Round, chosen, open, closes, closed, none |
 
 ### tokens, commands and fillerPhrases
 
@@ -188,7 +188,7 @@ Both default to the key itself. Use exact English keys.
 | `transcribe` | Local Whisper | Use `{audio}`, `{language}`, `{prompt}`. Print Whisper JSON with word timings. |
 | `chrome` | Detect Chrome or Chromium | One executable path, without flags or embedded quotes. |
 | `hyperframes` | Verified HyperFrames version via npx | CLI prefix including any fixed arguments. |
-| `localReader` | None: a separate conversation on a small model | A small model on your machine that reads the prompt on stdin and prints the answer (`LOCAL_READER`). It plays the people who read the hooks, three short calls each time, and the new reader of a script ([Blind readings](PROCESS.md#blind-readings)). |
+| `localReader` | None: a separate conversation on a small model | A small model on your machine that reads the prompt on stdin and prints the answer (`LOCAL_READER`). It plays the new reader of a script ([Blind readings](PROCESS.md#blind-readings)). |
 | `sources` | None: the hook references are read with git from the default branch on the remote | Use `{piece}`, the folder of the piece. Print the rules it is written with, as they are now, and their version. |
 | `matte` | Fast on macOS, portrait elsewhere | Use both `{video}` and `{masks}` or receive them as trailing arguments. Write numbered masks. |
 
@@ -231,7 +231,7 @@ How the workspace takes part in [the process](PROCESS.md). Every key is unset by
 
 | Key | Default | Effect |
 |---|---|---|
-| `script.approach` | `"direct"` | `"direct"`: it opens with the plain promise, what the person gets. `"story"`: a story is the thread of the piece. See [The approach of the script](PROCESS.md#the-approach-of-the-script) |
+| `script.approach` | `"direct"` | `"direct"`: it opens with [the direct hook](PROCESS.md#the-direct-hook). `"story"`: a story is the thread of the piece. See [The approach of the script](PROCESS.md#the-approach-of-the-script) |
 | `edit.screenMode` | Unset: chosen for each beat by its function | Screen mode a talking-head piece starts from: `"split"`, `"graphic"` or `"camera"` |
 | `edit.minTextSize` | Unset: what the brand guide says or, without it, `[56, 48]` | Least size in px of the text of a video and of a cover, on the 1080 canvas: one number for every text, or two, for a sentence (four words or more) and for everything else. What goes under it is refused when it is placed and fails the render ([Legibility and composition](skills/edit-short-video/references/visual-system/typography.md#legibility-and-composition)) |
 | `closing.scene` | Unset: payoff, call to action and hard cut | HTML scene, clip or image that closes every piece, from the root |

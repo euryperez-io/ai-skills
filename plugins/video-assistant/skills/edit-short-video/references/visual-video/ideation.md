@@ -6,7 +6,7 @@ Step 5 of the process. When nobody speaks or appears the images are the whole pi
 
 - **Nobody on camera in any frame:** no video, cutout or photo of a person who presents, also at the close. The illustrated character the brand guide defines may appear; it is not a person on camera.
 - **A version of a video that had someone on camera** takes its angle and its facts. Its shots and its screens do not come in as they were: the idea is told again with images of its own.
-- **The approach of the piece holds here too.** With the direct one, the default, the first frame already shows [what the person gets](../../../../PROCESS.md#the-plain-promise), and its text names it: the direction gives it an image, not a plot, and nobody plays a character in it.
+- **The approach of the piece holds here too.** With the direct one, the default, the first frame already shows the thing or the problem [the hook](../../../../PROCESS.md#the-direct-hook) names, and its text says it: the direction gives it an image, not a plot, and nobody plays a character in it.
 - **The thing itself, by default.** The piece shows what it talks about: the screen, the file, the product, the figure, the result. A visual world (a setting or an object foreign to the topic that runs through the piece) or a metaphor goes in only when the user asks for it or chooses it next to a direct direction. It is never the only option nor the recommended one, and then it shows how the thing works while the text says what it is.
 - **The b-roll is the lead.** Scenes, objects and places built, generated or filmed for this piece fill the frame. A raw screenshot of a product appears only where it proves something, for as long as the proof takes; its screen, when it is what the piece is about, is built as a scene (`references/visual-system/generated-scenes.md`).
 
@@ -74,7 +74,7 @@ Show the three in the conversation itself, as an image with one row per directio
 
 ## 4. The first frame
 
-It stops the scroll without sound: one image nobody expects, already moving, with the hook legible at a glance. The hook comes from the ranking of `recommend-video-hook`, done for this kind: what counts is the frame and what is read in it. Never a title over a plain background, nor over the strongest part of the image.
+It stops the scroll without sound: one image nobody expects, already moving, with the hook legible at a glance. The hook comes from `recommend-video-hook`, written for this kind: what counts is the frame and what is read in it. Never a title over a plain background, nor over the strongest part of the image.
 
 ## Check before each render
 

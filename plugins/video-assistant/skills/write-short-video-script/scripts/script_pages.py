@@ -3,7 +3,7 @@ the pages.
 
 script.md and hooks.md have their headings, field names and column names in the user's language. Map headings and
 labels in the workspace's video-assistant.json under fields. Match recording headers by label in any order. The alternatives of hooks.md are the
-table of recommend-video-hook, # | Hook | Type | First frame | What they get | On-screen text | Score, whose
+table of recommend-video-hook, # | Hook | Type | First frame | What they get | On-screen text, whose
 columns are found by their name. Older files also open: a numbered list, `1. ★ **"<spoken line>"** 15/16` with its
 `- Label: value` lines below, or the table # | Template | What stops the scroll | Spoken line | Second line | Frame 0 |
 On-screen text | Score.
